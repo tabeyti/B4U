@@ -1,0 +1,153 @@
+# =============================================================================
+# B4U .gitignore - .NET / Avalonia / Visual Studio / Rider
+# =============================================================================
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+
+# Rider
+.idea/
+
+# VS Code
+# Keep .vscode for shared settings, but ignore local files
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# NuGet
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+
+# MSBuild
+*.binlog
+msbuild.log
+msbuild.err
+msbuild.wrn
+
+# .NET Core / SDK
+.dotnet/
+.dotnet-home/
+.localappdata/
+global.json
+
+# Build logs (project-specific)
+build*.log
+restore.log
+
+# Test results
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+
+# Publish output
+[Pp]ublish/
+publish/
+
+# User-specific files
+*.DotSettings.user
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+.fuse_hidden*
+.Trash-*
+
+# Backup files
+*.bak
+*.backup
+*.orig
+*.tmp
+
+# Python virtual environments (if any tooling uses Python)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Archives (don't commit large zip backups)
+*.zip
+*.7z
+*.tar.gz
+*.rar
+
+# Sensitive / local configuration
+# (appsettings.json is safe - no secrets; local overrides go here)
+appsettings.local.json
+appsettings.Development.json
+usersettings.json
+layoutsettings.json
+docklayout*.json
+layout-*.json
+
+# Native build outputs
+native/*.dll
+native/*.pdb
+native/*.lib
+native/*.obj
+native/*.ilk
+native/*.exp
+B4U.Perforce/Native/*.dll
+B4U.Perforce/Native/*.pdb
+
+# Temporary / scratch files
+*.tmp
+*.temp
+scratch/
+temp/
+
+# Conversation / personal notes (not for public repo)
+convo.md
+notes.md
+plan.md
+p4api-methods.md
+
+# .NET template engine cache
+.templateengine/
+
+# Crash dumps
+*.dmp
+crashdumps/
+
+# Vendor SDK payloads are fetched locally, not tracked.
+native/p4api/
