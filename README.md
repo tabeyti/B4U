@@ -1,0 +1,43 @@
+# B4U
+
+[![Status](https://img.shields.io/badge/status-initial%20setup-orange)](#current-state)
+
+`B4U` is the source repository for `B4U Submit`, a desktop client for Perforce.
+
+## Current State
+
+This repository is in its initial setup phase.
+
+Current contents:
+
+- repository metadata and ignore rules
+- contribution and engineering guidance
+- GitHub issue, PR, and CI scaffolding
+- licensing and redistribution notes
+
+Development priorities:
+
+- shared core libraries
+- Perforce integration
+- desktop application shell
+- primary workflows such as pending changes, history, diff, and navigation
+
+## Product Naming
+
+- Source and repository name: `B4U`
+- Application name: `B4U Submit`
+
+## Documentation
+
+- [AGENTS.md](AGENTS.md) - engineering rules for this repository
+- [CONTRIBUTING.md](CONTRIBUTING.md) - contribution expectations
+- [docs/licensing.md](docs/licensing.md) - licensing posture and open decisions
+- [docs/perforce-redistribution.md](docs/perforce-redistribution.md) - native redistribution constraints
+
+## CI
+
+CI currently validates repository structure and required project files. Build and test steps will expand alongside the source tree.
+
+## License
+
+No final public license has been selected yet. The current direction is to preserve future commercial optionality until native redistribution obligations are fully reviewed.
