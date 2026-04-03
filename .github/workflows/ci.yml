@@ -1,0 +1,60 @@
+name: bootstrap-ci
+
+on:
+  push:
+    branches:
+      - main
+      - m0-bootstrap
+  pull_request:
+
+jobs:
+  validate-bootstrap:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate required bootstrap files
+        shell: pwsh
+        run: |
+          $required = @(
+            '.gitignore',
+            '.gitattributes',
+            'README.md',
+            'CONTRIBUTING.md',
+            'CODE_OF_CONDUCT.md',
+            'AGENTS.md',
+            'THIRD_PARTY_NOTICES.md',
+            '.github/pull_request_template.md',
+            '.github/ISSUE_TEMPLATE/bug_report.md',
+            '.github/ISSUE_TEMPLATE/feature_request.md',
+            '.github/workflows/ci.yml',
+            'docs/licensing.md',
+            'docs/perforce-redistribution.md'
+          )
+
+          foreach ($path in $required) {
+            if (-not (Test-Path $path)) {
+              throw "Missing required bootstrap file: $path"
+            }
+          }
+
+      - name: Validate forbidden bootstrap paths are absent
+        shell: pwsh
+        run: |
+          $forbidden = @(
+            'B4U',
+            'B4U.Core',
+            'B4U.Perforce',
+            'B4U.Tests',
+            'images',
+            'native',
+            '.vs',
+            '.vscode'
+          )
+
+          foreach ($path in $forbidden) {
+            if (Test-Path $path) {
+              throw "Forbidden path present during m0-bootstrap: $path"
+            }
+          }
