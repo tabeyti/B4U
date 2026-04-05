@@ -1,14 +1,15 @@
-name: bootstrap-ci
+name: ci
 
 on:
   push:
     branches:
       - main
       - m0-bootstrap
+      - m1-core-perforce-foundation
   pull_request:
 
 jobs:
-  validate-bootstrap:
+  validate-repository:
     runs-on: windows-latest
 
     steps:
@@ -39,12 +40,11 @@ jobs:
             }
           }
 
-      - name: Validate forbidden bootstrap paths are absent
+      - name: Validate forbidden repository paths are absent
         shell: pwsh
         run: |
           $forbidden = @(
             'B4U',
-            'B4U.Core',
             'B4U.Perforce',
             'B4U.Tests',
             'images',
@@ -55,6 +55,14 @@ jobs:
 
           foreach ($path in $forbidden) {
             if (Test-Path $path) {
-              throw "Forbidden path present during m0-bootstrap: $path"
+              throw "Forbidden path present in repository: $path"
             }
           }
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Build B4U.Core
+        run: dotnet build B4U.Core\B4U.Core.csproj -v minimal

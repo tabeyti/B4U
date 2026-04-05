@@ -6,7 +6,7 @@
 
 ## Current State
 
-This repository is in its initial setup phase.
+This repository is in its early foundation phase.
 
 Current contents:
 
@@ -14,10 +14,10 @@ Current contents:
 - contribution and engineering guidance
 - GitHub issue, PR, and CI scaffolding
 - licensing and redistribution notes
+- `B4U.Core`, the shared core library
 
-Development priorities:
+Current development priorities:
 
-- shared core libraries
 - Perforce integration
 - desktop application shell
 - primary workflows such as pending changes, history, diff, and navigation
@@ -36,7 +36,7 @@ Development priorities:
 
 ## CI
 
-CI currently validates repository structure and required project files. Build and test steps will expand alongside the source tree.
+CI currently validates repository structure and builds `B4U.Core`. Build and test coverage will expand alongside the rest of the source tree.
 
 ## License
 
