@@ -15,10 +15,11 @@ Current contents:
 - GitHub issue, PR, and CI scaffolding
 - licensing and redistribution notes
 - `B4U.Core`, the shared core library
+- `B4U.Perforce`, the Perforce integration library
+- `native/`, local fetch and build scripts for the native wrapper
 
 Current development priorities:
 
-- Perforce integration
 - desktop application shell
 - primary workflows such as pending changes, history, diff, and navigation
 
@@ -36,7 +37,7 @@ Current development priorities:
 
 ## CI
 
-CI currently validates repository structure and builds `B4U.Core`. Build and test coverage will expand alongside the rest of the source tree.
+CI currently validates repository structure and builds `B4U.Core` and `B4U.Perforce`. Native wrapper compilation and broader test coverage will expand alongside the rest of the source tree.
 
 ## License
 

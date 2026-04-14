@@ -1,0 +1,920 @@
+using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
+using System.Reflection;
+using System.Text.Json;
+
+namespace B4U.Perforce.Native;
+
+/// <summary>Exception raised for any Perforce-side error or prompt.</summary>
+public sealed class PerforceException : Exception
+{
+   public int Severity { get; }
+   public int Generic { get; }
+
+   public PerforceException(string msg, int severity = 0, int generic = 0)
+       : base(msg) { Severity = severity; Generic = generic; }
+}
+
+public sealed class PerforceConnection : IDisposable
+{
+   /* =======  native glue  ======================================= */
+
+   public  static class Native
+   {
+       private const string Dll = "Native/perforce_native";
+       private static readonly string[] NativeDependencyNames =
+       {
+           "libcrypto-1_1-x64.dll",
+           "libssl-1_1-x64.dll"
+       };
+
+       static Native()
+       {
+           NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, ResolveNativeLibrary);
+       }
+
+       private static IntPtr ResolveNativeLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
+       {
+           if (!string.Equals(libraryName, Dll, StringComparison.Ordinal) &&
+               !string.Equals(libraryName, "perforce_native", StringComparison.Ordinal) &&
+               !string.Equals(libraryName, "perforce_native.dll", StringComparison.Ordinal))
+           {
+               return IntPtr.Zero;
+           }
+
+           foreach (string nativeDir in EnumerateNativeDirectories())
+           {
+               string nativeLibraryPath = Path.Combine(nativeDir, "perforce_native.dll");
+               if (!File.Exists(nativeLibraryPath))
+               {
+                   continue;
+               }
+
+               PreloadDependencies(nativeDir);
+               return NativeLibrary.Load(nativeLibraryPath);
+           }
+
+           return IntPtr.Zero;
+       }
+
+       private static void PreloadDependencies(string nativeDir)
+       {
+           foreach (string dependencyName in NativeDependencyNames)
+           {
+               string dependencyPath = Path.Combine(nativeDir, dependencyName);
+               if (File.Exists(dependencyPath))
+               {
+                   NativeLibrary.Load(dependencyPath);
+               }
+           }
+       }
+
+       private static IEnumerable<string> EnumerateNativeDirectories()
+       {
+           string baseDirectory = AppContext.BaseDirectory;
+
+           yield return Path.Combine(baseDirectory, "Native");
+           yield return baseDirectory;
+
+           DirectoryInfo? current = new(baseDirectory);
+           while (current is not null)
+           {
+               string repoNativeDir = Path.Combine(current.FullName, "native");
+               if (Directory.Exists(repoNativeDir))
+               {
+                   yield return repoNativeDir;
+               }
+
+               string projectNativeDir = Path.Combine(current.FullName, "B4U.Perforce", "Native");
+               if (Directory.Exists(projectNativeDir))
+               {
+                   yield return projectNativeDir;
+               }
+
+               current = current.Parent;
+           }
+       }
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern IntPtr p4_open(
+           string? port, string? user, string? client, string? passwd,
+           out IntPtr errOut);
+
+       [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+       public delegate void P4OutputCb(IntPtr jsonUtf8, IntPtr userData);
+
+       [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+       public delegate void P4InputCb(IntPtr buffer, int maxLen, IntPtr userData);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern int p4_run(
+           IntPtr handle,
+           string cmd,
+           int argc,
+           IntPtr[] argv,
+           P4OutputCb cb,
+           IntPtr userData);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern void p4_close(IntPtr handle);
+
+       // Connection Pool API
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern IntPtr p4_pool_create();
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern int p4_pool_run_async(
+           IntPtr poolHandle,
+           string? port, string? user, string? client, string? password,
+           string cmd,
+           int argc,
+           IntPtr[] argv,
+           P4OutputCb cb,
+           IntPtr userData);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern int p4_pool_run_raw_async(
+           IntPtr poolHandle,
+           string? port, string? user, string? client, string? password,
+           string cmd,
+           int argc,
+           IntPtr[] argv,
+           P4OutputCb cb,
+           IntPtr userData);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern int p4_pool_run_with_input_async(
+           IntPtr poolHandle,
+           string? port, string? user, string? client, string? password,
+           string cmd,
+           int argc,
+           IntPtr[] argv,
+           P4OutputCb cb,
+           P4InputCb inputCb,
+           IntPtr userData);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern void p4_pool_destroy(IntPtr poolHandle);
+
+       // Extended pool API with caller-provided request ID for cancellation support
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern int p4_pool_run_async_ex(
+           IntPtr poolHandle,
+           string? port, string? user, string? client, string? password,
+           string cmd,
+           int argc,
+           IntPtr[] argv,
+           P4OutputCb cb,
+           IntPtr userData,
+           ulong requestId);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern int p4_pool_run_raw_async_ex(
+           IntPtr poolHandle,
+           string? port, string? user, string? client, string? password,
+           string cmd,
+           int argc,
+           IntPtr[] argv,
+           P4OutputCb cb,
+           IntPtr userData,
+           ulong requestId);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern int p4_pool_run_with_input_async_ex(
+           IntPtr poolHandle,
+           string? port, string? user, string? client, string? password,
+           string cmd,
+           int argc,
+           IntPtr[] argv,
+           P4OutputCb cb,
+           P4InputCb inputCb,
+           IntPtr userData,
+           ulong requestId);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern int p4_pool_cancel(IntPtr poolHandle, ulong requestId);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern int p4_get_ticket(
+           string? port,
+           string? user,
+           string? ticketFilePath,
+           out IntPtr ticketOut,
+           out IntPtr errOut);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern void p4_free_string(IntPtr ptr);
+   }
+
+   /* =======  state  ============================================= */
+
+   private readonly IntPtr _h;
+   private readonly object _runLock = new();        // p4api handle is not thread-safe
+
+   /* ----- ctor / dtor ------------------------------------------- */
+
+   public PerforceConnection(
+       string port,
+       string user,
+       string client,
+       string? password = null)
+   {
+       IntPtr err;
+       _h = Native.p4_open(port, user, client, password, out err);
+       if (_h == IntPtr.Zero)
+           throw new InvalidOperationException(
+               Marshal.PtrToStringUTF8(err) ?? "<p4_open failed>");
+   }
+
+   public void Dispose()
+   {
+       if (_h != IntPtr.Zero) Native.p4_close(_h);
+   }
+
+   /* =======  synchronous API  =================================== */
+
+   public IReadOnlyList<JsonElement> Run(string cmd, params string[] args)
+   {
+       lock (_runLock)
+       {
+           var results = new List<JsonElement>();
+           Exception? captured = null;
+
+           // marshal argv
+           IntPtr[] native = new IntPtr[args.Length];
+           for (int i = 0; i < args.Length; ++i)
+               native[i] = Marshal.StringToHGlobalAnsi(args[i]);
+
+           var state = new CallbackState(results, ex => captured = ex);
+           var gch = GCHandle.Alloc(state);
+
+           try
+           {
+               int rc = Native.p4_run(
+                   _h,
+                   cmd,
+                   native.Length,
+                   native,
+                   Callback,
+                   (IntPtr)gch);
+
+               if (rc != 0)
+                   throw new InvalidOperationException($"p4_run returned {rc}");
+
+               if (captured is not null) throw captured;
+
+               return results;
+           }
+           finally
+           {
+               foreach (IntPtr p in native) Marshal.FreeHGlobal(p);
+               if (gch.IsAllocated) gch.Free();
+           }
+       }
+   }
+
+   /* =======  async helper  ====================================== */
+
+   public Task<IReadOnlyList<JsonElement>> RunAsync(string cmd, params string[] args) =>
+       Task.Run(() => Run(cmd, args));
+
+   /* =======  callback plumbing  ================================= */
+
+   public sealed class CallbackState
+   {
+       public readonly List<JsonElement> Sink;
+       private readonly Action<Exception> _signalError;
+
+       public CallbackState(List<JsonElement> sink, Action<Exception> signalError)
+       {
+           Sink = sink;
+           _signalError = signalError;
+       }
+
+       public void Error(Exception ex) => _signalError(ex);
+   }
+
+   public static void Callback(IntPtr jsonUtf8, IntPtr userData)
+   {
+       string json = Marshal.PtrToStringUTF8(jsonUtf8)!;
+
+       var state = (CallbackState)((GCHandle)userData).Target!;
+
+       using var doc = JsonDocument.Parse(json);
+       var root = doc.RootElement;
+       string code = root.GetProperty("code").GetString() ?? "";
+
+       switch (code)
+       {
+           case "stat":
+           case "info":
+           case "text":
+               state.Sink.Add(
+                   root.GetProperty("data").Clone());     // common envelope: return payload only
+               break;
+
+           case "prompt":
+               // Native layer sends { code: "prompt", message: "...", noEcho: "true|false" }
+               // Older paths might use { code: "prompt", data: "..." }
+               {
+                   string msg =
+                       (root.TryGetProperty("data", out var d) ? d.GetString() : null)
+                       ?? (root.TryGetProperty("message", out var m) ? m.GetString() : null)
+                       ?? "Server requested input";
+                   state.Error(new PerforceException(msg));
+               }
+               break;
+
+           case "input":
+               // Informational record emitted before InputData; nothing to return or error on.
+               // Ignore this record to avoid disrupting the flow.
+               break;
+
+           case "error":
+               // Perforce uses the 'error' envelope for info/warn as well. Use severity to decide.
+               // E_INFO=1, E_WARN=2, E_FAILED=3, E_FATAL=4
+               {
+                   int sevVal = root.TryGetProperty("severity", out var sev) ? ParseInt(sev) : 0;
+                   if (json.Contains("no such file(s)")) break; // benign, ignore
+
+                   if (sevVal >= 3)
+                   {
+                       // Failed/Fatal -> raise exception
+                       state.Error(new PerforceException(
+                           root.GetProperty("data").GetString() ?? "Perforce error",
+                           severity: sevVal,
+                           generic: root.TryGetProperty("generic", out var gen) ? ParseInt(gen) : 0));
+                   }
+                   else
+                   {
+                       // Info/Warning -> treat as normal output text
+                       state.Sink.Add(root.GetProperty("data").Clone());
+                   }
+               }
+               break;
+
+           default:
+               state.Error(new InvalidOperationException($"Unknown record code '{code}'"));
+               break;
+       }
+   }
+
+   static int ParseInt(JsonElement e)
+   {
+       return e.ValueKind switch
+       {
+           JsonValueKind.Number => e.GetInt32(),
+           JsonValueKind.String when int.TryParse(e.GetString(), out var n) => n,
+           _ => 0
+       };
+   }
+}
+
+/// <summary>
+/// Connection pool for managing multiple Perforce connections efficiently.
+/// Supports concurrent operations across different P4 servers/users/workspaces.
+/// </summary>
+public class PerforceConnectionPool : IDisposable
+{
+    private readonly IntPtr _poolHandle;
+    private bool _disposed = false;
+
+    /// <summary>
+    /// Tracks active native requests for cancellation support.
+    /// Key: CommandId (Guid), Value: Native request ID (ulong)
+    /// </summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, ulong> _activeNativeRequests = new();
+
+    public PerforceConnectionPool()
+    {
+        _poolHandle = PerforceConnection.Native.p4_pool_create();
+        if (_poolHandle == IntPtr.Zero)
+            throw new InvalidOperationException("Failed to create connection pool");
+    }
+
+    /// <summary>
+    /// Attempts to cancel a native command by its command ID.
+    /// </summary>
+    /// <param name="commandId">The command ID to cancel.</param>
+    /// <returns>True if cancellation was requested; false if command not found.</returns>
+    public bool CancelNativeCommand(Guid commandId)
+    {
+        if (!_activeNativeRequests.TryGetValue(commandId, out ulong nativeRequestId))
+            return false;
+
+        int rc = PerforceConnection.Native.p4_pool_cancel(_poolHandle, nativeRequestId);
+        return rc == 0;
+    }
+
+    public void Dispose()
+    {
+        if (!_disposed && _poolHandle != IntPtr.Zero)
+        {
+            PerforceConnection.Native.p4_pool_destroy(_poolHandle);
+            _disposed = true;
+        }
+    }
+
+    /// <summary>
+    /// Gets the current ticket from the user's ticket file without invoking login prompts.
+    /// </summary>
+    /// <param name="port">Perforce server port</param>
+    /// <param name="user">Perforce user</param>
+    /// <param name="ticketFilePath">Optional explicit ticket file path</param>
+    /// <returns>Ticket string when available; otherwise null</returns>
+    public string? GetExistingTicket(string port, string user, string? ticketFilePath = null)
+    {
+        _ = TryGetExistingTicket(port, user, out string? ticket, out _, ticketFilePath);
+        return ticket;
+    }
+
+    /// <summary>
+    /// Attempts to get the current ticket from the user's ticket file without invoking login prompts.
+    /// </summary>
+    /// <param name="port">Perforce server port</param>
+    /// <param name="user">Perforce user</param>
+    /// <param name="ticket">Resolved ticket value when available</param>
+    /// <param name="diagnostic">Diagnostic message when lookup fails</param>
+    /// <param name="ticketFilePath">Optional explicit ticket file path</param>
+    /// <returns>True when a non-empty ticket was found; otherwise false</returns>
+    public bool TryGetExistingTicket(
+        string port,
+        string user,
+        out string? ticket,
+        out string? diagnostic,
+        string? ticketFilePath = null)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(PerforceConnectionPool));
+
+        ticket = null;
+        diagnostic = null;
+
+        IntPtr ticketPtr = IntPtr.Zero;
+        IntPtr errPtr = IntPtr.Zero;
+        try
+        {
+            int rc = PerforceConnection.Native.p4_get_ticket(
+                port,
+                user,
+                ticketFilePath,
+                out ticketPtr,
+                out errPtr);
+
+            string? nativeError = errPtr != IntPtr.Zero
+                ? Marshal.PtrToStringUTF8(errPtr)
+                : null;
+
+            if (rc != 0)
+            {
+                diagnostic = string.IsNullOrWhiteSpace(nativeError)
+                    ? $"p4_get_ticket failed with rc={rc}"
+                    : $"p4_get_ticket failed with rc={rc}: {nativeError}";
+                return false;
+            }
+
+            if (ticketPtr == IntPtr.Zero)
+            {
+                diagnostic = "p4_get_ticket succeeded but returned no ticket";
+                return false;
+            }
+
+            ticket = Marshal.PtrToStringUTF8(ticketPtr);
+            if (string.IsNullOrWhiteSpace(ticket))
+            {
+                diagnostic = "p4_get_ticket returned an empty ticket";
+                ticket = null;
+                return false;
+            }
+
+            ticket = ticket.Trim();
+            return true;
+        }
+        catch (EntryPointNotFoundException ex)
+        {
+            // Older native binaries may not expose p4_get_ticket yet.
+            diagnostic = $"Native entrypoint p4_get_ticket not found: {ex.Message}";
+            return false;
+        }
+        catch (DllNotFoundException ex)
+        {
+            diagnostic = $"Native perforce library not found: {ex.Message}";
+            return false;
+        }
+        catch (BadImageFormatException ex)
+        {
+            diagnostic = $"Native perforce library could not be loaded: {ex.Message}";
+            return false;
+        }
+        catch (Exception ex)
+        {
+            diagnostic = $"Unexpected error retrieving ticket: {ex.Message}";
+            return false;
+        }
+        finally
+        {
+            if (ticketPtr != IntPtr.Zero)
+            {
+                PerforceConnection.Native.p4_free_string(ticketPtr);
+            }
+
+            if (errPtr != IntPtr.Zero)
+            {
+                PerforceConnection.Native.p4_free_string(errPtr);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Execute a Perforce command using the connection pool.
+    /// Connections are automatically created and reused based on (port, user, client) combination.
+    /// </summary>
+    /// <param name="port">Perforce server port (e.g., "ssl:perforce.company.com:1666")</param>
+    /// <param name="user">Perforce username</param>
+    /// <param name="client">Perforce workspace/client name</param>
+    /// <param name="password">Optional password for authentication</param>
+    /// <param name="cmd">Perforce command to execute</param>
+    /// <param name="args">Command arguments</param>
+    /// <returns>List of JSON elements representing command results</returns>
+    public IReadOnlyList<JsonElement> Run(
+        string port,
+        string user,
+        string client,
+        string? password,
+        string cmd,
+        params string[] args) =>
+        Run(port, user, client, password, cmd, Guid.Empty, args);
+
+    /// <summary>
+    /// Execute a Perforce command using the connection pool with cancellation support.
+    /// </summary>
+    /// <param name="port">Perforce server port</param>
+    /// <param name="user">Perforce username</param>
+    /// <param name="client">Perforce workspace/client name</param>
+    /// <param name="password">Optional password for authentication</param>
+    /// <param name="cmd">Perforce command to execute</param>
+    /// <param name="commandId">Command ID for cancellation tracking</param>
+    /// <param name="args">Command arguments</param>
+    /// <returns>List of JSON elements representing command results</returns>
+    public IReadOnlyList<JsonElement> Run(
+        string port,
+        string user,
+        string client,
+        string? password,
+        string cmd,
+        Guid commandId,
+        params string[] args)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(PerforceConnectionPool));
+
+        var results = new List<JsonElement>();
+        Exception? captured = null;
+
+        // Marshal argv
+        IntPtr[] native = new IntPtr[args.Length];
+        for (int i = 0; i < args.Length; ++i)
+            native[i] = Marshal.StringToHGlobalAnsi(args[i]);
+
+        var state = new PerforceConnection.CallbackState(results, ex => captured = ex);
+        var gch = GCHandle.Alloc(state);
+
+        // Generate native request ID from commandId (use first 8 bytes of GUID)
+        // Track BEFORE the blocking call so cancellation can find it
+        ulong nativeRequestId = 0;
+        if (commandId != Guid.Empty)
+        {
+            nativeRequestId = BitConverter.ToUInt64(commandId.ToByteArray(), 0);
+            _activeNativeRequests[commandId] = nativeRequestId;
+        }
+
+        try
+        {
+            int rc = PerforceConnection.Native.p4_pool_run_async_ex(
+                _poolHandle, 
+                port,
+                user,
+                client,
+                password,
+                cmd,
+                native.Length,
+                native,
+                PerforceConnection.Callback,
+                (IntPtr)gch,
+                nativeRequestId);
+
+            if (rc == -2)
+            {
+                throw new OperationCanceledException("Command was cancelled by user");
+            }
+
+            if (rc != 0)
+                throw new InvalidOperationException($"p4_pool_run_async_ex returned {rc}");
+
+            if (captured is not null && !captured.Message.Contains("Slashes (/) not allowed"))
+                ExceptionDispatchInfo.Capture(captured).Throw();
+
+            return results;
+        }
+        finally
+        {
+            // Remove from tracking after command completes
+            if (commandId != Guid.Empty)
+            {
+                _activeNativeRequests.TryRemove(commandId, out _);
+            }
+            foreach (IntPtr p in native) Marshal.FreeHGlobal(p);
+            if (gch.IsAllocated) gch.Free();
+        }
+    }
+
+    /// <summary>
+    /// Execute a Perforce command asynchronously using the connection pool.
+    /// </summary>
+    public Task<IReadOnlyList<JsonElement>> RunAsync(
+        string port,
+        string user,
+        string client,
+        string? password,
+        string cmd,
+        params string[] args) =>
+        Task.Run(() => Run(port, user, client, password, cmd, args));
+
+    /// <summary>
+    /// Execute a Perforce command asynchronously with cancellation support.
+    /// </summary>
+    public Task<IReadOnlyList<JsonElement>> RunAsync(
+        string port,
+        string user,
+        string client,
+        string? password,
+        string cmd,
+        Guid commandId,
+        params string[] args) =>
+        Task.Run(() => Run(port, user, client, password, cmd, commandId, args));
+
+    /// <summary>
+    /// Convenience method for commands that don't require authentication.
+    /// </summary>
+    public IReadOnlyList<JsonElement> Run(
+        string port,
+        string user,
+        string client,
+        string cmd,
+        params string[] args) =>
+        Run(port, user, client, null, cmd, args);
+
+    /// <summary>
+    /// Convenience async method for commands that don't require authentication.
+    /// </summary>
+    public Task<IReadOnlyList<JsonElement>> RunAsync(
+        string port,
+        string user,
+        string client,
+        string cmd,
+        params string[] args) =>
+        RunAsync(port, user, client, null, cmd, args);
+
+    /// <summary>
+    /// Execute a Perforce command using the connection pool with raw text output.
+    /// Use this for commands like diff2 that need untagged output.
+    /// </summary>
+    /// <param name="port">Perforce server port (e.g., "ssl:perforce.company.com:1666")</param>
+    /// <param name="user">Perforce username</param>
+    /// <param name="client">Perforce workspace/client name</param>
+    /// <param name="password">Optional password for authentication</param>
+    /// <param name="cmd">Perforce command to execute</param>
+    /// <param name="args">Command arguments</param>
+    /// <returns>List of JSON elements with raw text data</returns>
+    public IReadOnlyList<JsonElement> RunRaw(
+        string port,
+        string user,
+        string client,
+        string? password,
+        string cmd,
+        params string[] args) =>
+        RunRaw(port, user, client, password, cmd, Guid.Empty, args);
+
+    /// <summary>
+    /// Execute a Perforce command using the connection pool with raw text output and cancellation support.
+    /// </summary>
+    public IReadOnlyList<JsonElement> RunRaw(
+        string port,
+        string user,
+        string client,
+        string? password,
+        string cmd,
+        Guid commandId,
+        params string[] args)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(PerforceConnectionPool));
+
+        var results = new List<JsonElement>();
+        Exception? captured = null;
+
+        // Marshal argv
+        IntPtr[] native = new IntPtr[args.Length];
+        for (int i = 0; i < args.Length; ++i)
+            native[i] = Marshal.StringToHGlobalAnsi(args[i]);
+
+        var state = new PerforceConnection.CallbackState(results, ex => captured = ex);
+        var gch = GCHandle.Alloc(state);
+
+        // Generate native request ID from commandId (use first 8 bytes of GUID)
+        // Track BEFORE the blocking call so cancellation can find it
+        ulong nativeRequestId = 0;
+        if (commandId != Guid.Empty)
+        {
+            nativeRequestId = BitConverter.ToUInt64(commandId.ToByteArray(), 0);
+            _activeNativeRequests[commandId] = nativeRequestId;
+        }
+
+        try
+        {
+            int rc = PerforceConnection.Native.p4_pool_run_raw_async_ex(
+                _poolHandle,
+                port,
+                user,
+                client,
+                password,
+                cmd,
+                native.Length,
+                native,
+                PerforceConnection.Callback,
+                (IntPtr)gch,
+                nativeRequestId);
+
+            if (rc == -2)
+            {
+                throw new OperationCanceledException("Command was cancelled by user");
+            }
+
+            if (rc != 0)
+                throw new InvalidOperationException($"p4_pool_run_raw_async_ex returned {rc}");
+
+            if (captured is not null)
+                ExceptionDispatchInfo.Capture(captured).Throw();
+
+            return results;
+        }
+        finally
+        {
+            // Remove from tracking after command completes
+            if (commandId != Guid.Empty)
+            {
+                _activeNativeRequests.TryRemove(commandId, out _);
+            }
+            foreach (IntPtr p in native) Marshal.FreeHGlobal(p);
+            if (gch.IsAllocated) gch.Free();
+        }
+    }
+
+    /// <summary>
+    /// Execute a Perforce command asynchronously using the connection pool with raw text output.
+    /// </summary>
+    public Task<IReadOnlyList<JsonElement>> RunRawAsync(
+        string port,
+        string user,
+        string client,
+        string? password,
+        string cmd,
+        params string[] args) =>
+        Task.Run(() => RunRaw(port, user, client, password, cmd, args));
+
+    /// <summary>
+    /// Execute a Perforce command asynchronously with raw text output and cancellation support.
+    /// </summary>
+    public Task<IReadOnlyList<JsonElement>> RunRawAsync(
+        string port,
+        string user,
+        string client,
+        string? password,
+        string cmd,
+        Guid commandId,
+        params string[] args) =>
+        Task.Run(() => RunRaw(port, user, client, password, cmd, commandId, args));
+
+    /// <summary>
+    /// Convenience method for raw commands that don't require authentication.
+    /// </summary>
+    public IReadOnlyList<JsonElement> RunRaw(
+        string port,
+        string user,
+        string client,
+        string cmd,
+        params string[] args) =>
+        RunRaw(port, user, client, null, cmd, args);
+
+    /// <summary>
+    /// Convenience async method for raw commands that don't require authentication.
+    /// </summary>
+    public Task<IReadOnlyList<JsonElement>> RunRawAsync(
+        string port,
+        string user,
+        string client,
+        string cmd,
+        params string[] args) =>
+        RunRawAsync(port, user, client, null, cmd, args);
+
+    /// <summary>
+    /// Execute a Perforce command that requires input data (e.g., p4 login).
+    /// The inputProvider function will be called when the command requests input.
+    /// </summary>
+    /// <param name="port">Perforce server port</param>
+    /// <param name="user">Perforce username</param>
+    /// <param name="client">Perforce workspace/client name</param>
+    /// <param name="password">Optional password (typically null for login)</param>
+    /// <param name="cmd">Perforce command to execute</param>
+    /// <param name="args">Command arguments</param>
+    /// <param name="inputProvider">Function to provide input data when requested</param>
+    /// <returns>List of JSON elements representing command results</returns>
+    public IReadOnlyList<JsonElement> RunWithInput(
+        string port,
+        string user,
+        string client,
+        string? password,
+        string cmd,
+        string[] args,
+        Func<string> inputProvider)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(PerforceConnectionPool));
+
+        var results = new List<JsonElement>();
+        Exception? captured = null;
+
+        // Marshal argv
+        IntPtr[] native = new IntPtr[args.Length];
+        for (int i = 0; i < args.Length; ++i)
+            native[i] = Marshal.StringToHGlobalAnsi(args[i]);
+
+        var state = new PerforceConnection.CallbackState(results, ex => captured = ex);
+        var gch = GCHandle.Alloc(state);
+
+        // Create input callback that calls the inputProvider
+        PerforceConnection.Native.P4InputCb inputCallback = (buffer, maxLen, userData) =>
+        {
+            try
+            {
+                string input = inputProvider();
+                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(input);
+                int copyLen = Math.Min(bytes.Length, maxLen - 1); // Leave space for null terminator
+                Marshal.Copy(bytes, 0, buffer, copyLen);
+                // Null terminate
+                Marshal.WriteByte(buffer, copyLen, 0);
+            }
+            catch (Exception)
+            {
+                // If input provider throws, write empty string
+                Marshal.WriteByte(buffer, 0, 0);
+            }
+        };
+
+        try
+        {
+            int rc = PerforceConnection.Native.p4_pool_run_with_input_async(
+                _poolHandle,
+                port,
+                user,
+                client,
+                password,
+                cmd,
+                native.Length,
+                native,
+                PerforceConnection.Callback,
+                inputCallback,
+                (IntPtr)gch);
+
+            if (rc != 0)
+                throw new InvalidOperationException($"p4_pool_run_with_input_async returned {rc}");
+
+            if (captured is not null)
+            {
+                // Properly serialize the error message to handle special characters like newlines
+                var errorJson = JsonSerializer.Serialize(new { message = captured.Message });
+                return [JsonSerializer.Deserialize<JsonElement>(errorJson)];
+            }
+
+            return results;
+        }
+        finally
+        {
+            foreach (IntPtr p in native) Marshal.FreeHGlobal(p);
+            if (gch.IsAllocated) gch.Free();
+        }
+    }
+
+    /// <summary>
+    /// Execute a Perforce command asynchronously that requires input data.
+    /// </summary>
+    public Task<IReadOnlyList<JsonElement>> RunWithInputAsync(
+        string port,
+        string user,
+        string client,
+        string? password,
+        string cmd,
+        string[] args,
+        Func<string> inputProvider) =>
+        Task.Run(() => RunWithInput(port, user, client, password, cmd, args, inputProvider));
+}

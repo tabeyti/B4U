@@ -45,10 +45,8 @@ jobs:
         run: |
           $forbidden = @(
             'B4U',
-            'B4U.Perforce',
             'B4U.Tests',
             'images',
-            'native',
             '.vs',
             '.vscode'
           )
@@ -66,3 +64,6 @@ jobs:
 
       - name: Build B4U.Core
         run: dotnet build B4U.Core\B4U.Core.csproj -v minimal
+
+      - name: Build B4U.Perforce
+        run: dotnet build B4U.Perforce\B4U.Perforce.csproj -v minimal

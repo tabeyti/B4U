@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Serilog" Version="4.3.0" />
+      <PackageReference Include="SerilogTimings" Version="3.1.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\B4U.Core\B4U.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Content Include="Native\libcrypto-1_1-x64.dll" Condition="Exists('Native\libcrypto-1_1-x64.dll')">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="Native\libssl-1_1-x64.dll" Condition="Exists('Native\libssl-1_1-x64.dll')">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <None Update="Native\perforce_native.cpp" Condition="Exists('Native\perforce_native.cpp')">
+        <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      </None>
+      <None Update="Native\perforce_native.dll" Condition="Exists('Native\perforce_native.dll')">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Native\perforce_native.pdb" Condition="Exists('Native\perforce_native.pdb')">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <None Update="Native\perforce_native_old.dll">
+        <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      </None>
+    </ItemGroup>
+
+</Project>
