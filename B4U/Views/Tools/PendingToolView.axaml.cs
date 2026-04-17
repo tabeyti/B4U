@@ -1,0 +1,13 @@
+using Avalonia.Markup.Xaml;
+using ReactiveUI.Avalonia;
+using B4U.ViewModels.Tools;
+
+namespace B4U.Views.Tools;
+
+internal partial class PendingToolView : ReactiveUserControl<PendingToolViewModel>
+{
+    public PendingToolView()
+    {
+        AvaloniaXamlLoader.Load(this);
+    }
+}

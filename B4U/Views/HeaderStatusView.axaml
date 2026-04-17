@@ -1,0 +1,14 @@
+<reactiveui:ReactiveUserControl xmlns="https://github.com/avaloniaui"
+                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                xmlns:reactiveui="using:ReactiveUI.Avalonia"
+                                xmlns:vm="using:B4U.ViewModels"
+                                x:Class="B4U.Views.HeaderStatusView"
+                                x:DataType="vm:HeaderStatusViewModel">
+  <Border Padding="12" Background="#222B36">
+    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="16">
+      <TextBlock Text="{Binding ActiveConnectionName}" FontWeight="Bold" />
+      <TextBlock Grid.Column="1" Text="{Binding ActiveWorkspace}" />
+      <TextBlock Grid.Column="2" Text="{Binding StatusMessage}" HorizontalAlignment="Right" />
+    </Grid>
+  </Border>
+</reactiveui:ReactiveUserControl>

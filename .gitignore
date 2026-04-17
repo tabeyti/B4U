@@ -55,7 +55,6 @@ msbuild.wrn
 .dotnet/
 .dotnet-home/
 .localappdata/
-global.json
 
 # Build logs (project-specific)
 build*.log

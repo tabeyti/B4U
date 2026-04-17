@@ -1,0 +1,10 @@
+<reactiveui:ReactiveUserControl xmlns="https://github.com/avaloniaui"
+                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                xmlns:reactiveui="using:ReactiveUI.Avalonia"
+                                xmlns:vm="using:B4U.ViewModels.Tools"
+                                x:Class="B4U.Views.Tools.PendingToolView"
+                                x:DataType="vm:PendingToolViewModel">
+  <Border Padding="16">
+    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+  </Border>
+</reactiveui:ReactiveUserControl>

@@ -1,0 +1,15 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Native/">
+    <File Path="native/build.bat" />
+    <File Path="native/perforce_native.cpp" />
+  </Folder>
+  <Project Path="B4U.Core/B4U.Core.csproj" />
+  <Project Path="B4U.Perforce/B4U.Perforce.csproj" />
+  <Project Path="B4U.Tests/B4U.Tests.csproj" />
+  <Project Path="B4U/B4U.csproj" />
+</Solution>
