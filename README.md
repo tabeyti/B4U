@@ -16,6 +16,7 @@ Current contents:
 - licensing and redistribution notes
 - `B4U.Core`, the shared core library
 - `B4U.Perforce`, the Perforce integration library
+- `B4U.Tests`, focused tests for the current core and Perforce surface
 - `native/`, local fetch and build scripts for the native wrapper
 
 Current development priorities:
@@ -37,7 +38,7 @@ Current development priorities:
 
 ## CI
 
-CI currently validates repository structure and builds `B4U.Core` and `B4U.Perforce`. Native wrapper compilation and broader test coverage will expand alongside the rest of the source tree.
+CI currently validates repository structure, builds `B4U.Core` and `B4U.Perforce`, and runs the focused `B4U.Tests` suite. Native wrapper compilation and broader test coverage will expand alongside the rest of the source tree.
 
 ## License
 
