@@ -1,13 +1,25 @@
-using Avalonia.Markup.Xaml;
-using ReactiveUI.Avalonia;
+using Avalonia.Controls;
 using B4U.ViewModels;
+using ReactiveUI;
+using ReactiveUI.Avalonia;
+using System;
+using System.Reactive.Linq;
 
 namespace B4U.Views;
 
-internal partial class HeaderStatusView : ReactiveUserControl<HeaderStatusViewModel>
+public partial class HeaderStatusView : ReactiveUserControl<HeaderStatusViewModel>
 {
     public HeaderStatusView()
     {
-        AvaloniaXamlLoader.Load(this);
+        InitializeComponent();
+        
+        this.WhenActivated(d =>
+        {
+            if (ViewModel is null) return;
+            
+            d(this.WhenAnyValue(x => x.ViewModel!.IsCompactMode)
+                .ObserveOn(RxApp.MainThreadScheduler)
+                .Subscribe(new Action<bool>(isCompact => PseudoClasses.Set(":compact", isCompact))));
+        });
     }
 }

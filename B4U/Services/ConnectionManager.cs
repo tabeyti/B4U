@@ -1,160 +1,468 @@
-using System.Collections.ObjectModel;
-using System.Linq;
+using B4U.Perforce;
+using B4U.Perforce.Native;
+using B4U.Perforce.Records;
+using B4U.Configuration;
+using B4U.State;
+using B4U.ViewModels;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
-using B4U.Configuration;
-using B4U.Models;
-using B4U.State;
+using Serilog;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Reactive.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace B4U.Services;
 
-internal sealed partial class ConnectionManager : ReactiveObject
+/// <summary>
+/// Manages multiple Perforce connections and handles connection switching.
+/// Integrates with AppState for reactive updates across the application.
+/// </summary>
+public partial class ConnectionManager : ReactiveObject, IDisposable
 {
+    private readonly ILogger _logger;
     private readonly AppState _appState;
+    private readonly PerforceConnectionPool _connectionPool;
+    private readonly PerforceService _perforceService;
     private readonly UserSettings _userSettings;
 
-    public ConnectionManager(AppState appState, UserSettings userSettings)
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
+        PropertyNameCaseInsensitive = true
+    };
+
+    [Reactive] private ConnectionInfo? _activeConnection;
+
+    public ObservableCollection<ConnectionInfo> AvailableConnections { get; } = [];
+
+    public ConnectionManager(ILogger logger, AppState appState, PerforceService perforceService, UserSettings userSettings)
+    {
+        _logger = logger;
         _appState = appState;
+        _connectionPool = new PerforceConnectionPool();
+        _perforceService = perforceService;
         _userSettings = userSettings;
 
-        IReadOnlyList<ConnectionProfile> persistedConnections = _userSettings.Connections.Count > 0
-            ? _userSettings.Connections
-            : CreateDefaultConnections();
+        // React to connection changes and update user info
+        this.WhenAnyValue(x => x.ActiveConnection)
+            .Where(conn => conn != null)
+            .Subscribe(async conn => await UpdateUserInfoAsync(conn!));
+    }
 
-        AvailableConnections = new ObservableCollection<ConnectionProfile>(
-            persistedConnections.Select(connection => new ConnectionProfile
+    /// <summary>
+    /// Loads persisted connections and restores the active connection when possible.
+    /// </summary>
+    public async Task InitializeAsync()
+    {
+        AvailableConnections.Clear();
+
+        foreach (ConnectionInfo persistedConnection in _userSettings.Connections)
+        {
+            AvailableConnections.Add(new ConnectionInfo(
+                persistedConnection.Name,
+                persistedConnection.Port,
+                persistedConnection.User,
+                persistedConnection.Client,
+                persistedConnection.Password));
+        }
+
+        if (AvailableConnections.Count == 0)
+        {
+            ActiveConnection = null;
+            _perforceService.Port = null;
+            _perforceService.User = null;
+            _perforceService.Client = null;
+            _perforceService.Password = null;
+            UpdateActiveConnectionFlags();
+            return;
+        }
+
+        ConnectionInfo? preferred = AvailableConnections.FirstOrDefault(connection =>
+            string.Equals(GetConnectionKey(connection), _userSettings.ActiveConnectionKey, StringComparison.OrdinalIgnoreCase));
+
+        ConnectionInfo target = preferred ?? AvailableConnections[0];
+        bool switched = await SwitchToConnectionAsync(target);
+
+        if (!switched && !ReferenceEquals(target, AvailableConnections[0]))
+        {
+            await SwitchToConnectionAsync(AvailableConnections[0]);
+        }
+    }
+
+    /// <summary>
+    /// Add a new connection configuration
+    /// </summary>
+    private readonly SemaphoreSlim _connectionLock = new(1, 1);
+    public async Task<bool> AddConnectionAsync(string name, string port, string user, string client, string? password = null)
+    {
+        try
+        {
+            var connection = new ConnectionInfo(name, port, user, client, password);
+
+            if (AvailableConnections.Any(existing =>
+                    string.Equals(GetConnectionKey(existing), GetConnectionKey(connection), StringComparison.OrdinalIgnoreCase)))
             {
-                Id = connection.Id,
-                DisplayName = connection.DisplayName,
-                Port = connection.Port,
-                Workspace = connection.Workspace
-            }));
+                _logger.Warning("Connection already exists: {Name} ({Port}/{User}/{Client})", name, port, user, client);
+                return false;
+            }
 
-        ActiveConnection = AvailableConnections.FirstOrDefault(connection => connection.Id == _userSettings.LastConnectionId)
-            ?? AvailableConnections.First();
-        UpdateActiveConnectionFlags();
-        SyncSharedState();
-        SaveConnections();
+            // Test the connection before adding
+            var testResult = await TestConnectionAsync(connection);
+            if (!testResult.IsSuccess)
+            {
+                _logger.Warning("Failed to add connection {Name}: {Error}", name, testResult.ErrorMessage);
+                return false;
+            }
+
+            AvailableConnections.Add(connection);
+            _logger.Information("Added connection: {Name} ({Port})", name, port);
+            SaveConnectionsToSettings();
+
+            // If this is the first connection, make it active
+            await _connectionLock.WaitAsync();
+            try
+            {
+                if (ActiveConnection == null)
+                {
+                    await SwitchToConnectionAsync(connection);
+                }
+            }
+            finally
+            {
+                _connectionLock.Release();
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Error adding connection {Name}", name);
+            return false;
+        }
     }
 
-    public ObservableCollection<ConnectionProfile> AvailableConnections { get; }
-
-    [Reactive] private ConnectionProfile? _activeConnection;
-
-    public void SetActiveConnection(ConnectionProfile profile)
+    /// <summary>
+    /// Switch to a different connection
+    /// </summary>
+    public async Task<bool> SwitchToConnectionAsync(ConnectionInfo connection)
     {
-        if (!AvailableConnections.Contains(profile))
+        try
         {
+            if (!AvailableConnections.Contains(connection))
+            {
+                _logger.Warning("Attempted to switch to unknown connection: {Name}", connection.Name);
+                return false;
+            }
+
+            var testResult = await TestConnectionAsync(connection);
+            if (!testResult.IsSuccess)
+            {
+                _logger.Warning("Connection test failed for {Name}: {Error}", connection.Name, testResult.ErrorMessage);
+                return false;
+            }
+
+            // Configure PerforceService for new connection
+            _perforceService.Port = connection.Port;
+            _perforceService.User = connection.User;
+            _perforceService.Client = connection.Client;
+            _perforceService.Password = connection.Password;
+
+            ActiveConnection = connection;
+            UpdateActiveConnectionFlags();
+            _logger.Information("Switched to connection: {Name}", connection.Name);
+
+            // Reset depot path to root when switching connections
+            _appState.CurrentDepotPath = "/";
+            SaveConnectionsToSettings();
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Error switching to connection {Name}", connection.Name);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Switch the active workspace/client for the current connection.
+    /// Updates PerforceService, persisted connection state, and AppState user info.
+    /// </summary>
+    public async Task<bool> SwitchWorkspaceAsync(string workspaceName)
+    {
+        if (string.IsNullOrWhiteSpace(workspaceName))
+        {
+            _logger.Warning("Cannot switch workspace: workspace name is empty");
+            return false;
+        }
+
+        if (ActiveConnection == null)
+        {
+            _logger.Warning("Cannot switch workspace: no active connection");
+            return false;
+        }
+
+        try
+        {
+            if (string.Equals(ActiveConnection.Client, workspaceName, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            _perforceService.Client = workspaceName;
+            ActiveConnection.Client = workspaceName;
+
+            UpdateActiveConnectionFlags();
+            SaveConnectionsToSettings();
+
+            await UpdateUserInfoAsync(ActiveConnection);
+
+            _logger.Information("Switched active workspace to {Workspace}", workspaceName);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to switch active workspace to {Workspace}", workspaceName);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Execute a Perforce command using the active connection
+    /// </summary>
+    public async Task<IReadOnlyList<JsonElement>> RunAsync(string cmd, params string[] args)
+    {
+        if (ActiveConnection == null)
+            throw new InvalidOperationException("No active connection available");
+
+        return await _connectionPool.RunAsync(
+            ActiveConnection.Port,
+            ActiveConnection.User,
+            ActiveConnection.Client,
+            ActiveConnection.Password,
+            cmd,
+            args);
+    }
+
+    /// <summary>
+    /// Test if a connection is valid.
+    /// </summary>
+    public async Task<ConnectionTestResult> TestConnectionAsync(ConnectionInfo connection)
+    {
+        try
+        {
+            var result = await _connectionPool.RunAsync(
+                connection.Port,
+                connection.User,
+                connection.Client,
+                connection.Password,
+                "info");
+
+            return result.Any()
+                ? ConnectionTestResult.Success()
+                : ConnectionTestResult.Failure("No response from server");
+        }
+        catch (Exception ex)
+        {
+            return ConnectionTestResult.Failure(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Update AppState with user info from the active connection
+    /// </summary>
+    private async Task UpdateUserInfoAsync(ConnectionInfo connection)
+    {
+        try
+        {
+            var infoResult = await RunAsync("info");
+            if (infoResult.Any())
+            {
+                var infoRecord = JsonSerializer.Deserialize<InfoRecord>(infoResult.First().GetRawText(), JsonOptions);
+                if (infoRecord != null)
+                {
+                    _appState.UserInfo = infoRecord;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to update user info for connection {Name}", connection.Name);
+        }
+    }
+
+    /// <summary>
+    /// Update the password for the active connection.
+    /// This is typically called after successful re-authentication.
+    /// </summary>
+    /// <param name="password">The new password</param>
+    public void UpdateActiveConnectionPassword(string password)
+    {
+        if (ActiveConnection == null)
+        {
+            _logger.Warning("Cannot update password: no active connection");
             return;
         }
 
-        ActiveConnection = profile;
-        _userSettings.LastConnectionId = profile.Id;
-        UpdateActiveConnectionFlags();
-        SyncSharedState();
-        SaveConnections();
+        _logger.Information("Updating password for connection: {Name}", ActiveConnection.Name);
+
+        // Update PerforceService immediately
+        _perforceService.Password = password;
+
+        
+        ActiveConnection.Password = password;
+        SaveConnectionsToSettings();
+
+        _logger.Debug("Password updated successfully for connection: {Name}", ActiveConnection.Name);
     }
 
-    public void AddConnection(ConnectionProfile profile)
+    /// <summary>
+    /// Clear the password from the active connection after successful ticket-based login.
+    /// This is the secure approach - let P4 tickets handle authentication.
+    /// </summary>
+    public void ClearActiveConnectionPassword()
     {
-        if (AvailableConnections.Any(existing => existing.Id == profile.Id))
+        if (ActiveConnection == null)
         {
+            _logger.Warning("Cannot clear password: no active connection");
             return;
         }
 
-        AvailableConnections.Add(profile);
-        if (ActiveConnection is null)
-        {
-            ActiveConnection = profile;
-            _userSettings.LastConnectionId = profile.Id;
-        }
+        _logger.Information("Clearing password for connection: {Name} (using tickets)", ActiveConnection.Name);
 
-        UpdateActiveConnectionFlags();
-        SyncSharedState();
-        SaveConnections();
+        // Clear password from PerforceService - P4 will use ticket
+        _perforceService.Password = null;
+
+        // Clear from connection info
+        ActiveConnection.Password = null;
+        SaveConnectionsToSettings();
+
+        _logger.Debug("Password cleared successfully for connection: {Name}", ActiveConnection.Name);
     }
 
-    public void RemoveConnection(string connectionId)
+    /// <summary>
+    /// Update an existing connection with new values.
+    /// </summary>
+    public async Task<bool> UpdateConnectionAsync(ConnectionInfo existingConnection, string name, string port, string user, string client, string? password = null)
     {
-        ConnectionProfile? profile = AvailableConnections.FirstOrDefault(connection => connection.Id == connectionId);
-        if (profile is null)
+        try
         {
-            return;
+            if (!AvailableConnections.Contains(existingConnection))
+            {
+                _logger.Warning("Attempted to update unknown connection");
+                return false;
+            }
+
+            // Create a test connection with the new values
+            var testConnection = new ConnectionInfo(name, port, user, client, password);
+            var testResult = await TestConnectionAsync(testConnection);
+            if (!testResult.IsSuccess)
+            {
+                _logger.Warning("Failed to update connection {Name}: {Error}", name, testResult.ErrorMessage);
+                return false;
+            }
+
+            // Update the existing connection in place
+            existingConnection.Name = name;
+            existingConnection.Port = port;
+            existingConnection.User = user;
+            existingConnection.Client = client;
+            existingConnection.Password = password;
+
+            _logger.Information("Updated connection: {Name} ({Port})", name, port);
+            SaveConnectionsToSettings();
+
+            // If this is the active connection, update PerforceService
+            if (ActiveConnection == existingConnection)
+            {
+                _perforceService.Port = port;
+                _perforceService.User = user;
+                _perforceService.Client = client;
+                _perforceService.Password = password;
+            }
+
+            return true;
         }
-
-        bool removedActiveConnection = ReferenceEquals(profile, ActiveConnection);
-        AvailableConnections.Remove(profile);
-
-        if (removedActiveConnection)
+        catch (Exception ex)
         {
-            ActiveConnection = AvailableConnections.FirstOrDefault();
-            _userSettings.LastConnectionId = ActiveConnection?.Id ?? string.Empty;
+            _logger.Error(ex, "Error updating connection {Name}", name);
+            return false;
         }
-
-        UpdateActiveConnectionFlags();
-        SyncSharedState();
-        SaveConnections();
     }
 
-    private void SyncSharedState()
+    public void RemoveConnection(ConnectionInfo connection)
     {
-        if (ActiveConnection is null)
+        if (AvailableConnections.Remove(connection))
         {
-            _appState.ActiveConnectionId = string.Empty;
-            _appState.ActiveConnectionName = string.Empty;
-            _appState.ActiveWorkspace = string.Empty;
-            return;
-        }
+            _logger.Information("Removed connection: {Name}", connection.Name);
+            SaveConnectionsToSettings();
 
-        _appState.ActiveConnectionId = ActiveConnection.Id;
-        _appState.ActiveConnectionName = ActiveConnection.DisplayName;
-        _appState.ActiveWorkspace = ActiveConnection.Workspace;
+            // If this was the active connection, switch to another one or null
+            if (ActiveConnection == connection)
+            {
+                var next = AvailableConnections.FirstOrDefault();
+                if (next != null)
+                {
+                    _ = SwitchToConnectionAsync(next);
+                }
+                else
+                {
+                    ActiveConnection = null;
+                    _perforceService.Port = null;
+                    _perforceService.User = null;
+                    _perforceService.Client = null;
+                    _perforceService.Password = null;
+                    UpdateActiveConnectionFlags();
+                    SaveConnectionsToSettings();
+                    // Notify listeners via ActiveConnection becoming null
+                }
+            }
+        }
     }
+
+    private static string GetConnectionKey(ConnectionInfo connection) =>
+        $"{connection.Port}|{connection.User}|{connection.Client}";
 
     private void UpdateActiveConnectionFlags()
     {
-        string? activeId = ActiveConnection?.Id;
-        foreach (ConnectionProfile connection in AvailableConnections)
+        string? activeKey = ActiveConnection != null ? GetConnectionKey(ActiveConnection) : null;
+        foreach (ConnectionInfo connection in AvailableConnections)
         {
-            connection.IsActive = connection.Id == activeId;
+            connection.IsActive = activeKey != null
+                && string.Equals(GetConnectionKey(connection), activeKey, StringComparison.OrdinalIgnoreCase);
         }
     }
 
-    private void SaveConnections()
+    private void SaveConnectionsToSettings()
     {
-        _userSettings.Connections =
-        [
-            .. AvailableConnections.Select(connection => new ConnectionProfile
-            {
-                Id = connection.Id,
-                DisplayName = connection.DisplayName,
-                Port = connection.Port,
-                Workspace = connection.Workspace,
-                IsActive = connection.IsActive
-            })
-        ];
-        _userSettings.Save();
+        try
+        {
+            _userSettings.Connections = [.. AvailableConnections.Select(connection =>
+                new ConnectionInfo(connection.Name, connection.Port, connection.User, connection.Client, connection.Password))];
+            _userSettings.ActiveConnectionKey = ActiveConnection != null ? GetConnectionKey(ActiveConnection) : null;
+            _userSettings.Save();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to persist connection settings");
+        }
     }
 
-    private static IReadOnlyList<ConnectionProfile> CreateDefaultConnections()
+    public void Dispose()
     {
-        return
-        [
-            new ConnectionProfile
-            {
-                Id = "main",
-                DisplayName = "Main Depot",
-                Port = "ssl:perforce.example.com:1666",
-                Workspace = "b4u-main-ws"
-            },
-            new ConnectionProfile
-            {
-                Id = "sandbox",
-                DisplayName = "Sandbox Depot",
-                Port = "ssl:perforce-sandbox.example.com:1666",
-                Workspace = "b4u-sandbox-ws"
-            }
-        ];
+        _connectionPool?.Dispose();
     }
+}
+
+/// <summary>
+/// Result of connection testing
+/// </summary>
+public record ConnectionTestResult(bool IsSuccess, string? ErrorMessage = null)
+{
+    public static ConnectionTestResult Success() => new(true);
+    public static ConnectionTestResult Failure(string error) => new(false, error);
 }

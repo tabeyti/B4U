@@ -1,14 +1,246 @@
-<reactiveui:ReactiveUserControl xmlns="https://github.com/avaloniaui"
-                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                                xmlns:reactiveui="using:ReactiveUI.Avalonia"
-                                xmlns:vm="using:B4U.ViewModels"
-                                x:Class="B4U.Views.HeaderStatusView"
-                                x:DataType="vm:HeaderStatusViewModel">
-  <Border Padding="12" Background="#222B36">
-    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="16">
-      <TextBlock Text="{Binding ActiveConnectionName}" FontWeight="Bold" />
-      <TextBlock Grid.Column="1" Text="{Binding ActiveWorkspace}" />
-      <TextBlock Grid.Column="2" Text="{Binding StatusMessage}" HorizontalAlignment="Right" />
+<?xml version="1.0" encoding="UTF-8" ?>
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="50"
+             xmlns:pcs="using:B4U.Perforce.Records"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:ctrls="using:B4U.Controls"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:views="clr-namespace:B4U.Views"
+             x:DataType="vm:HeaderStatusViewModel"
+             x:Class="B4U.Views.HeaderStatusView">
+    <Grid>
+        <!-- Header layout -->
+        <Grid RowDefinitions="Auto,Auto">
+            <!-- Top spacer - controlled by styles -->
+            <Border x:Name="TopSpacer" Grid.Row="0" Background="{DynamicResource RibbonBackgroundColor}"
+					IsHitTestVisible="False"/>
+            
+			<!--Background Animation-->
+			<ctrls:RibbonBackground IsHitTestVisible="False" Opacity=".2" Grid.Row="1"/>
+
+            <Border Grid.Row="1"
+                    Padding="10"
+                    Margin="10 0 0 0">
+                <Grid ColumnDefinitions="Auto,Auto">
+					<!-- Connection area -->
+                    <StackPanel Grid.Column="0">
+                        <!-- Full connection info box (normal mode) -->
+                        <Border x:Name="ConnectionInfoBox"
+                                BorderBrush="{DynamicResource AppBrush.Border.Emphasis}"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                HorizontalAlignment="Left"
+                                Padding="5">
+                            <Border.Background>
+                                <SolidColorBrush Color="{DynamicResource SemiBackground0Color}" Opacity=".65" />
+                            </Border.Background>
+                            <Grid ColumnDefinitions="Auto,Auto,Auto">
+                                <Image x:Name="HeaderIcon"
+                                       Grid.Column="0"
+                                       Source="/Assets/icon.ico"
+                                       Opacity="0.8" />
+                                <Grid RowDefinitions="Auto,Auto,Auto"
+                                      Grid.Column="1"
+                                      ColumnDefinitions="Auto,*"
+                                      VerticalAlignment="Center"
+                                      IsVisible="{Binding ConnManager.ActiveConnection, Converter={x:Static conv:CommonStaticConverters.IsNotNull}}">
+                                    <TextBlock Grid.Row="0"
+                                               Grid.Column="0"
+                                               VerticalAlignment="Center"
+
+                                               Foreground="{DynamicResource AppBrush.Text.Primary}"
+                                               Text="User"
+                                               Margin="0,0,5,0" />
+                                    <SelectableTextBlock Grid.Row="0"
+                                                         Grid.Column="1"
+                                                         VerticalAlignment="Center"
+                                                         Margin="0,0,5,2"
+                                                         Text="{Binding ConnManager.ActiveConnection.User, FallbackValue=''}" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="0"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AppBrush.Text.Primary}"
+                                               Text="Client"
+                                               Margin="0,0,5,0" />
+                                    <SelectableTextBlock Grid.Row="1"
+                                                         Grid.Column="1"
+                                                         VerticalAlignment="Center"
+                                                         Margin="0,0,5,2"
+                                                         Text="{Binding ConnManager.ActiveConnection.Client, FallbackValue=''}" />
+                                    <TextBlock Grid.Row="2"
+                                               Grid.Column="0"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AppBrush.Text.Primary}"
+                                               Text="Server"
+                                               Margin="0,0,5,0" />
+                                    <SelectableTextBlock Grid.Row="2"
+                                                         Grid.Column="1"
+                                                         Margin="0,0,5,2"
+                                                         Text="{Binding ConnManager.ActiveConnection.Port, FallbackValue=''}"
+                                                         VerticalAlignment="Center" />
+                                </Grid>
+                                <Button Classes="Small Ghost"
+                                        Grid.Column="2"
+                                        Theme="{DynamicResource BorderlessButton}"
+                                        VerticalAlignment="Top"
+                                        IsVisible="{Binding ConnManager.AvailableConnections, Converter={x:Static conv:CommonStaticConverters.IsNotEmpty}}"
+                                        HorizontalAlignment="Right">
+									<i:Icon Value="{DynamicResource AppIcon.ChevronDown}" FontWeight="ExtraLight"/>
+                                    <Button.Flyout>
+                                        <MenuFlyout ItemsSource="{Binding ConnManager.AvailableConnections}">
+                                            <MenuFlyout.ItemContainerTheme>
+                                                <ControlTheme TargetType="MenuItem"
+                                                              BasedOn="{StaticResource {x:Type MenuItem}}"
+                                                              x:DataType="vm:ConnectionInfo">
+                                                    <Setter Property="CommandParameter" Value="{Binding .}" />
+													<Setter Property="Command" Value="{Binding $parent[UserControl].DataContext.SwitchConnectionCommand}"/>
+                                                </ControlTheme>
+                                            </MenuFlyout.ItemContainerTheme>
+                                            <MenuFlyout.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ConnectionInfo">
+                                                    <TextBlock Text="{Binding Name}" IsEnabled="{Binding !IsActive}" />
+                                                </DataTemplate>
+                                            </MenuFlyout.ItemTemplate>
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        
+                        <!-- Compact connection bar -->
+                        <StackPanel x:Name="CompactConnectionBar"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Left">
+                            <Image Source="/Assets/icon.ico"
+                                   Width="24"
+                                   Opacity="0.8"
+                                   Margin="0,0,10,0" />
+                            <Border BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="5,3">
+                                <Border.Background>
+                                    <SolidColorBrush Color="{DynamicResource SemiBackground0Color}" Opacity=".65" />
+                                </Border.Background>
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="5"
+											Margin="5 0 0 0"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding ConnManager.ActiveConnection, Converter={x:Static conv:CommonStaticConverters.IsNotNull}}">
+                                    <SelectableTextBlock VerticalAlignment="Center"
+                                                         Margin="0,0,5,0"
+                                                         Text="{Binding ConnManager.ActiveConnection.Client, FallbackValue=''}" />
+                                    <SelectableTextBlock Margin="0,0,5,0"
+                                                         Text="{Binding ConnManager.ActiveConnection.Port, FallbackValue=''}"
+                                                         VerticalAlignment="Center" />
+                                    <SelectableTextBlock VerticalAlignment="Center"
+                                                         Margin="0,0,5,0"
+                                                         Text="{Binding ConnManager.ActiveConnection.User, FallbackValue=''}" />
+									<Button Classes="Primary"
+											Theme="{DynamicResource BorderlessButton}"
+											VerticalAlignment="Center"
+											IsVisible="{Binding ConnManager.AvailableConnections, Converter={x:Static conv:CommonStaticConverters.IsNotEmpty}}"
+											HorizontalAlignment="Right">
+										<i:Icon Value="{DynamicResource AppIcon.ChevronDown}"/>
+										<Button.Flyout>
+											<MenuFlyout ItemsSource="{Binding ConnManager.AvailableConnections}">
+												<MenuFlyout.ItemContainerTheme>
+													<ControlTheme TargetType="MenuItem"
+																  BasedOn="{StaticResource {x:Type MenuItem}}"
+																  x:DataType="vm:ConnectionInfo">
+														<Setter Property="CommandParameter" Value="{Binding .}" />
+														<Setter Property="Command" Value="{Binding $parent[UserControl].DataContext.SwitchConnectionCommand}"/>
+													</ControlTheme>
+												</MenuFlyout.ItemContainerTheme>
+												<MenuFlyout.ItemTemplate>
+													<DataTemplate x:DataType="vm:ConnectionInfo">
+														<TextBlock Text="{Binding Name}"
+																   IsEnabled="{Binding !IsActive}" />
+													</DataTemplate>
+												</MenuFlyout.ItemTemplate>
+											</MenuFlyout>
+										</Button.Flyout>
+									</Button>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                    
+                    <!-- Action buttons and user avatar -->
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                        <Button x:Name="SettingsButton"
+                                Classes="Primary"
+                                Theme="{DynamicResource BorderlessButton}"
+                                ToolTip.Tip="Settings"
+                                HorizontalAlignment="Left">
+                            <i:Icon Value="{DynamicResource AppIcon.Settings}"/>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft"
+                                            x:DataType="vm:HeaderStatusViewModel">
+                                    <MenuItem Header="Manage Connections"
+                                              Command="{Binding OpenConnectionManagerCommand}">
+                                        <MenuItem.Icon>
+                                            <i:Icon Value="{DynamicResource AppIcon.ConnectionManager}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Manage External Tools"
+                                              Command="{Binding OpenExternalToolsManagerCommand}">
+                                        <MenuItem.Icon>
+                                            <i:Icon Value="{DynamicResource AppIcon.ExternalTools}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+									<Separator/>
+									<MenuItem Header="Settings"
+                                              Command="{Binding OpenSettingsCommand}">
+                                        <MenuItem.Icon>
+                                            <i:Icon Value="{DynamicResource AppIcon.Settings}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button Classes="Primary"
+                                Theme="{DynamicResource BorderlessButton}"
+                                ToolTip.Tip="Refresh"
+                                Padding="3"
+                                Command="{Binding RefreshCommand}"
+                                HorizontalAlignment="Left">
+                            <i:Icon Value="{DynamicResource AppIcon.Refresh}"/>
+                        </Button>
+                        
+                        <!-- User Avatar (always shows - either from provider or generated initials) -->
+                        <Border Width="24"
+                                Height="24"
+                                CornerRadius="18"
+                                ClipToBounds="True"
+                                BorderThickness="2"
+                                BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                                ToolTip.Tip="{Binding ConnManager.ActiveConnection.User}"
+                                IsVisible="{Binding ConnManager.ActiveConnection, Converter={x:Static conv:CommonStaticConverters.IsNotNull}}">
+                            <Panel>
+                                <!-- Avatar image (always available - either real or generated) -->
+                                <Image Source="{Binding CurrentUserAvatar}"
+                                       Stretch="UniformToFill"/>
+                                <!-- Loading indicator overlay -->
+                                <Border Background="#80000000"
+                                        IsVisible="{Binding IsLoadingAvatar}">
+                                    <ProgressBar Width="20" Height="20" IsIndeterminate="True" ShowProgressText="False" Theme="{DynamicResource ProgressRing}"/>
+                                </Border>
+                            </Panel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
-  </Border>
-</reactiveui:ReactiveUserControl>
+</UserControl>

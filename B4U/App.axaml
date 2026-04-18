@@ -1,13 +1,144 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="using:B4U"
              x:Class="B4U.App"
-             RequestedThemeVariant="Dark">
-  <Application.DataTemplates>
-    <local:ViewLocator />
-  </Application.DataTemplates>
+             xmlns:local="using:B4U"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:semi="https://irihi.tech/semi"
+             xmlns:u-semi="https://irihi.tech/ursa/themes/semi"
+             xmlns:u="https://irihi.tech/ursa"
+			 xmlns:b="https://www.myget.org/F/xamlbehaviors-nightly/api/v"
+             xmlns:dialogHostAvalonia="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
+             xmlns:dock="clr-namespace:Dock.Avalonia.Controls;assembly=Dock.Avalonia"
+             RequestedThemeVariant="Dark"
+             xmlns:avalonia_controls="using:Avalonia.Controls"
+             xmlns:avalonia_controls_primitives="using:Avalonia.Controls.Primitives">
 
-  <Application.Styles>
-    <FluentTheme />
-  </Application.Styles>
+    <Application.DataTemplates>
+        <local:ViewLocator/>
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://LiveMarkdown.Avalonia/Defaults.axaml"/>
+                <ResourceInclude Source="avares://B4U/Styles/AppIconResources.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+            
+            <Thickness x:Key="ExpanderHeaderPadding">2,2,2,2</Thickness>
+            <Thickness x:Key="ListBoxItemDefaultPadding">12,2,12,2</Thickness>
+            <conv:BoolToStringConverter x:Key="BoolToStringConverter"/>
+            <conv:BoolToIconConverter x:Key="BoolToIconConverter"/>
+            <conv:IconResourceKeyConverter x:Key="IconResourceKeyConverter"/>
+            <conv:StringToBrushConverter x:Key="StringToBrushConverter"/>
+            <ControlRecycling x:Key="ControlRecyclingKey" />
+            
+            <!-- Theme-aware Dock border brush - uses Semi's border color -->
+            <!-- Note: DockThemeBorderLowBrush will automatically use the theme's SemiColorBorder -->
+            <!-- The SemiColorBorder, SemiColorFill0-2 are defined in Styles/Tokens/*Overrides.axaml -->
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <Style Selector="Window:HanumanInstitute.MvvmDialogs.Avalonia.MessageBox">
+            <Setter Property="ExtendClientAreaToDecorationsHint" Value="True"/>
+        </Style>
+        <Style Selector="Button.Tiny">
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <!--For HanumanInstitute.MvvmDialogs.Avalonia -->
+        <!--<Style Selector="dialogHostAvalonia|DialogHost">
+            <Setter Property="OverlayBackground" Value="#FFFFFF"/>
+        </Style>-->
+        <!-- tree data grid style updates -->
+        <Style Selector="TreeDataGridExpanderCell /template/ ToggleButton /template/ PathIcon#ChevronPath.Small">
+            <Setter Property="Width" Value="15" />
+            <Setter Property="Height" Value="15" />
+        </Style>
+
+        <Style Selector="DataGridRow /template/ DataGridCellsPresenter#PART_CellsPresenter">
+            <Setter Property="MaxHeight" Value="25"/>
+        </Style>
+
+        <Style Selector="TreeDataGridRow">
+            <Setter Property="MinHeight" Value="25"/>
+            <Setter Property="CornerRadius" Value="0"/>
+        </Style>
+
+        <Style Selector="ToggleButton">
+            <Setter Property="Padding" Value="2"/>
+        </Style>
+
+        <!-- <Style Selector="DataGridRow /template/ Border#RowBorder"> -->
+        <!--     <Setter Property="MaxHeight" Value="25"/> -->
+        <!-- </Style> -->
+    
+        <FluentTheme />
+        <DockFluentTheme />
+        <semi:SemiTheme Locale="en-US" />
+        <u-semi:SemiTheme Locale="en-US"/>
+        <semi:AvaloniaEditSemiTheme />
+        <semi:SemiPopupAnimations />
+        <semi:TreeDataGridSemiTheme />
+        <semi:DataGridSemiTheme />
+        <semi:ColorPickerSemiTheme />
+        <StyleInclude Source="avares://B4U/Styles/SemiOverrides.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/ListBox.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/Expander.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Dock/DockStyles.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/Ursa.Loading.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/DataGrid.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/Progress.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/CompactMode.axaml" />
+        <StyleInclude Source="avares://LiveMarkdown.Avalonia/Styles.axaml"/>
+
+        <Style Selector="DockControl">
+            <Setter Property="(ControlRecyclingDataTemplate.ControlRecycling)" Value="{StaticResource ControlRecyclingKey}" />
+        </Style>
+
+        <Style Selector="RadioButton">
+            <Setter Property="Padding" Value="4"/>
+        </Style>
+
+        <!-- Active layout button style in sidebar -->
+        <Style Selector="Button.Active">
+            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Subtle}"/>
+        </Style>
+
+        <Style Selector="u|NumericUpDown">
+            <Setter Property="MinWidth" Value="16"/>
+            <Setter Property="MinHeight" Value="16"/>
+        </Style>
+
+        <Style Selector="u|PaginationButton">
+            <Setter Property="MinWidth" Value="16"/>
+            <Setter Property="MinHeight" Value="16"/>
+        </Style>
+
+		<!--Apply Semi Font Sizes to all controls for font scaling in settings-->
+		<Style Selector="TextBox">
+            <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}" />
+        </Style>
+
+		<Style Selector="SelectableTextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}" />
+        </Style>
+
+		<Style Selector="UserControl">
+			<Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}" />
+		</Style>
+
+		<Style Selector="Window">
+			<Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}" />
+		</Style>
+
+		<!--Fix for the Semi overpadding for buttons-->
+		<Style Selector="Button">
+			<Setter Property="Padding" Value="3" />
+		</Style>
+
+
+        <StyleInclude Source="avares://Xaml.Behaviors.Interactions.Draggable/Styles.axaml" />
+
+    </Application.Styles>
 </Application>

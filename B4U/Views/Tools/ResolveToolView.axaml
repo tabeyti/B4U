@@ -1,0 +1,666 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:tools="using:B4U.ViewModels.Tools"
+             xmlns:model="using:B4U.Core.Models"
+             mc:Ignorable="d"
+             d:DesignWidth="1200"
+             d:DesignHeight="760"
+             x:Class="B4U.Views.Tools.ResolveToolView"
+             x:DataType="tools:ResolveToolViewModel">
+    <Grid RowDefinitions="Auto,Auto,*">
+        <!-- Loading overlay -->
+        <u:Loading IsLoading="{Binding IsLoading}"
+                   Grid.RowSpan="3"
+                   ZIndex="100" />
+        <!-- Header -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource SemiColorBackground0}"
+                Padding="12"
+                IsVisible="{Binding HasSession}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Grid.Column="0"
+                        BorderBrush="{DynamicResource SemiColorInformationLight}"
+                        BorderThickness="1"
+                        Padding="12,8"
+                        CornerRadius="3">
+                    <StackPanel Spacing="4"
+                                Orientation="Horizontal">
+                        <TextBlock Classes="H4"
+                                   FontWeight="SemiBold"
+                                   Text="{Binding SourceLabel}" />
+                        <TextBlock Text="{Binding SummaryText}"
+                                   Classes="Secondary"
+                                   Opacity="0.8" />
+                        <TextBlock IsVisible="{Binding SkippedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Text="{Binding SkippedText}"
+                                   Opacity="0.6"
+                                   FontStyle="Italic" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2"
+                        Background="{DynamicResource SemiColorInformationLight}"
+                        Padding="12,8"
+                        CornerRadius="6"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{Binding BatchSummary}"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                </Border>
+            </Grid>
+        </Border>
+        <!-- Empty state when no session -->
+        <StackPanel Grid.Row="2"
+                    IsVisible="{Binding !HasSession}"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Spacing="16">
+            <i:Icon Value="mdi-source-merge"
+                    FontSize="64"
+                    Opacity="0.3" />
+            <TextBlock Classes="H4"
+                       Text="{Binding EmptyStateTitle}"
+                       HorizontalAlignment="Center"
+                       Opacity="0.7" />
+            <TextBlock Text="{Binding EmptyStateMessage}"
+                       HorizontalAlignment="Center"
+                       Opacity="0.5"
+                       TextWrapping="Wrap"
+                       MaxWidth="400" />
+            <Button Theme="{DynamicResource FilledButton}"
+                    Content="Refresh"
+                    HorizontalAlignment="Center"
+                    Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Load all unresolved files in workspace">
+                <Button.ContentTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8">
+                            <i:Icon Value="mdi-refresh"
+                                    FontSize="16" />
+                            <TextBlock Text="Load Unresolved Files"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </Button.ContentTemplate>
+            </Button>
+        </StackPanel>
+        <!-- Main content area -->
+        <Grid Grid.Row="2"
+              RowDefinitions="Auto,Auto,*"
+              IsVisible="{Binding HasSession}">
+            <!-- Toolbar with selection and batch actions -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource SemiColorBackground1}"
+                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    BorderThickness="0,1,0,1"
+                    Padding="12,8">
+                <Grid ColumnDefinitions="*,Auto,*">
+                    <!-- Selection controls and refresh -->
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8">
+                        <Button Classes="Small"
+                                ToolTip.Tip="Refresh - reload all unresolved files"
+                                Command="{Binding RefreshCommand}"
+                                IsEnabled="{Binding !IsInteractiveSessionActive}">
+                            <i:Icon Value="mdi-refresh"
+                                    FontSize="16" />
+                        </Button>
+                        <Rectangle Width="1"
+                                   Fill="{DynamicResource SemiColorBorder}"
+                                   Margin="4,2" />
+                        <u:IconButton Classes="Small Colorful Secondary"
+                                      Content="Select All"
+                                      Theme="{DynamicResource OutlineIconButton}"
+                                      ToolTip.Tip="Select all unresolved files"
+                                      Command="{Binding SelectAllCommand}"
+                                      IsEnabled="{Binding !IsInteractiveSessionActive}" />
+                        <u:IconButton Classes="Small Colorful"
+                                      Content="Select None"
+                                      Theme="{DynamicResource OutlineIconButton}"
+                                      ToolTip.Tip="Deselect all files"
+                                      Command="{Binding SelectNoneCommand}"
+                                      IsEnabled="{Binding !IsInteractiveSessionActive}" />
+                        <TextBlock VerticalAlignment="Center"
+                                   Opacity="0.7"
+                                   Margin="8,0,0,0">
+                            <Run Text="{Binding SelectedCount}" />
+                            <Run Text=" selected" />
+                        </TextBlock>
+                    </StackPanel>
+                    <Rectangle Width="1"
+                               Fill="{DynamicResource SemiColorBorder}"
+                               Margin="8,2"
+                               Grid.Column="1" />
+                    <!-- Batch actions for selected -->
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                Spacing="4"
+                                HorizontalAlignment="Left"
+                                Margin="10 0 0 0"
+                                IsEnabled="{Binding !IsInteractiveSessionActive}">
+                        <TextBlock Text="Apply to Selected:"
+                                   VerticalAlignment="Center"
+                                   FontWeight="SemiBold"
+                                   Opacity="0.8"
+                                   Margin="0,0,8,0" />
+                        <Button Classes="Small"
+                                Theme="{DynamicResource FilledButton}"
+                                Content="Safe"
+                                ToolTip.Tip="Accept safe merges only (-as)"
+                                Command="{Binding ApplyToSelectedCommand}"
+                                CommandParameter="{x:Static model:ResolveAction.Safe}" />
+                        <Button Classes="Small"
+                                Theme="{DynamicResource FilledButton}"
+                                Content="Auto"
+                                ToolTip.Tip="Auto-merge where possible (-am)"
+                                Command="{Binding ApplyToSelectedCommand}"
+                                CommandParameter="{x:Static model:ResolveAction.Auto}" />
+                        <Button Classes="Small"
+                                Theme="{DynamicResource FilledButton}"
+                                Content="Merge"
+                                ToolTip.Tip="Merge with conflict markers (-af)"
+                                Command="{Binding ApplyToSelectedCommand}"
+                                CommandParameter="{x:Static model:ResolveAction.ForceMerge}" />
+                        <Button Classes="Small"
+                                Content="Yours"
+                                ToolTip.Tip="Keep your version (-ay)"
+                                Command="{Binding ApplyToSelectedCommand}"
+                                CommandParameter="{x:Static model:ResolveAction.AcceptYours}" />
+                        <Button Classes="Small"
+                                Content="Theirs"
+                                ToolTip.Tip="Accept their version (-at)"
+                                Command="{Binding ApplyToSelectedCommand}"
+                                CommandParameter="{x:Static model:ResolveAction.AcceptTheirs}" />
+                        <!-- <Rectangle Width="1" Fill="{DynamicResource SemiColorBorder}" Margin="8,2" />
+                        <TextBlock Text="All:"
+                                   VerticalAlignment="Center"
+                                   FontWeight="SemiBold"
+                                   Opacity="0.8"
+                                   Margin="0,0,4,0" />
+                        <Button Classes="Small"
+                                Content="Safe All"
+                                ToolTip.Tip="Apply safe merge to ALL remaining files"
+                                Command="{Binding ApplyToAllCommand}"
+                                CommandParameter="{x:Static model:ResolveAction.Safe}" />
+                        <Button Classes="Small"
+                                Content="Auto All"
+                                ToolTip.Tip="Apply auto merge to ALL remaining files"
+                                Command="{Binding ApplyToAllCommand}"
+                                CommandParameter="{x:Static model:ResolveAction.Auto}" /> -->
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <!-- File grid with TreeDataGrid -->
+            <Grid Grid.Row="2"
+                  ColumnDefinitions="*,Auto,Auto">
+                <TreeDataGrid Grid.Column="0"
+                              Source="{Binding ItemsSource}"
+                              CanUserResizeColumns="True"
+                              CanUserSortColumns="True"
+                              IsEnabled="{Binding !IsInteractiveSessionActive}" />
+                <GridSplitter Grid.Column="1"
+                              Background="{DynamicResource SemiColorBackground4}" />
+                <!-- Right: Detail pane for selected file -->
+                <Border Grid.Column="2"
+                        BorderBrush="{DynamicResource SemiColorPrimaryActive}"
+						BorderThickness="1"
+                        Background="{DynamicResource SemiColorBackground0}">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <!-- Multiple selection message -->
+                        <Border Grid.Row="0"
+                                Grid.RowSpan="5"
+                                IsVisible="{Binding IsMultipleSelected}"
+                                Background="{DynamicResource SemiColorBackground0}">
+                            <StackPanel VerticalAlignment="Center"
+                                        HorizontalAlignment="Center"
+                                        Spacing="8">
+                                <i:Icon Value="mdi-file-multiple"
+                                        FontSize="48"
+                                        Opacity="0.3" />
+                                <TextBlock Text="Multiple files selected"
+                                           Classes="H5"
+                                           HorizontalAlignment="Center"
+                                           Opacity="0.7" />
+                                <TextBlock Text="Select a single file to view details or start interactive resolve."
+                                           HorizontalAlignment="Center"
+                                           Opacity="0.5"
+                                           TextWrapping="Wrap"
+                                           MaxWidth="300" />
+                            </StackPanel>
+                        </Border>
+                        <!-- No selection message -->
+                        <Border Grid.Row="0"
+                                Grid.RowSpan="5"
+                                IsVisible="{Binding SelectedItem, Converter={x:Static ObjectConverters.IsNull}}"
+                                Background="{DynamicResource SemiColorBackground0}">
+                            <StackPanel VerticalAlignment="Center"
+                                        HorizontalAlignment="Center"
+                                        Spacing="8"
+                                        IsVisible="{Binding !IsMultipleSelected}">
+                                <i:Icon Value="mdi-cursor-default-click"
+                                        FontSize="48"
+                                        Opacity="0.3" />
+                                <TextBlock Text="No file selected"
+                                           Classes="H5"
+                                           HorizontalAlignment="Center"
+                                           Opacity="0.7" />
+                                <TextBlock Text="Select a file from the list to view resolve details."
+                                           HorizontalAlignment="Center"
+                                           Opacity="0.5" />
+                            </StackPanel>
+                        </Border>
+                        <!-- File header with per-file actions (only when single file selected) -->
+                        <Border Grid.Row="0"
+                                Padding="12"
+                                Background="{DynamicResource SemiColorBackground0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                BorderThickness="0,0,0,1"
+                                IsVisible="{Binding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Grid RowDefinitions="Auto,Auto,Auto"
+                                  ColumnDefinitions="*,Auto">
+                                <SelectableTextBlock Classes="H5"
+                                                     Text="{Binding SelectedItem.DepotFile}"
+                                                     TextTrimming="CharacterEllipsis"
+                                                     ToolTip.Tip="{Binding SelectedItem.DepotFile}" />
+                                <SelectableTextBlock Grid.Row="1"
+                                                     Text="{Binding SelectedItem.LocalPath}"
+                                                     Opacity="0.6"
+                                                     FontSize="12"
+                                                     TextTrimming="CharacterEllipsis"
+                                                     ToolTip.Tip="{Binding SelectedItem.LocalPath}"
+                                                     Margin="0,4,0,0" />
+                                <!-- Interactive session status -->
+                                <Border Grid.Row="2"
+                                        Grid.ColumnSpan="2"
+                                        Background="{DynamicResource SemiColorSuccessLight}"
+                                        Padding="8,4"
+                                        CornerRadius="4"
+                                        Margin="0,8,0,0"
+                                        IsVisible="{Binding IsInteractiveSessionActive}">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="8">
+                                        <i:Icon Value="mdi-console"
+                                                FontSize="16"
+                                                Foreground="{DynamicResource SemiColorSuccess}" />
+                                        <TextBlock Text="{Binding InteractiveSessionStatus}"
+                                                   Foreground="{DynamicResource SemiColorSuccess}"
+                                                   FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Border>
+                                <!-- Start Interactive Resolve button (when no session active) -->
+                                <StackPanel Grid.Column="1"
+                                            Grid.RowSpan="2"
+                                            Orientation="Horizontal"
+                                            Spacing="4"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding !IsInteractiveSessionActive}">
+                                    <Button Theme="{DynamicResource FilledButton}"
+                                            BorderBrush="{DynamicResource SemiOrange5Color}"
+                                            BorderThickness="1"
+                                            Command="{Binding StartInteractiveResolveCommand}"
+                                            IsVisible="{Binding IsExternalMergeConfigured}"
+                                            ToolTip.Tip="Start an interactive resolve session for this file">
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="6">
+                                            <i:Icon Value="mdi-source-merge"
+                                                    FontSize="16"
+                                                    Foreground="{DynamicResource SemiOrange5Color}" />
+                                            <TextBlock Text="Start Interactive Resolve"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <!-- Interactive session actions (only visible during active session) -->
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource SemiColorSuccessLight}"
+                                Padding="12,8"
+                                IsVisible="{Binding IsInteractiveSessionActive}">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="8">
+                                <TextBlock Text="Actions:"
+                                           VerticalAlignment="Center"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SemiColorSuccess}"
+                                           Margin="0,0,4,0" />
+                                <Button Theme="{DynamicResource FilledButton}"
+                                        Command="{Binding InteractiveMergeToolCommand}"
+                                        ToolTip.Tip="Launch the merge tool to manually resolve conflicts">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="6">
+                                        <i:Icon Value="mdi-application-edit"
+                                                FontSize="14" />
+                                        <TextBlock Text="Merge Tool"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Small"
+                                        Content="Accept Edit"
+                                        ToolTip.Tip="Accept the edited merge result (ae)"
+                                        Command="{Binding InteractiveAcceptEditCommand}" />
+                                <Button Classes="Small"
+                                        Content="Accept Yours"
+                                        ToolTip.Tip="Keep your version (ay)"
+                                        Command="{Binding InteractiveAcceptYoursCommand}" />
+                                <Button Classes="Small"
+                                        Content="Accept Theirs"
+                                        ToolTip.Tip="Accept their version (at)"
+                                        Command="{Binding InteractiveAcceptTheirsCommand}" />
+                                <Button Classes="Small"
+                                        Content="Auto Merge"
+                                        ToolTip.Tip="Auto-merge where possible (am)"
+                                        Command="{Binding InteractiveAcceptMergeCommand}" />
+                                <Rectangle Width="1"
+                                           Fill="{DynamicResource SemiColorBorder}"
+                                           Margin="8,2" />
+                                <Button Classes="Small Warning"
+                                        Content="Cancel"
+                                        ToolTip.Tip="Cancel resolve and revert file changes"
+                                        Command="{Binding CancelInteractiveResolveCommand}" />
+                            </StackPanel>
+                        </Border>
+                        <!-- Diff buttons -->
+                        <Border Grid.Row="2"
+                                Background="{DynamicResource SemiColorFill0}"
+                                Padding="12,8"
+                                IsVisible="{Binding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="8">
+                                    <TextBlock Text="Compare:"
+                                               VerticalAlignment="Center"
+                                               FontWeight="SemiBold"
+                                               Opacity="0.8"
+                                               Margin="0,0,4,0" />
+                                    <Button Classes="Small Solid"
+                                            Content="Yours vs Theirs"
+                                            FontWeight="Regular"
+                                            ToolTip.Tip="Compare your workspace file against their revision"
+                                            Command="{Binding ShowWorkspaceVsTheirsCommand}" />
+                                    <Button Classes="Small Solid"
+                                            Content="Yours vs Base"
+                                            FontWeight="Regular"
+                                            ToolTip.Tip="Compare your workspace file against the base revision"
+                                            Command="{Binding ShowYoursVsBaseCommand}" />
+                                    <Button Classes="Small Solid"
+                                            Content="Theirs vs Base"
+                                            FontWeight="Regular"
+                                            ToolTip.Tip="Compare their revision against the base revision"
+                                            Command="{Binding ShowTheirsVsBaseCommand}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1"
+                                            Orientation="Horizontal"
+                                            Spacing="8"
+                                            IsVisible="{Binding IsExternalDiffConfigured}">
+                                    <TextBlock Text="Use External Diff:"
+                                               VerticalAlignment="Center"
+                                               Opacity="0.7"
+                                               FontSize="12" />
+                                    <ToggleSwitch IsChecked="{Binding UseExternalDiff}"
+                                                  ToolTip.Tip="Toggle between internal diff viewer and external diff application"
+                                                  OffContent=""
+                                                  OnContent=""
+                                                  Padding="0"
+                                                  Margin="0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <!-- File details and preview -->
+                        <ScrollViewer Grid.Row="3"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="12"
+                                        Spacing="16"
+                                        IsVisible="{Binding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <!-- Interactive Session Diff Chunk Info (shown during active session) -->
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding IsInteractiveSessionActive}">
+                                    <TextBlock Text="Interactive Session - Diff Analysis"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource SemiColorSuccess}" />
+                                    <Border Background="{DynamicResource SemiColorSuccessLight}"
+                                            Padding="12"
+                                            CornerRadius="6">
+                                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                                              ColumnDefinitions="Auto,*"
+                                              RowSpacing="6"
+                                              ColumnSpacing="12">
+                                            <!-- File stat data -->
+                                            <TextBlock Grid.Row="0"
+                                                       Grid.ColumnSpan="2"
+                                                       Text="{Binding InteractiveFileStatData}"
+                                                       FontFamily="Cascadia Code,Consolas,Monospace"
+                                                       FontSize="11"
+                                                       TextWrapping="Wrap"
+                                                       Opacity="0.9"
+                                                       Margin="0,0,0,8"
+                                                       IsVisible="{Binding InteractiveFileStatData, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <!-- Conflicts row (highlighted if > 0) -->
+                                            <Border Grid.Row="1"
+                                                    Grid.ColumnSpan="2"
+                                                    Background="{DynamicResource SemiColorDangerLight}"
+                                                    Padding="8,4"
+                                                    CornerRadius="4"
+                                                    Margin="0,0,0,4"
+                                                    IsVisible="{Binding InteractiveDiffChunks.HasConflicts}">
+                                                <StackPanel Orientation="Horizontal"
+                                                            Spacing="8">
+                                                    <i:Icon Value="mdi-alert-circle"
+                                                            FontSize="16"
+                                                            Foreground="{DynamicResource SemiColorDanger}" />
+                                                    <TextBlock FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource SemiColorDanger}">
+                                                        <Run Text="{Binding InteractiveDiffChunks.Conflicting}" />
+                                                        <Run Text=" conflicting chunk(s) require manual resolution" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Border>
+                                            <!-- Yours changes -->
+                                            <TextBlock Grid.Row="2"
+                                                       Grid.Column="0"
+                                                       Text="Your changes:"
+                                                       Opacity="0.7" />
+                                            <TextBlock Grid.Row="2"
+                                                       Grid.Column="1"
+                                                       Text="{Binding InteractiveDiffChunks.Yours}"
+                                                       FontWeight="SemiBold" />
+                                            <!-- Theirs changes -->
+                                            <TextBlock Grid.Row="3"
+                                                       Grid.Column="0"
+                                                       Text="Their changes:"
+                                                       Opacity="0.7" />
+                                            <TextBlock Grid.Row="3"
+                                                       Grid.Column="1"
+                                                       Text="{Binding InteractiveDiffChunks.Theirs}"
+                                                       FontWeight="SemiBold" />
+                                            <!-- Both changes -->
+                                            <TextBlock Grid.Row="4"
+                                                       Grid.Column="0"
+                                                       Text="Both (non-conflicting):"
+                                                       Opacity="0.7" />
+                                            <TextBlock Grid.Row="4"
+                                                       Grid.Column="1"
+                                                       Text="{Binding InteractiveDiffChunks.Both}"
+                                                       FontWeight="SemiBold" />
+                                            <!-- Total -->
+                                            <TextBlock Grid.Row="5"
+                                                       Grid.Column="0"
+                                                       Text="Total chunks:"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock Grid.Row="5"
+                                                       Grid.Column="1"
+                                                       Text="{Binding InteractiveDiffChunks.Total}"
+                                                       FontWeight="Bold" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                <!-- File metadata -->
+                                <Border Background="{DynamicResource SemiColorFill0}"
+                                        Padding="12"
+                                        CornerRadius="6">
+                                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                                          ColumnDefinitions="Auto,*">
+                                        <TextBlock Text="Change:"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,0,16,6" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding SelectedItem.ChangeId}"
+                                                   Opacity="0.9" />
+                                        <TextBlock Grid.Row="1"
+                                                   Text="Action:"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,0,16,6" />
+                                        <TextBlock Grid.Row="1"
+                                                   Grid.Column="1"
+                                                   Text="{Binding SelectedItem.Action}"
+                                                   Opacity="0.9" />
+                                        <TextBlock Grid.Row="2"
+                                                   Text="Type:"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,0,16,6" />
+                                        <TextBlock Grid.Row="2"
+                                                   Grid.Column="1"
+                                                   Text="{Binding SelectedItem.FileType}"
+                                                   Opacity="0.9" />
+                                        <TextBlock Grid.Row="3"
+                                                   Text="Base:"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,0,16,6" />
+                                        <TextBlock Grid.Row="3"
+                                                   Grid.Column="1"
+                                                   Text="{Binding SelectedItem.BaseSpec}"
+                                                   Opacity="0.9"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Grid.Row="4"
+                                                   Text="Theirs:"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,0,16,0" />
+                                        <TextBlock Grid.Row="4"
+                                                   Grid.Column="1"
+                                                   Text="{Binding SelectedItem.TheirsSpec}"
+                                                   Opacity="0.9"
+                                                   TextWrapping="Wrap" />
+                                    </Grid>
+                                </Border>
+                                <!-- Diff chunk summary -->
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding SelectedItem.TotalDiffChunks}">
+                                    <TextBlock Text="Merge Summary"
+                                               FontWeight="SemiBold"
+                                               Opacity="0.8" />
+                                    <Border Background="{DynamicResource SemiColorFill0}"
+                                            Padding="12"
+                                            CornerRadius="6">
+                                        <Grid ColumnDefinitions="Auto,*"
+                                              RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                                              RowSpacing="6"
+                                              ColumnSpacing="12">
+                                            <!-- Conflicts row (highlighted if > 0) -->
+                                            <Border Grid.Row="0"
+                                                    Grid.ColumnSpan="2"
+                                                    Background="{DynamicResource SemiColorDangerLight}"
+                                                    Padding="8,4"
+                                                    CornerRadius="4"
+                                                    IsVisible="{Binding SelectedItem.HasConflicts}">
+                                                <StackPanel Orientation="Horizontal"
+                                                            Spacing="8">
+                                                    <i:Icon Value="mdi-alert-circle"
+                                                            FontSize="16"
+                                                            Foreground="{DynamicResource SemiColorDanger}" />
+                                                    <TextBlock FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource SemiColorDanger}">
+                                                        <Run Text="{Binding SelectedItem.DiffChunksConflicting}" />
+                                                        <Run Text=" conflicting chunk(s) require manual resolution" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Border>
+                                            <!-- Yours changes -->
+                                            <TextBlock Grid.Row="1"
+                                                       Grid.Column="0"
+                                                       Text="Your changes:"
+                                                       Opacity="0.7" />
+                                            <TextBlock Grid.Row="1"
+                                                       Grid.Column="1"
+                                                       Text="{Binding SelectedItem.DiffChunksYours}" />
+                                            <!-- Theirs changes -->
+                                            <TextBlock Grid.Row="2"
+                                                       Grid.Column="0"
+                                                       Text="Their changes:"
+                                                       Opacity="0.7" />
+                                            <TextBlock Grid.Row="2"
+                                                       Grid.Column="1"
+                                                       Text="{Binding SelectedItem.DiffChunksTheirs}" />
+                                            <!-- Both changes -->
+                                            <TextBlock Grid.Row="3"
+                                                       Grid.Column="0"
+                                                       Text="Both (non-conflicting):"
+                                                       Opacity="0.7" />
+                                            <TextBlock Grid.Row="3"
+                                                       Grid.Column="1"
+                                                       Text="{Binding SelectedItem.DiffChunksBoth}" />
+                                            <!-- Total -->
+                                            <TextBlock Grid.Row="4"
+                                                       Grid.Column="0"
+                                                       Text="Total chunks:"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock Grid.Row="4"
+                                                       Grid.Column="1"
+                                                       Text="{Binding SelectedItem.TotalDiffChunks}"
+                                                       FontWeight="SemiBold" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                <!-- Content resolve type (fallback if no diff chunks) -->
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding SelectedItem.RawPreviewText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Text="Resolve Type"
+                                               FontWeight="SemiBold"
+                                               Opacity="0.8"
+                                               IsVisible="{Binding !SelectedItem.TotalDiffChunks}" />
+                                    <Border Background="{DynamicResource SemiColorFill0}"
+                                            Padding="12"
+                                            CornerRadius="6"
+                                            IsVisible="{Binding !SelectedItem.TotalDiffChunks}">
+                                        <TextBlock FontFamily="Cascadia Code,Consolas,Monospace"
+                                                   Text="{Binding SelectedItem.RawPreviewText}"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="12" />
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <!-- Command output -->
+                        <Border Grid.Row="4"
+                                Background="{DynamicResource SemiColorBackground1}"
+                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                BorderThickness="0,1,0,0"
+                                IsVisible="{Binding LastOutput, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <Expander Header="Command Output"
+                                      IsExpanded="False"
+                                      Padding="0">
+                                <ScrollViewer MaxHeight="200"
+                                              HorizontalScrollBarVisibility="Auto"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <TextBlock FontFamily="Cascadia Code,Consolas,Monospace"
+                                               Text="{Binding LastOutput}"
+                                               Margin="12"
+                                               FontSize="11" />
+                                </ScrollViewer>
+                            </Expander>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

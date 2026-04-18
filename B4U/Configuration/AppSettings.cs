@@ -1,11 +1,69 @@
-namespace B4U.Configuration;
+using System.IO;
+using System.Linq;
 
-internal sealed class AppSettings
+namespace B4U.Configuration
 {
-    public AppSettings(string userDataFolder)
+    public class AppSettings
     {
-        UserDataFolder = userDataFolder;
-    }
+        public string? LogsFolder { get; private set; }
+        
+        /// <summary>
+        /// Helix Swarm integration settings
+        /// </summary>
+        public SwarmSettings? SwarmSettings { get; set; }
 
-    public string UserDataFolder { get; }
+        /// <summary>
+        /// The path of the active log file. Used for log file opening button.
+        /// </summary>
+        public string? LogFilePath
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(this.LogsFolder)) { return null; }
+
+                // Grab the last modified txt file in the logs directory
+                return new DirectoryInfo(this.LogsFolder).GetFiles()
+                    .Where(f => f.Extension == ".txt")
+                    ?.OrderByDescending(f => f.LastWriteTime)
+                    .FirstOrDefault()
+                    ?.FullName;
+            }
+        }
+
+        public AppSettings(string? logFolder)
+        {
+            LogsFolder = logFolder;
+        }
+    }
+    
+    /// <summary>
+    /// Configuration for Helix Swarm integration
+    /// </summary>
+    public class SwarmSettings
+    {
+        /// <summary>
+        /// The base URL of the Swarm server (e.g., https://swarm.company.com)
+        /// </summary>
+        public string? ServerUrl { get; set; }
+        
+        /// <summary>
+        /// Username for Swarm authentication (usually same as P4 username)
+        /// </summary>
+        public string? Username { get; set; }
+        
+        /// <summary>
+        /// P4 ticket or password for Swarm authentication
+        /// </summary>
+        public string? Ticket { get; set; }
+        
+        /// <summary>
+        /// Whether to automatically fetch review status for pending changes
+        /// </summary>
+        public bool AutoFetchReviewStatus { get; set; } = true;
+        
+        /// <summary>
+        /// Cache duration for review status in seconds
+        /// </summary>
+        public int CacheDurationSeconds { get; set; } = 120;
+    }
 }

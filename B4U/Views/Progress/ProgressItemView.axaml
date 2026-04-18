@@ -1,0 +1,105 @@
+<UserControl Background="Transparent"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Controls"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="780"
+             d:DesignHeight="180"
+             MaxWidth="1024"
+             x:Class="B4U.Views.Progress.ProgressItemView"
+             x:DataType="vm:ProgressViewModel">
+
+    <Border Classes="ProgressCard">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto"
+              RowSpacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Title}"
+                                   FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"/>
+                        <Border Classes="ProgressStatusPill">
+                            <TextBlock Text="{Binding Active, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Running|Queued}"
+                                       FontSize="10"
+                                       TextWrapping="Wrap"
+                                       FontWeight="SemiBold"/>
+                        </Border>
+                    </StackPanel>
+
+                    <TextBlock IsVisible="{Binding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Opacity="0.78"
+                               TextWrapping="NoWrap"
+                               ToolTip.Tip="{Binding Details}">
+                        <TextBlock.Text>
+                            <MultiBinding Converter="{x:Static conv:PathDisplayConverters.ToLeadingEllipsis}">
+                                <Binding Path="Details"/>
+                                <Binding RelativeSource="{RelativeSource Self}" Path="Bounds.Width"/>
+                                <Binding RelativeSource="{RelativeSource Self}" Path="FontSize"/>
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+
+                <Button Grid.Column="1"
+                        Theme="{DynamicResource BorderlessButton}"
+                        Command="{Binding CancelProgressCommand}"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Padding="4"
+                        Margin="12,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <i:Icon Value="mdi-close-circle-outline"
+                                FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                Foreground="{DynamicResource SemiRed4Color}"/>
+                        <TextBlock Text="Cancel"
+                                   Foreground="{DynamicResource SemiRed4Color}"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <ProgressBar Grid.Row="1"
+                         Height="16"
+                         Minimum="0"
+                         Maximum="100"
+                         IsIndeterminate="{Binding Indeterminate}"
+                         Value="{Binding ProgressValue}"
+                         ShowProgressText="{Binding Active}"/>
+
+            <TextBlock Grid.Row="2"
+                       Text="Waiting for execution"
+                       IsVisible="{Binding !Active}"
+                       Opacity="0.7"/>
+
+            <Grid Grid.Row="3"
+                  ColumnDefinitions="*,Auto,Auto"
+                  ColumnSpacing="16"
+                  IsVisible="{Binding Active}">
+                <TextBlock Text="{Binding TransferString}"
+                           IsVisible="{Binding TransferString, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"/>
+
+                <TextBlock Grid.Column="1"
+                           Text="{Binding ElapsedTimeString, StringFormat=Elapsed {0}}"
+                           IsVisible="{Binding ElapsedTimeString, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Opacity="0.78"
+                           VerticalAlignment="Center"/>
+
+                <TextBlock Grid.Column="2"
+                           Text="{Binding TimeRemainingString, StringFormat=Remaining {0}}"
+                           IsVisible="{Binding TimeRemainingString, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Opacity="0.78"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

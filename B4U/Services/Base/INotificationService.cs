@@ -1,8 +1,24 @@
-namespace B4U.Services.Base;
+using Avalonia.Controls.Notifications;
+using ReactiveUI;
+using System;
+using System.Threading.Tasks;
 
-internal interface INotificationService
+namespace B4U.Services.Base
 {
-    string? LastMessage { get; }
+    public interface INotificationService
+    {
+        public string Message { get; set; }
 
-    void Publish(string message);
+        public Interaction<Notification, bool> NotifyInteraction { get; }
+
+        public Task NotifySuccess(string message, string? title = null);
+
+        public Task NotifyInfo(string message, string? title = null);
+
+        public Task NotifyWarning(string message, string? title = null);
+
+        public Task NotifyError(string message, string? title = null);
+
+        public Task NotifyError(Exception ex, string? message = null, string? title = null);
+    }
 }

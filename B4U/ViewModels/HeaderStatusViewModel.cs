@@ -1,33 +1,139 @@
-using System.Reactive.Linq;
-using ReactiveUI;
-using ReactiveUI.SourceGenerators;
+using Avalonia.Media.Imaging;
+using B4U.Perforce;
 using B4U.Services;
 using B4U.Services.Base;
 using B4U.State;
+using B4U.Configuration;
+using ReactiveUI;
+using System;
+using System.Reactive.Linq;
+using System.Threading.Tasks;
+using ReactiveUI.SourceGenerators;
+using Splat;
+using ILogger = Serilog.ILogger;
 
 namespace B4U.ViewModels;
 
-internal sealed partial class HeaderStatusViewModel : ViewModelBase
+public partial class HeaderStatusViewModel : ViewModelBase
 {
-    public HeaderStatusViewModel(AppState appState, ConnectionManager connectionManager, INotificationService notificationService)
-    {
-        this.WhenAnyValue(_ => appState.ActiveConnectionName)
-            .Subscribe(value => ActiveConnectionName = string.IsNullOrWhiteSpace(value) ? "No active connection" : value);
-        this.WhenAnyValue(_ => appState.ActiveWorkspace)
-            .Subscribe(value => ActiveWorkspace = string.IsNullOrWhiteSpace(value) ? "Workspace not selected" : value);
-        this.WhenAnyValue(_ => notificationService.LastMessage)
-            .Subscribe(value => StatusMessage = string.IsNullOrWhiteSpace(value) ? "Application shell initialized" : value);
+    [Reactive] private AppState _appState;
+    [Reactive] private ConnectionManager _connManager;
+    [Reactive] private bool _isCompactMode = false;
+    [Reactive] private Bitmap? _currentUserAvatar;
+    [Reactive] private bool _isLoadingAvatar;
 
-        if (connectionManager.ActiveConnection is { } activeConnection)
+    private readonly ILogger _logger;
+    private readonly INotificationService _notificationService;
+    private readonly IDialogService _dialogService;
+    private readonly IUserAvatarService _avatarService;
+    private readonly UserSettings _userSettings;
+
+    public HeaderStatusViewModel(
+        ILogger logger,
+        AppState appState,
+        UserSettings userSettings,
+        ConnectionManager connectionManager,
+        INotificationService notificationService,
+        IDialogService dialogService,
+        IUserAvatarService avatarService)
+    {
+        _logger = logger;
+        _notificationService = notificationService;
+        _dialogService = dialogService;
+        _avatarService = avatarService;
+        _userSettings = userSettings;
+        AppState = appState;
+        ConnManager = connectionManager;
+
+        IsCompactMode = _userSettings.IsCompactMode;
+
+        _userSettings.WhenAnyValue(us => us.IsCompactMode).Subscribe(isCompact =>
         {
-            appState.ActiveConnectionName = activeConnection.DisplayName;
-            appState.ActiveWorkspace = activeConnection.Workspace;
+            IsCompactMode = isCompact;
+        });
+
+        // Load avatar when connection changes
+        ConnManager.WhenAnyValue(cm => cm.ActiveConnection)
+            .Where(conn => conn != null)
+            .Throttle(TimeSpan.FromMilliseconds(500))
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(_ => LoadCurrentUserAvatarAsync());
+
+        // Initial load if already connected
+        if (ConnManager.ActiveConnection != null)
+        {
+            LoadCurrentUserAvatarAsync();
         }
     }
 
-    [Reactive] private string _activeConnectionName = "No active connection";
+    private async void LoadCurrentUserAvatarAsync()
+    {
+        try
+        {
+            IsLoadingAvatar = true;
+            CurrentUserAvatar = await _avatarService.GetCurrentUserAvatarAsync(48);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to load current user avatar");
+            CurrentUserAvatar = null;
+        }
+        finally
+        {
+            IsLoadingAvatar = false;
+        }
+    }
 
-    [Reactive] private string _activeWorkspace = "Workspace not selected";
+    [ReactiveCommand]
+    private async Task OpenSettings()
+    {
+        await _dialogService.ShowSettingsDialogAsync();
+    }
 
-    [Reactive] private string _statusMessage = "Application initialized";
+    [ReactiveCommand]
+    private async Task OpenConnectionManager()
+    {
+        await _dialogService.ShowConnectionManagerDialogAsync();
+    }
+
+    [ReactiveCommand]
+    private async Task OpenExternalToolsManager()
+    {
+        await _dialogService.ShowExternalToolsDialogAsync();
+    }
+
+    [ReactiveCommand]
+    private async Task SwitchConnection(ConnectionInfo? connection)
+    {
+        if (connection == null || connection.IsActive)
+        {
+            return;
+        }
+
+        bool switched = await ConnManager.SwitchToConnectionAsync(connection);
+        if (!switched)
+        {
+            await _notificationService.NotifyWarning($"Failed to switch to connection '{connection.Name}'.");
+        }
+    }
+
+    [ReactiveCommand]
+    private async Task Refresh()
+    {
+        try
+        {
+            if (Locator.Current.GetService<IRefreshCoordinator>() is not IRefreshCoordinator refreshCoordinator)
+            {
+                await _notificationService.NotifyError("Refresh service is unavailable.", "Refresh failed");
+                return;
+            }
+
+            await refreshCoordinator.RefreshVisibleToolsAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Header refresh failed");
+            await _notificationService.NotifyError(ex, "Refresh failed");
+        }
+    }
 }

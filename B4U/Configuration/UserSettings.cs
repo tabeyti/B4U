@@ -1,25 +1,193 @@
+using B4U.ViewModels;
 using B4U.Models;
+using System.Collections.Generic;
+using ReactiveUI.SourceGenerators;
+using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System;
+using System.Diagnostics;
+using System.Linq;
 
-namespace B4U.Configuration;
-
-internal sealed class UserSettings
+namespace B4U.Configuration
 {
-    public UserSettings(string settingsPath)
+    /// <summary>
+    /// Available theme modes for the application.
+    /// </summary>
+    public enum ThemeMode
     {
-        SettingsPath = settingsPath;
+        Light,
+        Dark,
+        Aquatic,
+        Desert,
+        Dusk,
+        NightSky
     }
 
-    public string SettingsPath { get; }
-
-    public List<ConnectionProfile> Connections { get; set; } = [];
-
-    public string LastConnectionId { get; set; } = string.Empty;
-
-    public void Save()
+    public partial class UserSettings : ViewModelBase
     {
-        File.WriteAllText(
-            SettingsPath,
-            JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        /// <summary>
+        /// The selected theme mode for the application.
+        /// </summary>
+        [Reactive]
+        public ThemeMode Theme { get; set; } = ThemeMode.Dark;
+
+        /// <summary>
+        /// Flag indicating whether to restore the window size/position
+        /// on application load.
+        /// </summary>
+        [Reactive]
+        public bool RestoreWindowLayout { get; set; }
+
+        /// <summary>
+        /// The directory where this configuration is saved. Not stored within the
+        /// json settings file.
+        /// </summary>
+        [JsonIgnore]
+        public string FilePath { get; private set; }
+
+        /// <summary>
+        /// Local Change Groups persisted across sessions (scoped by connection key inside each group).
+        /// </summary>
+        public List<ChangeGroup> ChangeGroups { get; set; } = new();
+
+        /// <summary>
+        /// Saved Perforce connection configurations.
+        /// </summary>
+        public List<ConnectionInfo> Connections { get; set; } = new();
+
+        /// <summary>
+        /// Persisted active connection key used to restore the selected connection on startup.
+        /// </summary>
+        public string? ActiveConnectionKey { get; set; }
+
+        /// <summary>
+        /// Persisted settings for the History tool.
+        /// </summary>
+        public HistoryToolSettings HistoryTool { get; set; } = new();
+
+        /// <summary>
+        /// Auto-refresh settings for checking server updates.
+        /// </summary>
+        public AutoRefreshSettings AutoRefresh { get; set; } = new();
+
+        /// <summary>
+        /// User-created bookmarks for quick access to files, folders, and changelists.
+        /// </summary>
+        public List<Bookmark> Bookmarks { get; set; } = new();
+
+        /// <summary>
+        /// Settings for the external diff application.
+        /// </summary>
+        public ExternalDiffSettings ExternalDiff { get; set; } = new();
+
+        /// <summary>
+        /// Settings for the external merge application.
+        /// </summary>
+        public ExternalMergeSettings ExternalMerge { get; set; } = new();
+
+        /// <summary>
+        /// User overrides for app-owned semantic UI resources.
+        /// </summary>
+        public UiCustomizationSettings UiCustomization { get; set; } = new();
+
+        /// <summary>
+        /// Whether the application is in normal or compact mode.
+        /// </summary>
+        [Reactive] private bool _isCompactMode = false;
+
+        /// <summary>
+        /// Default page size for paginated file lists across all tools.
+        /// Individual tools may override this value in their own settings (future).
+        /// </summary>
+        public int DefaultPageSize { get; set; } = DefaultPageSizeValue;
+
+        /// <summary>
+        /// Global UI font scale multiplier applied to Semi font-size tokens.
+        /// 1.0 means default token sizes.
+        /// </summary>
+        [Reactive]
+        public double FontScale { get; set; } = DefaultFontScale;
+
+        /// <summary>
+        /// Default value for page size.
+        /// </summary>
+        public const int DefaultPageSizeValue = 50;
+
+        /// <summary>
+        /// Minimum allowed page size.
+        /// </summary>
+        public const int MinPageSize = 10;
+
+        /// <summary>
+        /// Maximum allowed page size.
+        /// </summary>
+        public const int MaxPageSize = 500;
+
+        /// <summary>
+        /// Default value for global font scale.
+        /// </summary>
+        public const double DefaultFontScale = 1.0;
+
+        /// <summary>
+        /// Minimum allowed global font scale.
+        /// </summary>
+        public const double MinFontScale = 0.8;
+
+        /// <summary>
+        /// Maximum allowed global font scale.
+        /// </summary>
+        public const double MaxFontScale = 1.6;
+
+        public UserSettings(string filePath)
+        {
+            FilePath = filePath;
+        }
+
+        public UserSettings(UserSettings userSettings)
+        {
+            HistoryToolSettings historyTool = userSettings.HistoryTool ?? new HistoryToolSettings();
+            AutoRefreshSettings autoRefresh = userSettings.AutoRefresh ?? new AutoRefreshSettings();
+
+            Theme = userSettings.Theme;
+            RestoreWindowLayout = userSettings.RestoreWindowLayout;
+            FilePath = userSettings.FilePath;
+            ChangeGroups = [.. userSettings.ChangeGroups];
+            Connections = [.. userSettings.Connections.Select(c => new ConnectionInfo(c.Name, c.Port, c.User, c.Client, c.Password))];
+            ActiveConnectionKey = userSettings.ActiveConnectionKey;
+            HistoryTool = new HistoryToolSettings
+            {
+                BindToSubmittedInstance = historyTool.BindToSubmittedInstance,
+                MaxResults = historyTool.MaxResults
+            };
+            AutoRefresh = new AutoRefreshSettings
+            {
+                IsEnabled = autoRefresh.IsEnabled,
+                IntervalMinutes = autoRefresh.IntervalMinutes
+            };
+            DefaultPageSize = userSettings.DefaultPageSize;
+            FontScale = userSettings.FontScale;
+            Bookmarks = [.. userSettings.Bookmarks];
+            ExternalDiff = userSettings.ExternalDiff?.Clone() ?? new ExternalDiffSettings();
+            ExternalMerge = userSettings.ExternalMerge?.Clone() ?? new ExternalMergeSettings();
+            UiCustomization = new UiCustomizationSettings
+            {
+                Icons = new Dictionary<string, string>(userSettings.UiCustomization?.Icons ?? new Dictionary<string, string>()),
+                Brushes = new Dictionary<string, string>(userSettings.UiCustomization?.Brushes ?? new Dictionary<string, string>())
+            };
+        }
+
+        /// <summary>
+        /// Saves the current instance's state to the userconfig file location.
+        /// </summary>
+        private object _saveLock = new();
+        public void Save()
+        {
+            lock (_saveLock)
+            {
+                Debug.WriteLine($"Saving settings to {this.FilePath}");
+                File.WriteAllText(this.FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            }
+        }
     }
 }
