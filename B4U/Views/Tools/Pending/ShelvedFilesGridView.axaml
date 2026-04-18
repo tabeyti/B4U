@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:penvm="using:B4U.ViewModels.Tools.Pending"
+             xmlns:common="using:B4U.Controls"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             x:DataType="vm:Tools.Pending.ShelvedFilesGridViewModel"
+             x:Class="B4U.Views.Tools.Pending.ShelvedFilesGridView">
+
+    <common:FlatFileGridControl>
+        <common:FlatFileGridControl.Resources>
+            <DataTemplate x:Key="ActionCell" x:DataType="penvm:PendingFileViewModel">
+                <i:Icon Value="{Binding Icon}"
+                        Foreground="{Binding Brush}"
+                        HorizontalAlignment="Center"
+                        DataContext="{Binding ., Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
+                        x:DataType="conv:FileActionIconStyleInfo"
+                        VerticalAlignment="Center"
+                        FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+            </DataTemplate>
+            <DataTemplate x:Key="PathCell" x:DataType="penvm:PendingFileViewModel">
+                <TextBlock VerticalAlignment="Center"
+                           ToolTip.Tip="{Binding DepotFile}">
+                    <TextBlock.Text>
+                        <MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}">
+                            <Binding Path="DepotFile"/>
+                            <Binding Path="DisplayFileNameOnly"
+                                     RelativeSource="{RelativeSource AncestorType=common:FlatFileGridControl}"/>
+                        </MultiBinding>
+                    </TextBlock.Text>
+                </TextBlock>
+            </DataTemplate>
+        </common:FlatFileGridControl.Resources>
+    </common:FlatFileGridControl>
+</UserControl>

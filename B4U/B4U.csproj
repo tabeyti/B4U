@@ -1,39 +1,73 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
-    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <Product>B4U</Product>
-    <AssemblyTitle>B4U</AssemblyTitle>
-  </PropertyGroup>
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net9.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <Product>B4U</Product>
+        <AssemblyTitle>B4U</AssemblyTitle>
+    </PropertyGroup>
+
 
   <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <AvaloniaResource Remove="Assets\cpp-diff.tmLanguage.json" />
+    <None Remove="Assets\cpp-diff.tmLanguage.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Avalonia.AvaloniaEdit" Version="11.3.0" />
+	<PackageReference Include="Avalonia.Desktop" Version="11.3.11" />
     <PackageReference Include="Avalonia" Version="11.3.11" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.3.11" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.11" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.11" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.11" />
+    <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
     <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" Version="11.3.11" />
+    <PackageReference Include="AvaloniaEdit.TextMate" Version="11.3.0" />
     <PackageReference Include="Dock.Avalonia" Version="11.3.11.22" />
+    <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="11.3.11.22" />
     <PackageReference Include="Dock.Model.ReactiveUI" Version="11.3.11.22" />
     <PackageReference Include="Dock.Serializer.Newtonsoft" Version="11.3.11.22" />
+    <PackageReference Include="Egolds.Xaml.Behaviors.Interactions.Animated" Version="11.3.2" />
+    <PackageReference Include="HotAvalonia" Version="3.1.0" />
+    <PackageReference Include="Irihi.Ursa" Version="1.15.0" />
+    <PackageReference Include="Irihi.Ursa.Themes.Semi" Version="1.15.0" />
+    <PackageReference Include="LiveMarkdown.Avalonia" Version="1.7.0" />
+
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="9.0.6" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="9.0.6" />
     <PackageReference Include="Microsoft.Extensions.Configuration.FileExtensions" Version="9.0.6" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.6" />
+    <PackageReference Include="Projektanker.Icons.Avalonia" Version="9.6.2" />
+    <PackageReference Include="Projektanker.Icons.Avalonia.MaterialDesign" Version="9.6.2" />
     <PackageReference Include="ReactiveUI.Avalonia" Version="11.3.8" />
     <PackageReference Include="ReactiveUI.SourceGenerators" Version="2.2.4">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="Semi.Avalonia" Version="11.2.1.8" />
+    <PackageReference Include="Semi.Avalonia.AvaloniaEdit" Version="11.2.0" />
+    <PackageReference Include="Semi.Avalonia.ColorPicker" Version="11.2.1.9" />
+    <PackageReference Include="Semi.Avalonia.DataGrid" Version="11.2.1.8" />
+    <PackageReference Include="Semi.Avalonia.TreeDataGrid" Version="11.0.10.4" />
     <PackageReference Include="Serilog" Version="4.3.0" />
     <PackageReference Include="Serilog.Settings.Configuration" Version="9.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
     <PackageReference Include="Serilog.Sinks.Debug" Version="3.0.0" />
+    <PackageReference Include="SerilogTimings" Version="3.1.0" />
     <PackageReference Include="Splat.DependencyInjection.SourceGenerator" Version="1.2.3">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        <PrivateAssets>all</PrivateAssets>
+        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="Svg.Skia" Version="3.6.0" />
+    <PackageReference Include="TextMateSharp.Grammars" Version="1.0.70" />
+    <PackageReference Include="Xaml.Behaviors.Interactions" Version="11.3.9.5" />
+    <PackageReference Include="Xaml.Behaviors.Interactions.DragAndDrop" Version="11.3.9.5" />
+    <PackageReference Include="Xaml.Behaviors.Interactions.Draggable" Version="11.3.9.5" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,7 +76,33 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Update="Views\Dialogs\ChangeGroupDialogView.axaml.cs">
+      <DependentUpon>ChangeGroupDialogView.axaml</DependentUpon>
+    </Compile>
+    <Compile Update="Views\Dialogs\PasswordDialogView.axaml.cs">
+      <DependentUpon>PasswordDialogView.axaml</DependentUpon>
+    </Compile>
+    <Compile Update="Views\Tools\Pending\OpenedFilesGridView.axaml.cs">
+      <DependentUpon>OpenedFilesGridView.axaml</DependentUpon>
+    </Compile>
+    <Compile Update="Views\Tools\Pending\ShelvedFilesGridView.axaml.cs">
+      <DependentUpon>ShelvedFilesGridView.axaml</DependentUpon>
+    </Compile>
+    <Compile Update="Views\Tools\Pending\ChangeGroupsView.axaml.cs">
+      <DependentUpon>ChangeGroupsView.axaml</DependentUpon>
+    </Compile>
+    <Compile Update="Views\Tools\ResolveToolView.axaml.cs">
+      <DependentUpon>ResolveToolView.axaml</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+
+
+  <ItemGroup>
     <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Syntaxes\cpp-diff.tmLanguage.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

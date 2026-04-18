@@ -1,20 +1,223 @@
-<reactiveui:ReactiveWindow xmlns="https://github.com/avaloniaui"
-                           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                           xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-                           xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-                           xmlns:reactiveui="using:ReactiveUI.Avalonia"
-                           xmlns:vm="using:B4U.ViewModels"
-                           xmlns:views="using:B4U.Views"
-                           xmlns:dock="clr-namespace:Dock.Avalonia.Controls;assembly=Dock.Avalonia"
-                           mc:Ignorable="d"
-                           x:Class="B4U.Views.MainWindow"
-                           x:DataType="vm:MainWindowViewModel"
-                           Width="{Binding LayoutSettings.WindowLayout.Width, Mode=TwoWay}"
-                           Height="{Binding LayoutSettings.WindowLayout.Height, Mode=TwoWay}"
-                           WindowState="{Binding LayoutSettings.WindowLayout.State, Mode=TwoWay}"
-                           Title="B4U">
-  <Grid RowDefinitions="Auto,*">
-    <views:HeaderStatusView DataContext="{Binding HeaderStatusViewModel}" />
-    <dock:DockControl Grid.Row="1" Layout="{Binding Layout}" Margin="12" />
-  </Grid>
-</reactiveui:ReactiveWindow>
+<?xml version="1.0" encoding="UTF-8" ?>
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DesignWidth="800"
+        d:DesignHeight="450"
+        xmlns:conv="using:B4U.Converters"
+        xmlns:views="clr-namespace:B4U.Views"
+        xmlns:vm="using:B4U.ViewModels"
+        xmlns:m="using:B4U.Models"
+        xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+        xmlns:u="https://irihi.tech/ursa"
+        xmlns:drag="clr-namespace:B4U.Drag;assembly=B4U"
+        Icon="/Assets/icon.ico"
+        Title="B4U"
+        KeyboardNavigation.TabNavigation="None"
+        Width="{Binding LayoutSettings.WindowLayout.Width, Mode=TwoWay}"
+        Height="{Binding LayoutSettings.WindowLayout.Height, Mode=TwoWay}"
+        WindowState="{Binding LayoutSettings.WindowLayout.State, Mode=TwoWay}"
+        Closing="Window_Closing"
+        Focusable="True"
+        Loaded="Window_Loaded"
+        x:DataType="vm:MainWindowViewModel"
+        x:Class="B4U.Views.MainWindow"
+        TransparencyLevelHint="AcrylicBlur"
+        ExtendClientAreaToDecorationsHint="True">
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Alt+D"
+                    Command="{Binding PathBarViewModel.FocusPathBarCommand}" />
+    </Window.KeyBindings>
+    <Window.Resources>
+        <drag:PreviewOffsetCalculator x:Key="PreviewOffsetCalculator" />
+    </Window.Resources>
+    <Panel>
+        <Panel>
+            <Panel.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform />
+                    <TranslateTransform />
+                    <RotateTransform />
+                </TransformGroup>
+            </Panel.RenderTransform>
+            <Border BorderBrush="{DynamicResource AppBrush.Border.Emphasis}"
+                    BorderThickness="1">
+                <Grid RowDefinitions="0,Auto,10,Auto,*,35">
+                    <!-- Header Status Bar -->
+                    <StackPanel Orientation="Vertical"
+                                Grid.Row="1"
+                                Margin="0 0 0 0"
+                                HorizontalAlignment="Stretch">
+                        <views:HeaderStatusView DataContext="{Binding HeaderStatusViewModel}" />
+                    </StackPanel>
+                    <!-- Under carriage coloring *blush* to even out grabby bar coloring -->
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource RibbonBackgroundColor}"
+                            IsHitTestVisible="False" />
+                    <Border Margin="0"
+                            Grid.Row="3"
+                            Background="{DynamicResource RibbonBackgroundColor}"
+                            Padding="10 0 10 10">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBox Classes="Small"
+                                     HorizontalAlignment="Stretch"
+                                     DockPanel.Dock="Right"
+                                     Name="PathBarTextBox"
+                                     Grid.Column="1"
+                                     VerticalAlignment="Center"
+                                     Text="{Binding PathBarViewModel.PathText, Mode=TwoWay}"
+                                     Watermark="Enter depot path (//...) or local path (C:\...)">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter"
+                                                Command="{Binding PathBarViewModel.CommitPathInputCommand}" />
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                            <Button Classes="Primary"
+                                    Theme="{DynamicResource BorderlessButton}"
+                                    VerticalAlignment="Center"
+                                    Padding="3"
+                                    IsEnabled="{Binding BookmarkToolViewModel.AllBookmarks, Converter={x:Static conv:CommonStaticConverters.IsNotEmpty}}"
+                                    BorderThickness="1"
+                                    BorderBrush="{DynamicResource AppBrush.Interaction.Secondary}"
+                                    Margin="0 0 5 0"
+                                    HorizontalAlignment="Right">
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.Bookmarks}"
+                                        FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                                <Button.Flyout>
+                                    <MenuFlyout ItemsSource="{Binding BookmarkToolViewModel.AllBookmarks}">
+                                        <MenuFlyout.ItemContainerTheme>
+                                            <ControlTheme TargetType="MenuItem"
+                                                          BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                <Setter Property="CommandParameter"
+                                                        Value="{Binding .}" />
+                                                <Setter Property="Command"
+                                                        Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BookmarkToolViewModel.ShowBookmarkInNavCommand}" />
+                                            </ControlTheme>
+                                        </MenuFlyout.ItemContainerTheme>
+                                        <MenuFlyout.ItemTemplate>
+                                            <DataTemplate x:DataType="m:Bookmark">
+                                                <TextBlock Text="{Binding Name}" />
+                                            </DataTemplate>
+                                        </MenuFlyout.ItemTemplate>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <!-- Middle Content -->
+                    <Grid ColumnDefinitions="Auto,*,42"
+                          Grid.Row="4">
+                        <views:LayoutSidebarView Grid.Column="0"
+                                                 DataContext="{Binding LayoutSidebar}" />
+                        <!-- Current Layout -->
+                        <Grid Grid.Column="1"
+                              ColumnDefinitions="*,*">
+                            <DockControl x:Name="DockControl"
+                                         Layout="{Binding Layout}"
+                                         Margin="4"
+                                         Grid.Row="2"
+                                         Grid.Column="0"
+                                         Grid.ColumnSpan="2"
+                                         DragOffsetCalculator="{StaticResource PreviewOffsetCalculator}" />
+                            <u:OverlayDialogHost HostId="{x:Static vm:MainWindowViewModel.LocalHost}"
+                                                 Grid.Column="0"
+                                                 Grid.ColumnSpan="2">
+                                <u:OverlayDialogHost.DialogDataTemplates>
+                                    <DataTemplate DataType="x:String">
+                                        <TextBlock Margin="24,24,48,24"
+                                                   Foreground="Red"
+                                                   Text="{Binding Path=.}" />
+                                    </DataTemplate>
+                                </u:OverlayDialogHost.DialogDataTemplates>
+                            </u:OverlayDialogHost>
+                            <!-- Tool Switcher Overlay (Ctrl+Tab) -->
+                            <Border Grid.Column="0"
+                                    Grid.ColumnSpan="2"
+                                    IsVisible="{Binding ToolSwitcher.IsOpen}"
+                                    Background="#80000000"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch">
+                                <views:ToolSwitcherView x:Name="ToolSwitcherOverlay"
+                                                        DataContext="{Binding ToolSwitcher}"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <views:ToolSidebarView Grid.Column="2"
+                                               DataContext="{Binding ToolSidebar}" />
+                    </Grid>
+                    <!-- Bottom bar -->
+                    <Border Grid.Row="5"
+                            Background="{DynamicResource RibbonBackgroundColor}">
+                        <Grid Grid.Row="5"
+                              ColumnDefinitions="*,500"
+                              VerticalAlignment="Stretch">
+                            <TextBlock Grid.Column="0"
+                                       Text="" />
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right">
+                                <Button Theme="{DynamicResource BorderlessButton}"
+                                        IsVisible="{Binding HasActiveCommands}"
+                                        Command="{Binding OpenCommandLogCommand}"
+                                        ToolTip.Tip="{Binding ActiveCommandsTooltip}"
+                                        Margin="0,0,8,0"
+                                        Padding="4">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="6">
+                                        <i:Icon Value="{DynamicResource AppIcon.Status.Running}"
+                                                FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                                Foreground="{DynamicResource AppBrush.Info}"
+                                                VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding ActiveCommandCount, StringFormat='({0})'}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel Spacing="2"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding ProgressQueueViewModel.HasActiveProgress}">
+                                    <TextBlock Text="{Binding ProgressQueueViewModel.ActiveProgress.Title, FallbackValue=''}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                                <ProgressBar IsIndeterminate="{Binding ProgressQueueViewModel.ActiveProgress.Indeterminate, FallbackValue=False}"
+                                             IsVisible="{Binding ProgressQueueViewModel.HasActiveProgress}"
+                                             Maximum="100"
+                                             HorizontalAlignment="Stretch"
+                                             VerticalAlignment="Center"
+                                             Classes="Left"
+                                             ShowProgressText="True"
+                                             Value="{Binding ProgressQueueViewModel.ActiveProgress.ProgressValue, FallbackValue=0}"
+                                             Margin="5,0"
+                                             Minimum="0" />
+                                <Button Theme="{DynamicResource BorderlessButton}"
+                                        IsVisible="{Binding ProgressQueueViewModel.HasActiveProgress}"
+                                        Command="{Binding ShowProgressDetailsCommand}"
+                                        ToolTip.Tip="Show progress details"
+                                        Padding="4"
+                                        Margin="0,0,4,0">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="6">
+                                        <i:Icon Value="{DynamicResource AppIcon.Entity.ProgressDetails}"
+                                                FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                                Foreground="{DynamicResource AppBrush.Info}" />
+                                        <TextBlock Text="Details"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Theme="{DynamicResource BorderlessButton}"
+                                        i:Attached.Icon="{DynamicResource AppIcon.Action.CloseCircle}"
+                                        VerticalAlignment="Center"
+                                        VerticalContentAlignment="Center"
+                                        IsVisible="{Binding ProgressQueueViewModel.HasActiveProgress}"
+                                        Command="{Binding ProgressQueueViewModel.ActiveCancelCommand, FallbackValue={x:Null}}"
+                                        Foreground="{DynamicResource AppBrush.Danger}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Panel>
+    </Panel>
+</Window>

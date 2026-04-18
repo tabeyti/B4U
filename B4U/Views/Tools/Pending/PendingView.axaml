@@ -1,0 +1,461 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:vmp="using:B4U.ViewModels.Tools.Pending"
+             xmlns:pnv="using:B4U.Views.Tools.Pending"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:ae="using:AvaloniaEdit"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             xmlns:pending="using:B4U.ViewModels.Tools.Pending"
+             xmlns:u="https://irihi.tech/ursa"
+             x:DataType="vm:Tools.Pending.PendingViewModel"
+             x:Class="B4U.Views.Tools.Pending.PendingView">
+    <UserControl.Resources>
+        <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter" />
+    </UserControl.Resources>
+
+    <Grid ColumnDefinitions="600,Auto,*">
+        <Grid RowDefinitions="Auto,1,*">
+			<Expander Header="Options" Grid.Row="0">
+				<Grid RowDefinitions="Auto,Auto,Auto">
+					<!-- User Switching Section -->
+					<Border Grid.Row="0"
+							Margin="0,0,0,8"
+							Padding="8"
+							CornerRadius="4">
+						<Grid ColumnDefinitions="Auto,*,Auto">
+							<StackPanel Grid.Column="0"
+										Orientation="Horizontal"
+										Spacing="8"
+										VerticalAlignment="Center">
+								<i:Icon Value="{DynamicResource AppIcon.Entity.Account}"
+										FontSize="{DynamicResource SemiFontSizeHeader6}"
+										Foreground="{DynamicResource AppBrush.Entity.Account}" />
+								<TextBlock Text="User:"
+											VerticalAlignment="Center"
+											FontWeight="SemiBold" />
+							</StackPanel>
+							<AutoCompleteBox Grid.Column="1"
+												Margin="8,0"
+												Text="{Binding UserSearchText, Mode=TwoWay}"
+												ItemsSource="{Binding UserSuggestions}"
+												SelectedItem="{Binding SelectedUser}"
+												Watermark="Search users (blank is current user)"
+												FilterMode="Contains"
+												MinimumPrefixLength="1">
+								<AutoCompleteBox.KeyBindings>
+									<KeyBinding Gesture="Enter" Command="{Binding SwitchUserCommand}" CommandParameter="{Binding SelectedUser}"/>
+								</AutoCompleteBox.KeyBindings>
+							</AutoCompleteBox>
+							<StackPanel Grid.Column="2"
+										Orientation="Horizontal"
+										Spacing="4">
+								<Button Classes="Small"
+										Theme="{DynamicResource BorderlessButton}"
+										ToolTip.Tip="Reset to current user"
+										Command="{Binding ResetToCurrentUserCommand}"
+										IsVisible="{Binding IsViewingOtherUser}">
+									<i:Icon Value="mdi-account-arrow-left"
+											FontSize="{DynamicResource SemiFontSizeHeader6}" />
+								</Button>
+								<Border Background="{DynamicResource AppBrush.Status.Shelved}"
+										CornerRadius="4"
+										Padding="6,2"
+										IsVisible="{Binding IsViewingOtherUser}"
+										VerticalAlignment="Center">
+									<TextBlock Text="{Binding SelectedUser}"
+												FontSize="11"
+												Foreground="{DynamicResource AppBrush.Text.Inverse}" />
+								</Border>
+							</StackPanel>
+						</Grid>
+					</Border>
+					<!-- Unified Pending/Groups Header with Toolbar -->
+					<DockPanel Grid.Row="1"
+								Margin="0,0,0,10">
+						<StackPanel Orientation="Horizontal"
+									DockPanel.Dock="Left"
+									Spacing="6"
+									IsVisible="{Binding !IsViewingOtherUser}">
+							<Button Command="{Binding CreateNewChangelistCommand}"
+									Classes="Small"
+									Theme="{DynamicResource BorderlessButton}"
+									ToolTip.Tip="Create New Changelist"
+									HorizontalContentAlignment="Center"
+									FontSize="{DynamicResource SemiFontSizeHeader6}">
+								<StackPanel Orientation="Horizontal"
+											HorizontalAlignment="Center">
+									<i:Icon Value="mdi-plus"
+											FontSize="{DynamicResource SemiFontSizeHeader6}" />
+									<i:Icon Value="mdi-triangle"
+											FontSize="{DynamicResource SemiFontSizeHeader6}" />
+								</StackPanel>
+							</Button>
+							<Button Command="{Binding ChangeGroups.NewChangeGroupCommand}"
+									ToolTip.Tip="Create New Groupie"
+									Theme="{DynamicResource BorderlessButton}"
+									HorizontalContentAlignment="Center"
+									Classes="Small">
+								<StackPanel Orientation="Horizontal"
+											HorizontalAlignment="Center">
+									<i:Icon Value="mdi-plus"
+											FontSize="{DynamicResource SemiFontSizeHeader6}" />
+									<i:Icon Value="mdi-group"
+											FontSize="{DynamicResource SemiFontSizeHeader6}" />
+								</StackPanel>
+							</Button>
+						</StackPanel>
+							<Button Classes="Small"
+								Theme="{DynamicResource BorderlessButton}"
+								ToolTip.Tip="Refresh Pending"
+								HorizontalAlignment="Right"
+								DockPanel.Dock="Right"
+								Command="{Binding RefreshPendingListCommand}">
+							<i:Icon Value="{DynamicResource AppIcon.Refresh}"
+									FontSize="{DynamicResource SemiFontSizeHeader6}" />
+						</Button>
+					</DockPanel>
+					<!-- Sorting and Filtering Controls -->
+					<Border Grid.Row="2"
+							Margin="0,0,0,8"
+							Padding="8"
+							Background="{DynamicResource AppBrush.Border.Default}"
+							CornerRadius="4">
+						<Grid ColumnDefinitions="*,Auto,Auto,Auto">
+							<!-- Filter TextBox -->
+							<TextBox Grid.Column="0"
+										Classes="Bordered Small ClearButton"
+										Text="{Binding DescriptionFilter}"
+										Watermark="Filter by description or CL number..."
+										Margin="0,0,8,0" />
+							<StackPanel Grid.Column="1"
+										Orientation="Horizontal"
+										Spacing="6"
+										Margin="0,0,12,0"
+										VerticalAlignment="Center"
+										IsVisible="{Binding !IsViewingOtherUser}">
+								<CheckBox IsChecked="{Binding ShowGroups}"
+											ToolTip.Tip="Toggle grouped vs flat changelist display"
+											Classes="Small">
+									<StackPanel Orientation="Horizontal" Spacing="4">
+										<i:Icon Value="{DynamicResource AppIcon.Entity.List}"
+												FontSize="{DynamicResource SemiFontSizeRegular}"
+												VerticalAlignment="Center" />
+										<TextBlock Text="Show Groups" VerticalAlignment="Center" />
+									</StackPanel>
+								</CheckBox>
+							</StackPanel>
+							<!-- Workspace Filter Toggle -->
+							<StackPanel Grid.Column="2"
+										Orientation="Horizontal"
+										Spacing="6"
+										Margin="0,0,12,0"
+										VerticalAlignment="Center">
+								<CheckBox IsChecked="{Binding FilterByCurrentWorkspace}"
+											ToolTip.Tip="Only show changelists from the current workspace"
+											Classes="Small">
+									<StackPanel Orientation="Horizontal" Spacing="4">
+										<i:Icon Value="{DynamicResource AppIcon.Entity.Desktop}"
+												ToolTip.Tip="Only show changelists from the current workspace"
+												FontSize="{DynamicResource SemiFontSizeRegular}"
+												VerticalAlignment="Center" />
+										<TextBlock Text="Current Workspace" VerticalAlignment="Center" />
+									</StackPanel>
+								</CheckBox>
+							</StackPanel>
+							<!-- Sort Mode ComboBox -->
+							<StackPanel Grid.Column="3"
+										Orientation="Horizontal"
+										Spacing="6">
+								<TextBlock Text="Sort:"
+											VerticalAlignment="Center"
+											Classes="Tertiary" />
+								<ComboBox SelectedIndex="{Binding SortMode, Converter={x:Static conv:EnumToIndexConverter.Instance}}"
+											Classes="Small"
+											MinWidth="140">
+									<ComboBoxItem Content="Alphabetical" />
+									<ComboBoxItem Content="Date (Newest)" />
+									<ComboBoxItem Content="Date (Oldest)" />
+								</ComboBox>
+							</StackPanel>
+						</Grid>
+					</Border>
+				</Grid>
+				</Expander>
+
+			<Border Grid.Row="1"
+					Height="1">
+				<ProgressBar IsIndeterminate="True"
+								Height="1"
+								CornerRadius="0"
+								IsVisible="{Binding IsLoading}"
+								HorizontalAlignment="Stretch"/>
+			</Border>
+
+
+
+            <!-- Unified List showing Groups + Changes -->
+            <ListBox ItemsSource="{Binding UnifiedPendingList}"
+                        Grid.Row="2"
+                        SelectedItem="{Binding SelectedListItem}">
+                <Interaction.Behaviors>
+                    <behav:ListBoxSmoothScrollBehavior />
+                    <behav:ListBoxDragSourceBehavior ControlId="UnifiedPendingList" />
+                </Interaction.Behaviors>
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem">
+                        <Setter Property="Padding"
+                                Value="0" />
+                        <Setter Property="CornerRadius"
+                                Value="{DynamicResource RadiusCardCornerRadius}" />
+                    </Style>
+                    <Style Selector="Border.PendingChangeRow.Default">
+                        <Setter Property="Background"
+                                Value="{DynamicResource RibbonBackgroundColor}" />
+                        <Setter Property="BorderBrush"
+                                Value="{DynamicResource SemiColorDisabledBorder}" />
+                        <Setter Property="BorderThickness"
+                                Value="2" />
+                    </Style>
+                    <Style Selector="Border.PendingChangeRow.NonDefault">
+                        <Setter Property="Background"
+                                Value="{DynamicResource SemiColorBackground1}" />
+                        <Setter Property="BorderBrush"
+                                Value="Transparent" />
+                        <Setter Property="BorderThickness"
+                                Value="1" />
+                    </Style>
+                    <Style Selector="TextBox.PendingChangeRow.Default">
+                        <Setter Property="Foreground"
+                                Value="{DynamicResource SemiColorSecondary}" />
+                    </Style>
+                    <Style Selector="ListBoxItem:selected">
+                        <Setter Property="Background"
+                                Value="{DynamicResource RadioButtonCardCheckDefaultBorderBrush}" />
+                        <Setter Property="CornerRadius"
+                                Value="0" />
+                    </Style>
+                    <Style Selector="ListBoxItem:pointerover">
+                        <Setter Property="CornerRadius"
+                                Value="0" />
+                    </Style>
+                    <Style Selector="ListBoxItem:not(:dragging)">
+                        <Setter Property="Transitions">
+                            <Setter.Value>
+                                <Transitions>
+                                    <TransformOperationsTransition Property="RenderTransform"
+                                                                    Duration="0:0:0.1" />
+                                </Transitions>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                    <Style Selector="Border.PendingGroupHeader">
+                        <Setter Property="BorderThickness"
+                                Value="1" />
+                        <Setter Property="BorderBrush"
+                                Value="Transparent" />
+                        <Setter Property="Transitions">
+                            <Setter.Value>
+                                <Transitions>
+                                    <BrushTransition Property="BorderBrush"
+                                                     Duration="0:0:0.08" />
+                                    <TransformOperationsTransition Property="RenderTransform"
+                                                                    Duration="0:0:0.08" />
+                                </Transitions>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                    <Style Selector="Border.PendingGroupHeader:pointerover">
+                        <Setter Property="BorderBrush"
+                                Value="{DynamicResource SemiWhiteBrush8}" />
+                    </Style>
+                    <Style Selector="Border.PendingGroupHeader:pressed">
+                        <Setter Property="BorderBrush"
+                                Value="{DynamicResource SemiWhiteBrush9}" />
+                        <Setter Property="RenderTransform"
+                                Value="scale(0.995)" />
+                    </Style>
+                </ListBox.Styles>
+                <!-- Doing this get past listbox virtualization bug https://github.com/AvaloniaUI/Avalonia/issues/17935 -->
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Vertical" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.DataTemplates>
+                    <!-- Group Header Template - Hidden when viewing another user -->
+                    <DataTemplate DataType="{x:Type vmp:ChangeGroupItemEntry}">
+                        <Grid ColumnDefinitions="*,Auto"
+                                IsVisible="{Binding !IsViewingOtherUser}">
+                            <Border Theme="{StaticResource CardBorder}"
+                                    Classes="PendingGroupHeader"
+                                    Margin="0,2"
+                                    Padding="5"
+                                    Background="{Binding HsvColor, Converter={StaticResource ToBrushConverter}}"
+                                    Cursor="Hand"
+                                    CornerRadius="0"
+                                    PointerPressed="OnGroupHeaderPointerPressed"
+                                    Tapped="OnGroupHeaderTapped">
+                                <Border.ContextFlyout>
+                                    <MenuFlyout>
+										<MenuItem Header="Create New Changelist"
+                                                    Command="{Binding CreateNewChangelistInGroupCommand}">
+                                            <MenuItem.Icon>
+                                                <i:Icon Value="{DynamicResource AppIcon.Entity.Commit}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
+										<MenuItem Header="Edit Group..."
+                                                    Command="{Binding EditGroupCommand}">
+                                            <MenuItem.Icon>
+                                                <i:Icon Value="{DynamicResource AppIcon.Action.Edit}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
+										<MenuItem Header="Delete Group"
+                                                    Command="{Binding DeleteGroupCommand}">
+                                            <MenuItem.Icon>
+                                                <i:Icon Value="{DynamicResource AppIcon.Action.Delete}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Ungroup All Changes"
+                                                    Command="{Binding UngroupAllChangesCommand}">
+                                            <MenuItem.Icon>
+                                                <i:Icon Value="{DynamicResource AppIcon.Action.Ungroup}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                    </MenuFlyout>
+                                </Border.ContextFlyout>
+                                <Interaction.Behaviors>
+                                    <behav:DropTargetBehavior AcceptedTypes="PendingChangeViewModel"
+                                                                ShowDropZoneIndicator="True"
+                                                                DropZoneBackground="{DynamicResource AppBrush.Interaction.Secondary.PointerOver}"
+                                                                DropZoneBorderBrush="{DynamicResource AppBrush.Interaction.Secondary.PointerOver}"
+                                                                DropZoneOpacity="0.15" />
+                                </Interaction.Behaviors>
+                                <DockPanel HorizontalAlignment="Stretch">
+                                    <i:Icon Value="{DynamicResource AppIcon.ChevronDown}"
+                                            DockPanel.Dock="Left"
+                                            FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding IsExpanded}" />
+                                    <i:Icon Value="{DynamicResource AppIcon.ChevronRight}"
+                                            DockPanel.Dock="Left"
+                                            FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding !IsExpanded}" />
+                                    <TextBlock Text="{Binding ChangeGroupItem.Title}"
+                                                Classes="H6"
+                                                VerticalAlignment="Center"
+                                                Margin="0,0,8,0"
+                                                FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding ChangeGroupItem.ChangeIds.Count, StringFormat='{}{0} items'}"
+                                                DockPanel.Dock="Left"
+                                                Classes="Tertiary"
+                                                VerticalAlignment="Center"
+                                                FontSize="{StaticResource SemiFontSizeSmall}" />
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+
+                    <!-- Individual Change Template -->
+                    <DataTemplate DataType="{x:Type vmp:ChangelistBrowserEntry}">
+                        <Border Classes="Shadow Hover Pop PendingChangeRow"
+                                Classes.Default="{Binding ., Converter={x:Static conv:PendingChangeClassConverters.IsDefault}}"
+                                Classes.NonDefault="{Binding ., Converter={x:Static conv:PendingChangeClassConverters.IsNonDefault}}"
+                                Theme="{StaticResource CardBorder}"
+                                CornerRadius="0"
+                                Margin="{Binding IsGrouped, Converter={x:Static conv:BoolToMarginConverter.Instance}}"
+                                HorizontalAlignment="Stretch"
+                                Padding="5 0 5 0">
+                            <Interaction.Behaviors>
+                                <behav:PendingChangelistContextMenuBehavior/>
+                                <behav:DropTargetBehavior AcceptedTypes="PendingFileViewModel"
+                                                            ShowDropZoneIndicator="True"
+                                                            DropZoneBackground="{DynamicResource AppBrush.Interaction.Secondary.PointerOver}"
+                                                            DropZoneBorderBrush="{DynamicResource AppBrush.Interaction.Secondary.PointerOver}"
+                                                            DropZoneOpacity="0.15" />
+                            </Interaction.Behaviors>
+                            <Grid ColumnDefinitions="75,*,Auto"
+                                    HorizontalAlignment="Stretch">
+                                <StackPanel Grid.Column="0"
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            VerticalAlignment="Center"
+                                            Margin="5,0,5,0">
+                                    <i:Icon Value="mdi-star-four-points"
+                                            FontSize="{DynamicResource SemiFontSizeSmall}"
+                                            IsVisible="{Binding IsDefaultChangelist}" />
+                                    <TextBlock Text="{Binding Changelist.Change}"
+                                                Classes="H6"
+                                                Classes.Default="{Binding ., Converter={x:Static conv:PendingChangeClassConverters.IsDefault}}"
+                                                VerticalAlignment="Center"
+                                                FontWeight="{DynamicResource SemiFontWeightBold}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1"
+                                            Text="{Binding Changelist.Header}"
+                                            FontSize="{DynamicResource SemiFontSizeRegular}"
+                                            TextWrapping="Wrap"
+                                            VerticalAlignment="Center"
+                                            Classes="Secondary"
+                                            Margin="2" />
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Right"
+                                            Spacing="4"
+                                            Grid.Column="2">
+                                    <!-- Code Review Status Indicator -->
+                                    <Border Background="Transparent"
+                                            ToolTip.Tip="Swarm review status"
+                                            IsVisible="{Binding Changelist.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}, ConverterParameter=isVisible}">
+                                        <i:Icon Value="{Binding Changelist.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}}"
+                                                Foreground="{Binding Changelist.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateForegroundConverter.Instance}}"
+                                                FontSize="{DynamicResource SemiFontSizeHeader5}" />
+                                    </Border>
+                                    <!-- P4 Status Indicators -->
+                                    <Border ToolTip.Tip="Unresolved files"
+                                            Background="Transparent"
+                                            Grid.Column="2">
+                                        <i:Icon Value="{DynamicResource AppIcon.Status.Help}"
+                                                IsVisible="{Binding Changelist.HasUnresolved}"
+                                                Foreground="{DynamicResource AppBrush.Status.NeedsResolve}"
+                                                FontSize="{DynamicResource SemiFontSizeHeader5}" />
+                                    </Border>
+                                    <Border ToolTip.Tip="Shelved files"
+                                            Background="Transparent">
+                                        <i:Icon Value="{DynamicResource AppIcon.Status.Shelved}"
+                                                Foreground="{DynamicResource AppBrush.Status.Shelved}"
+                                                IsVisible="{Binding Changelist.HasShelved}"
+                                                FontSize="{DynamicResource SemiFontSizeHeader5}" />
+                                    </Border>
+                                    <Border ToolTip.Tip="Out of date files"
+                                            Background="Transparent">
+                                        <i:Icon Value="{DynamicResource AppIcon.Status.Alert}"
+                                                IsVisible="{Binding Changelist.HasOutOfDate}"
+                                                Foreground="{DynamicResource AppBrush.Status.OutOfDate}"
+                                                FontSize="{DynamicResource SemiFontSizeHeader5}" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.DataTemplates>
+            </ListBox>
+        </Grid>
+        <GridSplitter Grid.Column="1" />
+        <!-- Right-hand details panel - now a separate view -->
+        <pnv:PendingChangeDetailsView Grid.Column="2" DataContext="{Binding DetailsPanel}" />
+    </Grid>
+</UserControl>

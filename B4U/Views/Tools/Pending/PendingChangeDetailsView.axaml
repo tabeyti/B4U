@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="600"
+             d:DesignHeight="450"
+             xmlns:vm="using:B4U.ViewModels.Tools.Pending"
+             xmlns:pnv="using:B4U.Views.Tools.Pending"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:ae="using:AvaloniaEdit"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             x:DataType="vm:PendingChangeDetailsViewModel"
+             x:Class="B4U.Views.Tools.Pending.PendingChangeDetailsView">
+    <UserControl.Resources>
+        <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter" />
+    </UserControl.Resources>
+    <Grid RowDefinitions="Auto,1,Auto,*,Auto,*" ColumnDefinitions="*">
+        <!-- Description Editor Section -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource AppBrush.Border.Default}"
+                Padding="8"
+                VerticalAlignment="Stretch"
+                IsVisible="{Binding ShowDescriptionPanel}">
+            <Grid RowDefinitions="Auto,*">
+                <!-- Header with change number and edit action -->
+                <Grid Grid.Row="0"
+                      ColumnDefinitions="*,Auto,Auto,Auto,Auto"
+                      Margin="1,0,0,8">
+                    <Grid ColumnDefinitions="Auto,*"
+                          RowDefinitions="Auto,Auto,Auto,Auto">
+                        <!-- Change Number -->
+                        <TextBlock Grid.Row="0"
+                                   Grid.Column="0"
+                                   Text="Change:"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,12,4"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Row="0"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8">
+                            <Label Classes="Ghost Blue"
+                                   Theme="{StaticResource TagLabel}"
+                                   FontSize="{DynamicResource SemiFontSizeSmall}"
+                                   VerticalAlignment="Center">
+                                <Label.Content>
+                                    <SelectableTextBlock Text="{Binding SelectedChange.Change, FallbackValue=''}" Classes="Blue"/>
+                                </Label.Content>
+                            </Label>
+                            <Button ToolTip.Tip="Open Swarm review"
+                                    Classes="Small"
+									Padding="0"
+                                    Command="{Binding OpenSwarmReviewCommand}"
+                                    Theme="{DynamicResource BorderlessButton}"
+                                    IsVisible="{Binding SelectedChange.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}, ConverterParameter=isVisible}">
+                                <i:Icon Value="{Binding SelectedChange.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}}"
+                                        Foreground="{Binding SelectedChange.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateForegroundConverter.Instance}}"
+                                        FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                            </Button>
+                            <Button ToolTip.Tip="Open Change in Swarm (view shelved files)"
+                                    Classes="Small"
+									Padding="0"
+                                    Command="{Binding OpenSwarmChangeCommand}"
+                                    Theme="{DynamicResource BorderlessButton}"
+                                    IsVisible="{Binding SelectedChange.HasShelved}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <i:Icon Value="{DynamicResource AppIcon.Status.Shelved}"
+                                            FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                            Foreground="{DynamicResource AppBrush.Status.Shelved}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <!-- Created By -->
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="0"
+                                   Text="Created by:"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,12,4"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Row="1"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Account}"
+                                    FontSize="{DynamicResource SemiFontSizeRegular}"
+                                    Foreground="{DynamicResource AppBrush.Entity.Account}"
+                                    VerticalAlignment="Center" />
+                            <HyperlinkButton Content="{Binding SelectedChange.Author, FallbackValue=''}"
+                                             Command="{Binding ShowCreatedByInUsersCommand}"
+                                             VerticalAlignment="Center" />
+                        </StackPanel>
+                        <!-- Workspace -->
+                        <TextBlock Grid.Row="2"
+                                   Grid.Column="0"
+                                   Text="Workspace:"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,12,4"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Row="2"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8">
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Desktop}"
+                                    FontSize="{DynamicResource SemiFontSizeRegular}"
+                                    Foreground="{DynamicResource AppBrush.Entity.Workspace}"
+                                    VerticalAlignment="Center" />
+                            <HyperlinkButton Content="{Binding SelectedChange.ChangeRecord.Client, FallbackValue=''}"
+                                             Command="{Binding ShowWorkspaceDetailsCommand}"
+                                             VerticalAlignment="Center" />
+                        </StackPanel>
+                        <!-- Date -->
+                        <TextBlock Grid.Row="3"
+                                   Grid.Column="0"
+                                   Text="Created Date:"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,12,0"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Row="3"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8">
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Calendar}"
+                                    FontSize="{DynamicResource SemiFontSizeRegular}"
+                                    Foreground="{DynamicResource AppBrush.Entity.Time}"
+                                    VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding SelectedChange.ChangeRecord.DateTime, Converter={StaticResource TimeAgoDateConverter}, FallbackValue=''}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+      
+                    <Button Grid.Column="1"
+                            Classes="Small"
+                            Command="{Binding BeginDescriptionEditCommand}"
+                            VerticalAlignment="Top"
+                            Theme="{DynamicResource BorderlessButton}"
+                            IsEnabled="{Binding !IsSavingDescription}">
+                        <Button.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!IsDescriptionEditMode" />
+                                <Binding Path="!IsViewingOtherUser" />
+                            </MultiBinding>
+                        </Button.IsVisible>
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"
+                                FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                    </Button>
+                    <Button Grid.Column="2"
+                            Classes="Small"
+                            VerticalAlignment="Top"
+                            Theme="{DynamicResource BorderlessButton}"
+                            Command="{Binding ToggleDescriptionPreviewCommand}"
+                            ToolTip.Tip="Toggle markdown preview"
+                            IsEnabled="{Binding !IsSavingDescription}"
+                            IsVisible="{Binding IsDescriptionEditMode}">
+                        <i:Icon Value="{Binding IsDescriptionPreviewMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=mdi-eye-off|mdi-language-markdown}"
+                                FontSize="{DynamicResource SemiFontSizeHeader4}" />
+                    </Button>
+                    <Button Grid.Column="3"
+                            Classes="Small"
+                            VerticalAlignment="Top"
+                            Theme="{DynamicResource BorderlessButton}"
+                            Command="{Binding CancelDescriptionEditCommand}"
+                            IsEnabled="{Binding !IsSavingDescription}"
+                            IsVisible="{Binding IsDescriptionEditMode}">
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Cancel}"
+                                FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                    </Button>
+                    <Button Grid.Column="4"
+                            Classes="Small"
+                            VerticalAlignment="Top"
+                            Theme="{DynamicResource BorderlessButton}"
+                            Command="{Binding SaveDescriptionCommand}"
+                            IsEnabled="{Binding !IsSavingDescription}"
+                            IsVisible="{Binding IsDescriptionEditMode}">
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Save}"
+                                FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                    </Button>
+                </Grid>
+                <!-- Display mode: rendered markdown -->
+                <Border Grid.Row="1"
+                        CornerRadius="4"
+                        Background="{DynamicResource AppBrush.Surface.Base}"
+                        Padding="8"
+                        IsVisible="{Binding !IsDescriptionEditMode}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <md:MarkdownRenderer x:Name="DescriptionPreview" CodeBlockColorTheme="Abbys" />
+                    </ScrollViewer>
+                </Border>
+                <!-- Edit mode: AvaloniaEdit (raw text) -->
+                <Border Grid.Row="1"
+                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                        BorderThickness="1"
+                        CornerRadius="4">
+                    <Border.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsDescriptionEditMode" />
+                            <Binding Path="!IsDescriptionPreviewMode" />
+                        </MultiBinding>
+                    </Border.IsVisible>
+                    <ae:TextEditor x:Name="DescriptionEditor"
+                                   FontFamily="Consolas, 'Courier New', monospace"
+                                   FontSize="{DynamicResource SemiFontSizeRegular}"
+                                   ShowLineNumbers="False"
+                                   Padding="8"
+                                   WordWrap="True"
+                                   IsReadOnly="{Binding IsSavingDescription}"
+                                   Background="{DynamicResource AppBrush.Surface.Base}"
+                                   Foreground="{DynamicResource SemiOrange1}"
+                                   HorizontalScrollBarVisibility="Disabled"
+                                   VerticalScrollBarVisibility="Auto" />
+                </Border>
+                <!-- Edit mode: Markdown preview -->
+                <Border Grid.Row="1"
+                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Background="{DynamicResource AppBrush.Surface.Base}"
+                        Padding="8">
+                    <Border.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsDescriptionEditMode" />
+                            <Binding Path="IsDescriptionPreviewMode" />
+                        </MultiBinding>
+                    </Border.IsVisible>
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <md:MarkdownRenderer x:Name="EditPreview" CodeBlockColorTheme="Abbys" />
+                    </ScrollViewer>      
+				</Border>
+            </Grid>
+        </Border>
+		<ProgressBar Grid.Row="1" 
+                     IsIndeterminate="True"
+                     Height="1"
+					 CornerRadius="0"
+					 IsVisible="{Binding IsDetailsLoading}"
+                     HorizontalAlignment="Stretch">
+        </ProgressBar>
+        <GridSplitter Grid.Row="2" IsVisible="{Binding ShowDescriptionPanel}" />
+		<Grid Grid.Row="3"
+              Grid.RowSpan="{Binding OpenedFilesRowSpan}"
+              IsVisible="{Binding ShowOpenedFilesGrid}">
+			<pnv:OpenedFilesGridView Grid.Row="3"
+									 DataContext="{Binding OpenedFilesGrid}"
+									 MinHeight="150"/>
+		</Grid>
+        <GridSplitter Grid.Row="4" IsVisible="{Binding ShowShelvedGrid}" />
+		<Grid Grid.Row="5" IsVisible="{Binding ShowShelvedGrid}">
+			<pnv:ShelvedFilesGridView Grid.Row="5"
+									  DataContext="{Binding ShelvedFilesGrid}"
+									  MinHeight="150"/>
+		</Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                     xmlns:vm="using:B4U.ViewModels"
+                     xmlns:view="using:B4U.Views"
+                     xmlns:behav="using:B4U.Behaviors"
+                     xmlns:common="using:B4U.Common"
+                     xmlns:conv="using:B4U.Converters"
+                     xmlns:u="https://irihi.tech/ursa"
+                     xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+                     xmlns:tools="using:B4U.ViewModels.Tools"
+                     x:Class="B4U.Views.Tools.WorkspacesToolView"
+                     x:DataType="tools:WorkspacesToolViewModel"
+                     mc:Ignorable="d"
+                     d:DesignWidth="1100"
+                     d:DesignHeight="700">
+    <u:LoadingContainer IsLoading="{Binding IsLoading}"
+                        LoadingMessage="Loading workspaces..."
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Expander Grid.Row="0" Header="Options" Padding="5">
+                <StackPanel Orientation="Vertical">
+                    <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
+                        <AutoCompleteBox Width="260"
+                                         Margin="0,0,5,0"
+                                         Text="{Binding UserFilter}"
+                                         Watermark="Owner"
+                                         ItemsSource="{Binding UserSuggestions}"
+                                         MinimumPrefixLength="0"
+                                         IsTextCompletionEnabled="True"/>
+                        <u:IconButton Classes="Small"
+                                      i:Attached.Icon="mdi-refresh"
+                                      Command="{Binding RefreshCommand}"/>
+                        <Button Content="Create Workspace"
+                                Margin="8,0,0,0"
+                                Command="{Binding CreateWorkspaceCommand}"
+                                Classes="Primary"/>
+                    </u:ToolBar>
+                    <TextBlock Text="{Binding ResultTotals}" FontSize="10" Margin="2"/>
+                </StackPanel>
+            </Expander>
+
+            <TreeDataGrid Grid.Row="1"
+                          x:Name="WorkspaceTreeDataGrid"
+                          Source="{Binding WorkspacesSource}"
+                          CanUserSortColumns="True">
+                <TreeDataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Switch to Workspace"
+                                  Command="{Binding SwitchToWorkspaceCommand}"
+                                  CommandParameter="{Binding SelectedWorkspace}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="mdi-swap-horizontal"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem Header="Workspace Details"
+                                  Command="{Binding OpenWorkspaceDetailsCommand}"
+                                  CommandParameter="{Binding SelectedWorkspace}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="mdi-file-document-outline"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </TreeDataGrid.ContextMenu>
+                <TreeDataGrid.Styles>
+                    <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                        <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
+                    </Style>
+                    <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                        <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                    </Style>
+                </TreeDataGrid.Styles>
+            </TreeDataGrid>
+            <u:Pagination Grid.Row="2"
+                          Margin="4"
+                          HorizontalAlignment="Right"
+                          PageSize="{Binding PageSize}"
+                          PageSizeOptions="25, 50, 100, 250"
+                          CurrentPage="{Binding CurrentPage}"
+                          ShowQuickJump="True"
+                          ShowPageSizeSelector="True"
+                          Theme="{DynamicResource TinyPagination}"
+                          Command="{Binding LoadPageCommand}"
+                          CommandParameter="{Binding $self.CurrentPage}"
+                          TotalCount="{Binding TotalCount}" />
+        </Grid>
+    </u:LoadingContainer>
+</UserControl>

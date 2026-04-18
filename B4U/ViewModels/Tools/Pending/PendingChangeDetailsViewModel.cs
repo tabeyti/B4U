@@ -1,0 +1,466 @@
+using Avalonia.Threading;
+using B4U.Perforce;
+using B4U.Perforce.Records;
+using B4U.Services;
+using B4U.Services.Base;
+using ReactiveUI;
+using ReactiveUI.SourceGenerators;
+using Serilog;
+using Splat;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using ILogger = Serilog.ILogger;
+
+namespace B4U.ViewModels.Tools.Pending;
+
+/// <summary>
+/// ViewModel for the right-hand changelist details panel in the Pending view.
+/// Manages description editing, opened/shelved files grids, and Swarm integration.
+/// </summary>
+public partial class PendingChangeDetailsViewModel : ViewModelBase
+{
+    private readonly ILogger _logger;
+    private readonly PerforceService _perforceService;
+    private readonly INotificationService _notificationService;
+    private readonly ISwarmService _swarmService;
+    private CommandRelayManager? _commandRelayManager;
+    private CommandRelayManager CommandRelayManager => _commandRelayManager ??= Locator.Current.GetService<CommandRelayManager>()!;
+
+    // The currently selected changelist (set by parent PendingViewModel)
+    [Reactive] private PendingChangeViewModel? _selectedChange;
+
+    // Editable description support
+    [Reactive] private string _editableDescription = string.Empty;
+    [Reactive] private string _originalDescription = string.Empty;
+    [Reactive] private bool _isDescriptionDirty;
+    [Reactive] private bool _isSavingDescription;
+    [Reactive] private bool _isDescriptionEditMode;
+    [Reactive] private bool _isDescriptionPreviewMode;
+
+    // Panel visibility
+    [Reactive] private bool _showDescriptionPanel;
+    [Reactive] private bool _showShelvedGrid = true;
+    [Reactive] private bool _showOpenedFilesGrid = true;
+    [Reactive] private int _openedFilesRowSpan = 1;
+    [Reactive] private bool _isDetailsLoading;
+
+    // Whether viewing another user's changes (affects UI visibility)
+    [Reactive] private bool _isViewingOtherUser;
+    private int _activeChangeLoadVersion;
+
+    /// <summary>
+    /// Grid for opened files in the selected changelist.
+    /// </summary>
+    public OpenedFilesGridViewModel OpenedFilesGrid { get; }
+
+    /// <summary>
+    /// Grid for shelved files in the selected changelist.
+    /// </summary>
+    public ShelvedFilesGridViewModel ShelvedFilesGrid { get; }
+
+    public PendingChangeDetailsViewModel(
+        ILogger logger,
+        PerforceService perforceService,
+        INotificationService notificationService,
+        ISwarmService swarmService,
+        OpenedFilesGridViewModel openedFilesGridViewModel,
+        ShelvedFilesGridViewModel shelvedFilesGridViewModel)
+    {
+        _logger = logger;
+        _perforceService = perforceService;
+        _notificationService = notificationService;
+        _swarmService = swarmService;
+        OpenedFilesGrid = openedFilesGridViewModel;
+        ShelvedFilesGrid = shelvedFilesGridViewModel;
+
+        // React to selected change updates
+        this.WhenAnyValue(vm => vm.SelectedChange).Subscribe(change =>
+        {
+            bool isDefault = change?.IsDefaultChangelist == true;
+            ShowDescriptionPanel = change != null && !isDefault;
+            ShowShelvedGrid = !isDefault;
+            OpenedFilesRowSpan = ShowShelvedGrid ? 1 : 3;
+
+            if (change != null)
+            {
+                // Sync editable description when selection changes
+                OriginalDescription = change.Description ?? string.Empty;
+                EditableDescription = OriginalDescription;
+                IsDescriptionDirty = false;
+                IsDescriptionEditMode = false;
+                IsDescriptionPreviewMode = false;
+                BeginActiveChangeRefresh();
+            }
+            else
+            {
+                CancelActiveChangeRefresh();
+                OpenedFilesGrid.Clear();
+                ShelvedFilesGrid.Clear();
+            }
+        });
+
+        // Track dirty state when editable description changes
+        this.WhenAnyValue(vm => vm.EditableDescription)
+            .Subscribe(desc => IsDescriptionDirty = desc != OriginalDescription);
+    }
+
+    /// <summary>
+    /// Updates the selected change from the parent PendingViewModel.
+    /// </summary>
+    public void SetSelectedChange(PendingChangeViewModel? change)
+    {
+        SelectedChange = change;
+    }
+
+    /// <summary>
+    /// Updates the IsViewingOtherUser flag from the parent.
+    /// </summary>
+    public void SetIsViewingOtherUser(bool isViewingOther)
+    {
+        IsViewingOtherUser = isViewingOther;
+        ShowOpenedFilesGrid = !isViewingOther;
+        OpenedFilesRowSpan = ShowShelvedGrid ? 1 : 3;
+    }
+
+    /// <summary>
+    /// Clears all details panel state.
+    /// </summary>
+    public void Clear()
+    {
+        CancelActiveChangeRefresh();
+        SelectedChange = null;
+        OpenedFilesGrid.Clear();
+        ShelvedFilesGrid.Clear();
+        EditableDescription = string.Empty;
+        OriginalDescription = string.Empty;
+        IsDescriptionDirty = false;
+        IsDescriptionEditMode = false;
+        ShowDescriptionPanel = false;
+        OpenedFilesRowSpan = 1;
+    }
+
+    /// <summary>
+    /// Resets all state for connection changes.
+    /// </summary>
+    public void ResetForConnectionChange()
+    {
+        CancelActiveChangeRefresh();
+        SelectedChange = null;
+        OpenedFilesGrid.Clear();
+        ShelvedFilesGrid.Clear();
+        EditableDescription = string.Empty;
+        OriginalDescription = string.Empty;
+        IsDescriptionDirty = false;
+        IsDescriptionEditMode = false;
+        IsSavingDescription = false;
+        ShowDescriptionPanel = false;
+        ShowShelvedGrid = true;
+        ShowOpenedFilesGrid = true;
+        OpenedFilesRowSpan = 1;
+        IsViewingOtherUser = false;
+    }
+
+    /// <summary>
+    /// Refreshes the opened/shelved files for the currently selected change.
+    /// </summary>
+    public void RefreshActiveChange()
+    {
+        if (SelectedChange != null)
+        {
+            BeginActiveChangeRefresh(preserveGridSelection: true);
+        }
+    }
+
+    private void BeginActiveChangeRefresh(bool preserveGridSelection = false)
+    {
+        if (SelectedChange == null)
+        {
+            return;
+        }
+
+        List<string> openedSelectionKeys = preserveGridSelection
+            ? OpenedFilesGrid.CaptureSelectionKeys()
+            : [];
+        List<string> shelvedSelectionKeys = preserveGridSelection
+            ? ShelvedFilesGrid.CaptureSelectionKeys()
+            : [];
+
+        int loadVersion = Interlocked.Increment(ref _activeChangeLoadVersion);
+        PrepareActiveChangeRefresh();
+        _ = UpdateActiveChangeAsync(SelectedChange.Change, loadVersion, openedSelectionKeys, shelvedSelectionKeys);
+    }
+
+    private void PrepareActiveChangeRefresh()
+    {
+        IsDetailsLoading = true;
+        OpenedFilesGrid.IsLoading = true;
+        ShelvedFilesGrid.IsLoading = true;
+    }
+
+    private void CancelActiveChangeRefresh()
+    {
+        Interlocked.Increment(ref _activeChangeLoadVersion);
+        IsDetailsLoading = false;
+        OpenedFilesGrid.IsLoading = false;
+        ShelvedFilesGrid.IsLoading = false;
+    }
+
+    private bool IsCurrentActiveChangeLoad(string changeId, int loadVersion)
+    {
+        return loadVersion == Volatile.Read(ref _activeChangeLoadVersion)
+            && string.Equals(changeId, SelectedChange?.Change, StringComparison.Ordinal);
+    }
+
+    private async Task UpdateActiveChangeAsync(
+        string cachedChange,
+        int loadVersion,
+        IReadOnlyCollection<string> openedSelectionKeys,
+        IReadOnlyCollection<string> shelvedSelectionKeys)
+    {
+        try
+        {
+            // Use fstat -Rco to get opened files with full metadata 
+            // This gives us headRev/haveRev to detect out-of-date files without a separate call
+            var openedFilesTask = _perforceService.GetOpenedFilesInChangeAsync(cachedChange);
+            var shelvedFilesTask = _perforceService.FilesShelvedInChangeAsync(cachedChange);
+            var unresolvedTask = _perforceService.GetUnresolvedFilesInChangeAsync(cachedChange);
+            await Task.WhenAll(openedFilesTask, shelvedFilesTask, unresolvedTask);
+
+            if (!IsCurrentActiveChangeLoad(cachedChange, loadVersion))
+            {
+                return;
+            }
+
+            var openedFstatRecords = openedFilesTask.Result;
+            var shelvedFiles = shelvedFilesTask.Result;
+            var unresolvedFiles = unresolvedTask.Result;
+            if (openedFstatRecords == null || shelvedFiles == null)
+            {
+                return;
+            }
+
+            // Build lookup for unresolved files
+            HashSet<string> unresolvedDepotFiles = unresolvedFiles
+                .Where(record => !string.IsNullOrWhiteSpace(record.DepotFile))
+                .Select(record => record.DepotFile)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            // Create view models from fstat records, deriving out-of-date from headRev > haveRev
+            List<PendingFileViewModel> openedViewModels = openedFstatRecords.Select(fstat =>
+            {
+                var vm = new PendingFileViewModel
+                {
+                    DepotFile = fstat.DepotFile,
+                    Action = fstat.Action,
+                    Type = fstat.HeadType,
+                    Change = cachedChange,
+                    ClientFile = fstat.ClientFile,
+                    LocalPath = fstat.Path,
+                    BaseRevision = fstat.HaveRev,
+                    HeadRevision = fstat.HeadRev,
+                    IsShelved = false
+                };
+
+                // Set unresolved status
+                if (unresolvedDepotFiles.Contains(fstat.DepotFile))
+                {
+                    vm.IsUnresolved = true;
+                }
+
+                // Derive out-of-date from headRev > haveRev (no separate P4 call needed)
+                if (fstat.HeadRev > fstat.HaveRev)
+                {
+                    vm.IsOutOfDate = true;
+                }
+
+                return vm;
+            }).ToList();
+
+            OpenedFilesGrid.Update(openedViewModels, openedSelectionKeys);
+            ShelvedFilesGrid.Update(
+                shelvedFiles.Select(sf => new PendingFileViewModel(sf, cachedChange, true)).ToList(),
+                shelvedSelectionKeys);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed loading opened/shelved files for CL {Change}", cachedChange);
+        }
+        finally
+        {
+            if (IsCurrentActiveChangeLoad(cachedChange, loadVersion))
+            {
+                IsDetailsLoading = false;
+                OpenedFilesGrid.IsLoading = false;
+                ShelvedFilesGrid.IsLoading = false;
+            }
+        }
+    }
+
+    #region Description Editing Commands
+
+    [ReactiveCommand]
+    public void BeginDescriptionEdit()
+    {
+        if (SelectedChange == null || IsSavingDescription)
+        {
+            return;
+        }
+
+        EditableDescription = SelectedChange.Description ?? string.Empty;
+        OriginalDescription = EditableDescription;
+        IsDescriptionEditMode = true;
+        IsDescriptionPreviewMode = false;
+    }
+
+    [ReactiveCommand]
+    public void ToggleDescriptionPreview()
+    {
+        IsDescriptionPreviewMode = !IsDescriptionPreviewMode;
+    }
+
+    [ReactiveCommand]
+    public async Task SaveDescription()
+    {
+        if (SelectedChange == null || !IsDescriptionDirty || IsSavingDescription) return;
+
+        IsSavingDescription = true;
+        try
+        {
+            var changeId = SelectedChange.Change;
+            await _perforceService.UpdateChangeDescriptionAsync(changeId, EditableDescription);
+
+            // Update the local state
+            SelectedChange.Description = EditableDescription;
+            OriginalDescription = EditableDescription;
+            IsDescriptionDirty = false;
+            IsDescriptionEditMode = false;
+
+            // Refresh the change info from server to ensure cache is up to date
+            await RefreshChangeAsync(changeId);
+
+            _logger.Information("Updated description for change {ChangeId}", changeId);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to save description for change {ChangeId}", SelectedChange.Change);
+            await _notificationService.NotifyError(ex, "Failed to save description");
+        }
+        finally
+        {
+            IsSavingDescription = false;
+            IsDescriptionPreviewMode = false;
+        }
+    }
+
+    [ReactiveCommand]
+    public void CancelDescriptionEdit()
+    {
+        EditableDescription = OriginalDescription;
+        IsDescriptionDirty = false;
+        IsDescriptionEditMode = false;
+        IsDescriptionPreviewMode = false;
+    }
+
+    private async Task RefreshChangeAsync(string changeId)
+    {
+        try
+        {
+            var changes = await _perforceService.GetPendingChangesIncludingDefaultAsync();
+            var updatedChange = changes.FirstOrDefault(c => c.Change == changeId);
+            if (updatedChange != null && SelectedChange != null)
+            {
+                SelectedChange.UpdateFrom(updatedChange);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to refresh change {ChangeId} after save", changeId);
+        }
+    }
+
+    #endregion
+
+    #region Swarm Commands
+
+    /// <summary>
+    /// Opens the Swarm review page for the selected change in the browser.
+    /// </summary>
+    [ReactiveCommand]
+    public async Task OpenSwarmReview()
+    {
+        if (SelectedChange == null || !SelectedChange.HasSwarmReview || SelectedChange.SwarmReviewId <= 0)
+        {
+            await _notificationService.NotifyWarning("No code review is associated with this changelist.", "Open Review");
+            return;
+        }
+
+        if (!_swarmService.IsConfigured)
+        {
+            await _notificationService.NotifyWarning("Swarm is not configured.", "Open Review");
+            return;
+        }
+
+        _swarmService.OpenReviewInBrowser(SelectedChange.SwarmReviewId);
+    }
+
+    /// <summary>
+    /// Opens the Swarm change page for the selected change in the browser.
+    /// Shows shelved files in Swarm.
+    /// </summary>
+    [ReactiveCommand]
+    public async Task OpenSwarmChange()
+    {
+        if (SelectedChange == null)
+        {
+            return;
+        }
+
+        if (!_swarmService.IsConfigured)
+        {
+            await _notificationService.NotifyWarning("Swarm is not configured.", "Open Change");
+            return;
+        }
+
+        _swarmService.OpenChangeInBrowser(SelectedChange.Change);
+    }
+
+    #endregion
+
+    #region Navigation Commands
+
+    /// <summary>
+    /// Shows the selected change's author in the Users tool.
+    /// </summary>
+    [ReactiveCommand]
+    public async Task ShowCreatedByInUsers()
+    {
+        if (SelectedChange == null || string.IsNullOrWhiteSpace(SelectedChange.Author))
+        {
+            await _notificationService.NotifyWarning("No author specified.", "Show User");
+            return;
+        }
+
+        await CommandRelayManager.ShowUserInUsersAsync(SelectedChange.Author);
+    }
+
+    /// <summary>
+    /// Shows the selected change's workspace details in a dialog.
+    /// </summary>
+    [ReactiveCommand]
+    public async Task ShowWorkspaceDetails()
+    {
+        var workspace = SelectedChange?.ChangeRecord?.Client;
+        if (string.IsNullOrWhiteSpace(workspace))
+        {
+            await _notificationService.NotifyWarning("No workspace specified.", "Workspace");
+            return;
+        }
+
+        await CommandRelayManager.ShowWorkspaceDetailsAsync(workspace);
+    }
+
+    #endregion
+}

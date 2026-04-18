@@ -1,0 +1,159 @@
+using Avalonia.Threading;
+using B4U.Perforce;
+using B4U.Services.Base;
+using B4U.ViewModels.Dialogs;
+using B4U.Views.Dialogs;
+using Serilog;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Ursa.Controls;
+
+namespace B4U.Services
+{
+    /// <summary>
+    /// Manages Perforce authentication flow when passwords expire or are invalid.
+    /// Coordinates between PerforceService callbacks and the UI dialog system.
+    /// </summary>
+    public class PerforceAuthenticationService
+    {
+        private readonly IDialogService _dialogService;
+        private readonly ConnectionManager _connectionManager;
+        private readonly Serilog.ILogger _logger;
+        private readonly INotificationService _notificationService;
+        private readonly SemaphoreSlim _authLock = new(1, 1);
+        private bool _isAuthenticating = false;
+        private bool _isAuthenticated = false;
+        private PerforceService? _perforceService; // Stored reference for LoginAsync
+
+        public PerforceAuthenticationService(
+            IDialogService dialogService,
+            ConnectionManager connectionManager,
+            ILogger logger,
+            INotificationService notificationService)
+        {
+            _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
+            _connectionManager = connectionManager ?? throw new ArgumentNullException(nameof(connectionManager));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
+        }
+
+        /// <summary>
+        /// Initialize the authentication service by setting up the callback with PerforceService.
+        /// </summary>
+        /// <param name="perforceService">The PerforceService to attach the callback to</param>
+        public void Initialize(PerforceService perforceService)
+        {
+            if (perforceService == null)
+                throw new ArgumentNullException(nameof(perforceService));
+
+            _perforceService = perforceService; // Store reference
+            perforceService.LoginRequestCallback = LoginUserAsync;
+            _logger.Information("PerforceAuthenticationService initialized with password callback");
+        }
+
+        /// <summary>
+        /// Request password from user via dialog. This is the callback invoked by PerforceService.
+        /// </summary>
+        /// <param name="user">The Perforce username</param>
+        /// <param name="client">The Perforce client workspace</param>
+        /// <returns>True if login was successful, false otherwise</returns>
+        private async Task<bool> LoginUserAsync(string user, string client)
+        {
+            _isAuthenticated = false;
+            await _authLock.WaitAsync();
+            try
+            {
+                if (_isAuthenticated) return false;
+                if (_isAuthenticating)
+                {
+                    _logger.Debug("Authentication already in progress, waiting for existing prompt to complete");
+                    return false;
+                }
+
+                _isAuthenticating = true;
+                _logger.Information("Requesting password authentication for user: {User}, client: {Client}", user, client);
+
+                var viewModel = new PasswordDialogViewModel(_logger, _notificationService)
+                {
+                    Username = user,
+                    Client = client,
+                    Port = _perforceService?.Port ?? "Unknown",
+                    Message = "Your Perforce password has expired or is invalid. Please re-authenticate to continue."
+                };
+
+                var options = new OverlayDialogOptions
+                {
+                    Title = "Authentication Required",
+                    HorizontalAnchor = HorizontalPosition.Center,
+                    VerticalAnchor = VerticalPosition.Center,
+                    CanLightDismiss = false,
+                    CanDragMove = true,
+                    IsCloseButtonVisible = true
+                };
+
+                await _dialogService.ShowOverlayModalAsync<PasswordDialogView, PasswordDialogViewModel>(
+                    viewModel, "LocalHost", options);
+
+                if (viewModel.DialogResult == true && !string.IsNullOrEmpty(viewModel.Password))
+                {
+                    _logger.Information("User provided password, attempting p4 login (SavePassword: {SavePassword})", 
+                        viewModel.SavePassword);
+
+                    var perforceService = _perforceService;
+                    if (perforceService == null)
+                    {
+                        _logger.Error("PerforceAuthenticationService is not initialized with PerforceService.");
+                        return false;
+                    }
+
+                    // Use proper p4 login to create ticket instead of passing password with every command
+                    bool loginSuccess = await perforceService.LoginAsync(viewModel.Password);
+                    if (loginSuccess)
+                    {
+                        _logger.Information("p4 login successful, clearing password (will use ticket)");
+                        
+                        // Clear password from memory - P4 will use ticket automatically
+                        _connectionManager.ClearActiveConnectionPassword();
+                        _isAuthenticated = true;
+
+                        // Return empty string to signal success (not the password)
+                        return true;
+                    }
+                    else
+                    {
+                        _logger.Warning("p4 login failed, will retry authentication");
+                        await Dispatcher.UIThread.InvokeAsync(async () =>
+                            await _notificationService.NotifyError("Login failed. Please check your password.", "Authentication Error"));
+                        return false;
+                    }
+                }
+                else
+                {
+                    _logger.Information("User cancelled password authentication");
+                    await Dispatcher.UIThread.InvokeAsync(async () =>
+                        await _notificationService.NotifyWarning("Authentication cancelled. Some operations may not be available."));
+
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error during password authentication request");
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                    await _notificationService.NotifyError(ex, "Failed to show authentication dialog"));
+                return false;
+            }
+            finally
+            {
+                _isAuthenticating = false;
+                _authLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// Gets whether an authentication dialog is currently being shown.
+        /// </summary>
+        public bool IsAuthenticationInProgress => _isAuthenticating;
+    }
+}

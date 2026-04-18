@@ -1,0 +1,213 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:conv="using:B4U.Converters"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             xmlns:views="clr-namespace:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:u="https://irihi.tech/ursa"
+             x:DataType="vm:Tools.NavToolViewModel"
+             x:Class="B4U.Views.Tools.NavToolView">
+
+    <UserControl.Resources>
+        <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter"/>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,1,*">
+        <!-- Navigation Mode Selector -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="5">
+            <u:SelectionList Grid.Column="0"
+                             ItemsSource="{Binding NavModes}"
+                             SelectedItem="{Binding SelectedNavMode}">
+                <u:SelectionList.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </u:SelectionList.ItemsPanel>
+			     <u:SelectionList.Indicator>
+				     <Border Background="{DynamicResource SystemAccentColor}" MaxHeight="25" CornerRadius="3"/>
+			     </u:SelectionList.Indicator>
+                <u:SelectionList.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Tools.NavViewMode">
+                        <Panel Height="28" MinWidth="80">
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Spacing="6">
+                                <i:Icon Value="{Binding ., Converter={x:Static conv:NavViewModeConverters.ToIcon}}"
+                                        FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                                <TextBlock Text="{Binding}"
+                                           VerticalAlignment="Center"
+                                           Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}">
+                                    <TextBlock.Styles>
+                                        <Style Selector="TextBlock.Active">
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </Style>
+                                    </TextBlock.Styles>
+                                </TextBlock>
+                            </StackPanel>
+                        </Panel>
+                    </DataTemplate>
+                </u:SelectionList.ItemTemplate>
+            </u:SelectionList>
+            <Button Grid.Column="1"
+                    Classes="Small"
+                    Theme="{DynamicResource BorderlessButton}"
+                    Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Refresh Navigation">
+                <i:Icon Value="mdi-refresh"
+                        FontSize="{DynamicResource SemiFontSizeHeader6}" />
+            </Button>
+        </Grid>
+
+        <Border Grid.Row="1" Height="1">
+            <ProgressBar IsIndeterminate="True"
+						 Height="1"
+						 CornerRadius="0"
+						 IsVisible="{Binding IsLoading}"
+						 HorizontalAlignment="Stretch"/>
+        </Border>
+
+        <!-- Depot Tree (visible when in Depot mode) -->
+        <TreeDataGrid Grid.Row="2"
+                      Source="{Binding DepotItemsSource}"
+                      IsVisible="{Binding IsDepotMode}"
+                      x:Name="DepotTreeDataGrid">
+            <Interaction.Behaviors>
+                <behav:TreeDataGridSmoothScrollBehavior/>
+                <behav:TreeDataGridFileContextMenuBehavior/>
+            </Interaction.Behaviors>
+            <TreeDataGrid.Resources>
+                <!-- Template for Depot Name column cells -->
+                <DataTemplate x:Key="DepotNameCell" DataType="vm:Tools.NavTreeItemViewModel">
+                    <StackPanel Orientation="Horizontal">
+                        <i:Icon Value="{Binding Icon}"
+                                Foreground="{Binding Brush}"
+                                DataContext="{Binding ., Converter={x:Static conv:DepotTreeItemConverters.ToIconInfo}}"
+                                x:DataType="conv:DepotTreeItemIconStyleInfo"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+                        <TextBlock VerticalAlignment="Center" Text="{Binding Name}"/>
+                    </StackPanel>
+                </DataTemplate>
+
+                <DataTemplate x:Key="DepotSizeCell" DataType="vm:Tools.NavTreeItemViewModel">
+                    <Label Content="{Binding Size, Converter={x:Static conv:CommonStaticConverters.ToSizeString}}"
+                           IsVisible="{Binding !IsDirectory}"
+                           VerticalAlignment="Center"
+                           Classes="Small"/>
+                </DataTemplate>
+                <DataTemplate x:Key="DepotModifiedCell" DataType="vm:Tools.NavTreeItemViewModel">
+                    <Label Content="{Binding ModTime, Converter={StaticResource TimeAgoDateConverter}}"
+                           IsVisible="{Binding !IsDirectory}"
+                           VerticalAlignment="Center"
+                           Classes="Small"/>
+                </DataTemplate>
+                
+                <!-- Template for file status column - shows green check when checked out, orange alert when out of date -->
+                <DataTemplate x:Key="CheckoutStatusCell" DataType="vm:Tools.NavTreeItemViewModel">
+                    <StackPanel Orientation="Horizontal">
+                        <i:Icon Value="mdi-check"
+                                IsVisible="{Binding IsCheckedOut}"
+                                Foreground="#4CAF50"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                FontSize="{DynamicResource SemiFontSizeRegular}"
+                                ToolTip.Tip="Checked out"/>
+                        <i:Icon Value="mdi-alert-outline"
+                                IsVisible="{Binding IsOutOfDate}"
+                                Foreground="#FF9800"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                FontSize="{DynamicResource SemiFontSizeRegular}"
+                                ToolTip.Tip="Out of date - newer revision available on server"/>
+                    </StackPanel>
+                </DataTemplate>
+            </TreeDataGrid.Resources>
+            <TreeDataGrid.Styles>
+                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                    <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
+                </Style>
+                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                </Style>
+            </TreeDataGrid.Styles>
+        </TreeDataGrid>
+
+        <!-- Workspace Tree (visible when in Workspace mode) -->
+        <TreeDataGrid Grid.Row="2"
+                      Source="{Binding WorkspaceItemsSource}"
+                      IsVisible="{Binding IsWorkspaceMode}"
+                      x:Name="WorkspaceTreeDataGrid">
+            <Interaction.Behaviors>
+                <behav:TreeDataGridSmoothScrollBehavior/>
+                <behav:TreeDataGridFileContextMenuBehavior/>
+            </Interaction.Behaviors>
+            <TreeDataGrid.Resources>
+                <!-- Template for Workspace Name column cells -->
+                <DataTemplate x:Key="WorkspaceNameCell" DataType="vm:Tools.WorkspacesTreeItemViewModel">
+                    <StackPanel Orientation="Horizontal">
+                        <i:Icon Value="{Binding Icon}"
+                                Foreground="{Binding Brush}"
+                                DataContext="{Binding ., Converter={x:Static conv:WorkspaceTreeItemConverters.ToIconInfo}}"
+                                x:DataType="conv:WorkspaceTreeItemIconStyleInfo"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+                        <TextBlock VerticalAlignment="Center" Text="{Binding Name}"/>
+                    </StackPanel>
+                </DataTemplate>
+
+                <DataTemplate x:Key="WorkspaceSizeCell" DataType="vm:Tools.WorkspacesTreeItemViewModel">
+                    <Label Content="{Binding Size, Converter={x:Static conv:CommonStaticConverters.ToSizeString}}"
+                           IsVisible="{Binding !IsDirectory}"
+                           VerticalAlignment="Center"
+                           Classes="Small"/>
+                </DataTemplate>
+                <DataTemplate x:Key="WorkspaceModifiedCell" DataType="vm:Tools.WorkspacesTreeItemViewModel">
+                    <Label Content="{Binding ModTime, Converter={StaticResource TimeAgoDateConverter}}"
+                           IsVisible="{Binding !IsDirectory}"
+                           VerticalAlignment="Center"
+                           Classes="Small"/>
+                </DataTemplate>
+                <DataTemplate x:Key="WorkspaceStatusCell" DataType="vm:Tools.WorkspacesTreeItemViewModel">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <i:Icon Value="mdi-check"
+                                IsVisible="{Binding IsCheckedOut}"
+                                Foreground="#4CAF50"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                FontSize="{DynamicResource SemiFontSizeRegular}"
+                                ToolTip.Tip="Checked out"/>
+                        <i:Icon Value="mdi-source-merge"
+                                IsVisible="{Binding IsNeedsResolve}"
+                                Foreground="#F44336"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                FontSize="{DynamicResource SemiFontSizeRegular}"
+                                ToolTip.Tip="Needs resolve"/>
+                        <i:Icon Value="mdi-alert-outline"
+                                IsVisible="{Binding IsOutOfDate}"
+                                Foreground="#FF9800"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                FontSize="{DynamicResource SemiFontSizeRegular}"
+                                ToolTip.Tip="Out of date - newer revision available on server"/>
+                    </StackPanel>
+                </DataTemplate>
+            </TreeDataGrid.Resources>
+            <TreeDataGrid.Styles>
+                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                    <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
+                </Style>
+                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                </Style>
+            </TreeDataGrid.Styles>
+        </TreeDataGrid>
+    </Grid>
+</UserControl>

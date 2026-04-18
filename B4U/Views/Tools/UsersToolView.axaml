@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="1000"
+             d:DesignHeight="600"
+             x:DataType="vm:Tools.UsersToolViewModel"
+             x:Class="B4U.Views.Tools.UsersToolView">
+
+    <u:LoadingContainer IsLoading="{Binding IsLoading}"
+                        LoadingMessage="Loading users..."
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Expander Grid.Row="0" Header="Filter" Padding="5">
+                <StackPanel Orientation="Vertical">
+                    <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
+                        <TextBox Classes="Bordered Small ClearButton"
+                                 Width="300"
+                                 Text="{Binding TextFilter}"
+                                 HorizontalAlignment="Stretch"
+                                 VerticalAlignment="Center"
+                                 Watermark="Filter by user, name, email or type"/>
+                        <u:IconButton Classes="Small"
+                                      i:Attached.Icon="mdi-refresh"
+                                      Command="{Binding RefreshCommand}"/>
+                    </u:ToolBar>
+                    <TextBlock Text="{Binding ResultTotals}" FontSize="10" Margin="2"/>
+                </StackPanel>
+            </Expander>
+
+            <TreeDataGrid Grid.Row="1"
+                          x:Name="UsersTreeDataGrid"
+                          Source="{Binding UsersSource}"
+                          CanUserSortColumns="True">
+                <TreeDataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Show In: History"
+                                  Command="{Binding ShowInHistoryCommand}"
+                                  CommandParameter="{Binding SelectedUser}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="mdi-history"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Show In: Workspaces"
+                                  Command="{Binding ShowInWorkspacesCommand}"
+                                  CommandParameter="{Binding SelectedUser}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="mdi-laptop-account"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </TreeDataGrid.ContextMenu>
+                <TreeDataGrid.Styles>
+                    <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                        <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
+                    </Style>
+                    <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                        <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                    </Style>
+                </TreeDataGrid.Styles>
+            </TreeDataGrid>
+
+            <u:Pagination Grid.Row="2"
+                         Margin="4"
+                         HorizontalAlignment="Right"
+                         PageSize="{Binding PageSize}"
+                         PageSizeOptions="25, 50, 100, 250"
+                         CurrentPage="{Binding CurrentPage}"
+                         ShowQuickJump="True"
+                         ShowPageSizeSelector="True"
+                         Theme="{DynamicResource TinyPagination}"
+                         Command="{Binding LoadPageCommand}"
+                         CommandParameter="{Binding $self.CurrentPage}"
+                         TotalCount="{Binding TotalCount}" />
+        </Grid>
+    </u:LoadingContainer>
+</UserControl>
