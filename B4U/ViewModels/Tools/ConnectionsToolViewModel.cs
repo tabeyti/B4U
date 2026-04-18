@@ -3,6 +3,7 @@ using ReactiveUI.SourceGenerators;
 using B4U.Models;
 using B4U.Services;
 using B4U.Services.Base;
+using System.Reactive.Linq;
 
 namespace B4U.ViewModels.Tools;
 
@@ -16,6 +17,15 @@ internal sealed partial class ConnectionsToolViewModel : ToolViewModelBase
     {
         _connectionManager = connectionManager;
         _notificationService = notificationService;
+
+        this.WhenAnyValue(_ => _connectionManager.ActiveConnection)
+            .Subscribe(activeConnection =>
+            {
+                ConnectionSummary = activeConnection is null
+                    ? "No connection selected."
+                    : $"Active connection: {activeConnection.DisplayName} ({activeConnection.Workspace})";
+                this.RaisePropertyChanged(nameof(ActiveConnection));
+            });
     }
 
     public IReadOnlyList<ConnectionProfile> Connections => _connectionManager.AvailableConnections;
@@ -28,8 +38,6 @@ internal sealed partial class ConnectionsToolViewModel : ToolViewModelBase
     private void ActivateConnection(ConnectionProfile profile)
     {
         _connectionManager.SetActiveConnection(profile);
-        ConnectionSummary = $"Connected to {profile.DisplayName} on {profile.Port}";
-        _notificationService.Publish(ConnectionSummary);
-        this.RaisePropertyChanged(nameof(ActiveConnection));
+        _notificationService.Publish($"Connected to {profile.DisplayName} on {profile.Port}");
     }
 }

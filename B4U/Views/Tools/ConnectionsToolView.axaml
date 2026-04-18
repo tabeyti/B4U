@@ -18,6 +18,9 @@
               <TextBlock Text="{Binding DisplayName}" FontWeight="Bold" />
               <TextBlock Text="{Binding Port}" />
               <TextBlock Text="{Binding Workspace}" />
+              <TextBlock Text="Active connection"
+                         IsVisible="{Binding IsActive}"
+                         FontStyle="Italic" />
             </StackPanel>
           </Button>
         </DataTemplate>

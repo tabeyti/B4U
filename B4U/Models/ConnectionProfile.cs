@@ -2,11 +2,13 @@ namespace B4U.Models;
 
 internal sealed class ConnectionProfile
 {
-    public required string Id { get; init; }
+    public string Id { get; set; } = string.Empty;
 
-    public required string DisplayName { get; init; }
+    public string DisplayName { get; set; } = string.Empty;
 
-    public required string Port { get; init; }
+    public string Port { get; set; } = string.Empty;
 
-    public required string Workspace { get; init; }
+    public string Workspace { get; set; } = string.Empty;
+
+    public bool IsActive { get; set; }
 }
