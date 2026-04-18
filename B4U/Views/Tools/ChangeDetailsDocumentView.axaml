@@ -1,0 +1,176 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:controls="using:B4U.Controls"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:pcs="using:B4U.Perforce.Records"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+             x:DataType="vm:Tools.ChangeDetailsViewModel"
+             x:Class="B4U.Views.Tools.ChangeDetailsDocumentView">
+
+    <UserControl.Resources>
+        <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter"/>
+    </UserControl.Resources>
+
+    <u:LoadingContainer IsLoading="{Binding IsLoading}"
+                        LoadingMessage="Loading change details..."
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch">
+        <Grid RowDefinitions="Auto,Auto,Auto,75*">
+            <Border Grid.Row="0"
+                    Background="{DynamicResource SemiColorBackground1}"
+                    Padding="12"
+                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Grid Grid.Column="0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0"
+                                   Text="Change:"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,12,4"
+                                   VerticalAlignment="Center"/>
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Label Classes="Ghost Blue"
+                                   Theme="{StaticResource TagLabel}"
+                                   FontSize="{DynamicResource SemiFontSizeSmall}"
+                                   VerticalAlignment="Center"
+                                   FontWeight="Bold">
+                                <Label.Content>
+                                    <SelectableTextBlock Text="{Binding ChangeNumber}" Classes="Blue"/>
+                                </Label.Content>
+                            </Label>
+                            <Label Classes="Ghost"
+                                   Theme="{StaticResource TagLabel}"
+                                   Content="{Binding Status}"
+                                   VerticalAlignment="Center"
+                                   FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                            <Button ToolTip.Tip="Show Change In Swarm"
+                                    Classes="Small"
+                                    Theme="{DynamicResource BorderlessButton}"
+                                    Command="{Binding ShowSwarmChangeCommand}"
+                                    VerticalAlignment="Center">
+                                <i:Icon Value="mdi-open-in-new" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+                            </Button>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0"
+                                   Text="Submitted by:"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,12,4"
+                                   VerticalAlignment="Center"/>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <i:Icon Value="mdi-account"
+                                    FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                    Foreground="{DynamicResource SemiBlue5Color}"
+                                    VerticalAlignment="Center"/>
+                            <HyperlinkButton Content="{Binding SubmittedBy}"
+                                             Command="{Binding ShowSubmittedByInUsersCommand}"
+                                             VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0"
+                                   Text="Workspace:"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,12,4"
+                                   VerticalAlignment="Center"/>
+                        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <i:Icon Value="mdi-desktop-classic"
+                                    FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                    Foreground="{DynamicResource SemiGreen5Color}"
+                                    VerticalAlignment="Center"/>
+                            <HyperlinkButton Content="{Binding Workspace}"
+                                             Command="{Binding ShowWorkspaceDetailsCommand}"
+                                             VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="3" Grid.Column="0"
+                                   Text="Date:"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,12,0"
+                                   VerticalAlignment="Center"/>
+                        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <i:Icon Value="mdi-calendar"
+                                    FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                    Foreground="{DynamicResource SemiOrange5Color}"
+                                    VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding SubmittedDate, Converter={StaticResource TimeAgoDateConverter}}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <ToggleButton IsChecked="{Binding HeaderVisible, Mode=TwoWay}"
+                                      ToolTip.Tip="Show/Hide Change Description"
+                                      HorizontalAlignment="Right">
+                            <i:Icon Value="mdi-eye-outline"
+                                    FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+                        </ToggleButton>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1"
+                    Background="{DynamicResource SemiColorBackground0}"
+                    Padding="12"
+                    MaxHeight="300"
+                    IsVisible="{Binding HeaderVisible}"
+                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    BorderThickness="0,0,0,1"
+                    VerticalAlignment="Stretch">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                              VerticalAlignment="Stretch"
+                              VerticalScrollBarVisibility="Auto">
+                    <md:MarkdownRenderer x:Name="MarkdownRenderer"/>
+                </ScrollViewer>
+            </Border>
+
+            <GridSplitter Grid.Row="2"/>
+
+            <controls:FlatFileGridControl Grid.Row="3">
+                <controls:FlatFileGridControl.Resources>
+                    <DataTemplate x:Key="ActionCell" x:DataType="pcs:DescribeFile">
+                        <i:Icon Value="{Binding Icon}"
+                                Foreground="{Binding Brush}"
+                                HorizontalAlignment="Center"
+                                DataContext="{Binding ., Converter={x:Static conv:DescribeFileConverters.ToActionIconInfo}}"
+                                x:DataType="conv:FileActionIconStyleInfo"
+                                VerticalAlignment="Center"
+                                FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+                    </DataTemplate>
+                    <DataTemplate x:Key="TypeCell" x:DataType="pcs:DescribeFile">
+                        <Label Classes.LightBlue="{Binding FileType, Converter={x:Static conv:FileTypeColorConverters.IsBinary}}"
+                               Classes.Green="{Binding FileType, Converter={x:Static conv:FileTypeColorConverters.IsText}}"
+                               Theme="{StaticResource TagLabel}"
+                               BorderThickness=".5"
+                               Width="60"
+                               CornerRadius="7"
+                               HorizontalContentAlignment="Center"
+                               VerticalAlignment="Center"
+                               Content="{Binding FileType}"/>
+                    </DataTemplate>
+                    <DataTemplate x:Key="PathCell" x:DataType="pcs:DescribeFile">
+                        <TextBlock Text="{Binding DepotFile}"
+                                   VerticalAlignment="Center"
+                                   ToolTip.Tip="{Binding DepotFile}"/>
+                    </DataTemplate>
+                    <DataTemplate x:Key="SizeCell" x:DataType="pcs:DescribeFile">
+                        <TextBlock Text="{Binding FileSize, Converter={x:Static conv:CommonStaticConverters.ToSizeString}}"
+                                   Foreground="{DynamicResource SemiGrey6Color}"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"/>
+                    </DataTemplate>
+                </controls:FlatFileGridControl.Resources>
+            </controls:FlatFileGridControl>
+        </Grid>
+    </u:LoadingContainer>
+</UserControl>

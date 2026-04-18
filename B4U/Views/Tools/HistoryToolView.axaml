@@ -1,0 +1,202 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:conv="using:B4U.Converters"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             x:DataType="vm:Tools.HistoryToolViewModel"
+             x:Class="B4U.Views.Tools.HistoryToolView">
+
+    <UserControl.Resources>
+        <conv:FirstLineOnlyConverter x:Key="FirstLineOnlyConverter"/>
+        <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter"/>
+    </UserControl.Resources>
+
+    
+    <Grid RowDefinitions="Auto,Auto,1,*"
+          RowSpacing="0"
+          Margin="0,0,0,0">
+            
+        <!-- File path header (only visible in file history mode) -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource SemiGrey1Color}"
+                Padding="8,4"
+                CornerRadius="4"
+                IsVisible="{Binding ViewMode, Converter={x:Static conv:EnumConverters.IsFileHistoryMode}}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <i:Icon Value="mdi-file-document-outline" FontSize="14" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding CurrentFilePath}" 
+                            VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+            
+		<Expander Grid.Row="1" Header="Options" Padding="5" IsExpanded="True">
+			<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+				<StackPanel Orientation="Vertical" VerticalAlignment="Center">
+					<StackPanel Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+						<TextBox Classes="Bordered Small ClearButton"
+									Width="300"
+									Margin="0 0 5 0"
+									Text="{Binding DescriptionFilter}"
+									HorizontalAlignment="Stretch"
+									VerticalAlignment="Center"
+									Watermark="Filter on Description"/>
+						<AutoCompleteBox Width="150"
+											Margin="0 0 5 0"
+											Text="{Binding UserFilter}"
+											Watermark="Filter by User"
+											ItemsSource="{Binding UserSuggestions}"
+											MinimumPrefixLength="0"
+											IsTextCompletionEnabled="True"/>
+                        <Button Classes="Small"
+                                Theme="{DynamicResource BorderlessButton}"
+                                Command="{Binding RefreshCommand}"
+                                ToolTip.Tip="Refresh History">
+                            <i:Icon Value="mdi-refresh"
+                                    FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                        </Button>
+					</StackPanel>
+					<TextBlock Text="{Binding ResultTotals}" FontSize="10" Margin="2"/>
+				</StackPanel>
+			</StackPanel>
+		</Expander>
+
+		<Border Grid.Row="2" Height="1">			
+			<ProgressBar IsIndeterminate="True"
+						 Height="1"
+						 CornerRadius="0"
+						 IsVisible="{Binding IsLoading}"
+						 HorizontalAlignment="Stretch"/>
+		</Border>
+			
+        <!-- Changelist History Grid (visible when ViewMode == Changelist) -->
+        <TreeDataGrid x:Name="HistoryTreeDataGrid"
+                        Grid.Row="3"
+                        Source="{Binding HistorySource}"
+						DoubleTapped="OnRowDoubleTapped"
+                        CanUserSortColumns="True"
+                        IsVisible="{Binding ViewMode, Converter={x:Static conv:EnumConverters.IsChangelistMode}}">
+			<Interaction.Behaviors>
+				<behav:TreeDataGridSmoothScrollBehavior/>
+                <behav:TreeDataGridChangelistContextMenuBehavior/>
+			</Interaction.Behaviors>
+            <TreeDataGrid.Resources>
+                <DataTemplate x:Key="ChangeCell" x:DataType="vm:Tools.HistoryTreeRowViewModel">
+                    <Label Grid.Column="0"
+                            Classes="Ghost Blue"
+                            Theme="{StaticResource TagLabel}"
+                            Content="{Binding Change}"
+                            Margin="3,3,5,3"/>
+                </DataTemplate>
+                <DataTemplate x:Key="SubmittedCell" x:DataType="vm:Tools.HistoryTreeRowViewModel">
+                    <TextBlock Text="{Binding DateTime, Converter={StaticResource TimeAgoDateConverter}}"
+                                VerticalAlignment="Center"/>
+                </DataTemplate>
+                <DataTemplate x:Key="DescriptionCell" x:DataType="vm:Tools.HistoryTreeRowViewModel">
+                    <StackPanel Orientation="Horizontal" Spacing="5" Margin="5,0" VerticalAlignment="Center">
+                        <i:Icon Value="mdi-information"
+								FontSize="{DynamicResource SemiFontSizeRegular}"
+                                Foreground="{DynamicResource SemiBlue5Color}"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="{Binding Description}"/>
+                        <TextBlock Text="{Binding Description, Converter={StaticResource FirstLineOnlyConverter}}"
+                                    VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DataTemplate>
+            </TreeDataGrid.Resources>
+            <TreeDataGrid.Styles>
+                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                    <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
+                </Style>
+                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                </Style>
+            </TreeDataGrid.Styles>
+        </TreeDataGrid>
+            
+        <!-- File History Grid (visible when ViewMode == FileHistory) -->
+        <TreeDataGrid x:Name="FileHistoryTreeDataGrid"
+                        Grid.Row="3"
+                        Source="{Binding FileHistorySource}"
+                        DoubleTapped="OnFileHistoryRowDoubleTapped"
+                        CanUserSortColumns="True"
+                        IsVisible="{Binding ViewMode, Converter={x:Static conv:EnumConverters.IsFileHistoryMode}}">
+            <Interaction.Behaviors>
+                <behav:TreeDataGridSmoothScrollBehavior/>
+            </Interaction.Behaviors>
+            <TreeDataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Get This Revision" Command="{Binding GetRevisionCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="mdi-download"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Undo Changes..." Command="{Binding UndoFileRevisionCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="mdi-file-undo"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Open Changelist Details" Command="{Binding OpenChangeDetailsCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="mdi-information-outline"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="Diff Against Previous" Command="{Binding DiffAgainstPreviousCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="mdi-file-compare"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Diff Against Workspace" Command="{Binding DiffAgainstWorkspaceCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="mdi-folder-sync-outline"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Blame This Revision" Command="{Binding BlameRevisionCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="mdi-account-search-outline"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </ContextMenu>
+            </TreeDataGrid.ContextMenu>
+            <TreeDataGrid.Resources>
+                <DataTemplate x:Key="FileChangeCell" x:DataType="vm:Tools.FileHistoryRowViewModel">
+                    <Label Classes="Ghost Blue"
+                            Theme="{StaticResource TagLabel}"
+                            Content="{Binding Change}"
+                            Margin="3,3,5,3"/>
+                </DataTemplate>
+                <DataTemplate x:Key="FileDateCell" x:DataType="vm:Tools.FileHistoryRowViewModel">
+                    <TextBlock Text="{Binding DateTime, Converter={StaticResource TimeAgoDateConverter}}"
+                                VerticalAlignment="Center"/>
+                </DataTemplate>
+                <DataTemplate x:Key="FileDescriptionCell" x:DataType="vm:Tools.FileHistoryRowViewModel">
+                    <StackPanel Orientation="Horizontal" Spacing="5" Margin="5,0" VerticalAlignment="Center">
+                        <i:Icon Value="mdi-information"
+                                FontSize="{DynamicResource SemiFontSizeRegular}"
+                                Foreground="{DynamicResource SemiBlue5Color}"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="{Binding Description}"/>
+                        <TextBlock Text="{Binding Description, Converter={StaticResource FirstLineOnlyConverter}}"
+                                    VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DataTemplate>
+            </TreeDataGrid.Resources>
+            <TreeDataGrid.Styles>
+                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                    <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
+                </Style>
+                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                </Style>
+            </TreeDataGrid.Styles>
+        </TreeDataGrid>
+    </Grid>
+    
+</UserControl>

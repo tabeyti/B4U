@@ -1,15 +1,36 @@
 using Dock.Model.ReactiveUI.Controls;
+using System.Threading.Tasks;
+using ReactiveUI.SourceGenerators;
 
 namespace B4U.ViewModels;
 
-internal abstract class ToolViewModelBase : Tool
+public abstract partial class ToolViewModelBase : Tool
 {
-    protected ToolViewModelBase(string id, string title)
+    [Reactive] private bool _isLoading;
+
+    protected ToolViewModelBase()
     {
-        Id = id;
-        Title = title;
-        CanFloat = true;
-        CanPin = true;
-        CanClose = false;
+        DockGroup = "Tools";
+        CanDockAsDocument = false;
+    }
+
+    /// <summary>
+    /// Material Design icon key for this tool (e.g. "mdi-file-tree").
+    /// </summary>
+    public string IconKey { get; set; } = "mdi-tools";
+
+    /// <summary>
+    /// Indicates whether this tool exposes user-configurable settings.
+    /// Dock chrome uses this to show a generic settings entry.
+    /// </summary>
+    public virtual bool HasToolSettings => false;
+
+    /// <summary>
+    /// Opens tool-specific settings. Tools without settings keep the default no-op behavior.
+    /// </summary>
+    [ReactiveCommand]
+    public virtual Task OpenToolSettings()
+    {
+        return Task.CompletedTask;
     }
 }

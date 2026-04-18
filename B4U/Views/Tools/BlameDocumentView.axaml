@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="clr-namespace:B4U.Common"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:u="https://irihi.tech/ursa"
+             mc:Ignorable="d"
+             d:DesignWidth="900"
+             d:DesignHeight="560"
+             x:DataType="vm:Tools.BlameDocumentViewModel"
+             x:Class="B4U.Views.Tools.BlameDocumentView">
+    <Grid RowDefinitions="Auto,*">
+        <u:ToolBar Grid.Row="0" Margin="20,8">
+            <TextBlock Text="Trace"
+                       Margin="0 0 8 0"
+                       VerticalAlignment="Center"/>
+            <ComboBox ItemsSource="{Binding TraceModeValues}"
+                      SelectedItem="{Binding TraceMode}"
+                      Classes="Small"
+                      MinWidth="120"
+                      Margin="0 0 10 0"/>
+            <CheckBox VerticalAlignment="Center"
+                      IsChecked="{Binding ShowDeletedLines}"
+                      Content="Deleted lines"/>
+            <TextBlock Text="Whitespace"
+                       Margin="12 0 8 0"
+                       VerticalAlignment="Center"/>
+            <ComboBox ItemsSource="{Binding WhitespaceModeValues}"
+                      SelectedItem="{Binding WhitespaceMode}"
+                      Classes="Small"
+                      MinWidth="190"
+                      Margin="0 0 10 0"/>
+            <u:ToolBarSeparator />
+            <CheckBox VerticalAlignment="Center"
+                      IsChecked="{Binding WordWrapEnabled}"
+                      Command="{Binding ToggleWordWrapCommand}"
+                      Content="Word wrap"/>
+            <u:NumericIntUpDown Name="EditorFontSizeInput"
+                                AllowDrag="True"
+                                Classes="Small"
+                                InnerLeftContent="Font size: "
+                                ValueChanged="NumericIntUpDown_ValueChanged"
+                                Step="1"
+                                Minimum="1"
+                                Value="{Binding FontSize}"
+                                Watermark="Font Size"/>
+            <u:ToolBarSeparator />
+            <Button Classes="Small Ghost"
+                    ToolTip.Tip="Open this blame as a new document tab"
+                    Theme="{DynamicResource BorderlessButton}"
+                    Command="{Binding OpenSnapshotCommand}"
+                    IsEnabled="{Binding CanOpenSnapshot}">
+                <i:Icon Value="mdi-tab-plus" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+            </Button>
+            <u:ToolBarSeparator />
+            <Button Classes="Small Ghost"
+                    ToolTip.Tip="Go to previous annotation group"
+                    Theme="{DynamicResource BorderlessButton}"
+                    Click="OnPrevGroup">
+                <i:Icon Value="mdi-chevron-up" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+            </Button>
+            <Button Classes="Small Ghost"
+                    Theme="{DynamicResource BorderlessButton}"
+                    ToolTip.Tip="Go to next annotation group"
+                    Click="OnNextGroup">
+                <i:Icon Value="mdi-chevron-down" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+            </Button>
+            <u:ToolBarSeparator />
+            <Button Classes="Small Ghost"
+                    Theme="{DynamicResource BorderlessButton}"
+                    ToolTip.Tip="Copy file text to clipboard"
+                    Command="{Binding CopyFileTextCommand}">
+                <i:Icon Value="mdi-content-copy" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+            </Button>
+            <Button Classes="Small Ghost"
+                    Theme="{DynamicResource BorderlessButton}"
+                    ToolTip.Tip="Refresh blame"
+                    Command="{Binding RefreshBlameCommand}">
+                <i:Icon Value="mdi-refresh" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+            </Button>
+            <u:ToolBarSeparator />
+            <TextBlock Text="File:"
+                       Margin="6,0,4,0"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource SemiColorPrimary}" />
+            <TextBlock Text="{Binding BlameDisplayLabel}"
+                       ToolTip.Tip="{Binding BlameDisplayTooltip}"
+                       TextTrimming="CharacterEllipsis"
+                       MaxWidth="420"
+                       VerticalAlignment="Center" />
+        </u:ToolBar>
+        <u:LoadingContainer IsLoading="{Binding IsLoading}"
+                            LoadingMessage="Loading blame"
+                            Grid.Row="1"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            VerticalContentAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch">
+            <Border Padding="3"
+                    BorderBrush="{DynamicResource SemiViolet0}"
+                    BorderThickness=".5">
+                <Grid ColumnDefinitions="*,1,32">
+                    <avaloniaEdit:TextEditor x:Name="BlameTextEditor"
+                                             VerticalScrollBarVisibility="Visible"
+                                             HorizontalScrollBarVisibility="Auto"
+                                             FontWeight="Light"
+                                             FontSize="{DynamicResource SemiFontSizeSmall}"
+                                             FontFamily="Consolas monospace"
+                                             ShowLineNumbers="True"
+                                             IsReadOnly="True"/>
+                    <Border Grid.Column="1" Background="{DynamicResource SemiGrey3}"/>
+                    <common:Minimap x:Name="BlameMini"
+                                    Grid.Column="2"
+                                    Margin="0"
+                                    ClipToBounds="True"
+                                    Cursor="Hand"/>
+                </Grid>
+            </Border>
+        </u:LoadingContainer>
+    </Grid>
+</UserControl>
