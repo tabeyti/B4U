@@ -36,7 +36,9 @@ internal sealed partial class ConnectionManager : ReactiveObject
             }
         ];
 
-        ActiveConnection = AvailableConnections.First();
+        ActiveConnection = AvailableConnections.FirstOrDefault(connection => connection.Id == _userSettings.LastConnectionId)
+            ?? AvailableConnections.First();
+        SyncSharedState();
     }
 
     public ObservableCollection<ConnectionProfile> AvailableConnections { get; }
@@ -47,7 +49,21 @@ internal sealed partial class ConnectionManager : ReactiveObject
     {
         ActiveConnection = profile;
         _userSettings.LastConnectionId = profile.Id;
-        _appState.ActiveConnectionName = profile.DisplayName;
-        _appState.ActiveWorkspace = profile.Workspace;
+        SyncSharedState();
+    }
+
+    private void SyncSharedState()
+    {
+        if (ActiveConnection is null)
+        {
+            _appState.ActiveConnectionId = string.Empty;
+            _appState.ActiveConnectionName = string.Empty;
+            _appState.ActiveWorkspace = string.Empty;
+            return;
+        }
+
+        _appState.ActiveConnectionId = ActiveConnection.Id;
+        _appState.ActiveConnectionName = ActiveConnection.DisplayName;
+        _appState.ActiveWorkspace = ActiveConnection.Workspace;
     }
 }
