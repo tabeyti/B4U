@@ -1,0 +1,100 @@
+- name: Overview
+  href: README.md
+- name: Getting Started
+  items:
+  - name: Quick Start
+    href: quick-start.md
+  - name: Architecture
+    href: architecture.md
+- name: Tools
+  items:
+  - name: Overview
+    href: tools/README.md
+  - name: Tools Overview
+    href: tools/tools.md
+  - name: Nav (Depot Tree)
+    href: tools/nav.md
+  - name: Pending Changes
+    href: tools/pending.md
+  - name: History
+    href: tools/history.md
+  - name: Diff
+    href: tools/diff.md
+  - name: Blame
+    href: tools/blame.md
+  - name: Change Details
+    href: tools/change-details.md
+  - name: Command Log
+    href: tools/command-log.md
+  - name: Search
+    href: tools/search.md
+  - name: Workspaces
+    href: tools/workspaces.md
+  - name: Users
+    href: tools/users.md
+  - name: Bookmarks
+    href: tools/bookmarks.md
+  - name: Resolve
+    href: tools/resolve.md
+  - name: Branches
+    href: tools/branches.md
+- name: Features
+  items:
+  - name: Overview
+    href: features/README.md
+  - name: Authentication
+    href: features/authentication.md
+  - name: Change Groups
+    href: features/change-groups.md
+  - name: Context Menus
+    href: features/context-menus.md
+  - name: Dialog System
+    href: features/dialog-system.md
+  - name: Drag and Drop
+    href: features/drag-drop.md
+  - name: Layouts
+    href: features/layouts.md
+  - name: Reconcile Offline Work
+    href: features/reconcile.md
+  - name: External Tools
+    href: features/external-tools.md
+  - name: Swarm Integration
+    href: features/swarm.md
+  - name: Syncing
+    href: features/syncing.md
+  - name: Tool Settings
+    href: features/tool-settings.md
+- name: Development
+  items:
+  - name: Engineering Guide (AGENTS.md)
+    href: development/agents.md
+  - name: Adding a Tool
+    href: development/adding-a-tool.md
+  - name: Adding a Service
+    href: development/adding-a-service.md
+  - name: Adding a Dialog
+    href: development/adding-a-dialog.md
+  - name: Perforce API
+    href: development/perforce-api.md
+  - name: Testing
+    href: development/testing.md
+  - name: Native Layer Testing Plan
+    href: development/native-layer-testing-plan.md
+  - name: UI Resource Migration Plan
+    href: development/ui-resource-migration-plan.md
+- name: Technical Design
+  items:
+  - name: Technical Design
+    href: design/technical-design.md
+  - name: Perforce Native Concurrency
+    href: design/perforce-native-concurrency.md
+  - name: Resolve Tool
+    href: design/resolve-tool-design.md
+  - name: Sync Feature
+    href: design/sync-feature-design.md
+  - name: External Tools
+    href: design/external-tools-design.md
+  - name: Pending Changelist Picker
+    href: design/pending-control-design.md
+  - name: Revert Selected Lines
+    href: design/revert-selected-lines-design.md
