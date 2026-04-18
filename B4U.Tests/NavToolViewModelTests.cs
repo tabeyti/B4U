@@ -1,0 +1,268 @@
+using System;
+using System.IO;
+using System.Reactive.Threading.Tasks;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Controls.Notifications;
+using B4U.Perforce;
+using B4U.Perforce.Records;
+using B4U.Services.Base;
+using B4U.State;
+using B4U.ViewModels.Tools;
+using ReactiveUI;
+using Serilog;
+
+namespace B4U.Tests;
+
+public sealed class NavToolViewModelTests : IDisposable
+{
+    private readonly string _tempRoot;
+
+    public NavToolViewModelTests()
+    {
+        _tempRoot = Path.Combine(Path.GetTempPath(), "B4U.Tests.Nav", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_tempRoot);
+    }
+
+    [Fact]
+    public async Task BecomingVisible_InDepotMode_RefreshesAndRestoresSelectedDepotPath()
+    {
+        var appState = new AppState
+        {
+            CurrentDepotPath = "//depot/main/file.txt"
+        };
+
+        var viewModel = CreateViewModel(appState);
+        int refreshCount = 0;
+        string? restoredPath = null;
+        viewModel.RefreshDepotTreeOverride = () =>
+        {
+            refreshCount++;
+            return Task.CompletedTask;
+        };
+        viewModel.RestoreDepotSelectionOverride = path =>
+        {
+            restoredPath = path;
+            return Task.CompletedTask;
+        };
+
+        viewModel.IsActive = true;
+        await WaitForAsync(() => refreshCount == 1 && restoredPath != null);
+
+        Assert.Equal("//depot/main/file.txt", restoredPath);
+    }
+
+    [Fact]
+    public async Task BecomingVisible_InWorkspaceMode_RefreshesAndRestoresSelectedLocalPath()
+    {
+        string filePath = Path.Combine(_tempRoot, "folder", "file.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+        await File.WriteAllTextAsync(filePath, "nav");
+
+        var appState = new AppState
+        {
+            CurrentLocalPath = filePath,
+            UserInfo = new InfoRecord
+            {
+                ClientRoot = _tempRoot
+            }
+        };
+
+        var viewModel = CreateViewModel(appState);
+        viewModel.SelectedNavMode = NavViewMode.Workspace;
+
+        int refreshCount = 0;
+        string? restoredPath = null;
+        viewModel.RefreshWorkspaceTreeOverride = () =>
+        {
+            refreshCount++;
+            return Task.CompletedTask;
+        };
+        viewModel.RestoreWorkspaceSelectionOverride = path =>
+        {
+            restoredPath = path;
+            return Task.CompletedTask;
+        };
+
+        viewModel.IsSelected = true;
+        await WaitForAsync(() => refreshCount == 1 && restoredPath != null);
+
+        Assert.Equal(filePath, restoredPath);
+    }
+
+    [Fact]
+    public async Task RefreshCommand_UsesCurrentModeRefreshPath()
+    {
+        var appState = new AppState
+        {
+            CurrentDepotPath = "//depot/main/file.txt"
+        };
+
+        var viewModel = CreateViewModel(appState);
+        int refreshCount = 0;
+        viewModel.RefreshDepotTreeOverride = () =>
+        {
+            refreshCount++;
+            return Task.CompletedTask;
+        };
+        viewModel.RestoreDepotSelectionOverride = _ => Task.CompletedTask;
+
+        await viewModel.RefreshCommand.Execute().ToTask();
+
+        Assert.Equal(1, refreshCount);
+    }
+
+    [Fact]
+    public async Task RefreshFileStatusesAsync_StartsMultipleFstatRequestsInParallel()
+    {
+        var appState = new AppState();
+        var viewModel = CreateViewModel(appState);
+
+        string[] depotFiles =
+        [
+            "//depot/main/file1.txt",
+            "//depot/main/file2.txt",
+            "//depot/main/file3.txt"
+        ];
+
+        foreach (string depotFile in depotFiles)
+        {
+            viewModel.DepotRootItems.Add(new NavTreeItemViewModel(new FStatRecord
+            {
+                DepotFile = depotFile,
+                HaveRev = 1,
+                HeadRev = 1
+            }, new PerforceService(new LoggerConfiguration().CreateLogger())));
+        }
+
+        int startedCount = 0;
+        var releaseGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        viewModel.RefreshFileStatusFstatOverride = async depotFile =>
+        {
+            Interlocked.Increment(ref startedCount);
+            await releaseGate.Task;
+            return
+            [
+                new FStatRecord
+                {
+                    DepotFile = depotFile,
+                    HaveRev = 1,
+                    HeadRev = 2,
+                    Action = "edit"
+                }
+            ];
+        };
+
+        Task refreshTask = viewModel.RefreshFileStatusesAsync(depotFiles);
+        await WaitForAsync(() => Volatile.Read(ref startedCount) == depotFiles.Length);
+
+        releaseGate.SetResult();
+        await refreshTask;
+
+        Assert.All(viewModel.DepotRootItems, item =>
+        {
+            Assert.True(item.IsOutOfDate);
+            Assert.True(item.IsCheckedOut);
+        });
+    }
+
+    [Fact]
+    public async Task RefreshLoadedChildrenAsync_StartsExpandedChildDirectoryRefreshesInParallel()
+    {
+        var perforceService = new PerforceService(new LoggerConfiguration().CreateLogger());
+        var root = new NavTreeItemViewModel(new FStatRecord
+        {
+            Dir = "//depot/main"
+        }, perforceService)
+        {
+            IsExpanded = true
+        };
+
+        var childOne = CreateExpandedDirectory("//depot/main/one", perforceService);
+        var childTwo = CreateExpandedDirectory("//depot/main/two", perforceService);
+        var childThree = CreateExpandedDirectory("//depot/main/three", perforceService);
+
+        int startedCount = 0;
+        var releaseGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Func<string, Task<IReadOnlyList<FStatRecord>>> blockingRefresh = async path =>
+        {
+            Interlocked.Increment(ref startedCount);
+            await releaseGate.Task;
+            return [];
+        };
+
+        childOne.RefreshChildrenFstatOverride = blockingRefresh;
+        childTwo.RefreshChildrenFstatOverride = blockingRefresh;
+        childThree.RefreshChildrenFstatOverride = blockingRefresh;
+
+        root.SetLoadedChildrenForTesting([childOne, childTwo, childThree]);
+        root.RefreshChildrenFstatOverride = _ => Task.FromResult<IReadOnlyList<FStatRecord>>(
+        [
+            new FStatRecord { Dir = "//depot/main/one" },
+            new FStatRecord { Dir = "//depot/main/two" },
+            new FStatRecord { Dir = "//depot/main/three" }
+        ]);
+
+        Task refreshTask = root.RefreshLoadedChildrenAsync();
+        await WaitForAsync(() => Volatile.Read(ref startedCount) == 3);
+
+        releaseGate.SetResult();
+        await refreshTask;
+    }
+
+    private static NavToolViewModel CreateViewModel(AppState appState)
+    {
+        return new NavToolViewModel(
+            new LoggerConfiguration().CreateLogger(),
+            new PerforceService(new LoggerConfiguration().CreateLogger()),
+            new StubNotificationService(),
+            appState);
+    }
+
+    private static NavTreeItemViewModel CreateExpandedDirectory(string depotPath, PerforceService perforceService)
+    {
+        var item = new NavTreeItemViewModel(new FStatRecord
+        {
+            Dir = depotPath
+        }, perforceService)
+        {
+            IsExpanded = true
+        };
+        item.SetLoadedChildrenForTesting([]);
+        return item;
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition, int timeoutMs = 1000, int pollMs = 25)
+    {
+        int elapsed = 0;
+        while (!condition())
+        {
+            if (elapsed >= timeoutMs)
+            {
+                throw new TimeoutException("Condition was not met within the timeout.");
+            }
+
+            await Task.Delay(pollMs);
+            elapsed += pollMs;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempRoot))
+        {
+            Directory.Delete(_tempRoot, recursive: true);
+        }
+    }
+
+    private sealed class StubNotificationService : INotificationService
+    {
+        public string Message { get; set; } = string.Empty;
+        public Interaction<Notification, bool> NotifyInteraction { get; } = new();
+        public Task NotifySuccess(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyInfo(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyWarning(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyError(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyError(Exception ex, string? message = null, string? title = null) => Task.CompletedTask;
+    }
+}
