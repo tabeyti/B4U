@@ -32,6 +32,13 @@ public class FStatRecord
     [JsonPropertyName("haveRev")]
     public int HaveRev { get; set; }
 
+    /// <summary>
+    /// The revision number the file is opened at (for opened/shelved files).
+    /// This is the base revision that the edit/shelve is based on.
+    /// </summary>
+    [JsonPropertyName("rev")]
+    public int Rev { get; set; }
+
     [JsonPropertyName("headAction")]
     public string HeadAction { get; set; } = string.Empty;
 

@@ -12,6 +12,52 @@ public class FileDiff
     public string RightFile { get; set; } = string.Empty;
     public List<DiffChunk> Chunks { get; set; } = [];
     public bool IsDiff2 { get; set; } = false;
+
+    /// <summary>
+    /// Returns the diff text with file header lines (--- and +++) stripped.
+    /// Used for OpenedFilesGrid/ShelvedFilesGrid diffs where headers are redundant.
+    /// </summary>
+    public string TextWithoutFileHeaders
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(Text)) return Text;
+
+            var lines = Text.Split('\n');
+            var result = new List<string>(lines.Length);
+            bool foundFirstHunk = false;
+
+            foreach (var line in lines)
+            {
+                var trimmed = line.TrimEnd('\r');
+                
+                // Skip file header lines before the first hunk
+                if (!foundFirstHunk)
+                {
+                    if (trimmed.StartsWith("@@"))
+                    {
+                        foundFirstHunk = true;
+                        result.Add(trimmed);
+                    }
+                    else if (trimmed.StartsWith("--- ") || trimmed.StartsWith("+++ "))
+                    {
+                        // Skip these header lines
+                        continue;
+                    }
+                    else
+                    {
+                        result.Add(trimmed);
+                    }
+                }
+                else
+                {
+                    result.Add(trimmed);
+                }
+            }
+
+            return string.Join("\n", result);
+        }
+    }
 }
 
 /// <summary>

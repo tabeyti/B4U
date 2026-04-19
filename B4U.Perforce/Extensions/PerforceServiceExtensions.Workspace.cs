@@ -216,6 +216,7 @@ public static partial class PerforceServiceExtensions
         }
         updated = ReplaceSingleLineField(updated, "Host", spec.Host);
         updated = ReplaceSingleLineField(updated, "Root", spec.Root);
+        updated = ReplaceSingleLineField(updated, "Stream", spec.Stream);
         if (!string.IsNullOrWhiteSpace(spec.Options))
         {
             updated = ReplaceSingleLineField(updated, "Options", spec.Options);
@@ -230,6 +231,7 @@ public static partial class PerforceServiceExtensions
         }
 
         updated = ReplaceMultilineField(updated, "Description", spec.Description);
+        updated = ReplaceMultilineField(updated, "View", spec.ViewText);
         return updated;
     }
 

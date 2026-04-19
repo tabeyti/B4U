@@ -22,15 +22,20 @@
       <Content Include="Native\libssl-1_1-x64.dll" Condition="Exists('Native\libssl-1_1-x64.dll')">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>
-      <None Update="Native\perforce_native.cpp" Condition="Exists('Native\perforce_native.cpp')">
+      <None Include="..\native\perforce_native.cpp" Condition="Exists('..\native\perforce_native.cpp')">
+        <Link>Native\perforce_native.cpp</Link>
         <CopyToOutputDirectory>Never</CopyToOutputDirectory>
       </None>
-      <None Update="Native\perforce_native.dll" Condition="Exists('Native\perforce_native.dll')">
+      <Content Include="..\native\perforce_native.dll" Condition="Exists('..\native\perforce_native.dll')">
+        <Link>Native\perforce_native.dll</Link>
+        <TargetPath>Native\perforce_native.dll</TargetPath>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </None>
-      <None Update="Native\perforce_native.pdb" Condition="Exists('Native\perforce_native.pdb')">
+      </Content>
+      <Content Include="..\native\perforce_native.pdb" Condition="Exists('..\native\perforce_native.pdb')">
+        <Link>Native\perforce_native.pdb</Link>
+        <TargetPath>Native\perforce_native.pdb</TargetPath>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </None>
+      </Content>
       <None Update="Native\perforce_native_old.dll">
         <CopyToOutputDirectory>Never</CopyToOutputDirectory>
       </None>

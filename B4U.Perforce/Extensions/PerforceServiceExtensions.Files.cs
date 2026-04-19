@@ -120,6 +120,55 @@ public static partial class PerforceServiceExtensions
         return results;
     }
 
+    /// <summary>
+    /// Reopens files in a changelist with an explicit Perforce file type.
+    /// </summary>
+    public static async Task<IReadOnlyList<ReopenRecord>> ReopenAsTypeAsync(
+        this PerforceService svc,
+        string changeId,
+        string fileType,
+        IReadOnlyList<string> paths,
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(ReopenAsTypeAsync));
+        var results = new List<ReopenRecord>();
+
+        if (paths == null || paths.Count == 0 || string.IsNullOrWhiteSpace(fileType))
+        {
+            return results;
+        }
+
+        var args = new List<string> { "-c", changeId, "-t", fileType };
+        args.AddRange(paths);
+
+        string? output = await svc.RunAsync("reopen", args.ToArray()).ConfigureAwait(false);
+        if (output is null)
+        {
+            return results;
+        }
+
+        try
+        {
+            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                ReopenRecord? rec = JsonSerializer.Deserialize<ReopenRecord>(line, svc.SerializerOptions);
+                if (rec is null)
+                {
+                    continue;
+                }
+
+                results.Add(rec);
+            }
+        }
+        catch (Exception ex)
+        {
+            svc.Logger.Error(ex, "Error deserializing reopen records for type change");
+            return [];
+        }
+
+        return results;
+    }
+
     public static async Task<IReadOnlyList<FStatRecord>> FstatAsync(this PerforceService svc, string path, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(FstatAsync));
@@ -142,6 +191,47 @@ public static partial class PerforceServiceExtensions
             svc.Logger.Error(ex, "Error deserializing change records");
             return [];
         }
+        return results;
+    }
+
+    /// <summary>
+    /// Gets fstat info for multiple depot or local paths in a single command.
+    /// </summary>
+    public static async Task<IReadOnlyList<FStatRecord>> FstatAsync(this PerforceService svc, IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(FstatAsync));
+        var results = new List<FStatRecord>();
+
+        if (paths == null || paths.Count == 0)
+        {
+            return results;
+        }
+
+        string? output = await svc.RunAsync("fstat", ["-Olhp", "-Dl", .. paths.Where(path => !string.IsNullOrWhiteSpace(path))]).ConfigureAwait(false);
+        if (output is null)
+        {
+            return [];
+        }
+
+        try
+        {
+            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                FStatRecord? record = JsonSerializer.Deserialize<FStatRecord>(line, svc.SerializerOptions);
+                if (record is null)
+                {
+                    continue;
+                }
+
+                results.Add(record);
+            }
+        }
+        catch (Exception ex)
+        {
+            svc.Logger.Error(ex, "Error deserializing fstat records");
+            return [];
+        }
+
         return results;
     }
 
@@ -176,13 +266,14 @@ public static partial class PerforceServiceExtensions
 
     /// <summary>
     /// Prints file content to a string (for small files like diffs).
+    /// Uses RunRawAsync to get raw file content instead of JSON-formatted output.
     /// </summary>
     public static async Task<string?> PrintToStringAsync(this PerforceService svc, string fileSpec, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(PrintToStringAsync));
         
-        // Use -q to suppress the file header
-        string? output = await svc.RunAsync("print", ["-q", fileSpec]).ConfigureAwait(false);
+        // Use -q to suppress the file header, and RunRawAsync to get raw content (not JSON)
+        string? output = await svc.RunRawAsync("print", "-q", fileSpec).ConfigureAwait(false);
         return output;
     }
 

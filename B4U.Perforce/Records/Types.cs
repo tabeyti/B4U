@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -10,10 +11,15 @@ public enum ActionType
 {
     All,
     Add,
-    Delete,
     Edit,
+    Delete,
+    Branch,
+    MoveAdd,
+    MoveDelete,
     Integrate,
-    Branch
+    Import,
+    Purge,
+    Archive
 }
 
 public static class Types

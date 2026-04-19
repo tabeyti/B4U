@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace B4U.Perforce.Models;
 
 /// <summary>
@@ -8,6 +10,7 @@ public enum PerforceCommandTransport
     NativeJson,
     NativeRaw,
     CliJson,
+    CliText,
     NativeWithInput
 }
 
@@ -37,6 +40,7 @@ public sealed record PerforceCommandTelemetry
     public PerforceCommandTransport Transport { get; init; }
     public bool Success { get; init; }
     public bool WasCancelled { get; init; }
+    public IReadOnlyList<string> WarningMessages { get; init; } = [];
     public string? Output { get; init; }
     public string? ErrorMessage { get; init; }
     public int? ExitCode { get; init; }

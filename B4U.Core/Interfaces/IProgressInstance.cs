@@ -9,12 +9,12 @@ public interface IProgressInstance
     /// Standard progress instance that takes in a value from 0-1 to update the current
     /// progress instance.
     /// </summary>
-    public Progress<long> StandardProgress { get; }
+    public IProgress<long> StandardProgress { get; }
 
     /// <summary>
     /// Progress instance that tracks bytes transferred over total bytes.
     /// </summary>
-    public Progress<(long, long)> TransferProgress { get; }
+    public IProgress<(long, long)> TransferProgress { get; }
 
     /// <summary>
     /// Starts the progress with the given title, details, and progress type

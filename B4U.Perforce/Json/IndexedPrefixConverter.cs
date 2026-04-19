@@ -145,7 +145,7 @@ public class IndexedListConverterFactory : JsonConverterFactory
         //        }
         //    }
 
-        //    // copy buckets â†’ final typed list properties
+        //    // copy buckets into final typed list properties
         //    foreach (var (prefix, bucket) in buckets)
         //    {
         //        var propInfo   = _propMap[prefix].Prop;
@@ -161,7 +161,7 @@ public class IndexedListConverterFactory : JsonConverterFactory
         //        var list     = (IList)Activator.CreateInstance(listType)!;
 
         //        foreach (var raw in bucket.Values)      // raw is string right now
-        //            list.Add(ConvertScalar(raw, elemType));  // â†– convert per item
+        //            list.Add(ConvertScalar(raw, elemType));  // convert per item
 
         //        // Convert to final list type
         //        object finalValue = targetType.IsArray ? list
@@ -271,7 +271,7 @@ public class IndexedListConverterFactory : JsonConverterFactory
         if (elemType == typeof(double)) return double.Parse(raw, CultureInfo.InvariantCulture);
         if (elemType == typeof(bool))   return bool.Parse(raw);
 
-        //  anything else â€” let STJ handle (enums, custom structs, etc.)
+        //  Anything else: let STJ handle it (enums, custom structs, etc.).
         return JsonSerializer.Deserialize(raw, elemType)!;
     }
 }
