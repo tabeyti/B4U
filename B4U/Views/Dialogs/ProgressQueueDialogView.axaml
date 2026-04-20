@@ -1,0 +1,85 @@
+<UserControl Background="{DynamicResource RibbonBackgroundColor}"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Dialogs"
+             xmlns:coreVm="using:B4U.ViewModels"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Controls"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:progress="using:B4U.Views.Progress"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="880"
+             d:DesignHeight="640"
+             MinWidth="760"
+             MinHeight="420"
+             x:Class="B4U.Views.Dialogs.ProgressQueueDialogView"
+             x:DataType="vm:ProgressQueueDialogViewModel">
+
+    <ScrollViewer>
+        <Grid RowDefinitions="Auto,Auto,Auto,*"
+              Margin="24"
+              RowSpacing="18">
+            <StackPanel Grid.Row="0"
+                        Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <i:Icon Value="mdi-progress-clock"
+                            FontSize="24"
+                            Foreground="{DynamicResource SemiBlue5Color}"/>
+                    <TextBlock Text="Progress Details"
+                               FontSize="{DynamicResource SemiFontSizeHeader5}"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock Text="Everything you see is a lie. Just kidding."
+                           Opacity="0.78"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1"
+                        Spacing="10"
+                        IsVisible="{Binding ProgressQueue.HasActiveProgress}">
+                <TextBlock Text="Active"
+                           FontSize="{DynamicResource SemiFontSizeHeader6}"
+                           FontWeight="SemiBold"/>
+                <progress:ProgressItemView DataContext="{Binding ProgressQueue.ActiveProgress}"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2"
+                        Spacing="10"
+                        IsVisible="{Binding ProgressQueue.HasQueuedItems}">
+                <TextBlock Text="{Binding ProgressQueue.QueuedItems.Count, StringFormat=Queued ({0})}"
+                           FontSize="{DynamicResource SemiFontSizeHeader6}"
+                           FontWeight="SemiBold"/>
+                <ItemsControl ItemsSource="{Binding ProgressQueue.QueuedItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="coreVm:ProgressViewModel">
+                            <progress:ProgressItemView DataContext="{Binding .}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <Border Grid.Row="3"
+                    Classes="ProgressEmptyState"
+                    IsVisible="{Binding !ProgressQueue.CanShowDetails}">
+                <StackPanel Spacing="8"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <i:Icon Value="mdi-check-circle-outline"
+                            FontSize="28"
+                            Foreground="{DynamicResource SemiGreen4Color}"
+                            HorizontalAlignment="Center"/>
+                    <TextBlock Text="{Binding EmptyStateMessage}"
+                               Opacity="0.78"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

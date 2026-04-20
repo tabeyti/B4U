@@ -1,0 +1,92 @@
+<UserControl
+    x:Class="B4U.Views.Dialogs.Base.ConfirmationDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:B4U.ViewModels.Dialogs.Base"
+    xmlns:u="https://irihi.tech/ursa"
+    xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+    MinWidth="400"
+    MaxWidth="600"
+    d:DesignHeight="300"
+    d:DesignWidth="500"
+    x:DataType="vm:ConfirmationDialogViewModel"
+    mc:Ignorable="d">
+
+    <Grid RowDefinitions="Auto, *, Auto" Margin="24">
+        
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,16">
+            <i:Icon 
+                Value="fa-solid fa-question-circle" 
+                FontSize="24"
+                Foreground="{DynamicResource SystemAccentColor}" />
+            <TextBlock 
+                Text="{Binding Title}" 
+                FontSize="{DynamicResource SemiFontSizeHeader5}" 
+                FontWeight="SemiBold"
+                VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Content -->
+        <StackPanel Grid.Row="1" Spacing="8" Margin="0,0,0,24">
+            <TextBlock 
+                Text="{Binding Message}" 
+                TextWrapping="Wrap"
+                FontSize="{DynamicResource SemiFontSizeRegular}" />
+            
+            <TextBlock 
+                Text="{Binding Details}" 
+                TextWrapping="Wrap"
+                FontSize="{DynamicResource SemiFontSizeSmall}"
+                Foreground="{DynamicResource SystemBaseMediumColor}"
+                IsVisible="{Binding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+        <!-- Buttons -->
+        <StackPanel 
+            Grid.Row="2" 
+            Orientation="Horizontal" 
+            HorizontalAlignment="Right" 
+            Spacing="12">
+            
+            <Button 
+                Content="{Binding CancelButtonText}"
+                Command="{Binding CancelCommand}"
+                IsEnabled="{Binding !IsWorking}"
+                MinWidth="80"
+                Theme="{DynamicResource SolidButton}"
+                Classes="Secondary" />
+            
+            <Button 
+                Content="{Binding ConfirmButtonText}"
+                Command="{Binding OKCommand}"
+                IsEnabled="{Binding !IsWorking}"
+                MinWidth="80"
+                Theme="{DynamicResource SolidButton}"
+                Classes="Primary">
+                <Button.Classes>
+                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                        <Binding Path="IsWorking" />
+                    </MultiBinding>
+                </Button.Classes>
+            </Button>
+        </StackPanel>
+
+        <!-- Working overlay -->
+        <Border 
+            Grid.RowSpan="3"
+            Background="{DynamicResource SystemChromeMediumColor}"
+            Opacity="0.7"
+            IsVisible="{Binding IsWorking}">
+            <StackPanel 
+                HorizontalAlignment="Center" 
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="8">
+                <TextBlock Text="Working..." />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

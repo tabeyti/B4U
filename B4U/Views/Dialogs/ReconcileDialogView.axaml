@@ -1,0 +1,303 @@
+<UserControl Background="{DynamicResource RibbonBackgroundColor}"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Dialogs"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Controls"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="1120"
+             d:DesignHeight="760"
+             x:Class="B4U.Views.Dialogs.ReconcileDialogView"
+             x:DataType="vm:ReconcileDialogViewModel">
+
+    <Interaction.Behaviors>
+        <behav:DialogHostRelativeSizeBehavior WidthRatio="0.6"
+                                              HeightRatio="0.6"
+                                              MinWidth="960"
+                                              MinHeight="620"/>
+    </Interaction.Behaviors>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <Border Grid.Row="0"
+                Padding="20 25 20 18"
+                Background="{DynamicResource SemiColorPrimaryLight}">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Reconcile Offline Work"
+                               FontSize="22"
+                               FontWeight="SemiBold"/>
+                    <TextBlock Text="Scan, review, then apply only the changes you want."
+                               Opacity="0.86"/>
+                    <TextBlock Text="{Binding ScopeLine}"
+                               Opacity="0.72"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1"
+              ColumnDefinitions="1.6*,1.2*,1.4*"
+              Margin="20,18,20,14">
+            <Border Grid.Column="0"
+                    Margin="0,0,16,0"
+                    Padding="16"
+                    CornerRadius="14"
+                    Background="{DynamicResource SemiColorBackground1}">
+         
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Apply To"
+                                FontWeight="SemiBold"
+                                FontSize="15"/>
+                    <TextBlock Text="Selected files will be opened into this pending changelist."
+                                TextWrapping="Wrap"
+                                Opacity="0.78"/>
+                <common:PendingChangelistSelectorControl DataContext="{Binding ChangeTargetSelector}"
+                                                         HorizontalAlignment="Left"/>
+                </StackPanel>
+  
+            </Border>
+
+            <Border Grid.Column="1"
+                    Padding="16"
+                    Margin="0,0,16,0"
+                    CornerRadius="14"
+                    Background="{DynamicResource SemiColorBackground1}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Options"
+                               FontWeight="SemiBold"
+                               FontSize="15"/>
+                    <CheckBox IsChecked="{Binding UseIgnoreRules}">
+                        <TextBlock Text="Apply P4IGNORE rules"/>
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding DetectMoves}">
+                        <TextBlock Text="Detect move pairs"/>
+                    </CheckBox>
+                    <Button Command="{Binding RefreshPreviewCommand}"
+                            Classes="Small">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <i:Icon Value="mdi-refresh"
+                                    FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                            <TextBlock Text="Rescan"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Padding="16" CornerRadius="14" 
+                    Background="{DynamicResource SemiColorBackground1}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Scan Results"
+                               FontWeight="SemiBold"
+                               FontSize="15"/>
+                    <ItemsControl HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"
+                                           ItemSpacing="8"
+                                           LineSpacing="8"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.Items>
+                            <Label Theme="{StaticResource TagLabel}"
+                                   Padding="10,6"
+                                   Classes="Ghost"
+                                   CornerRadius="999"
+                                   Background="#1F2D4D">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <i:Icon Value="mdi-arrow-decision-auto"
+                                            Foreground="White"
+                                            FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                                    <TextBlock Text="{Binding MoveCount, StringFormat='Moves {0}'}"
+                                               Foreground="White"/>
+                                </StackPanel>
+                            </Label>
+                            <Label Theme="{StaticResource TagLabel}"
+                                   Padding="10,6"
+                                   CornerRadius="999"
+                                   Background="#10361F">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <i:Icon Value="mdi-pencil-outline"
+                                            Foreground="White"
+                                            FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                                    <TextBlock Text="{Binding EditCount, StringFormat='Edits {0}'}"
+                                               Foreground="White"/>
+                                </StackPanel>
+                            </Label>
+                            <Label Theme="{StaticResource TagLabel}"
+                                   Padding="10,6"
+                                   CornerRadius="999"
+                                   Background="#173B4F">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <i:Icon Value="mdi-file-plus-outline"
+                                            Foreground="White"
+                                            FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                                    <TextBlock Text="{Binding AddCount, StringFormat='Adds {0}'}"
+                                               Foreground="White"/>
+                                </StackPanel>
+                            </Label>
+                            <Label Theme="{StaticResource TagLabel}"
+                                   Padding="10,6"
+                                   CornerRadius="999"
+                                   Background="#4B231A">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <i:Icon Value="mdi-file-remove-outline"
+                                            Foreground="White"
+                                            FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                                    <TextBlock Text="{Binding DeleteCount, StringFormat='Deletes {0}'}"
+                                               Foreground="White"/>
+                                </StackPanel>
+                            </Label>
+                        </ItemsControl.Items>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <Grid Grid.Row="2"
+              Margin="20,0,20,20"
+              RowDefinitions="Auto,*">
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="*,Auto"
+                  Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal"
+                            Spacing="8">
+                    <Button Classes="Small"
+                            Command="{Binding SelectVisibleCommand}">
+                        <TextBlock Text="Select Visible"/>
+                    </Button>
+                    <Button Classes="Small"
+                            Command="{Binding ClearVisibleCommand}">
+                        <TextBlock Text="Clear Visible"/>
+                    </Button>
+                    <Button Classes="Small"
+                            Command="{Binding InvertVisibleCommand}">
+                        <TextBlock Text="Invert Visible"/>
+                    </Button>
+                </StackPanel>
+
+                <Border Grid.Column="1"
+                        Padding="10,6"
+                        CornerRadius="999"
+                        Background="{DynamicResource SemiColorBackground1}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <i:Icon Value="mdi-checkbox-multiple-marked-outline"
+                                FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                        <TextBlock Text="{Binding SelectedSummary}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <common:FlatFileGridControl Grid.Row="1">
+                <common:FlatFileGridControl.Resources>
+                    <DataTemplate x:Key="IncludeCell" x:DataType="vm:ReconcilePreviewItem">
+                        <CheckBox IsChecked="{Binding IsSelected}"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"/>
+                    </DataTemplate>
+
+                    <DataTemplate x:Key="ActionCell" x:DataType="vm:ReconcilePreviewItem">
+                        <i:Icon HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                x:DataType="conv:FileActionIconStyleInfo"
+                                DataContext="{Binding Action, Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
+                                Value="{Binding Icon}"
+                                Foreground="{Binding Brush}"/>
+                    </DataTemplate>
+
+                    <DataTemplate x:Key="PathCell" x:DataType="vm:ReconcilePreviewItem">
+                        <TextBlock VerticalAlignment="Center"
+                                   ToolTip.Tip="{Binding LocalPath}">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}">
+                                    <Binding Path="LocalPath"/>
+                                    <Binding Path="DisplayFileNameOnly"
+                                             RelativeSource="{RelativeSource AncestorType=common:FlatFileGridControl}"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </DataTemplate>
+
+                    <DataTemplate x:Key="TypeCell" x:DataType="vm:ReconcilePreviewItem">
+                        <TextBlock Text="{Binding Type}"
+                                   VerticalAlignment="Center"/>
+                    </DataTemplate>
+
+                    <DataTemplate x:Key="DepotCell" x:DataType="vm:ReconcilePreviewItem">
+                        <TextBlock Text="{Binding DepotFile}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding DepotFile}"/>
+                    </DataTemplate>
+
+                    <DataTemplate x:Key="MoveCell" x:DataType="vm:ReconcilePreviewItem">
+                        <TextBlock Text="{Binding MovedFile}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding MovedFile}"/>
+                    </DataTemplate>
+                </common:FlatFileGridControl.Resources>
+            </common:FlatFileGridControl>
+
+            <Border Grid.RowSpan="2"
+                    Background="#66000000"
+                    IsVisible="{Binding IsLoading}">
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Width="360"
+                            Spacing="10">
+                    <ProgressBar Width="24" Height="24" IsIndeterminate="True" ShowProgressText="False" Theme="{DynamicResource ProgressRing}"/>
+                    <TextBlock Text="{Binding LoadingMessage}"
+                               Foreground="White"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"/>
+                    <ProgressBar IsIndeterminate="{Binding PreviewProgressIndeterminate}"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Value="{Binding PreviewProgressValue}"
+                                 Width="320"/>
+                    <TextBlock Text="{Binding LoadingDetails}"
+                               Foreground="White"
+                               HorizontalAlignment="Center"
+                               Opacity="0.82"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="3"
+                Padding="16,14"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="0,1,0,0"
+                Background="{DynamicResource SemiColorBackground1}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Reconcile will only touch the selected rows shown above."
+                           VerticalAlignment="Center"
+                           Opacity="0.72"/>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                    <Button Content="Cancel"
+                            Command="{Binding CancelCommand}"
+                            Classes="Small"/>
+                    <Button Command="{Binding OKCommand}"
+                            Classes="Small Primary">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <i:Icon Value="mdi-source-merge"
+                                    FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                            <TextBlock Text="Reconcile"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

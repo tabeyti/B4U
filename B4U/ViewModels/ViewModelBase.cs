@@ -2,6 +2,6 @@ using ReactiveUI;
 
 namespace B4U.ViewModels;
 
-internal abstract class ViewModelBase : ReactiveObject
+public class ViewModelBase : ReactiveObject
 {
 }
