@@ -75,3 +75,4 @@ public sealed class PerforceServiceDiffParsingTests
         Assert.Equal(expectedExtension, extension);
     }
 }
+

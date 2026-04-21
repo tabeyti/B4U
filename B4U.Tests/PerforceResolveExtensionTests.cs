@@ -17,4 +17,5 @@ public sealed class PerforceResolveExtensionTests
 
         Assert.Equal(expectedFlag, actual);
     }
+
 }
