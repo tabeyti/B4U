@@ -1,0 +1,160 @@
+using Avalonia.Controls.Models.TreeDataGrid;
+using System.Collections.Generic;
+using System.Windows.Input;
+namespace B4U.ViewModels;
+
+/// <summary>
+/// Describes the common state and commands required by the reusable flat file-grid control.
+/// </summary>
+public interface IFlatFileGridViewModel
+{
+    /// <summary>
+    /// Gets the header text shown above the grid.
+    /// </summary>
+    string HeaderText { get; }
+
+    /// <summary>
+    /// Gets the loading message shown in the grid container.
+    /// </summary>
+    string LoadingMessage { get; }
+
+    /// <summary>
+    /// Gets the text box watermark for path filtering.
+    /// </summary>
+    string TextFilterWatermark { get; }
+
+    /// <summary>
+    /// Gets the radio-button group name used by the action filter bar.
+    /// </summary>
+    string ActionFilterGroupName { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the type filter should be shown.
+    /// </summary>
+    bool ShowTypeFilter { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the action filter bar should be shown.
+    /// </summary>
+    bool ShowActionFilter { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the filename-only toggle should be shown.
+    /// </summary>
+    bool ShowNameOnlyToggle { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether result totals should be shown under the filters.
+    /// </summary>
+    bool ShowResultTotals { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether users can sort columns.
+    /// </summary>
+    bool CanUserSortColumns { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether smooth scrolling should be attached.
+    /// </summary>
+    bool EnableSmoothScroll { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether file context-menu behavior should be attached.
+    /// </summary>
+    bool EnableFileContextMenu { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether diff-on-double-tap behavior should be attached.
+    /// </summary>
+    bool EnableDiffOnDoubleTap { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether drag behavior should be attached.
+    /// </summary>
+    bool EnableDragDrop { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether drop-target behavior should be attached.
+    /// </summary>
+    bool EnableDropTarget { get; }
+
+    /// <summary>
+    /// Gets the drag/drop control identifier when drag behavior is enabled.
+    /// </summary>
+    string DragDropControlId { get; }
+
+    /// <summary>
+    /// Gets the accepted type list for the drop target behavior.
+    /// </summary>
+    string DropTargetAcceptedTypes { get; }
+
+    /// <summary>
+    /// Gets the paging widget page-size options.
+    /// </summary>
+    string PageSizeOptions { get; }
+
+    /// <summary>
+    /// Gets the loading state for the shared container.
+    /// </summary>
+    bool IsLoading { get; }
+
+    /// <summary>
+    /// Gets the bound TreeDataGrid source.
+    /// </summary>
+    object GridSource { get; }
+
+    /// <summary>
+    /// Gets or sets the text filter.
+    /// </summary>
+    string TextFilter { get; set; }
+
+    /// <summary>
+    /// Gets the available type options.
+    /// </summary>
+    IReadOnlyList<string> AvailableTypeOptions { get; }
+
+    /// <summary>
+    /// Gets or sets the current type filter.
+    /// </summary>
+    string TypeFilter { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether path cells should show only the filename.
+    /// </summary>
+    bool ShowFileNameOnly { get; set; }
+
+    /// <summary>
+    /// Gets or sets the current page.
+    /// </summary>
+    int CurrentPage { get; set; }
+
+    /// <summary>
+    /// Gets or sets the page size.
+    /// </summary>
+    int PageSize { get; set; }
+
+    /// <summary>
+    /// Gets the total item count after filtering.
+    /// </summary>
+    int TotalCount { get; }
+
+    /// <summary>
+    /// Gets the current result totals label.
+    /// </summary>
+    string ResultTotals { get; }
+
+    /// <summary>
+    /// Gets the command used by the pagination control.
+    /// </summary>
+    ICommand LoadPageCommand { get; }
+
+    /// <summary>
+    /// Gets the command used by the action filter bar.
+    /// </summary>
+    ICommand ActionFilterCommand { get; }
+
+    /// <summary>
+    /// Gets an optional command executed when a grid row is double-clicked.
+    /// </summary>
+    ICommand? RowDoubleTapCommand { get; }
+}

@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:pcs="using:B4U.Perforce.Records"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:u="https://irihi.tech/ursa"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
+             x:DataType="vm:IFlatFileGridViewModel"
+             x:Class="B4U.Controls.FlatFileGridControl">
+
+    <Grid RowDefinitions="Auto,*">
+        <Border Background="{DynamicResource SemiColorBackground1}">
+            <TextBlock Text="{Binding HeaderText}"
+                       FontWeight="SemiBold"
+                       Margin="8,5,0,5"
+                       VerticalAlignment="Center"/>
+        </Border>
+
+
+        <Grid RowDefinitions="Auto,*,Auto" Grid.Row="1">
+            <Expander Grid.Row="0" Header="Filter" Padding="5">
+                <StackPanel Orientation="Vertical">
+                    <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
+                        <TextBox Classes="Bordered Small ClearButton"
+                                    Width="300"
+                                    Text="{Binding TextFilter}"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Center"
+                                    Watermark="{Binding TextFilterWatermark}"/>
+                        <ComboBox Classes="Small"
+                                    Width="160"
+                                    Margin="5,0,0,0"
+                                    ItemsSource="{Binding AvailableTypeOptions}"
+                                    SelectedItem="{Binding TypeFilter}"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding ShowTypeFilter}"/>
+                        <CheckBox IsChecked="{Binding ShowFileNameOnly}"
+                                    ToolTip.Tip="Show only filename instead of full path"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding ShowNameOnlyToggle}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="mdi-file-outline"
+                                        FontSize="{DynamicResource SemiFontSizeRegular}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="Name Only" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <Border HorizontalAlignment="Left"
+                                Theme="{StaticResource RadioButtonGroupBorder}"
+                                Margin="5,0"
+                                Background="Transparent"
+                                IsVisible="{Binding ShowActionFilter}">
+                            <ItemsControl ItemsSource="{Binding Source={x:Static pcs:Types.ActionNames}}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="0"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <RadioButton Theme="{DynamicResource ButtonRadioButton}"
+                                                        ToolTip.Tip="{Binding .}"
+                                                        GroupName="{Binding $parent[UserControl].DataContext.ActionFilterGroupName}"
+                                                        Command="{Binding $parent[UserControl].DataContext.ActionFilterCommand, FallbackValue={x:Null}}"
+                                                        CommandParameter="{Binding .}">
+                                            <i:Icon x:DataType="conv:FileActionIconStyleInfo"
+                                                    DataContext="{Binding ., Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
+                                                    Value="{Binding Icon}"
+                                                    FontSize="{DynamicResource SemiFontSizeRegular}"
+                                                    Foreground="{Binding Brush}"/>
+                                        </RadioButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                    </u:ToolBar>
+                    <TextBlock Text="{Binding ResultTotals}"
+                                FontSize="10"
+                                Margin="2"
+                                IsVisible="{Binding ShowResultTotals}"/>
+                </StackPanel>
+            </Expander>
+
+            <TreeDataGrid Grid.Row="1"
+                            x:Name="TreeDataGrid"
+                            CanUserSortColumns="{Binding CanUserSortColumns}"
+                            Source="{Binding GridSource}">
+                <TreeDataGrid.Styles>
+                    <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                        <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
+                    </Style>
+                    <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                        <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                    </Style>
+                </TreeDataGrid.Styles>
+            </TreeDataGrid>
+
+            <u:Pagination Grid.Row="2"
+                            Margin="4"
+                            HorizontalAlignment="Right"
+                            PageSize="{Binding PageSize}"
+                            PageSizeOptions="{Binding PageSizeOptions}"
+                            CurrentPage="{Binding CurrentPage}"
+                            ShowQuickJump="True"
+                            ShowPageSizeSelector="True"
+                            Theme="{DynamicResource TinyPagination}"
+                            Command="{Binding LoadPageCommand}"
+                            CommandParameter="{Binding $self.CurrentPage}"
+                            TotalCount="{Binding TotalCount}" />
+        </Grid>
+
+    </Grid>
+</UserControl>

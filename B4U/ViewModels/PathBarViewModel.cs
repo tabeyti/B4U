@@ -1,0 +1,534 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reactive.Linq;
+using System.Reactive.Threading.Tasks;
+using System.Threading.Tasks;
+using B4U.Perforce;
+using B4U.Perforce.Records;
+using B4U.State;
+using B4U.ViewModels.Tools;
+using ReactiveUI;
+using ReactiveUI.SourceGenerators;
+using Serilog;
+
+namespace B4U.ViewModels;
+
+/// <summary>
+/// ViewModel for the dual-purpose path bar that accepts both depot and local paths.
+/// Automatically detects path type and routes to the appropriate navigation mode.
+/// </summary>
+public partial class PathBarViewModel : ViewModelBase
+{
+    private readonly ILogger _logger;
+    private readonly PerforceService _perforceService;
+    private readonly AppState _appState;
+    private readonly NavToolViewModel _navToolViewModel;
+
+    /// <summary>
+    /// The current text displayed in the path bar.
+    /// User edits are committed when Enter is pressed.
+    /// </summary>
+    [Reactive] private string _pathText = "/";
+
+    /// <summary>
+    /// Indicates whether a path resolution is in progress.
+    /// </summary>
+    [Reactive] private bool _isResolving;
+
+    private bool _suppressExternalUpdates;
+    internal Func<string, Task<IReadOnlyList<FStatRecord>>>? FstatOverride { get; set; }
+    internal Func<IReadOnlyList<string>, Task<IReadOnlyList<FStatRecord>>>? DirsOverride { get; set; }
+
+    public Interaction<bool, bool> FocusPathBarInteraction { get; } = new();
+    public Action<ToolViewModelBase>? ShowToolOverride { get; set; }
+
+    public PathBarViewModel(
+        ILogger logger,
+        PerforceService perforceService,
+        AppState appState,
+        NavToolViewModel navToolViewModel)
+    {
+        _logger = logger;
+        _perforceService = perforceService;
+        _appState = appState;
+        _navToolViewModel = navToolViewModel;
+
+        // Initialize with current depot path
+        PathText = _appState.CurrentDepotPath;
+
+        // Subscribe to nav mode changes to update the path bar
+        _navToolViewModel.WhenAnyValue(x => x.SelectedNavMode)
+            .Skip(1)
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(async mode => await OnNavModeChangedAsync(mode));
+
+        // Subscribe to external depot path changes (from tree selection)
+        _appState.WhenAnyValue(x => x.CurrentDepotPath)
+            .Skip(1)
+            .Where(_ => !_suppressExternalUpdates && _navToolViewModel.SelectedNavMode == NavViewMode.Depot)
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(path => UpdatePathTextFromExternal(path));
+
+        // Subscribe to external local path changes (from workspace tree selection)
+        _appState.WhenAnyValue(x => x.CurrentLocalPath)
+            .Skip(1)
+            .Where(_ => !_suppressExternalUpdates && _navToolViewModel.SelectedNavMode == NavViewMode.Workspace)
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(path => UpdatePathTextFromExternal(path));
+    }
+
+    /// <summary>
+    /// Commits the current path bar text. Detects path type and routes appropriately.
+    /// </summary>
+    [ReactiveCommand]
+    private async Task CommitPathInput()
+    {
+        string path = PathText;
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        IsResolving = true;
+        path = path.TrimEnd('/').TrimEnd('\\');
+        try
+        {
+            PathType pathType = DetectPathType(path);
+
+            switch (pathType)
+            {
+                case PathType.Depot:
+                    await HandleDepotPathInputAsync(path);
+                    break;
+
+                case PathType.Local:
+                    await HandleLocalPathInputAsync(path);
+                    break;
+
+                case PathType.Unknown:
+                    // Try to resolve via p4 where
+                    await HandleUnknownPathInputAsync(path);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Error processing path input: {Path}", path);
+        }
+        finally
+        {
+            IsResolving = false;
+        }
+    }
+
+    /// <summary>
+    /// Detects the type of path based on its format.
+    /// </summary>
+    private PathType DetectPathType(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return PathType.Unknown;
+
+        // Depot paths start with //
+        if (path.StartsWith("//"))
+            return PathType.Depot;
+
+        // Windows absolute paths (C:\, D:\, etc.)
+        if (path.Length >= 2 && char.IsLetter(path[0]) && path[1] == ':')
+            return PathType.Local;
+
+        // Unix absolute paths
+        if (path.StartsWith("/") && !path.StartsWith("//"))
+        {
+            // Could be a depot path without the leading slash or a Unix path
+            // Check if it looks like a Unix filesystem path
+            if (Directory.Exists(path) || File.Exists(path))
+                return PathType.Local;
+
+            // Treat as depot path (user might have typed /depot/... instead of //depot/...)
+            return PathType.Depot;
+        }
+
+        // UNC paths (\\server\share)
+        if (path.StartsWith(@"\\"))
+            return PathType.Local;
+
+        return PathType.Unknown;
+    }
+
+    /// <summary>
+    /// Handles depot path input - switches to depot mode and navigates.
+    /// </summary>
+    private async Task HandleDepotPathInputAsync(string depotPath)
+    {
+        _suppressExternalUpdates = true;
+        try
+        {
+            ShowToolOverride?.Invoke(_navToolViewModel);
+            (Splat.Locator.Current.GetService(typeof(DockFactory)) as DockFactory)?.ShowTool(_navToolViewModel);
+
+            // Switch to depot mode if not already
+            if (_navToolViewModel.SelectedNavMode != NavViewMode.Depot)
+            {
+                _navToolViewModel.SelectedNavMode = NavViewMode.Depot;
+            }
+
+            PathText = depotPath;
+            using (_navToolViewModel.SuppressExternalDepotPathNavigation())
+            {
+                _appState.CurrentDepotPath = depotPath;
+            }
+
+            await _navToolViewModel.NavigateToPathAsync(depotPath, verifyExists: false);
+            await PublishActiveDepotRecordAsync(depotPath);
+
+            // Also try to resolve the local path for cross-reference
+            await TryResolveAndCacheLocalPathAsync(depotPath);
+        }
+        finally
+        {
+            _suppressExternalUpdates = false;
+        }
+    }
+
+    /// <summary>
+    /// Handles local path input - switches to workspace mode and navigates.
+    /// </summary>
+    private async Task HandleLocalPathInputAsync(string localPath)
+    {
+        _suppressExternalUpdates = true;
+        try
+        {
+            ShowToolOverride?.Invoke(_navToolViewModel);
+            (Splat.Locator.Current.GetService(typeof(DockFactory)) as DockFactory)?.ShowTool(_navToolViewModel);
+
+            // Normalize the path
+            localPath = Path.GetFullPath(localPath);
+
+            // Verify the path exists on the filesystem
+            if (!File.Exists(localPath) && !Directory.Exists(localPath))
+            {
+                _logger.Warning("Local path does not exist: {Path}", localPath);
+                return;
+            }
+
+            // Check if this path is under the workspace root
+            string? workspaceRoot = _navToolViewModel.WorkspaceRoot;
+            bool isUnderWorkspace = !string.IsNullOrEmpty(workspaceRoot) &&
+                                    IsPathUnderRoot(localPath, workspaceRoot);
+
+            if (!isUnderWorkspace)
+            {
+                _logger.Warning("Local path is not under workspace root: {Path}", localPath);
+                return;
+            }
+
+            // Switch to workspace mode
+            if (_navToolViewModel.SelectedNavMode != NavViewMode.Workspace)
+            {
+                _navToolViewModel.SelectedNavMode = NavViewMode.Workspace;
+            }
+
+            PathText = localPath;
+            _appState.CurrentLocalPath = localPath;
+
+            // Navigate in workspace tree (no p4 where needed - just filesystem navigation)
+            await _navToolViewModel.NavigateToWorkspacePathAsync(localPath);
+
+            // Only try to resolve depot path if this is NOT the workspace root
+            // (p4 where fails on workspace root)
+            if (!IsWorkspaceRoot(localPath, workspaceRoot))
+            {
+                await TryResolveAndCacheDepotPathAsync(localPath);
+
+                if (!string.IsNullOrWhiteSpace(_appState.CurrentDepotPath) &&
+                    _appState.CurrentDepotPath != "/")
+                {
+                    await PublishActiveDepotRecordAsync(_appState.CurrentDepotPath);
+                }
+            }
+        }
+        finally
+        {
+            _suppressExternalUpdates = false;
+        }
+    }
+
+    /// <summary>
+    /// Handles unknown path input - tries to resolve via p4 where.
+    /// </summary>
+    private async Task HandleUnknownPathInputAsync(string path)
+    {
+        try
+        {
+            var whereResult = await _perforceService.WhereAsync(path);
+            if (whereResult != null && !whereResult.Unmap)
+            {
+                // Successfully resolved - determine which type it was
+                if (!string.IsNullOrEmpty(whereResult.DepotFile))
+                {
+                    await HandleDepotPathInputAsync(whereResult.DepotFile);
+                }
+            }
+            else
+            {
+                _logger.Debug("Could not resolve path via p4 where: {Path}", path);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Debug(ex, "Error resolving unknown path: {Path}", path);
+        }
+    }
+
+    /// <summary>
+    /// Tries to resolve a depot path to local path and cache it.
+    /// </summary>
+    private async Task TryResolveAndCacheLocalPathAsync(string depotPath)
+    {
+        try
+        {
+            var whereResult = await _perforceService.WhereAsync(depotPath);
+            if (whereResult != null && !whereResult.Unmap && !string.IsNullOrEmpty(whereResult.Path))
+            {
+                _appState.CurrentLocalPath = whereResult.Path;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Debug(ex, "Could not resolve depot path to local: {Path}", depotPath);
+        }
+    }
+
+    /// <summary>
+    /// Tries to resolve a local path to depot path and cache it.
+    /// Skips resolution for workspace root paths which fail with p4 where.
+    /// </summary>
+    private async Task TryResolveAndCacheDepotPathAsync(string localPath)
+    {
+        // Skip if this is the workspace root (p4 where fails on it as it's not in the client workspace)
+        string? workspaceRoot = _navToolViewModel.WorkspaceRoot;
+        if (!string.IsNullOrEmpty(workspaceRoot) && IsWorkspaceRoot(localPath, workspaceRoot))
+        {
+            _logger.Debug("Skipping p4 where for workspace root: {Path}", localPath);
+            return;
+        }
+
+        try
+        {
+            var whereResult = await _perforceService.WhereAsync(localPath);
+            if (whereResult != null && !whereResult.Unmap && !string.IsNullOrEmpty(whereResult.DepotFile))
+            {
+                _appState.CurrentDepotPath = whereResult.DepotFile;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Debug(ex, "Could not resolve local path to depot: {Path}", localPath);
+        }
+    }
+
+    private async Task PublishActiveDepotRecordAsync(string depotPath)
+    {
+        if (string.IsNullOrWhiteSpace(depotPath) || depotPath == "/")
+        {
+            return;
+        }
+
+        try
+        {
+            var fstatRecords = FstatOverride != null
+                ? await FstatOverride(depotPath)
+                : await _perforceService.FstatAsync(depotPath);
+            var exactRecord = fstatRecords.FirstOrDefault(record =>
+                string.Equals(record.DepotFile, depotPath, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(record.Dir, depotPath, StringComparison.OrdinalIgnoreCase));
+
+            if (exactRecord != null)
+            {
+                _appState.ActiveFileRecord = exactRecord;
+                return;
+            }
+
+            IReadOnlyList<FStatRecord> matchingDirs = DirsOverride != null
+                ? await DirsOverride([depotPath])
+                : await _perforceService.DirsAsync([depotPath]);
+            if (matchingDirs.Count > 0)
+            {
+                _appState.ActiveFileRecord = new FStatRecord
+                {
+                    Dir = depotPath
+                };
+                return;
+            }
+
+            _appState.ActiveFileRecord = new FStatRecord
+            {
+                DepotFile = depotPath
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Debug(ex, "Could not publish active depot record for path bar navigation: {Path}", depotPath);
+        }
+    }
+
+    /// <summary>
+    /// Handles nav mode changes - updates the path bar to show the appropriate path type.
+    /// </summary>
+    private async Task OnNavModeChangedAsync(NavViewMode newMode)
+    {
+        if (_suppressExternalUpdates)
+        {
+            return;
+        }
+
+        _suppressExternalUpdates = true;
+        try
+        {
+            string? workspaceRoot = _navToolViewModel.WorkspaceRoot;
+
+            if (newMode == NavViewMode.Depot)
+            {
+                // Switching to depot mode - show depot path
+                string currentLocalPath = _appState.CurrentLocalPath;
+                if (!string.IsNullOrEmpty(currentLocalPath))
+                {
+                    // Skip p4 where for workspace root - just use existing depot path
+                    if (!string.IsNullOrEmpty(workspaceRoot) && IsWorkspaceRoot(currentLocalPath, workspaceRoot))
+                    {
+                        PathText = _appState.CurrentDepotPath;
+                    }
+                    else
+                    {
+                        // Try to convert current local path to depot path
+                        try
+                        {
+                            var whereResult = await _perforceService.WhereAsync(currentLocalPath);
+                            if (whereResult != null && !whereResult.Unmap && !string.IsNullOrEmpty(whereResult.DepotFile))
+                            {
+                                PathText = whereResult.DepotFile;
+                                _appState.CurrentDepotPath = whereResult.DepotFile;
+                            }
+                            else
+                            {
+                                PathText = _appState.CurrentDepotPath;
+                            }
+                        }
+                        catch
+                        {
+                            // p4 where failed, fall back to existing depot path
+                            PathText = _appState.CurrentDepotPath;
+                        }
+                    }
+                }
+                else
+                {
+                    PathText = _appState.CurrentDepotPath;
+                }
+            }
+            else if (newMode == NavViewMode.Workspace)
+            {
+                // Switching to workspace mode - show local path
+                string currentDepotPath = _appState.CurrentDepotPath;
+                if (!string.IsNullOrEmpty(currentDepotPath) && currentDepotPath != "/")
+                {
+                    // Try to convert current depot path to local path
+                    try
+                    {
+                        var whereResult = await _perforceService.WhereAsync(currentDepotPath);
+                        if (whereResult != null && !whereResult.Unmap && !string.IsNullOrEmpty(whereResult.Path))
+                        {
+                            PathText = whereResult.Path;
+                            _appState.CurrentLocalPath = whereResult.Path;
+                        }
+                        else
+                        {
+                            // Fall back to local path or workspace root
+                            PathText = !string.IsNullOrEmpty(_appState.CurrentLocalPath)
+                                ? _appState.CurrentLocalPath
+                                : workspaceRoot ?? string.Empty;
+                        }
+                    }
+                    catch
+                    {
+                        // p4 where failed, fall back to local path or workspace root
+                        PathText = !string.IsNullOrEmpty(_appState.CurrentLocalPath)
+                            ? _appState.CurrentLocalPath
+                            : workspaceRoot ?? string.Empty;
+                    }
+                }
+                else
+                {
+                    // No depot path, show local path or workspace root
+                    PathText = !string.IsNullOrEmpty(_appState.CurrentLocalPath)
+                        ? _appState.CurrentLocalPath
+                        : workspaceRoot ?? string.Empty;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Error updating path bar on mode change");
+        }
+        finally
+        {
+            _suppressExternalUpdates = false;
+        }
+    }
+
+    /// <summary>
+    /// Updates the path text from an external source (tree selection).
+    /// </summary>
+    private void UpdatePathTextFromExternal(string path)
+    {
+        if (!string.IsNullOrEmpty(path))
+        {
+            _suppressExternalUpdates = true;
+            PathText = path;
+            _suppressExternalUpdates = false;
+        }
+    }
+
+    /// <summary>
+    /// Checks if a path is under a root directory.
+    /// </summary>
+    private static bool IsPathUnderRoot(string path, string root)
+    {
+        string normalizedPath = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string normalizedRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        return normalizedPath.Equals(normalizedRoot, StringComparison.OrdinalIgnoreCase) ||
+               normalizedPath.StartsWith(normalizedRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Checks if a path is exactly the workspace root.
+    /// </summary>
+    private static bool IsWorkspaceRoot(string path, string? workspaceRoot)
+    {
+        if (string.IsNullOrEmpty(workspaceRoot))
+            return false;
+
+        string normalizedPath = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string normalizedRoot = Path.GetFullPath(workspaceRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        return normalizedPath.Equals(normalizedRoot, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [ReactiveCommand]
+    private async Task FocusPathBar()
+    {
+        await FocusPathBarInteraction.Handle(true).ToTask();
+    }
+}
+
+/// <summary>
+/// Represents the detected type of a path.
+/// </summary>
+public enum PathType
+{
+    Unknown,
+    Depot,
+    Local
+}
