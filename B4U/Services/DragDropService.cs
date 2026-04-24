@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Xaml.Interactivity;
+using B4U.Behaviors;
+using B4U.Common;
+using B4U.Models;
+using B4U.Services.Base;
+using B4U.ViewModels.Tools.Pending;
+
+namespace B4U.Services;
+
+/// <summary>
+/// Routes operations to workflow handlers via the CommandRelayManager.
+/// </summary>
+public class DragDropService : IDragDropService
+{
+    private readonly CommandRelayManager _commandRelay;
+    private readonly Dictionary<string, DropTargetInfo> _dropTargets = new();
+
+    public event EventHandler<DragStartedEventArgs>? DragStarted;
+    public event EventHandler<DragEndedEventArgs>? DragEnded;
+
+    public DragDropService(CommandRelayManager commandRelay)
+    {
+        _commandRelay = commandRelay;
+    }
+
+    public async Task<DragDropResult> ExecuteOperationAsync(DragDropOperation operation)
+    {
+        try
+        {
+            // Route by source/target view-model types instead of string IDs
+            return await ExecuteTypeRoutedOperation(operation);
+        }
+        catch (Exception ex)
+        {
+            return DragDropResult.Failed($"Operation failed: {ex.Message}");
+        }
+    }
+
+    private async Task<DragDropResult> ExecuteTypeRoutedOperation(DragDropOperation operation)
+    {
+        // Reorder within same control
+        if (operation.SourceControl == operation.TargetControl)
+            return DragDropResult.Successful("Reorder noop");
+
+        var files = ExtractDepotFiles(operation.DraggedItems);
+
+        var sourceVm = operation.SourceDataContext;
+        var targetVm = operation.TargetDataContext;
+
+        // Dragging pending CLs onto a group
+        if (targetVm is ChangeGroupItemEntry targetGroup)
+        {
+            var pendingChanges = operation.DraggedItems.OfType<PendingChangeViewModel>().ToList();
+            if (pendingChanges.Count > 0)
+            {
+                var changeIds = pendingChanges.Select(cl => cl.Change).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().ToList();
+                var assignRes = await _commandRelay.AssignChangesToGroupAsync(targetGroup.ChangeGroupItem.Id, changeIds);
+                
+                if (assignRes.Success)
+                {
+                    // Apply refresh plan to update UI after group assignment
+                    await _commandRelay.ApplyRefreshPlanAsync(assignRes.Refresh);
+                    return DragDropResult.Successful(assignRes.Message);
+                }
+                else
+                {
+                    return DragDropResult.Failed(assignRes.Message ?? "Assign to group failed");
+                }
+            }
+        }
+
+        if (files.Count == 0)
+            return DragDropResult.Failed("No valid files to operate on");
+
+        // Opened -> Shelved (shelve files in current change)
+        if (sourceVm is OpenedFilesGridViewModel && targetVm is ShelvedFilesGridViewModel)
+        {
+            string? sourceChangeId = ResolveCommonChangeId(operation.DraggedItems);
+            var res = await _commandRelay.ShelveFilesAsync(files, sourceChangeId);
+            await _commandRelay.ApplyRefreshPlanAsync(res.Refresh);
+            return res.Success ? DragDropResult.Successful(res.Message) : DragDropResult.Failed(res.Message ?? "Shelve failed");
+        }
+
+        // Shelved -> Opened (unshelve into current or selected change)
+        if (sourceVm is ShelvedFilesGridViewModel && targetVm is OpenedFilesGridViewModel)
+        {
+            string? sourceChangeId = ResolveCommonChangeId(operation.DraggedItems);
+            var res = await _commandRelay.UnshelveFilesAsync(files, sourceChangeId);
+            await _commandRelay.ApplyRefreshPlanAsync(res.Refresh);
+            return res.Success ? DragDropResult.Successful(res.Message) : DragDropResult.Failed(res.Message ?? "Unshelve failed");
+        }
+
+        // Drop onto a specific changelist row: PendingChangeViewModel
+        if (targetVm is ChangelistBrowserEntry targetChange)
+        {
+            if (sourceVm is OpenedFilesGridViewModel)
+            {
+                var res = await _commandRelay.ReopenFilesToChangeAsync(files, targetChange.Changelist.Change);
+                await _commandRelay.ApplyRefreshPlanAsync(res.Refresh);
+                return res.Success ? DragDropResult.Successful(res.Message) : DragDropResult.Failed(res.Message ?? "Reopen failed");
+            }
+
+            if (sourceVm is ShelvedFilesGridViewModel)
+            {
+                string? sourceChangeId = ResolveCommonChangeId(operation.DraggedItems);
+                var res = await _commandRelay.UnshelveFilesAsync(files, sourceChangeId, targetChange.Changelist.Change);
+                await _commandRelay.ApplyRefreshPlanAsync(res.Refresh);
+                return res.Success ? DragDropResult.Successful(res.Message) : DragDropResult.Failed(res.Message ?? "Unshelve failed");
+            }
+        }
+
+        return DragDropResult.Failed($"No workflow for {sourceVm?.GetType().Name} -> {targetVm?.GetType().Name}");
+    }
+
+    private static IReadOnlyList<string> ExtractDepotFiles(object[] dragged)
+    {
+        return dragged
+            .OfType<PendingFileViewModel>()
+            .Select(p => p.DepotFile)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct()
+            .ToList();
+    }
+
+    internal static string? ResolveCommonChangeId(object[] dragged)
+    {
+        string? changeId = null;
+        foreach (PendingFileViewModel item in dragged.OfType<PendingFileViewModel>())
+        {
+            if (string.IsNullOrWhiteSpace(item.Change))
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(changeId))
+            {
+                changeId = item.Change;
+                continue;
+            }
+
+            if (!string.Equals(changeId, item.Change, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+        }
+
+        return changeId;
+    }
+
+    public void RegisterDropTarget(Control control, string targetId, Type[] acceptedDataTypes)
+    {
+        var targetInfo = new DropTargetInfo
+        {
+            Control = control,
+            TargetId = targetId,
+            AcceptedDataTypes = acceptedDataTypes
+        };
+
+        _dropTargets[targetId] = targetInfo;
+    }
+
+    public void UnregisterDropTarget(Control control)
+    {
+        var keysToRemove = new List<string>();
+
+        foreach (var kvp in _dropTargets)
+        {
+            if (kvp.Value.Control == control)
+            {
+                keysToRemove.Add(kvp.Key);
+            }
+        }
+
+        foreach (var key in keysToRemove)
+        {
+            _dropTargets.Remove(key);
+        }
+    }
+
+    public bool IsValidDropTarget(string sourceId, string targetId, object[] draggedItems)
+    {
+        if (sourceId == targetId)
+            return false;
+
+        // Check if target is registered and has accepted types
+        if (!_dropTargets.TryGetValue(targetId, out var targetInfo) || 
+            targetInfo.AcceptedDataTypes.Length == 0)
+            return false;
+
+        // Check if any dragged item type is accepted by the target
+        foreach (var item in draggedItems)
+        {
+            var itemType = item.GetType();
+            foreach (var acceptedType in targetInfo.AcceptedDataTypes)
+            {
+                if (acceptedType.IsAssignableFrom(itemType))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    public Dictionary<string, Control> GetRegisteredDropTargets()
+    {
+        var result = new Dictionary<string, Control>();
+
+        foreach (var kvp in _dropTargets)
+        {
+            result[kvp.Key] = kvp.Value.Control;
+        }
+
+        return result;
+    }
+
+    public void NotifyDragStarted(Control sourceControl, string sourceId, object[] draggedItems)
+    {
+        DragStarted?.Invoke(this, new DragStartedEventArgs
+        {
+            SourceControl = sourceControl,
+            SourceId = sourceId,
+            DraggedItems = draggedItems
+        });
+    }
+
+    public void NotifyDragEnded(Control sourceControl, string sourceId, bool success, Control? targetControl = null, string? targetId = null)
+    {
+        DragEnded?.Invoke(this, new DragEndedEventArgs
+        {
+            SourceControl = sourceControl,
+            SourceId = sourceId,
+            Success = success,
+            TargetControl = targetControl,
+            TargetId = targetId
+        });
+    }
+
+    public void UpdateDropZoneVisibility(string sourceId, object[] draggedItems, bool showDropZones)
+    {
+        foreach (var kvp in _dropTargets)
+        {
+            var targetId = kvp.Key;
+            var targetControl = kvp.Value.Control;
+
+            if (targetId != sourceId && IsValidDropTarget(sourceId, targetId, draggedItems))
+            {
+                // Find the DropTargetBehavior on this control
+                var dropBehavior = GetDropTargetBehavior(targetControl);
+                if (dropBehavior is not null)
+                {
+                    if (showDropZones)
+                        dropBehavior.ShowDropZone();
+                    else
+                        dropBehavior.HideDropZone();
+                }
+            }
+        }
+    }
+
+    public void HighlightDropTarget(string targetId, bool highlight)
+    {
+        if (_dropTargets.TryGetValue(targetId, out var targetInfo))
+        {
+            var dropBehavior = GetDropTargetBehavior(targetInfo.Control);
+            if (dropBehavior != null)
+            {
+                if (highlight)
+                    dropBehavior.HighlightDropZone();
+                else
+                    dropBehavior.UnhighlightDropZone();
+            }
+        }
+    }
+
+    private DropTargetBehavior? GetDropTargetBehavior(Control control)
+    {
+        // Find the DropTargetBehavior attached to this control
+        var behaviors = Interaction.GetBehaviors(control);
+        return behaviors?.OfType<DropTargetBehavior>().FirstOrDefault();
+    }
+}

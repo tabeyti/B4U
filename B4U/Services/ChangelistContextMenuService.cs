@@ -1,0 +1,465 @@
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using Avalonia.Svg;
+using B4U.Common;
+using B4U.Models;
+using B4U.Services.Base;
+using B4U.Services.ContextMenus;
+using B4U.State;
+using B4U.ViewModels.Tools;
+using B4U.ViewModels.Tools.Pending;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Icon = Projektanker.Icons.Avalonia.Icon;
+
+namespace B4U.Services;
+
+/// <summary>
+/// Provides a reusable, context-aware changelist actions context menu.
+/// </summary>
+public class ChangelistContextMenuService : IChangelistContextMenuService
+{
+    private readonly CommandRelayManager _commandRelay;
+    private readonly IClipboardService _clipboardService;
+    private readonly INotificationService _notificationService;
+    private readonly IExternalToolService _externalToolService;
+    private readonly ConnectionManager _connectionManager;
+    private readonly AppState _appState;
+
+    public ChangelistContextMenuService(
+        CommandRelayManager commandRelay,
+        IClipboardService clipboardService,
+        INotificationService notificationService,
+        IExternalToolService externalToolService,
+        ConnectionManager connectionManager,
+        AppState appState)
+    {
+        _commandRelay = commandRelay;
+        _clipboardService = clipboardService;
+        _notificationService = notificationService;
+        _externalToolService = externalToolService;
+        _connectionManager = connectionManager;
+        _appState = appState;
+    }
+
+    public MenuFlyout BuildFor(object? contextDataContext, IReadOnlyList<object> selectedItems)
+    {
+        var flyout = new MenuFlyout
+        {
+            Placement = PlacementMode.Pointer
+        };
+
+        var pendingItems = selectedItems
+            .OfType<ChangelistBrowserEntry>()
+            .ToList();
+
+        var historyItems = selectedItems
+            .OfType<HistoryTreeRowViewModel>()
+            .ToList();
+
+        switch (contextDataContext)
+        {
+            case PendingViewModel pendingViewModel:
+                AddPendingActions(flyout, pendingViewModel, pendingItems);
+                break;
+
+            case HistoryToolViewModel historyViewModel:
+                AddHistoryActions(flyout, historyViewModel, historyItems);
+                break;
+        }
+
+        if (flyout.Items.Count == 0)
+        {
+            flyout.Items.Add(new MenuItem
+            {
+                Header = "No actions available",
+                IsEnabled = false
+            });
+        }
+
+        return flyout;
+    }
+
+    private void AddPendingActions(
+        MenuFlyout flyout,
+        PendingViewModel pendingViewModel,
+        IReadOnlyList<ChangelistBrowserEntry> selectedItems)
+    {
+        bool hasAny = selectedItems.Count > 0;
+        ChangelistBrowserEntry? first = hasAny ? selectedItems[0] : null;
+        bool isViewingOtherUser = pendingViewModel.IsViewingOtherUser;
+        bool canManage = hasAny && !isViewingOtherUser;
+        bool canCreateReview = first != null && !first.Changelist.HasSwarmReview && !isViewingOtherUser;
+        bool canShowReview = first != null && first.Changelist.HasSwarmReview;
+        bool canDelete = selectedItems.Any(i => !i.IsDefaultChangelist) && !isViewingOtherUser;
+        bool canUngroup = selectedItems.Any(i => i.IsGrouped) && !isViewingOtherUser;
+        bool canResolve = selectedItems.Any(i => i.Changelist.HasUnresolved) && !isViewingOtherUser;
+        bool canSubmit = selectedItems.Count == 1
+            && !isViewingOtherUser
+            && CanSubmitPendingChange(selectedItems[0].Changelist);
+
+        AddAction(
+            flyout,
+            "Shelve all files",
+            AppIconKeys.ActionShelve,
+            canManage,
+            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.ShelveAllFiles),
+            "AppBrush.Status.Shelved");
+
+        AddAction(
+            flyout,
+            "Delete all shelved files",
+            AppIconKeys.ActionClear,
+            canManage,
+            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.DeleteAllShelvedFiles),
+            "AppBrush.Danger");
+
+        AddAction(
+            flyout,
+            "Revert all files",
+            AppIconKeys.ActionRevert,
+            canManage,
+            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.RevertAllFiles));
+
+        AddAction(
+            flyout,
+            "Revert all unchanged files",
+            AppIconKeys.ActionRevertUnchanged,
+            canManage,
+            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.RevertAllUnchangedFiles));
+
+        AddAction(
+            flyout,
+            "Create Review",
+            AppIconKeys.ActionCreateReview,
+            canCreateReview,
+            async () =>
+            {
+                if (first != null)
+                {
+                    await pendingViewModel.CreateReview(first);
+                }
+            });
+
+        AddAction(
+            flyout,
+            "Show Code Review",
+            AppIconKeys.ActionOpen,
+            canShowReview,
+            async () =>
+            {
+                if (first != null)
+                {
+                    await pendingViewModel.ShowCodeReview(first);
+                }
+            });
+
+        AddAction(
+            flyout,
+            "Resolve...",
+            AppIconKeys.ActionResolve,
+            canResolve,
+            () => _commandRelay.ShowResolveToolForChangesAsync(
+                selectedItems
+                    .Where(item => item.Changelist.HasUnresolved)
+                    .Select(item => item.Changelist.Change)
+                    .ToList()));
+
+        AddAction(
+            flyout,
+            "Submit...",
+            AppIconKeys.EntityCommit,
+            canSubmit,
+            async () =>
+            {
+                if (selectedItems.Count == 1)
+                {
+                    await _commandRelay.SubmitPendingChangeAsync(selectedItems[0].Changelist.Change);
+                }
+            },
+            iconForegroundResourceKey: "AppBrush.Danger",
+            foregroundResourceKey: "AppBrush.Danger");
+
+        if (canManage || canDelete || canUngroup || canResolve || canSubmit)
+        {
+            flyout.Items.Add(new Separator());
+        }
+
+        AddAction(
+            flyout,
+            "Delete changelist",
+            AppIconKeys.ActionDelete,
+            canDelete,
+            () => DeletePendingChangesAsync(pendingViewModel, selectedItems),
+            iconForegroundResourceKey: "AppBrush.Danger",
+            foregroundResourceKey: "AppBrush.Danger");
+
+        AddAction(
+            flyout,
+            "Ungroup change",
+            AppIconKeys.ActionUngroup,
+            canUngroup,
+            () => UngroupPendingChangesAsync(pendingViewModel, selectedItems));
+
+        // Add external tools for PendingChangelist context
+        AddExternalTools(flyout, ExternalToolContext.PendingChangelist, selectedItems);
+    }
+
+    internal static bool CanSubmitPendingChange(PendingChangeViewModel change)
+    {
+        if (change.IsDefaultChangelist || string.Equals(change.Change, "0", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (!change.HasOpened)
+        {
+            return false;
+        }
+
+        if (change.HasUnresolved || change.HasOutOfDate)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private void AddHistoryActions(
+        MenuFlyout flyout,
+        HistoryToolViewModel historyViewModel,
+        IReadOnlyList<HistoryTreeRowViewModel> selectedItems)
+    {
+        bool hasAny = selectedItems.Count > 0;
+
+        AddAction(
+            flyout,
+            "View Submitted Change",
+            AppIconKeys.ActionViewDetails,
+            hasAny,
+            () => OpenSubmittedChangesAsync(historyViewModel, selectedItems));
+
+        AddAction(
+            flyout,
+            "Undo Changes...",
+            AppIconKeys.ActionRevert,
+            CanUndoSubmittedChange(selectedItems),
+            async () =>
+            {
+                if (selectedItems.Count == 1)
+                {
+                    await _commandRelay.ShowChangeUndoDialogAsync(selectedItems[0].ChangeRecord);
+                }
+            });
+
+        AddAction(
+            flyout,
+            "Copy Changelist",
+            AppIconKeys.ActionCopy,
+            hasAny,
+            () => CopyHistoryChangesAsync(selectedItems));
+
+        // Add external tools for HistoryGrid context
+        AddExternalTools(flyout, ExternalToolContext.HistoryGrid, selectedItems);
+    }
+
+    internal static bool CanUndoSubmittedChange(IReadOnlyList<HistoryTreeRowViewModel> selectedItems)
+    {
+        return selectedItems.Count == 1
+            && !string.IsNullOrWhiteSpace(selectedItems[0].ChangeRecord.Change);
+    }
+
+    private void AddAction(
+        MenuFlyout flyout,
+        string header,
+        string iconKey,
+        bool isEnabled,
+        Func<Task> action,
+        string? iconForegroundResourceKey = null,
+        string? foregroundResourceKey = null)
+    {
+        MenuItem item = ContextMenuVisualFactory.CreateMenuItem(
+            header,
+            ContextMenuVisualFactory.ToMenuIcon(iconKey, iconForegroundResourceKey),
+            isEnabled,
+            foregroundResourceKey);
+
+        item.Click += async (_, _) => await SafeRun(action);
+        flyout.Items.Add(item);
+    }
+
+    private async Task ForEachSelectedPendingAsync(
+        IReadOnlyList<ChangelistBrowserEntry> items,
+        Func<ChangelistBrowserEntry, Task> action)
+    {
+        foreach (ChangelistBrowserEntry item in items)
+        {
+            await action(item);
+        }
+    }
+
+    private async Task DeletePendingChangesAsync(
+        PendingViewModel pendingViewModel,
+        IReadOnlyList<ChangelistBrowserEntry> items)
+    {
+        foreach (ChangelistBrowserEntry item in items.Where(i => !i.IsDefaultChangelist))
+        {
+            await pendingViewModel.DeleteChangelist(item);
+        }
+    }
+
+    private async Task UngroupPendingChangesAsync(
+        PendingViewModel pendingViewModel,
+        IReadOnlyList<ChangelistBrowserEntry> items)
+    {
+        foreach (ChangelistBrowserEntry item in items.Where(i => i.IsGrouped))
+        {
+            await pendingViewModel.UngroupChange(item);
+        }
+    }
+
+    private async Task OpenSubmittedChangesAsync(
+        HistoryToolViewModel historyViewModel,
+        IReadOnlyList<HistoryTreeRowViewModel> selectedItems)
+    {
+        if (selectedItems.Count == 0)
+        {
+            return;
+        }
+
+        if (historyViewModel.BindToSubmittedInstance)
+        {
+            await _commandRelay.OpenSubmittedChangeAsync(selectedItems[0].ChangeRecord, bindToSingleInstance: true);
+            return;
+        }
+
+        foreach (HistoryTreeRowViewModel row in selectedItems)
+        {
+            await _commandRelay.OpenSubmittedChangeAsync(row.ChangeRecord);
+        }
+    }
+
+    private async Task CopyHistoryChangesAsync(IReadOnlyList<HistoryTreeRowViewModel> selectedItems)
+    {
+        string changelists = string.Join(" ", selectedItems.Select(r => r.ChangeRecord.Change));
+        await _clipboardService.SetTextAsync(changelists);
+    }
+
+    private async Task SafeRun(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            await _notificationService.NotifyError(ex, "Action failed");
+        }
+    }
+
+    private void AddExternalTools<T>(MenuFlyout flyout, ExternalToolContext context, IReadOnlyList<T> selectedItems)
+    {
+        var tools = _externalToolService.GetToolsForContext(context);
+        if (tools.Count == 0)
+        {
+            return;
+        }
+
+        flyout.Items.Add(new Separator());
+
+        foreach (var tool in tools)
+        {
+            var executionContext = BuildExecutionContext(selectedItems);
+            var menuItem = new MenuItem
+            {
+                Header = tool.Name,
+                Icon = CreateToolIcon(tool),
+                IsEnabled = selectedItems.Count > 0
+            };
+
+            menuItem.Click += async (_, _) => await SafeRun(async () =>
+            {
+                await _externalToolService.ExecuteAsync(tool, executionContext);
+            });
+
+            flyout.Items.Add(menuItem);
+        }
+    }
+
+    private ExternalToolExecutionContext BuildExecutionContext<T>(IReadOnlyList<T> selectedItems)
+    {
+        var depotFiles = new List<string>();
+        var localFiles = new List<string>();
+        string? changelistNumber = null;
+
+        foreach (var item in selectedItems)
+        {
+            switch (item)
+            {
+                case ChangelistBrowserEntry pendingEntry:
+                    changelistNumber ??= pendingEntry.Changelist.Change;
+                    break;
+                case HistoryTreeRowViewModel historyRow:
+                    changelistNumber ??= historyRow.ChangeRecord.Change;
+                    break;
+            }
+        }
+
+        return new ExternalToolExecutionContext
+        {
+            DepotFiles = depotFiles,
+            LocalFiles = localFiles,
+            ChangelistNumber = changelistNumber,
+            User = _appState.UserInfo?.UserName,
+            Port = _connectionManager.ActiveConnection?.Port,
+            Client = _appState.UserInfo?.ClientName,
+            LocalDirectory = _appState.UserInfo?.ClientRoot
+        };
+    }
+
+    private Control? CreateToolIcon(ExternalToolDefinition tool)
+    {
+        // Try custom icon file first
+        if (!string.IsNullOrEmpty(tool.IconPath) && File.Exists(tool.IconPath))
+        {
+            try
+            {
+                string ext = Path.GetExtension(tool.IconPath).ToLowerInvariant();
+                if (ext == ".svg")
+                {
+                    var svgSource = SvgSource.Load(tool.IconPath, baseUri: null);
+                    return new Avalonia.Controls.Image
+                    {
+                        Source = new SvgImage { Source = svgSource },
+                        Width = 16,
+                        Height = 16
+                    };
+                }
+                else
+                {
+                    return new Avalonia.Controls.Image
+                    {
+                        Source = new Bitmap(tool.IconPath),
+                        Width = 16,
+                        Height = 16
+                    };
+                }
+            }
+            catch
+            {
+                // Fall through to Material icon
+            }
+        }
+
+        // Use Material icon as fallback
+        if (!string.IsNullOrEmpty(tool.IconKey))
+        {
+            return new Icon { Value = tool.IconKey, FontSize = 16 };
+        }
+
+        return null;
+    }
+}

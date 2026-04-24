@@ -1,0 +1,31 @@
+<!-- Taken from SukiUI: https://github.com/kikipoulet/SukiUI/blob/d0327ddeaa54adb3ad63241161abde903e025431/SukiUI/Controls/ContentExpandControl.axaml -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:B4U.Controls">
+	<Design.PreviewWith>
+		<StackPanel Orientation="Horizontal" Spacing="5">			
+			<TextBox Text="Hello World" />
+			<Button Content="Button" />
+		</StackPanel>
+	</Design.PreviewWith>
+    <ControlTheme x:Key="B4UContentExpandControl" TargetType="controls:ContentExpandControl">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="PART_ContentPresenter"
+                                  Padding="{TemplateBinding Padding}"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  Background="{TemplateBinding Background}"
+								  Margin="5"
+                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="{TemplateBinding BorderThickness}"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type controls:ContentExpandControl}"
+                  BasedOn="{StaticResource B4UContentExpandControl}"
+                  TargetType="controls:ContentExpandControl" />
+</ResourceDictionary>
