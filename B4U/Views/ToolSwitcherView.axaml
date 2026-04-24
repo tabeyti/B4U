@@ -1,0 +1,166 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="300"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             Background="{DynamicResource RibbonBackgroundColor}"
+             x:DataType="vm:ToolSwitcherViewModel"
+             Focusable="True"
+             x:Class="B4U.Views.ToolSwitcherView">
+
+    <UserControl.Styles>
+        <Style Selector="Border.Pane">
+            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Border.Pane.Focus">
+            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}"/>
+        </Style>
+    </UserControl.Styles>
+    
+    <Border BorderBrush="{DynamicResource SemiColorBorder}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Padding="12"
+            MinWidth="560"
+            MaxWidth="760"
+            BoxShadow="0 8 32 0 #40000000">
+        
+        <Grid RowDefinitions="Auto,*,Auto">
+            <!-- Header -->
+            <TextBlock Grid.Row="0" 
+                       Text="Switch Tool / Layout" 
+                       Classes="H5"
+                       Margin="0,0,0,12"
+                       HorizontalAlignment="Center"/>
+            
+            <Grid Grid.Row="1" ColumnDefinitions="*,8,*" MaxHeight="420">
+                <!-- Layout List (left) -->
+                <Border Grid.Column="0"
+                        Classes="Pane"
+                        Classes.Focus="{Binding !IsToolsPaneFocused}"
+                        CornerRadius="6"
+                        Padding="8"
+                        Background="{DynamicResource SemiColorBackground1}">
+                    <Grid RowDefinitions="Auto,*">
+                        <TextBlock Grid.Row="0"
+                                   Text="Layouts"
+                                   Classes="Tertiary"
+                                   Margin="0,0,0,8"/>
+
+                        <ListBox Grid.Row="1"
+                                 x:Name="LayoutsListBox"
+                                 ItemsSource="{Binding Layouts}"
+                                 SelectedIndex="{Binding SelectedLayoutIndex}"
+                                 Background="Transparent"
+                                 BorderThickness="0">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="8,6"/>
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                    <Setter Property="Margin" Value="0,2"/>
+                                </Style>
+                                <Style Selector="ListBoxItem:selected">
+                                    <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}"/>
+                                </Style>
+                                <Style Selector="ListBoxItem:selected TextBlock">
+                                    <Setter Property="Foreground" Value="White"/>
+                                </Style>
+                                <Style Selector="ListBoxItem:selected i|Icon">
+                                    <Setter Property="Foreground" Value="White"/>
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SwitcherLayoutItemViewModel">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <i:Icon Grid.Column="0"
+                                                Value="{Binding IconKey}"
+                                                FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                                Foreground="{Binding IconColor, Converter={StaticResource StringToBrushConverter}}"
+                                                Margin="0,0,8,0"
+                                                VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Name}"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="2"
+                                                   Text="Active"
+                                                   Classes="Tertiary"
+                                                   FontSize="11"
+                                                   VerticalAlignment="Center"
+                                                   IsVisible="{Binding IsActive}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+
+                <GridSplitter Grid.Column="1" />
+
+                <!-- Tool List (right, default focus) -->
+                <Border Grid.Column="2"
+                        Classes="Pane"
+                        Classes.Focus="{Binding IsToolsPaneFocused}"
+                        CornerRadius="6"
+                        Padding="8"
+                        Background="{DynamicResource SemiColorBackground1}">
+                    <Grid RowDefinitions="Auto,*">
+                        <TextBlock Grid.Row="0"
+                                   Text="Tools"
+                                   Classes="Tertiary"
+                                   Margin="0,0,0,8"/>
+
+                        <ListBox Grid.Row="1"
+                                 x:Name="ToolsListBox"
+                                 ItemsSource="{Binding Tools}"
+                                 SelectedIndex="{Binding SelectedIndex}"
+                                 Background="Transparent"
+                                 BorderThickness="0">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="8,6"/>
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                    <Setter Property="Margin" Value="0,2"/>
+                                </Style>
+                                <Style Selector="ListBoxItem:selected">
+                                    <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}"/>
+                                </Style>
+                                <Style Selector="ListBoxItem:selected TextBlock">
+                                    <Setter Property="Foreground" Value="White"/>
+                                </Style>
+                                <Style Selector="ListBoxItem:selected i|Icon">
+                                    <Setter Property="Foreground" Value="White"/>
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ToolViewModelBase">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <i:Icon Grid.Column="0"
+                                                Value="{Binding IconKey}"
+                                                FontSize="{DynamicResource SemiFontSizeHeader5}"
+                                                Margin="0,0,12,0"
+                                                VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Title}"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+            </Grid>
+            
+            <!-- Footer hint -->
+            <TextBlock Grid.Row="2"
+                       Text="Up/Down Navigate | Left/Right Switch Pane | Enter Select | Esc Cancel"
+                       Classes="Tertiary"
+                       FontSize="11"
+                       HorizontalAlignment="Center"
+                       Margin="0,12,0,0"/>
+        </Grid>
+    </Border>
+</UserControl>

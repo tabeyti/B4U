@@ -1,0 +1,390 @@
+<UserControl Background="{DynamicResource RibbonBackgroundColor}"
+    x:Class="B4U.Views.Dialogs.ExternalToolsDialogView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:B4U.ViewModels.Dialogs"
+    xmlns:u="https://irihi.tech/ursa"
+    xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+    d:DesignHeight="650"
+    d:DesignWidth="900"
+    MinWidth="850"
+    MinHeight="550"
+    x:DataType="vm:ExternalToolsDialogViewModel"
+    mc:Ignorable="d">
+
+    <Grid RowDefinitions="Auto, *, Auto" Margin="24">
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+            <i:Icon Value="mdi-tools" FontSize="24" Foreground="{DynamicResource SystemAccentColor}" />
+            <TextBlock Text="External Tools" FontSize="{DynamicResource SemiFontSizeHeader5}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Main Content -->
+        <Grid Grid.Row="1" ColumnDefinitions="250, 16, *">
+            <!-- Left Panel: Tool List -->
+            <Border Grid.Column="0" 
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" 
+					Background="{DynamicResource SemiColorBackground1}"
+                    BorderThickness="1" 
+                    CornerRadius="4">
+                <Grid RowDefinitions="*, Auto">
+                    <!-- Tool List -->
+                    <ListBox Grid.Row="0"
+                             ItemsSource="{Binding Tools}"
+                             SelectedItem="{Binding SelectedTool}"
+                             Padding="4">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ExternalToolItemViewModel">
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="4">
+                                    <!-- Custom icon from file (shown when HasCustomIcon is true) -->
+                                    <ContentControl Content="{Binding}" 
+                                                    IsVisible="{Binding HasCustomIcon}"
+                                                    Width="16" Height="16">
+                                        <ContentControl.ContentTemplate>
+                                            <DataTemplate x:DataType="vm:ExternalToolItemViewModel">
+                                                <Image Source="{Binding IconSource}" 
+                                                       Width="16" Height="16"
+                                                       Stretch="Uniform" />
+                                            </DataTemplate>
+                                        </ContentControl.ContentTemplate>
+                                    </ContentControl>
+                                    <!-- Material icon fallback (shown when HasCustomIcon is false) -->
+                                    <i:Icon Value="{Binding IconKey}" FontSize="{DynamicResource SemiFontSizeHeader6}" 
+                                            IsVisible="{Binding !HasCustomIcon}" />
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    <i:Icon Value="mdi-eye-off" FontSize="{DynamicResource SemiFontSizeHeader6}" 
+                                            IsVisible="{Binding !IsEnabled}"
+                                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                            ToolTip.Tip="Disabled" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- Tool List Buttons -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" Margin="4">
+                        <Button Command="{Binding AddToolCommand}" 
+                                ToolTip.Tip="Add new tool"
+                                Theme="{DynamicResource BorderlessButton}">
+                            <i:Icon Value="mdi-plus" FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                        </Button>
+                        <Button Command="{Binding RemoveToolCommand}" 
+                                IsEnabled="{Binding HasSelection}"
+                                ToolTip.Tip="Remove selected tool"
+                                Theme="{DynamicResource BorderlessButton}">
+                            <i:Icon Value="mdi-minus" FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                        </Button>
+                        <Button Command="{Binding DuplicateToolCommand}" 
+                                IsEnabled="{Binding HasSelection}"
+                                ToolTip.Tip="Duplicate selected tool"
+                                Theme="{DynamicResource BorderlessButton}">
+                            <i:Icon Value="mdi-content-copy" FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                        </Button>
+                        <Rectangle Width="1" Fill="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" Margin="4,2" />
+                        <Button Command="{Binding MoveUpCommand}" 
+                                IsEnabled="{Binding HasSelection}"
+                                ToolTip.Tip="Move up"
+                                Theme="{DynamicResource BorderlessButton}">
+                            <i:Icon Value="mdi-arrow-up" FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                        </Button>
+                        <Button Command="{Binding MoveDownCommand}" 
+                                IsEnabled="{Binding HasSelection}"
+                                ToolTip.Tip="Move down"
+                                Theme="{DynamicResource BorderlessButton}">
+                            <i:Icon Value="mdi-arrow-down" FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                        </Button>
+                        <Rectangle Width="1" Fill="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" Margin="4,2" />
+                        <Button Command="{Binding ImportFromP4VCommand}" 
+                                ToolTip.Tip="Import from P4V custom tools"
+                                Theme="{DynamicResource BorderlessButton}">
+                            <i:Icon Value="mdi-import" FontSize="{DynamicResource SemiFontSizeHeader4}"
+                                    Foreground="{DynamicResource SemiOrange5Color}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Right Panel: Tool Details -->
+			<Border Grid.Column="2" Background="{DynamicResource SemiColorBackground1}" CornerRadius="4" Padding="10">
+				<ScrollViewer Grid.Column="2" 
+							  VerticalScrollBarVisibility="Visible"
+							  IsVisible="{Binding HasSelection}">
+					<u:Form LabelPosition="Top" Margin="0,0,8,0">
+						<!-- Basic Info -->
+						<u:FormItem Label="Name" IsRequired="True">
+							<TextBox Text="{Binding SelectedTool.Name}" 
+									 Watermark="Tool name..."
+									 u:FocusHelper.DialogFocusHint="True" />
+						</u:FormItem>
+
+						<u:FormItem Label="Description" Margin="0,12,0,0">
+							<TextBox Text="{Binding SelectedTool.Description}" 
+									 Watermark="Optional description..."
+									 AcceptsReturn="True"
+                                     VerticalContentAlignment="Top"
+                                     Padding="8,5"
+									 TextWrapping="Wrap"
+									 MinHeight="50"
+									 MaxHeight="80" />
+						</u:FormItem>
+
+						<!-- Application -->
+						<u:FormItem Label="Application" IsRequired="True" Margin="0,12,0,0">
+							<Grid ColumnDefinitions="*, Auto">
+								<TextBox Grid.Column="0" 
+										 Text="{Binding SelectedTool.Application}" 
+										 Watermark="Path to executable or script..." />
+								<Button Grid.Column="1" 
+										Content="Browse..." 
+										Margin="8,0,0,0"
+										Command="{Binding BrowseApplicationCommand}" />
+							</Grid>
+						</u:FormItem>
+
+						<!--Arguments-->
+						<u:FormItem Label="Arguments" Margin="0,12,0,0">
+							<StackPanel Orientation="Horizontal" Spacing="8">
+								<TextBox Text="{Binding SelectedTool.Arguments}" TextWrapping="Wrap"
+										 Watermark="%f = depot files, %F = local files, %c = changelist..." />
+							</StackPanel>
+						</u:FormItem>
+						 <!-- Variable Reference -->
+						<u:FormItem Label="Variable Reference (P4V Compatible)" Margin="0,16,0,0">
+							<Expander Header="Show available variables">
+								<Border Background="{DynamicResource SystemChromeMediumLowColor}"
+										CornerRadius="4"
+										Padding="12"
+										Margin="0,8,0,0">
+									<StackPanel Spacing="12">
+										<!-- Selection Variables -->
+										<TextBlock Text="Selection Variables (%)" FontWeight="SemiBold" />
+										<Grid ColumnDefinitions="Auto, *" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+											<TextBlock Grid.Row="0" Grid.Column="0" Text="%d/%D" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="0" Grid.Column="1" Text="Selected files/folders (depot syntax)" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="1" Grid.Column="0" Text="%f/%F" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="1" Grid.Column="1" Text="Selected files (local/workspace syntax)" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="2" Grid.Column="0" Text="%c/%C" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="2" Grid.Column="1" Text="Selected changelists" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="3" Grid.Column="0" Text="%p/%P" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="3" Grid.Column="1" Text="Selected pending changelists" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="4" Grid.Column="0" Text="%s/%S" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="4" Grid.Column="1" Text="Selected submitted changelists" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="5" Grid.Column="0" Text="%u" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="5" Grid.Column="1" Text="Selected user" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="6" Grid.Column="0" Text="%r" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="6" Grid.Column="1" Text="File revision (B4U extension)" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="7" Grid.Column="0" Text="%%" FontFamily="Consolas" Margin="0,0,16,0" />
+											<TextBlock Grid.Row="7" Grid.Column="1" Text="Literal % character" />
+										</Grid>
+                                    
+										<!-- Current Context Variables -->
+										<TextBlock Text="Current Context Variables ($)" FontWeight="SemiBold" Margin="0,8,0,0" />
+										<Grid ColumnDefinitions="Auto, *" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+											<TextBlock Grid.Row="0" Grid.Column="0" Text="$c" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="0" Grid.Column="1" Text="Current client/workspace" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="1" Grid.Column="0" Text="$p" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="1" Grid.Column="1" Text="Current port" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="2" Grid.Column="0" Text="$u" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="2" Grid.Column="1" Text="Current user" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="3" Grid.Column="0" Text="$r" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="3" Grid.Column="1" Text="Client workspace root" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="4" Grid.Column="0" Text="$%" FontFamily="Consolas" Margin="0,0,16,4" />
+											<TextBlock Grid.Row="4" Grid.Column="1" Text="Literal % character" Margin="0,0,0,4" />
+											<TextBlock Grid.Row="5" Grid.Column="0" Text="$$" FontFamily="Consolas" Margin="0,0,16,0" />
+											<TextBlock Grid.Row="5" Grid.Column="1" Text="Literal $ character" />
+										</Grid>
+									</StackPanel>
+								</Border>
+							</Expander>
+						</u:FormItem>
+
+						<u:FormItem Label="Initial Directory" Margin="0,12,0,0">
+							<Grid ColumnDefinitions="*, Auto">
+								<TextBox Grid.Column="0" 
+										 Text="{Binding SelectedTool.InitialDirectory}" 
+										 Watermark="Working directory (optional)..." />
+								<Button Grid.Column="1" 
+										Content="Browse..." 
+										Margin="8,0,0,0"
+										Command="{Binding BrowseDirectoryCommand}" />
+							</Grid>
+						</u:FormItem>
+
+						 <!-- Icon -->
+						<u:FormItem Label="Icon" Margin="0,16,0,0">
+							<StackPanel Spacing="8">
+								<!-- Custom icon file -->
+								<StackPanel Orientation="Horizontal" Spacing="8">
+									<TextBox Text="{Binding SelectedTool.IconPath}" 
+											 Width="280"
+											 Watermark="Custom icon file (optional)..." />
+									<Button Content="Browse..."
+											Command="{Binding BrowseIconFileCommand}" />
+									<!-- Custom icon preview -->
+									<Border Width="32" Height="32" 
+											Background="{DynamicResource SystemChromeMediumLowColor}"
+											CornerRadius="4"
+											VerticalAlignment="Center"
+											IsVisible="{Binding SelectedTool.HasCustomIcon}">
+										<Image Source="{Binding SelectedTool.IconSource}" 
+											   Width="24" Height="24"
+											   Stretch="Uniform"
+											   HorizontalAlignment="Center"
+											   VerticalAlignment="Center" />
+									</Border>
+								</StackPanel>
+								<!-- Icon load error message -->
+								<TextBlock Text="{Binding SelectedTool.IconLoadError}"
+										   IsVisible="{Binding SelectedTool.IconLoadError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+										   FontSize="11"
+										   Foreground="{DynamicResource SemiColorDanger}" />
+								<!-- Material icon fallback -->
+								<StackPanel Orientation="Horizontal" Spacing="8">
+									<TextBox Text="{Binding SelectedTool.IconKey}" 
+											 Width="200"
+											 Watermark="mdi-console (fallback)" />
+									<Border Width="32" Height="32" 
+											Background="{DynamicResource SystemChromeMediumLowColor}"
+											CornerRadius="4"
+											VerticalAlignment="Center">
+										<i:Icon Value="{Binding SelectedTool.IconKey}" 
+												FontSize="20"
+												HorizontalAlignment="Center"
+												VerticalAlignment="Center" />
+									</Border>
+								</StackPanel>
+								<TextBlock Text="Custom icon takes precedence. Material icon used as fallback."
+										   FontSize="11"
+										   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+							</StackPanel>
+						</u:FormItem>
+
+						<!-- Command Preview -->
+						<u:FormItem Label="Command Preview" Margin="0,16,0,0">
+							<Border Background="{DynamicResource SystemChromeMediumLowColor}"
+									CornerRadius="4"
+									Padding="12,8">
+								<Grid RowDefinitions="Auto, Auto">
+									<TextBlock Grid.Row="0"
+											   Text="{Binding CommandPreview}"
+											   TextWrapping="Wrap"
+											   FontFamily="Consolas, Courier New, monospace"
+											   FontSize="{DynamicResource SemiFontSizeRegular}" />
+									<TextBlock Grid.Row="1"
+											   Text="(Preview uses sample values)"
+											   FontSize="10"
+											   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+											   Margin="0,4,0,0" />
+								</Grid>
+							</Border>
+						</u:FormItem>
+
+						<!-- Test Button -->
+						<u:FormItem Margin="0,16,0,0">
+							<Button Command="{Binding TestToolCommand}"
+									HorizontalAlignment="Left">
+								<StackPanel Orientation="Horizontal" Spacing="8">
+									<i:Icon Value="mdi-play" FontSize="{DynamicResource SemiFontSizeHeader6}" />
+									<TextBlock Text="Test Tool" />
+								</StackPanel>
+							</Button>
+						</u:FormItem>
+
+						<!-- Menu Placement -->
+						<u:FormItem Label="Menu Placement" Margin="0,16,0,0">
+							<StackPanel Spacing="8">
+								<CheckBox IsChecked="{Binding SelectedTool.AddToToolsMenu}" 
+										  Content="Add to Tools menu" />
+								<CheckBox IsChecked="{Binding SelectedTool.AddToContextMenu}" 
+										  Content="Add to context menus" />
+							</StackPanel>
+						</u:FormItem>
+
+						<!-- Context Menu Placement (only visible when AddToContextMenu is checked) -->
+						<u:FormItem Label="Context Menu Locations" 
+									Margin="0,12,0,0"
+									IsVisible="{Binding SelectedTool.AddToContextMenu}">
+							<StackPanel Spacing="4">
+								<CheckBox Content="Opened files"
+										  IsChecked="{Binding SelectedTool.ContextOpenedFiles}" />
+								<CheckBox Content="Shelved files"
+										  IsChecked="{Binding SelectedTool.ContextShelvedFiles}" />
+								<CheckBox Content="Pending changelists"
+										  IsChecked="{Binding SelectedTool.ContextPendingChangelist}" />
+								<CheckBox Content="Navigator/Depot tree"
+										  IsChecked="{Binding SelectedTool.ContextDepotTree}" />
+								<CheckBox Content="History grid"
+										  IsChecked="{Binding SelectedTool.ContextHistoryGrid}" />
+								<CheckBox Content="Submitted changes"
+										  IsChecked="{Binding SelectedTool.ContextSubmittedChange}" />
+							</StackPanel>
+						</u:FormItem>
+
+						<!-- Execution Options -->
+						<u:FormItem Label="Execution Options" Margin="0,16,0,0">
+							<StackPanel Spacing="8">
+								<CheckBox IsChecked="{Binding SelectedTool.RunInBackground}" 
+										  Content="Run in background (no console window)" />
+								<CheckBox IsChecked="{Binding SelectedTool.PromptBeforeRun}" 
+										  Content="Prompt before running" />
+								<CheckBox IsChecked="{Binding SelectedTool.RefreshAfterExecution}" 
+										  Content="Refresh B4U state after execution" />
+								<CheckBox IsChecked="{Binding SelectedTool.IsEnabled}" 
+										  Content="Enabled" />
+							</StackPanel>
+						</u:FormItem>
+					</u:Form>
+				</ScrollViewer>
+			</Border>
+
+            <!-- No Selection Placeholder -->
+            <Border Grid.Column="2"
+                    IsVisible="{Binding !HasSelection}"
+                    Background="{DynamicResource SystemChromeMediumLowColor}"
+                    CornerRadius="4">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                    <i:Icon Value="mdi-cursor-default-click" FontSize="48" 
+                            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                    <TextBlock Text="Select a tool to edit or click + to add a new one"
+                               Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Footer Buttons -->
+        <StackPanel Grid.Row="2" 
+                    Orientation="Horizontal" 
+                    HorizontalAlignment="Right" 
+                    Spacing="12"
+                    Margin="0,20,0,0">
+            <Button Content="Cancel"
+                    Command="{Binding CancelCommand}"
+                    IsEnabled="{Binding !IsWorking}"
+                    MinWidth="80"
+                    Theme="{DynamicResource SolidButton}"
+                    Classes="Tertiary" />
+            <Button Content="Save"
+                    Command="{Binding OKCommand}"
+                    IsEnabled="{Binding !IsWorking}"
+                    MinWidth="80"
+                    Theme="{DynamicResource SolidButton}"
+                    Classes="Primary" />
+        </StackPanel>
+
+        <!-- Working Overlay -->
+        <Border Grid.RowSpan="3"
+                Background="{DynamicResource SystemChromeMediumColor}"
+                Opacity="0.7"
+                IsVisible="{Binding IsWorking}">
+            <StackPanel HorizontalAlignment="Center" 
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                <TextBlock Text="Saving..." />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>
+
