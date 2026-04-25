@@ -1,0 +1,135 @@
+# Adding a New Tool
+
+This guide walks through creating a new dockable tool panel in B4U.
+
+## Overview
+
+Tools are the primary UI components in B4U. Each tool is a dockable panel that can be arranged, pinned, floated, or hidden by the user.
+
+## Step-by-Step
+
+### 1. Create the ViewModel
+
+Create `YourToolViewModel.cs` in `B4U/ViewModels/Tools/`:
+
+```csharp
+using B4U.ViewModels.Base;
+using ReactiveUI.SourceGenerators;
+
+namespace B4U.ViewModels.Tools;
+
+public partial class YourToolViewModel : ToolViewModelBase
+{
+    [Reactive] private string _someProperty = string.Empty;
+    
+    public YourToolViewModel()
+    {
+        Id = "YourTool";
+        Title = "Your Tool";
+    }
+    
+    [ReactiveCommand]
+    private async Task LoadDataAsync()
+    {
+        // Implementation
+    }
+}
+```
+
+### 2. Create the View
+
+Create `YourToolView.axaml` in `B4U/Views/Tools/`:
+
+```xml
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:B4U.ViewModels.Tools"
+             x:Class="B4U.Views.Tools.YourToolView"
+             x:DataType="vm:YourToolViewModel">
+    
+    <Grid>
+        <!-- Your UI here -->
+    </Grid>
+</UserControl>
+```
+
+Create `YourToolView.axaml.cs`:
+
+```csharp
+using Avalonia.ReactiveUI;
+using B4U.ViewModels.Tools;
+
+namespace B4U.Views.Tools;
+
+public partial class YourToolView : ReactiveUserControl<YourToolViewModel>
+{
+    public YourToolView()
+    {
+        InitializeComponent();
+    }
+}
+```
+
+### 3. Register the ViewModel
+
+In `App.axaml.cs`, add to `RegisterServices()`:
+
+```csharp
+SplatRegistrations.RegisterLazySingleton<YourToolViewModel>();
+```
+
+### 4. Map View to ViewModel
+
+In `ViewLocator.cs`, add to the dictionary:
+
+```csharp
+{ typeof(YourToolViewModel), () => new YourToolView() },
+```
+
+### 5. Add to the Tool Catalog
+
+In `ToolCatalogService.cs`, register the tool in the central shell catalog:
+
+```csharp
+new DockableToolDefinition(
+    yourToolViewModel,
+    showInSidebar: true,
+    includeInDefaultLayout: true,
+    ToolCatalogService.PrimaryToolDockId)
+```
+
+Choose the shell metadata intentionally:
+
+- `showInSidebar`: adds the tool to the right-hand launcher
+- `includeInDefaultLayout`: places the tool into the default saved layout
+- `defaultDockId`: chooses the default dock region
+
+### 6. DockFactory integration
+
+No additional hardcoded list entry is normally needed in `DockFactory.cs`.
+
+`DockFactory` reads `IToolCatalogService` and builds the default tool docks from the catalog, so adding the tool definition above is the shell-registration step.
+
+### 7. Add Cross-Tool Flows (Optional)
+
+If your tool needs to communicate with others:
+
+1. Add properties to `AppState.cs` only if the value is shared navigation/session context
+2. Keep tool-specific data inside the owning ViewModel or service
+3. Add coordination methods to `CommandRelayManager.cs` when the flow crosses tool boundaries
+4. Subscribe to `AppState` changes in your ViewModel only when the tool reacts to shared context
+
+## Checklist
+
+- [ ] ViewModel extends `ToolViewModelBase`
+- [ ] View extends `ReactiveUserControl<TViewModel>`
+- [ ] ViewModel registered as lazy singleton
+- [ ] View mapped in `ViewLocator.cs`
+- [ ] Added to `ToolCatalogService.cs`
+- [ ] Uses `[Reactive]` for properties
+- [ ] Uses `[ReactiveCommand]` for commands
+- [ ] No code-behind logic beyond `InitializeComponent()`
+
+## Example: Minimal Tool
+
+See `UsersViewModel` and `UsersView` for a complete example of a simple data-display tool.

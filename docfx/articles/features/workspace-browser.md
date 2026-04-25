@@ -1,0 +1,1 @@
+Dialog allowing user to choose a workspace from all workspaces found.
