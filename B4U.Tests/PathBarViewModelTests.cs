@@ -1,0 +1,292 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using Avalonia.Controls.Notifications;
+using B4U.Perforce;
+using B4U.Perforce.Records;
+using B4U.Services.Base;
+using B4U.State;
+using B4U.ViewModels;
+using B4U.ViewModels.Tools;
+using ReactiveUI;
+using System.Reactive.Threading.Tasks;
+using Serilog;
+
+namespace B4U.Tests;
+
+/// <summary>
+/// Tests for <see cref="PathBarViewModel"/> routing and synchronization behavior.
+/// This is a high-risk surface because it is global, changes navigation mode, and
+/// updates shared app state consumed by the Nav tool and other views.
+/// </summary>
+public sealed class PathBarViewModelTests : IDisposable
+{
+    private readonly string _tempRoot;
+
+    public PathBarViewModelTests()
+    {
+        _tempRoot = Path.Combine(Path.GetTempPath(), "B4U.Tests.PathBar", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_tempRoot);
+    }
+
+    [Fact]
+    public void Constructor_InitializesFromCurrentDepotPath()
+    {
+        var appState = new AppState
+        {
+            CurrentDepotPath = "//depot/main"
+        };
+
+        var viewModel = CreateViewModel(appState, CreateNavTool(appState));
+
+        Assert.Equal("//depot/main", viewModel.PathText);
+    }
+
+    [Fact]
+    public async Task PathText_DepotPath_UpdatesDepotModeAndAppState()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        bool navShown = false;
+        var viewModel = CreateViewModel(appState, navTool, _ => navShown = true);
+        viewModel.FstatOverride = depotPath => Task.FromResult<IReadOnlyList<FStatRecord>>(
+        [
+            new FStatRecord { DepotFile = depotPath }
+        ]);
+        viewModel.DirsOverride = _ => Task.FromResult<IReadOnlyList<FStatRecord>>([]);
+
+        viewModel.PathText = "//depot/main/project/file.txt";
+        await Task.Delay(100);
+
+        Assert.Equal("/", appState.CurrentDepotPath);
+
+        await viewModel.CommitPathInputCommand.Execute().ToTask();
+        await WaitForAsync(() => appState.CurrentDepotPath == "//depot/main/project/file.txt");
+
+        Assert.Equal(NavViewMode.Depot, navTool.SelectedNavMode);
+        Assert.Equal("//depot/main/project/file.txt", appState.CurrentDepotPath);
+        Assert.Equal("//depot/main/project/file.txt", appState.ActiveFileRecord?.DepotFile);
+        Assert.True(navShown);
+    }
+
+    [Fact]
+    public async Task PathText_DepotPath_NavigatesOnceWithoutExternalRetriggerOrExistenceCheck()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+
+        int navigateCount = 0;
+        string? navigatedPath = null;
+        bool? verifyExists = null;
+        navTool.NavigateToPathOverride = (path, shouldVerifyExists) =>
+        {
+            navigateCount++;
+            navigatedPath = path;
+            verifyExists = shouldVerifyExists;
+            return Task.CompletedTask;
+        };
+
+        viewModel.FstatOverride = depotPath => Task.FromResult<IReadOnlyList<FStatRecord>>(
+        [
+            new FStatRecord { DepotFile = depotPath }
+        ]);
+        viewModel.DirsOverride = _ => Task.FromResult<IReadOnlyList<FStatRecord>>([]);
+
+        viewModel.PathText = "//depot/main/project/file.txt";
+        await viewModel.CommitPathInputCommand.Execute().ToTask();
+
+        Assert.Equal(1, navigateCount);
+        Assert.Equal("//depot/main/project/file.txt", navigatedPath);
+        Assert.False(verifyExists);
+    }
+
+    [Fact]
+    public async Task PathText_LocalWorkspaceFile_UpdatesWorkspaceModeAndLocalPath()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        navTool.WorkspaceRoot = _tempRoot;
+        bool navShown = false;
+
+        string filePath = Path.Combine(_tempRoot, "Folder", "file.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+        await File.WriteAllTextAsync(filePath, "test");
+
+        var viewModel = CreateViewModel(appState, navTool, _ => navShown = true);
+        viewModel.FstatOverride = depotPath => Task.FromResult<IReadOnlyList<FStatRecord>>(
+        [
+            new FStatRecord { DepotFile = depotPath }
+        ]);
+
+        viewModel.PathText = filePath;
+        await Task.Delay(100);
+
+        Assert.Equal(string.Empty, appState.CurrentLocalPath);
+
+        await viewModel.CommitPathInputCommand.Execute().ToTask();
+        await WaitForAsync(() => appState.CurrentLocalPath == filePath);
+
+        Assert.Equal(NavViewMode.Workspace, navTool.SelectedNavMode);
+        Assert.Equal(filePath, appState.CurrentLocalPath);
+        Assert.True(navShown);
+    }
+
+    [Fact]
+    public async Task PathText_DepotDirectory_PublishesDirectoryAsActiveFileRecord()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+        viewModel.FstatOverride = _ => Task.FromResult<IReadOnlyList<FStatRecord>>([]);
+        viewModel.DirsOverride = _ => Task.FromResult<IReadOnlyList<FStatRecord>>(
+        [
+            new FStatRecord { Dir = "//depot/main/folder" }
+        ]);
+
+        viewModel.PathText = "//depot/main/folder";
+        await viewModel.CommitPathInputCommand.Execute().ToTask();
+
+        await WaitForAsync(() => appState.ActiveFileRecord?.IsDirectory == true);
+        Assert.Equal("//depot/main/folder", appState.ActiveFileRecord?.Dir);
+    }
+
+    [Fact]
+    public async Task PathText_LocalPathOutsideWorkspaceRoot_DoesNotChangeState()
+    {
+        var appState = new AppState
+        {
+            CurrentDepotPath = "//depot/original"
+        };
+        var navTool = CreateNavTool(appState);
+        navTool.WorkspaceRoot = _tempRoot;
+
+        string outsideRoot = Path.Combine(Path.GetTempPath(), "B4U.Tests.PathBar.Outside", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outsideRoot);
+
+        try
+        {
+            var viewModel = CreateViewModel(appState, navTool);
+            viewModel.PathText = outsideRoot;
+            await viewModel.CommitPathInputCommand.Execute().ToTask();
+
+            Assert.Equal("//depot/original", appState.CurrentDepotPath);
+            Assert.Equal(string.Empty, appState.CurrentLocalPath);
+            Assert.Equal(NavViewMode.Depot, navTool.SelectedNavMode);
+        }
+        finally
+        {
+            if (Directory.Exists(outsideRoot))
+            {
+                Directory.Delete(outsideRoot, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task CurrentDepotPath_WhenInDepotMode_UpdatesPathText()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+
+        appState.CurrentDepotPath = "//depot/updated/path";
+        await WaitForAsync(() => viewModel.PathText == "//depot/updated/path");
+
+        Assert.Equal("//depot/updated/path", viewModel.PathText);
+    }
+
+    [Fact]
+    public async Task CurrentLocalPath_WhenInWorkspaceMode_UpdatesPathText()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        navTool.SelectedNavMode = NavViewMode.Workspace;
+        var viewModel = CreateViewModel(appState, navTool);
+
+        string filePath = Path.Combine(_tempRoot, "Workspace", "mapped.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+        await File.WriteAllTextAsync(filePath, "mapped");
+
+        appState.CurrentLocalPath = filePath;
+        await WaitForAsync(() => viewModel.PathText == filePath);
+
+        Assert.Equal(filePath, viewModel.PathText);
+    }
+
+    [Fact]
+    public async Task FocusPathBarCommand_RaisesFocusInteraction()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+
+        bool invoked = false;
+        viewModel.FocusPathBarInteraction.RegisterHandler(context =>
+        {
+            invoked = context.Input;
+            context.SetOutput(true);
+        });
+
+        await viewModel.FocusPathBarCommand.Execute().ToTask();
+
+        Assert.True(invoked);
+    }
+
+    private static PathBarViewModel CreateViewModel(
+        AppState appState,
+        NavToolViewModel navTool,
+        Action<ToolViewModelBase>? showTool = null)
+    {
+        var viewModel = new PathBarViewModel(
+            new LoggerConfiguration().CreateLogger(),
+            new PerforceService(new LoggerConfiguration().CreateLogger()),
+            appState,
+            navTool);
+        viewModel.ShowToolOverride = showTool;
+        return viewModel;
+    }
+
+    private static NavToolViewModel CreateNavTool(AppState appState)
+    {
+        return new NavToolViewModel(
+            new LoggerConfiguration().CreateLogger(),
+            new PerforceService(new LoggerConfiguration().CreateLogger()),
+            new StubNotificationService(),
+            appState);
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition, int timeoutMs = 1000, int pollMs = 25)
+    {
+        int elapsed = 0;
+        while (!condition())
+        {
+            if (elapsed >= timeoutMs)
+            {
+                throw new TimeoutException("Condition was not met within the timeout.");
+            }
+
+            await Task.Delay(pollMs);
+            elapsed += pollMs;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempRoot))
+        {
+            Directory.Delete(_tempRoot, recursive: true);
+        }
+    }
+
+    private sealed class StubNotificationService : INotificationService
+    {
+        public string Message { get; set; } = string.Empty;
+        public Interaction<Notification, bool> NotifyInteraction { get; } = new();
+        public Task NotifyInfo(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyWarning(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyError(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyError(Exception ex, string? message = null, string? title = null) => Task.CompletedTask;
+        public Task NotifySuccess(string message, string? title = null) => Task.CompletedTask;
+    }
+}

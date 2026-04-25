@@ -1,0 +1,112 @@
+using B4U.Services;
+using B4U.ViewModels;
+
+namespace B4U.Tests;
+
+public sealed class ToolCatalogServiceTests
+{
+    [Fact]
+    public void GetSidebarTools_ReturnsConfiguredToolsInShellOrder()
+    {
+        var nav = new TestToolViewModel("Nav");
+        var bookmarks = new TestToolViewModel("Bookmarks");
+        var pending = new TestToolViewModel("Pending");
+        var users = new TestToolViewModel("Users");
+        var workspaces = new TestToolViewModel("Workspaces");
+        var search = new TestToolViewModel("Search");
+        var history = new TestToolViewModel("History");
+        var resolve = new TestToolViewModel("Resolve");
+        var commandLog = new TestToolViewModel("CommandLog");
+        var diff = new TestToolViewModel("Diff");
+        var blame = new TestToolViewModel("Blame");
+        var changeDetails = new TestToolViewModel("ChangeDetails");
+
+        var catalog = CreateCatalog(nav, bookmarks, pending, users, workspaces, search, history, resolve, commandLog, diff, blame, changeDetails);
+
+        IReadOnlyList<ToolViewModelBase> sidebarTools = catalog.GetSidebarTools();
+
+        Assert.Collection(
+            sidebarTools,
+            tool => Assert.Same(nav, tool),
+            tool => Assert.Same(bookmarks, tool),
+            tool => Assert.Same(pending, tool),
+            tool => Assert.Same(users, tool),
+            tool => Assert.Same(workspaces, tool),
+            tool => Assert.Same(search, tool),
+            tool => Assert.Same(history, tool),
+            tool => Assert.Same(resolve, tool),
+            tool => Assert.Same(commandLog, tool),
+            tool => Assert.Same(diff, tool),
+            tool => Assert.Same(blame, tool),
+            tool => Assert.Same(changeDetails, tool));
+    }
+
+    [Fact]
+    public void GetDefaultLayoutTools_SeparatesPrimaryAndSecondaryDockDefinitions()
+    {
+        var nav = new TestToolViewModel("Nav");
+        var bookmarks = new TestToolViewModel("Bookmarks");
+        var pending = new TestToolViewModel("Pending");
+        var users = new TestToolViewModel("Users");
+        var workspaces = new TestToolViewModel("Workspaces");
+        var search = new TestToolViewModel("Search");
+        var history = new TestToolViewModel("History");
+        var resolve = new TestToolViewModel("Resolve");
+        var commandLog = new TestToolViewModel("CommandLog");
+        var diff = new TestToolViewModel("Diff");
+        var blame = new TestToolViewModel("Blame");
+        var changeDetails = new TestToolViewModel("ChangeDetails");
+
+        var catalog = CreateCatalog(nav, bookmarks, pending, users, workspaces, search, history, resolve, commandLog, diff, blame, changeDetails);
+
+        IReadOnlyList<ToolViewModelBase> primaryTools =
+            catalog.GetDefaultLayoutTools(ToolCatalogService.PrimaryToolDockId);
+        IReadOnlyList<ToolViewModelBase> secondaryTools =
+            catalog.GetDefaultLayoutTools(ToolCatalogService.SecondaryToolDockId);
+
+        Assert.Contains(resolve, primaryTools);
+        Assert.Contains(pending, primaryTools);
+        Assert.Equal(3, secondaryTools.Count);
+        Assert.Same(diff, secondaryTools[0]);
+        Assert.Same(blame, secondaryTools[1]);
+        Assert.Same(changeDetails, secondaryTools[2]);
+    }
+
+    private static ToolCatalogService CreateCatalog(
+        ToolViewModelBase nav,
+        ToolViewModelBase bookmarks,
+        ToolViewModelBase pending,
+        ToolViewModelBase users,
+        ToolViewModelBase workspaces,
+        ToolViewModelBase search,
+        ToolViewModelBase history,
+        ToolViewModelBase resolve,
+        ToolViewModelBase commandLog,
+        ToolViewModelBase diff,
+        ToolViewModelBase blame,
+        ToolViewModelBase changeDetails)
+    {
+        return new ToolCatalogService(
+            nav,
+            bookmarks,
+            pending,
+            users,
+            workspaces,
+            search,
+            history,
+            resolve,
+            commandLog,
+            diff,
+            blame,
+            changeDetails);
+    }
+
+    private sealed class TestToolViewModel : ToolViewModelBase
+    {
+        public TestToolViewModel(string id)
+        {
+            Id = id;
+            Title = id;
+        }
+    }
+}
