@@ -1,0 +1,86 @@
+namespace B4U.Common;
+
+/// <summary>
+/// App-owned semantic layout variable resource keys.
+/// Each key maps to a <c>StaticResource</c> alias in <c>Styles/AppVariableResources.axaml</c>
+/// which delegates to the underlying Semi.Avalonia layout tokens.
+/// Use with <see cref="ThemeResourceResolver.ResolveDouble"/> in C# code-behind,
+/// or <c>{DynamicResource AppVar.*}</c> in XAML.
+/// </summary>
+public static class AppVarKeys
+{
+    // ── Font Sizes ───────────────────────────────────────────────────
+    public const string FontSizeSmall = "AppVar.FontSize.Small";
+    public const string FontSizeRegular = "AppVar.FontSize.Regular";
+    public const string FontSizeH6 = "AppVar.FontSize.H6";
+    public const string FontSizeH5 = "AppVar.FontSize.H5";
+    public const string FontSizeH4 = "AppVar.FontSize.H4";
+    public const string FontSizeH3 = "AppVar.FontSize.H3";
+    public const string FontSizeH2 = "AppVar.FontSize.H2";
+    public const string FontSizeH1 = "AppVar.FontSize.H1";
+    public const string FontSizeDisplay2 = "AppVar.FontSize.Display2";
+    public const string FontSizeDisplay1 = "AppVar.FontSize.Display1";
+
+    // ── Font Weights ─────────────────────────────────────────────────
+    public const string FontWeightLight = "AppVar.FontWeight.Light";
+    public const string FontWeightRegular = "AppVar.FontWeight.Regular";
+    public const string FontWeightBold = "AppVar.FontWeight.Bold";
+
+    // ── Spacing (Double) ─────────────────────────────────────────────
+    public const string SpacingNone = "AppVar.Spacing.None";
+    public const string SpacingSuperTight = "AppVar.Spacing.SuperTight";
+    public const string SpacingExtraTight = "AppVar.Spacing.ExtraTight";
+    public const string SpacingTight = "AppVar.Spacing.Tight";
+    public const string SpacingBaseTight = "AppVar.Spacing.BaseTight";
+    public const string SpacingBase = "AppVar.Spacing.Base";
+    public const string SpacingBaseLoose = "AppVar.Spacing.BaseLoose";
+    public const string SpacingLoose = "AppVar.Spacing.Loose";
+    public const string SpacingExtraLoose = "AppVar.Spacing.ExtraLoose";
+    public const string SpacingSuperLoose = "AppVar.Spacing.SuperLoose";
+
+    // ── Thickness (Thickness) ────────────────────────────────────────
+    public const string ThicknessNone = "AppVar.Thickness.None";
+    public const string ThicknessSuperTight = "AppVar.Thickness.SuperTight";
+    public const string ThicknessExtraTight = "AppVar.Thickness.ExtraTight";
+    public const string ThicknessTight = "AppVar.Thickness.Tight";
+    public const string ThicknessBaseTight = "AppVar.Thickness.BaseTight";
+    public const string ThicknessBase = "AppVar.Thickness.Base";
+    public const string ThicknessBaseLoose = "AppVar.Thickness.BaseLoose";
+    public const string ThicknessLoose = "AppVar.Thickness.Loose";
+    public const string ThicknessExtraLoose = "AppVar.Thickness.ExtraLoose";
+    public const string ThicknessSuperLoose = "AppVar.Thickness.SuperLoose";
+
+    // ── Border Radius (CornerRadius) ─────────────────────────────────
+    public const string BorderRadiusExtraSmall = "AppVar.BorderRadius.ExtraSmall";
+    public const string BorderRadiusSmall = "AppVar.BorderRadius.Small";
+    public const string BorderRadiusMedium = "AppVar.BorderRadius.Medium";
+    public const string BorderRadiusLarge = "AppVar.BorderRadius.Large";
+    public const string BorderRadiusFull = "AppVar.BorderRadius.Full";
+
+    // ── Border Radius Spacing (Double — single-axis radius) ────────
+    public const string BorderRadiusSpacingExtraSmall = "AppVar.BorderRadiusSpacing.ExtraSmall";
+    public const string BorderRadiusSpacingSmall = "AppVar.BorderRadiusSpacing.Small";
+    public const string BorderRadiusSpacingMedium = "AppVar.BorderRadiusSpacing.Medium";
+    public const string BorderRadiusSpacingLarge = "AppVar.BorderRadiusSpacing.Large";
+    public const string BorderRadiusSpacingFull = "AppVar.BorderRadiusSpacing.Full";
+
+    // ── Border Spacing / Width ───────────────────────────────────────
+    public const string BorderSpacingNone = "AppVar.BorderSpacing.None";
+    public const string BorderSpacingControl = "AppVar.BorderSpacing.Control";
+    public const string BorderSpacingControlFocus = "AppVar.BorderSpacing.ControlFocus";
+    public const string BorderThicknessNone = "AppVar.BorderThickness.None";
+    public const string BorderThicknessControl = "AppVar.BorderThickness.Control";
+    public const string BorderThicknessControlFocus = "AppVar.BorderThickness.ControlFocus";
+
+    // ── Icon Sizes (Double) ──────────────────────────────────────────
+    public const string IconSizeExtraSmall = "AppVar.IconSize.ExtraSmall";
+    public const string IconSizeSmall = "AppVar.IconSize.Small";
+    public const string IconSizeMedium = "AppVar.IconSize.Medium";
+    public const string IconSizeLarge = "AppVar.IconSize.Large";
+    public const string IconSizeExtraLarge = "AppVar.IconSize.ExtraLarge";
+
+    // ── Control Heights (Double) ─────────────────────────────────────
+    public const string ControlHeightSmall = "AppVar.ControlHeight.Small";
+    public const string ControlHeightDefault = "AppVar.ControlHeight.Default";
+    public const string ControlHeightLarge = "AppVar.ControlHeight.Large";
+}

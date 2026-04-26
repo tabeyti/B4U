@@ -1,0 +1,353 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:crm="using:B4U.Models.CodeReview"
+             xmlns:ctl="using:B4U.Controls"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="400"
+             d:DesignHeight="200"
+             x:DataType="ctl:CommentThreadControl"
+             x:Class="B4U.Controls.CommentThreadControl"
+             x:Name="Root">
+
+    <Border Padding="10" Margin="0,4" CornerRadius="4"
+            BorderBrush="{DynamicResource SemiColorBorder}"
+            BorderThickness="1"
+            DataContext="{Binding #Root.Thread}"
+            x:DataType="crm:CodeReviewThread">
+        <StackPanel Spacing="4">
+
+            <!-- Root comment header -->
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <!-- Author as hyperlink (when NavigateToUserCommand is set) -->
+                <HyperlinkButton Content="{Binding RootComment.Author}"
+                                 Command="{Binding #Root.NavigateToUserCommand}"
+                                 CommandParameter="{Binding RootComment.Author}"
+                                 FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold" Padding="0"
+                                 IsVisible="{Binding #Root.NavigateToUserCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <!-- Author as plain text (when no command) -->
+                <TextBlock Text="{Binding RootComment.Author}"
+                           FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                           IsVisible="{Binding #Root.NavigateToUserCommand, Converter={x:Static ObjectConverters.IsNull}}" />
+
+                <TextBlock Text="{Binding RootComment.CreatedUtc, StringFormat='{}{0:MMM dd, HH:mm}'}"
+                           FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center" />
+
+                <!-- Line badge -->
+                <TextBlock IsVisible="{Binding #Root.ShowLineBadge}"
+                           FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center">
+                    <TextBlock.Text>
+                        <MultiBinding StringFormat="Line {0}">
+                            <Binding Path="RightLine" />
+                        </MultiBinding>
+                    </TextBlock.Text>
+                </TextBlock>
+
+                <!-- Task badge -->
+                <Label Theme="{StaticResource TagLabel}"
+                       Content="Task"
+                       Padding="3,0"
+                       VerticalAlignment="Center"
+                       Classes="Ghost Orange">
+                    <Label.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="#Root.ShowTaskBadge" />
+                            <Binding Path="HasUnresolvedTask" />
+                        </MultiBinding>
+                    </Label.IsVisible>
+                </Label>
+
+                <!-- Root comment static reaction badges (non-interactive, for DiffCommentDrawer) -->
+                <ItemsControl ItemsSource="{Binding RootComment.Reactions}"
+                              IsVisible="{Binding RootComment.ReactionCount}"
+                              VerticalAlignment="Center">
+                    <ItemsControl.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="RootComment.ReactionCount" />
+                            <Binding Path="!#Root.ShowReactions" />
+                        </MultiBinding>
+                    </ItemsControl.IsVisible>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="crm:CommentReaction">
+                            <Border Padding="4,2" CornerRadius="8"
+                                    Background="{DynamicResource SemiColorSurface}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <i:Icon Value="{Binding IconKey}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                    <TextBlock Text="{Binding Users.Count}" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Root comment interactive reaction badges (for CodeReview) -->
+                <ItemsControl ItemsSource="{Binding RootComment.Reactions}"
+                              VerticalAlignment="Center">
+                    <ItemsControl.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="RootComment.ReactionCount" />
+                            <Binding Path="#Root.ShowReactions" />
+                        </MultiBinding>
+                    </ItemsControl.IsVisible>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="crm:CommentReaction">
+                            <Button Classes="Flat" Padding="3,1" Margin="0"
+                                    Tag="{Binding Emoji}"
+                                    Theme="{StaticResource BorderlessButton}"
+                                    Click="OnReactionBadgeClicked"
+                                    ToolTip.Tip="{Binding Emoji}">
+                                <Border CornerRadius="8" Padding="4,1"
+                                        Background="{DynamicResource SemiColorSurface}">
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <i:Icon Value="{Binding IconKey}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                        <TextBlock Text="{Binding Users.Count}" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Reaction picker flyout -->
+                <Button Classes="Flat" Padding="2,0" Margin="2,0" VerticalAlignment="Center"
+                        Theme="{StaticResource BorderlessButton}"
+                        ToolTip.Tip="Add reaction"
+                        IsVisible="{Binding #Root.ShowReactions}">
+                    <i:Icon Value="fa-face-smile" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" />
+                    <Button.Flyout>
+                        <Flyout Placement="Bottom" ShowMode="TransientWithDismissOnPointerMoveAway">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <Button Tag="thumbsup" Click="OnReactionPickerItemClicked"
+                                        Theme="{StaticResource BorderlessButton}" Padding="6" ToolTip.Tip="Thumbs Up">
+                                    <i:Icon Value="fa-thumbs-up" FontSize="{DynamicResource AppVar.FontSize.H5}" />
+                                </Button>
+                                <Button Tag="thumbsdown" Click="OnReactionPickerItemClicked"
+                                        Theme="{StaticResource BorderlessButton}" Padding="6" ToolTip.Tip="Thumbs Down">
+                                    <i:Icon Value="fa-thumbs-down" FontSize="{DynamicResource AppVar.FontSize.H5}" />
+                                </Button>
+                                <Button Tag="heart" Click="OnReactionPickerItemClicked"
+                                        Theme="{StaticResource BorderlessButton}" Padding="6" ToolTip.Tip="Heart">
+                                    <i:Icon Value="fa-heart" FontSize="{DynamicResource AppVar.FontSize.H5}" />
+                                </Button>
+                                <Button Tag="tada" Click="OnReactionPickerItemClicked"
+                                        Theme="{StaticResource BorderlessButton}" Padding="6" ToolTip.Tip="Celebration">
+                                    <i:Icon Value="fa-gift" FontSize="{DynamicResource AppVar.FontSize.H5}" />
+                                </Button>
+                                <Button Tag="laugh" Click="OnReactionPickerItemClicked"
+                                        Theme="{StaticResource BorderlessButton}" Padding="6" ToolTip.Tip="Laugh">
+                                    <i:Icon Value="fa-face-laugh-squint" FontSize="{DynamicResource AppVar.FontSize.H5}" />
+                                </Button>
+                                <Button Tag="confused" Click="OnReactionPickerItemClicked"
+                                        Theme="{StaticResource BorderlessButton}" Padding="6" ToolTip.Tip="Confused">
+                                    <i:Icon Value="fa-face-meh" FontSize="{DynamicResource AppVar.FontSize.H5}" />
+                                </Button>
+                                <Button Tag="rocket" Click="OnReactionPickerItemClicked"
+                                        Theme="{StaticResource BorderlessButton}" Padding="6" ToolTip.Tip="Rocket">
+                                    <i:Icon Value="fa-rocket" FontSize="{DynamicResource AppVar.FontSize.H5}" />
+                                </Button>
+                                <Button Tag="eyes" Click="OnReactionPickerItemClicked"
+                                        Theme="{StaticResource BorderlessButton}" Padding="6" ToolTip.Tip="Eyes">
+                                    <i:Icon Value="fa-eye" FontSize="{DynamicResource AppVar.FontSize.H5}" />
+                                </Button>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
+
+            <!-- Root comment body -->
+            <md:MarkdownRenderer Margin="0,2,0,0">
+                <Interaction.Behaviors>
+                    <behav:MarkdownTextBehavior Text="{Binding RootComment.Body}" />
+                </Interaction.Behaviors>
+            </md:MarkdownRenderer>
+
+            <!-- Replies -->
+            <ItemsControl ItemsSource="{Binding Replies}" Margin="16,4,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="crm:CodeReviewComment">
+                        <Border Padding="8" Margin="0,2" CornerRadius="3"
+                                Background="{DynamicResource SemiColorBackground}">
+                            <StackPanel Spacing="2">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <!-- Reply author as hyperlink -->
+                                        <HyperlinkButton Content="{Binding Author}"
+                                                         Command="{Binding #Root.NavigateToUserCommand}"
+                                                         CommandParameter="{Binding Author}"
+                                                         FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold" Padding="0"
+                                                         IsVisible="{Binding #Root.NavigateToUserCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <!-- Reply author as plain text -->
+                                        <TextBlock Text="{Binding Author}"
+                                                   FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                   IsVisible="{Binding #Root.NavigateToUserCommand, Converter={x:Static ObjectConverters.IsNull}}" />
+
+                                        <TextBlock Text="{Binding CreatedUtc, StringFormat='{}{0:MMM dd, HH:mm}'}"
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center" />
+
+                                        <Border IsVisible="{Binding Edited}"
+                                                CornerRadius="6" Padding="4,0"
+                                                Background="{DynamicResource SemiColorSurface}"
+                                                ToolTip.Tip="Own comment — edit/delete available after refresh">
+                                            <i:Icon Value="{DynamicResource AppIcon.Action.Edit}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                        </Border>
+
+                                        <!-- Reply static reaction badges -->
+                                        <ItemsControl ItemsSource="{Binding Reactions}"
+                                                      VerticalAlignment="Center">
+                                            <ItemsControl.IsVisible>
+                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                    <Binding Path="ReactionCount" />
+                                                    <Binding Path="!#Root.ShowReactions" />
+                                                </MultiBinding>
+                                            </ItemsControl.IsVisible>
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="3" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="crm:CommentReaction">
+                                                    <Border CornerRadius="6" Padding="3,1"
+                                                            Background="{DynamicResource SemiColorSurface}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="3">
+                                                            <i:Icon Value="{Binding IconKey}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                                            <TextBlock Text="{Binding Users.Count}" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                                       VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <!-- Reply interactive reaction badges -->
+                                        <ItemsControl ItemsSource="{Binding Reactions}"
+                                                      VerticalAlignment="Center">
+                                            <ItemsControl.IsVisible>
+                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                    <Binding Path="ReactionCount" />
+                                                    <Binding Path="#Root.ShowReactions" />
+                                                </MultiBinding>
+                                            </ItemsControl.IsVisible>
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="crm:CommentReaction">
+                                                    <Button Classes="Flat" Padding="2,0" Margin="0"
+                                                            Tag="{Binding Emoji}"
+                                                            Theme="{StaticResource BorderlessButton}"
+                                                            Click="OnReactionBadgeClicked"
+                                                            ToolTip.Tip="{Binding Emoji}">
+                                                        <Border CornerRadius="6" Padding="3,0"
+                                                                Background="{DynamicResource SemiColorSurface}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                                <i:Icon Value="{Binding IconKey}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                                                <TextBlock Text="{Binding Users.Count}" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                                           VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <!-- Reply reaction picker -->
+                                        <Button Classes="Flat" Padding="2,0" Margin="2,0" VerticalAlignment="Center"
+                                                Theme="{StaticResource BorderlessButton}"
+                                                ToolTip.Tip="Add reaction"
+                                                IsVisible="{Binding #Root.ShowReactions}">
+                                            <i:Icon Value="fa-face-smile" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.4" />
+                                            <Button.Flyout>
+                                                <Flyout Placement="Bottom" ShowMode="TransientWithDismissOnPointerMoveAway">
+                                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                                        <Button Tag="thumbsup" Click="OnReactionPickerItemClicked"
+                                                                Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Thumbs Up">
+                                                            <i:Icon Value="fa-thumbs-up" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                                        </Button>
+                                                        <Button Tag="thumbsdown" Click="OnReactionPickerItemClicked"
+                                                                Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Thumbs Down">
+                                                            <i:Icon Value="fa-thumbs-down" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                                        </Button>
+                                                        <Button Tag="heart" Click="OnReactionPickerItemClicked"
+                                                                Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Heart">
+                                                            <i:Icon Value="fa-heart" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                                        </Button>
+                                                        <Button Tag="tada" Click="OnReactionPickerItemClicked"
+                                                                Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Celebration">
+                                                            <i:Icon Value="fa-gift" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                                        </Button>
+                                                        <Button Tag="laugh" Click="OnReactionPickerItemClicked"
+                                                                Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Laugh">
+                                                            <i:Icon Value="fa-face-laugh-squint" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                                        </Button>
+                                                        <Button Tag="confused" Click="OnReactionPickerItemClicked"
+                                                                Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Confused">
+                                                            <i:Icon Value="fa-face-meh" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                                        </Button>
+                                                        <Button Tag="rocket" Click="OnReactionPickerItemClicked"
+                                                                Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Rocket">
+                                                            <i:Icon Value="fa-rocket" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                                        </Button>
+                                                        <Button Tag="eyes" Click="OnReactionPickerItemClicked"
+                                                                Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Eyes">
+                                                            <i:Icon Value="fa-eye" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
+
+                                    <!-- Own comment indicator -->
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2"
+                                                IsVisible="{Binding IsOwnComment}">
+                                        <Border CornerRadius="6" Padding="4,1" Opacity="0.6"
+                                                Background="{DynamicResource SemiColorSurface}"
+                                                ToolTip.Tip="Own comment — edit/delete available after refresh">
+                                            <i:Icon Value="{DynamicResource AppIcon.Action.Edit}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                                <md:MarkdownRenderer>
+                                    <Interaction.Behaviors>
+                                        <behav:MarkdownTextBehavior Text="{Binding Body}" />
+                                    </Interaction.Behaviors>
+                                </md:MarkdownRenderer>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Reply button -->
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,0"
+                        IsVisible="{Binding #Root.ShowReplyButton}">
+                <Button Padding="6,2" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                        Theme="{StaticResource OutlineButton}"
+                        Content="Reply"
+                        Command="{Binding #Root.ReplyCommand}"
+                        CommandParameter="{Binding ThreadId}" />
+            </StackPanel>
+
+        </StackPanel>
+    </Border>
+</UserControl>

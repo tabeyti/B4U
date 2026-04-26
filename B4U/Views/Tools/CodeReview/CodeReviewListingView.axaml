@@ -1,0 +1,211 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:ctl="using:B4U.Controls"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:cr="using:B4U.ViewModels.Tools.CodeReview"
+             xmlns:models="using:B4U.Models.CodeReview"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="600"
+             x:DataType="cr:CodeReviewListingViewModel"
+             x:Class="B4U.Views.Tools.CodeReview.CodeReviewListingView">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
+
+        <!-- Quick-filter presets + go-to + refresh -->
+        <Border Grid.Row="0" Padding="12,8" BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Content="My Reviews"
+                            Command="{Binding SetFilterMyReviewsCommand}"
+                            Classes="Flat" Padding="10,6" />
+                    <Button Content="Needs My Review"
+                            Command="{Binding SetFilterNeedsMyReviewCommand}"
+                            Classes="Flat" Padding="10,6" />
+                    <Button Content="Recent"
+                            Command="{Binding SetFilterRecentCommand}"
+                            Classes="Flat" Padding="10,6" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <TextBox Watermark="Go to review #"
+                             Text="{Binding GoToReviewId}"
+                             Width="120"
+                             VerticalContentAlignment="Center">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding GoToReviewCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh" Padding="0" Theme="{DynamicResource BorderlessButton}">
+                        <i:Icon Value="{DynamicResource AppIcon.Refresh}" FontSize="{DynamicResource AppVar.FontSize.H5}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Advanced filters row -->
+        <Border Grid.Row="1" Padding="12,6" BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1"
+                Background="{DynamicResource SemiColorSurface}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <i:Icon Value="{DynamicResource AppIcon.Action.FilterVariant}" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.6" VerticalAlignment="Center" />
+
+                <!-- User autocomplete -->
+                <AutoCompleteBox Watermark="User..."
+                                 Text="{Binding FilterUserText, Mode=TwoWay}"
+                                 ItemsSource="{Binding UserSuggestions}"
+                                 SelectedItem="{Binding SelectedFilterUser, Mode=TwoWay}"
+                                 VerticalAlignment="Center"
+                                 FilterMode="Contains"
+                                 MinimumPrefixLength="1"
+                                 MinWidth="150"
+                                 MaxWidth="220">
+                    <AutoCompleteBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+                    </AutoCompleteBox.KeyBindings>
+                </AutoCompleteBox>
+
+                <!-- Status filter -->
+                <ComboBox ItemsSource="{Binding StatusOptions}"
+                          VerticalAlignment="Center"
+                          SelectedIndex="{Binding SelectedStatusIndex}"
+                          MinWidth="100" />
+
+                <!-- Search button -->
+                <Button Command="{Binding SearchCommand}"
+                        Theme="{DynamicResource BorderlessButton}"
+                        VerticalAlignment="Center"
+                        Classes="Primary" Padding="10,5">
+                        <i:Icon Value="{DynamicResource AppIcon.Tool.Search}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                </Button>
+
+                <!-- Clear button -->
+                <Button Command="{Binding ClearFiltersCommand}"
+                        Theme="{DynamicResource BorderlessButton}"
+                        Classes="Flat" Padding="8,5"
+                        VerticalAlignment="Center"
+                        ToolTip.Tip="Clear filters and return to preset view">
+                    <i:Icon Value="{DynamicResource AppIcon.Action.FilterClear}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- Error banner -->
+        <Border Grid.Row="2"
+                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                Background="#D32F2F"
+                Padding="12,6">
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="White"
+                       FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+        </Border>
+
+        <!-- Review list -->
+        <Grid Grid.Row="3">
+            <!-- Loading indicator -->
+            <ProgressBar IsVisible="{Binding IsLoading}"
+                         IsIndeterminate="True"
+                         VerticalAlignment="Top"
+                         Height="2" />
+
+            <ListBox ItemsSource="{Binding Reviews}"
+                     SelectedItem="{Binding SelectedReview}"
+                     Padding="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <Interaction.Behaviors>
+                    <behav:ListBoxSmoothScrollBehavior />
+                </Interaction.Behaviors>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:CodeReviewSummary">
+                        <Border Padding="12,8" BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+
+                                <!-- Review ID -->
+                                <TextBlock Grid.Row="0" Grid.Column="0"
+                                           Text="{Binding ReviewId, StringFormat='#{0}'}"
+                                           FontWeight="SemiBold"
+                                           FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                           Foreground="{DynamicResource SemiColorPrimary}"
+                                           Margin="0,0,8,0"
+                                           VerticalAlignment="Center" />
+
+                                <!-- Title -->
+                                <TextBlock Grid.Row="0" Grid.Column="1"
+                                           Text="{Binding Title}"
+                                           FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+
+                                <!-- State pill -->
+                                <Label Theme="{StaticResource TagLabel}"
+                                       Classes="Ghost"
+                                       Classes.Green="{Binding State, Converter={x:Static conv:SwarmStateConverter.IsApproved}}"
+                                       Classes.Blue="{Binding State, Converter={x:Static conv:SwarmStateConverter.IsNeedsReview}}"
+                                       Classes.Red="{Binding State, Converter={x:Static conv:SwarmStateConverter.IsRejected}}"
+                                       Classes.Orange="{Binding State, Converter={x:Static conv:SwarmStateConverter.IsNeedsRevision}}"
+                                       Grid.Row="0" Grid.Column="2"
+                                       Content="{Binding State}"/>
+
+                                <!-- Second row: author | complexity | comments | votes | updated -->
+                                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
+                                            Orientation="Horizontal" Spacing="14" Margin="0,4,0,0">
+
+                                    <!-- Author -->
+                                    <ctl:UserLinkControl Username="{Binding Author}"
+                                                         AvatarSize="20" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                         VerticalAlignment="Center"/>
+
+                                    <!-- Complexity (color temperature bar + score) -->
+                                    <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                        <Border Width="3" Height="12" CornerRadius="1"
+                                                Background="{Binding ComplexityScore, Converter={x:Static conv:ComplexityColorConverter.Instance}}" />
+                                        <TextBlock Text="{Binding ComplexityScore}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" />
+                                    </StackPanel>
+
+                                    <!-- Comments -->
+                                    <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                        <i:Icon Value="{DynamicResource AppIcon.Entity.CommentOutline}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.6" 
+                                                VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding CommentCount}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" 
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+
+                                    <!-- Votes -->
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <i:Icon Value="{DynamicResource AppIcon.Action.ThumbUpOutline}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.6" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding UpVotes}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <i:Icon Value="{DynamicResource AppIcon.Action.ThumbDownOutline}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.6" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding DownVotes}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- Updated date -->
+                                    <TextBlock Text="{Binding UpdatedUtc, StringFormat='{}{0:MMM dd, HH:mm}'}"
+                                               VerticalAlignment="Center"
+                                               FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Empty state -->
+            <TextBlock IsVisible="{Binding !Reviews.Count}"
+                       Text="No reviews found"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       FontSize="{DynamicResource AppVar.FontSize.H6}"
+                       Opacity="0.5" />
+        </Grid>
+    </Grid>
+</UserControl>

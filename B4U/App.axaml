@@ -5,6 +5,8 @@
              xmlns:conv="using:B4U.Converters"
              xmlns:semi="https://irihi.tech/semi"
              xmlns:u-semi="https://irihi.tech/ursa/themes/semi"
+             xmlns:lm="https://irihi.tech/ursa/themes/ava"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:u="https://irihi.tech/ursa"
 			 xmlns:b="https://www.myget.org/F/xamlbehaviors-nightly/api/v"
              xmlns:dialogHostAvalonia="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
@@ -22,6 +24,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://LiveMarkdown.Avalonia/Defaults.axaml"/>
                 <ResourceInclude Source="avares://B4U/Styles/AppIconResources.axaml" />
+                <ResourceInclude Source="avares://B4U/Styles/AppVariableResources.axaml" />
             </ResourceDictionary.MergedDictionaries>
             
             <Thickness x:Key="ExpanderHeaderPadding">2,2,2,2</Thickness>
@@ -46,10 +49,6 @@
             <Setter Property="MinHeight" Value="20" />
             <Setter Property="Padding" Value="4" />
         </Style>
-        <!--For HanumanInstitute.MvvmDialogs.Avalonia -->
-        <!--<Style Selector="dialogHostAvalonia|DialogHost">
-            <Setter Property="OverlayBackground" Value="#FFFFFF"/>
-        </Style>-->
         <!-- tree data grid style updates -->
         <Style Selector="TreeDataGridExpanderCell /template/ ToggleButton /template/ PathIcon#ChevronPath.Small">
             <Setter Property="Width" Value="15" />
@@ -68,18 +67,14 @@
         <Style Selector="ToggleButton">
             <Setter Property="Padding" Value="2"/>
         </Style>
-
-        <!-- <Style Selector="DataGridRow /template/ Border#RowBorder"> -->
-        <!--     <Setter Property="MaxHeight" Value="25"/> -->
-        <!-- </Style> -->
     
         <FluentTheme />
         <DockFluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.TreeDataGrid/Themes/Fluent.axaml"/>
         <semi:SemiTheme Locale="en-US" />
         <u-semi:SemiTheme Locale="en-US"/>
         <semi:AvaloniaEditSemiTheme />
         <semi:SemiPopupAnimations />
-        <semi:TreeDataGridSemiTheme />
         <semi:DataGridSemiTheme />
         <semi:ColorPickerSemiTheme />
         <StyleInclude Source="avares://B4U/Styles/SemiOverrides.axaml" />
@@ -87,6 +82,7 @@
         <StyleInclude Source="avares://B4U/Styles/Controls/Expander.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Dock/DockStyles.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Ursa.Loading.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/AvaloniaEdit.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/DataGrid.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Progress.axaml" />
         <StyleInclude Source="avares://B4U/Styles/CompactMode.axaml" />
@@ -137,8 +133,11 @@
 			<Setter Property="Padding" Value="3" />
 		</Style>
 
+        <!--Get rid of the code block header-->
+        <Style Selector="md|CodeBlock /template/ Border:nth-child(1)">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
 
         <StyleInclude Source="avares://Xaml.Behaviors.Interactions.Draggable/Styles.axaml" />
-
     </Application.Styles>
 </Application>

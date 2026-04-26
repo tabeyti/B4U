@@ -1,0 +1,86 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ================================================================ -->
+    <!-- APP VARIABLE ALIASES                                              -->
+    <!-- Maps AppVar.* semantic keys to underlying Semi.Avalonia tokens.  -->
+    <!-- Feature code must use AppVar.* keys; only this file and          -->
+    <!-- Variables.axaml may reference Semi* layout tokens directly.       -->
+    <!-- ================================================================ -->
+
+    <!-- ── Font Sizes ──────────────────────────────────────────────── -->
+    <StaticResource x:Key="AppVar.FontSize.Small" ResourceKey="SemiFontSizeSmall" />
+    <StaticResource x:Key="AppVar.FontSize.Regular" ResourceKey="SemiFontSizeRegular" />
+    <StaticResource x:Key="AppVar.FontSize.H6" ResourceKey="SemiFontSizeHeader6" />
+    <StaticResource x:Key="AppVar.FontSize.H5" ResourceKey="SemiFontSizeHeader5" />
+    <StaticResource x:Key="AppVar.FontSize.H4" ResourceKey="SemiFontSizeHeader4" />
+    <StaticResource x:Key="AppVar.FontSize.H3" ResourceKey="SemiFontSizeHeader3" />
+    <StaticResource x:Key="AppVar.FontSize.H2" ResourceKey="SemiFontSizeHeader2" />
+    <StaticResource x:Key="AppVar.FontSize.H1" ResourceKey="SemiFontSizeHeader1" />
+    <StaticResource x:Key="AppVar.FontSize.Display2" ResourceKey="SemiFontSizeDisplay2" />
+    <StaticResource x:Key="AppVar.FontSize.Display1" ResourceKey="SemiFontSizeDisplay1" />
+
+    <!-- ── Font Weights ────────────────────────────────────────────── -->
+    <StaticResource x:Key="AppVar.FontWeight.Light" ResourceKey="SemiFontWeightLight" />
+    <StaticResource x:Key="AppVar.FontWeight.Regular" ResourceKey="SemiFontWeightRegular" />
+    <StaticResource x:Key="AppVar.FontWeight.Bold" ResourceKey="SemiFontWeightBold" />
+
+    <!-- ── Spacing (Double — use for single-axis gaps, RowSpacing, ColumnSpacing) ── -->
+    <StaticResource x:Key="AppVar.Spacing.None" ResourceKey="SemiSpacingNone" />
+    <StaticResource x:Key="AppVar.Spacing.SuperTight" ResourceKey="SemiSpacingSuperTight" />
+    <StaticResource x:Key="AppVar.Spacing.ExtraTight" ResourceKey="SemiSpacingExtraTight" />
+    <StaticResource x:Key="AppVar.Spacing.Tight" ResourceKey="SemiSpacingTight" />
+    <StaticResource x:Key="AppVar.Spacing.BaseTight" ResourceKey="SemiSpacingBaseTight" />
+    <StaticResource x:Key="AppVar.Spacing.Base" ResourceKey="SemiSpacingBase" />
+    <StaticResource x:Key="AppVar.Spacing.BaseLoose" ResourceKey="SemiSpacingBaseLoose" />
+    <StaticResource x:Key="AppVar.Spacing.Loose" ResourceKey="SemiSpacingLoose" />
+    <StaticResource x:Key="AppVar.Spacing.ExtraLoose" ResourceKey="SemiSpacingExtraLoose" />
+    <StaticResource x:Key="AppVar.Spacing.SuperLoose" ResourceKey="SemiSpacingSuperLoose" />
+
+    <!-- ── Thickness (Thickness — use for Margin, Padding) ─────────── -->
+    <StaticResource x:Key="AppVar.Thickness.None" ResourceKey="SemiThicknessNone" />
+    <StaticResource x:Key="AppVar.Thickness.SuperTight" ResourceKey="SemiThicknessSuperTight" />
+    <StaticResource x:Key="AppVar.Thickness.ExtraTight" ResourceKey="SemiThicknessExtraTight" />
+    <StaticResource x:Key="AppVar.Thickness.Tight" ResourceKey="SemiThicknessTight" />
+    <StaticResource x:Key="AppVar.Thickness.BaseTight" ResourceKey="SemiThicknessBaseTight" />
+    <StaticResource x:Key="AppVar.Thickness.Base" ResourceKey="SemiThicknessBase" />
+    <StaticResource x:Key="AppVar.Thickness.BaseLoose" ResourceKey="SemiThicknessBaseLoose" />
+    <StaticResource x:Key="AppVar.Thickness.Loose" ResourceKey="SemiThicknessLoose" />
+    <StaticResource x:Key="AppVar.Thickness.ExtraLoose" ResourceKey="SemiThicknessExtraLoose" />
+    <StaticResource x:Key="AppVar.Thickness.SuperLoose" ResourceKey="SemiThicknessSuperLoose" />
+
+    <!-- ── Border Radius (CornerRadius) ────────────────────────────── -->
+    <StaticResource x:Key="AppVar.BorderRadius.ExtraSmall" ResourceKey="SemiBorderRadiusExtraSmall" />
+    <StaticResource x:Key="AppVar.BorderRadius.Small" ResourceKey="SemiBorderRadiusSmall" />
+    <StaticResource x:Key="AppVar.BorderRadius.Medium" ResourceKey="SemiBorderRadiusMedium" />
+    <StaticResource x:Key="AppVar.BorderRadius.Large" ResourceKey="SemiBorderRadiusLarge" />
+    <StaticResource x:Key="AppVar.BorderRadius.Full" ResourceKey="SemiBorderRadiusFull" />
+
+    <!-- ── Border Radius Spacing (Double — for single-axis radius values) ── -->
+    <StaticResource x:Key="AppVar.BorderRadiusSpacing.ExtraSmall" ResourceKey="SemiBorderRadiusSpacingExtraSmall" />
+    <StaticResource x:Key="AppVar.BorderRadiusSpacing.Small" ResourceKey="SemiBorderRadiusSpacingSmall" />
+    <StaticResource x:Key="AppVar.BorderRadiusSpacing.Medium" ResourceKey="SemiBorderRadiusSpacingMedium" />
+    <StaticResource x:Key="AppVar.BorderRadiusSpacing.Large" ResourceKey="SemiBorderRadiusSpacingLarge" />
+    <StaticResource x:Key="AppVar.BorderRadiusSpacing.Full" ResourceKey="SemiBorderRadiusSpacingFull" />
+
+    <!-- ── Border Spacing / Border Thickness ───────────────────────── -->
+    <StaticResource x:Key="AppVar.BorderSpacing.None" ResourceKey="SemiBorderSpacing" />
+    <StaticResource x:Key="AppVar.BorderSpacing.Control" ResourceKey="SemiBorderSpacingControl" />
+    <StaticResource x:Key="AppVar.BorderSpacing.ControlFocus" ResourceKey="SemiBorderSpacingControlFocus" />
+    <StaticResource x:Key="AppVar.BorderThickness.None" ResourceKey="SemiBorderThickness" />
+    <StaticResource x:Key="AppVar.BorderThickness.Control" ResourceKey="SemiBorderThicknessControl" />
+    <StaticResource x:Key="AppVar.BorderThickness.ControlFocus" ResourceKey="SemiBorderThicknessControlFocus" />
+
+    <!-- ── Icon Sizes (Double) ─────────────────────────────────────── -->
+    <StaticResource x:Key="AppVar.IconSize.ExtraSmall" ResourceKey="SemiWidthIconExtraSmall" />
+    <StaticResource x:Key="AppVar.IconSize.Small" ResourceKey="SemiWidthIconSmall" />
+    <StaticResource x:Key="AppVar.IconSize.Medium" ResourceKey="SemiWidthIconMedium" />
+    <StaticResource x:Key="AppVar.IconSize.Large" ResourceKey="SemiWidthIconLarge" />
+    <StaticResource x:Key="AppVar.IconSize.ExtraLarge" ResourceKey="SemiWidthIconExtraLarge" />
+
+    <!-- ── Control Heights (Double) ────────────────────────────────── -->
+    <StaticResource x:Key="AppVar.ControlHeight.Small" ResourceKey="SemiHeightControlSmall" />
+    <StaticResource x:Key="AppVar.ControlHeight.Default" ResourceKey="SemiHeightControlDefault" />
+    <StaticResource x:Key="AppVar.ControlHeight.Large" ResourceKey="SemiHeightControlLarge" />
+
+</ResourceDictionary>

@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:B4U.Controls"
+             xmlns:u="https://irihi.tech/ursa"
+             x:Class="B4U.Controls.UserLinkControl"
+             x:Name="Root">
+
+    <StackPanel Orientation="Horizontal"
+                Spacing="{Binding #Root.Spacing}">
+        <Panel IsVisible="{Binding #Root.ShowAvatar}">
+            <!-- Avatar without badge -->
+            <Border Width="{Binding #Root.AvatarSize}"
+                    Height="{Binding #Root.AvatarSize}"
+                    CornerRadius="999"
+                    ClipToBounds="True"
+                    IsVisible="{Binding !#Root.ShowBadge}">
+                <Image Source="{Binding #Root.AvatarBitmap}"
+                       Width="{Binding #Root.AvatarSize}"
+                       Height="{Binding #Root.AvatarSize}"
+                       Stretch="UniformToFill" />
+            </Border>
+            <!-- Avatar with badge -->
+            <u:Badge Header="{Binding #Root.BadgeHeader}"
+                     Dot="{Binding #Root.BadgeDot}"
+                     CornerPosition="BottomRight"
+                     IsVisible="{Binding #Root.ShowBadge}">
+                <Border Width="{Binding #Root.AvatarSize}"
+                        Height="{Binding #Root.AvatarSize}"
+                        CornerRadius="999"
+                        ClipToBounds="True">
+                    <Image Source="{Binding #Root.AvatarBitmap}"
+                           Width="{Binding #Root.AvatarSize}"
+                           Height="{Binding #Root.AvatarSize}"
+                           Stretch="UniformToFill" />
+                </Border>
+            </u:Badge>
+        </Panel>
+        <HyperlinkButton Content="{Binding #Root.Username}"
+                         Command="{Binding #Root.Command}"
+                         CommandParameter="{Binding #Root.Username}"
+                         FontSize="{Binding #Root.FontSize}"
+                         FontWeight="{Binding #Root.FontWeight}"
+                         Padding="0"
+                         VerticalAlignment="Center" />
+    </StackPanel>
+</UserControl>

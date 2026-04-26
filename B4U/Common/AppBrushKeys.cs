@@ -1,0 +1,73 @@
+namespace B4U.Common;
+
+/// <summary>
+/// App-owned semantic brush resource keys.
+/// Each key maps to a <c>StaticResource</c> alias in the theme override dictionaries
+/// (<c>Styles/Tokens/{Dark,Light,HighContrast}Overrides.axaml</c>).
+/// Use with <see cref="ThemeResourceResolver.ResolveBrush"/> in C# code-behind,
+/// or <c>{DynamicResource AppBrush.*}</c> in XAML.
+/// </summary>
+public static class AppBrushKeys
+{
+    // ── Surface ──────────────────────────────────────────────────────
+    public const string SurfaceBase = "AppBrush.Surface.Base";
+    public const string SurfacePrimary = "AppBrush.Surface.Primary";
+    public const string SurfaceSecondary = "AppBrush.Surface.Secondary";
+    public const string SurfaceTertiary = "AppBrush.Surface.Tertiary";
+    public const string SurfaceRaised = "AppBrush.Surface.Raised";
+    public const string SurfaceSubtle = "AppBrush.Surface.Subtle";
+    public const string SurfaceOverlay = "AppBrush.Surface.Overlay";
+
+    // ── Border ───────────────────────────────────────────────────────
+    public const string BorderDefault = "AppBrush.Border.Default";
+    public const string BorderSubtle = "AppBrush.Border.Subtle";
+    public const string BorderEmphasis = "AppBrush.Border.Emphasis";
+    public const string BorderEmphasisSubtle = "AppBrush.Border.Emphasis.Subtle";
+
+    // ── Accent ───────────────────────────────────────────────────────
+    public const string AccentPrimary = "AppBrush.Accent.Primary";
+    public const string AccentPrimaryLight = "AppBrush.Accent.PrimaryLight";
+    public const string AccentPrimaryActive = "AppBrush.Accent.PrimaryActive";
+    public const string AccentForeground = "AppBrush.Accent.Foreground";
+    public const string AccentInteractive = "AppBrush.Accent.Interactive";
+    public const string AccentSubtle = "AppBrush.Accent.Subtle";
+
+    // ── Text ─────────────────────────────────────────────────────────
+    public const string TextPrimary = "AppBrush.Text.Primary";
+    public const string TextSecondary = "AppBrush.Text.Secondary";
+    public const string TextTertiary = "AppBrush.Text.Tertiary";
+    public const string TextSubtle = "AppBrush.Text.Subtle";
+    public const string TextDisabled = "AppBrush.Text.Disabled";
+    public const string TextInverse = "AppBrush.Text.Inverse";
+
+    // ── Status ───────────────────────────────────────────────────────
+    public const string Success = "AppBrush.Success";
+    public const string SuccessSubtle = "AppBrush.Success.Subtle";
+    public const string Warning = "AppBrush.Warning";
+    public const string WarningSubtle = "AppBrush.Warning.Subtle";
+    public const string Danger = "AppBrush.Danger";
+    public const string DangerSubtle = "AppBrush.Danger.Subtle";
+    public const string Info = "AppBrush.Info";
+    public const string InfoSubtle = "AppBrush.Info.Subtle";
+    public const string StatusShelved = "AppBrush.Status.Shelved";
+    public const string StatusOutOfDate = "AppBrush.Status.OutOfDate";
+    public const string StatusNeedsResolve = "AppBrush.Status.NeedsResolve";
+
+    // ── Fill ─────────────────────────────────────────────────────────
+    public const string FillSubtle = "AppBrush.Fill.Subtle";
+
+    // ── Interaction ──────────────────────────────────────────────────
+    public const string InteractionSecondary = "AppBrush.Interaction.Secondary";
+    public const string InteractionSecondaryPointerOver = "AppBrush.Interaction.Secondary.PointerOver";
+
+    // ── Nav ──────────────────────────────────────────────────────────
+    public const string NavRowAlternate = "AppBrush.Nav.Row.Alternate";
+    public const string NavStatusCheckedOut = "AppBrush.Nav.Status.CheckedOut";
+    public const string NavStatusOutOfDate = "AppBrush.Nav.Status.OutOfDate";
+    public const string NavStatusNeedsResolve = "AppBrush.Nav.Status.NeedsResolve";
+
+    // ── Entity ───────────────────────────────────────────────────────
+    public const string EntityAccount = "AppBrush.Entity.Account";
+    public const string EntityWorkspace = "AppBrush.Entity.Workspace";
+    public const string EntityTime = "AppBrush.Entity.Time";
+}

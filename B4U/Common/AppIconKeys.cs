@@ -1,0 +1,87 @@
+namespace B4U.Common;
+
+/// <summary>
+/// App-owned semantic icon resource keys.
+/// </summary>
+public static class AppIconKeys
+{
+    public const string Settings = "AppIcon.Settings";
+    public const string Refresh = "AppIcon.Refresh";
+    public const string ChevronDown = "AppIcon.ChevronDown";
+    public const string ConnectionManager = "AppIcon.ConnectionManager";
+    public const string ExternalTools = "AppIcon.ExternalTools";
+    public const string Confirmation = "AppIcon.Dialog.Confirmation";
+    public const string Input = "AppIcon.Dialog.Input";
+    public const string Warning = "AppIcon.Warning";
+    public const string SettingsPageAppearance = "AppIcon.SettingsPage.Appearance";
+    public const string SettingsPagePerformance = "AppIcon.SettingsPage.Performance";
+    public const string SettingsPageDisplay = "AppIcon.SettingsPage.Display";
+    public const string SettingsPageDiff = "AppIcon.SettingsPage.Diff";
+    public const string SettingsPageMerge = "AppIcon.SettingsPage.Merge";
+    public const string ToolNav = "AppIcon.Tool.Nav";
+    public const string ToolHistory = "AppIcon.Tool.History";
+    public const string ToolBookmark = "AppIcon.Tool.Bookmark";
+    public const string ToolCommandLog = "AppIcon.Tool.CommandLog";
+    public const string ToolDiff = "AppIcon.Tool.Diff";
+    public const string ToolSearch = "AppIcon.Tool.Search";
+    public const string ToolResolve = "AppIcon.Tool.Resolve";
+    public const string ToolWorkspaces = "AppIcon.Tool.Workspaces";
+    public const string ToolUsers = "AppIcon.Tool.Users";
+    public const string ToolPending = "AppIcon.Tool.Pending";
+    public const string NavModeDepot = "AppIcon.Nav.Mode.Depot";
+    public const string NavModeWorkspace = "AppIcon.Nav.Mode.Workspace";
+    public const string StatusCheckedOut = "AppIcon.Status.CheckedOut";
+    public const string StatusOutOfDate = "AppIcon.Status.OutOfDate";
+    public const string StatusNeedsResolve = "AppIcon.Status.NeedsResolve";
+    public const string StatusShelved = "AppIcon.Status.Shelved";
+    public const string ActionOpen = "AppIcon.Action.Open";
+    public const string ActionShowInNavigator = "AppIcon.Action.ShowInNavigator";
+    public const string ActionShowInHistory = "AppIcon.Action.ShowInHistory";
+    public const string ActionDiff = "AppIcon.Action.Diff";
+    public const string ActionCopy = "AppIcon.Action.Copy";
+    public const string ActionCheckout = "AppIcon.Action.Checkout";
+    public const string ActionRevert = "AppIcon.Action.Revert";
+    public const string ActionRevertUnchanged = "AppIcon.Action.RevertUnchanged";
+    public const string ActionSync = "AppIcon.Action.Sync";
+    public const string ActionBookmarkAdd = "AppIcon.Action.BookmarkAdd";
+    public const string ActionShelve = "AppIcon.Action.Shelve";
+    public const string ActionDelete = "AppIcon.Action.Delete";
+    public const string ActionResolve = "AppIcon.Action.Resolve";
+    public const string ActionOpenInNewTab = "AppIcon.Action.OpenInNewTab";
+    public const string ActionEdit = "AppIcon.Action.Edit";
+    public const string ActionSave = "AppIcon.Action.Save";
+    public const string ActionAdd = "AppIcon.Action.Add";
+    public const string ActionRemove = "AppIcon.Action.Remove";
+    public const string ActionMoveUp = "AppIcon.Action.MoveUp";
+    public const string ActionMoveDown = "AppIcon.Action.MoveDown";
+    public const string ActionImport = "AppIcon.Action.Import";
+    public const string ActionPlay = "AppIcon.Action.Play";
+    public const string ActionCancel = "AppIcon.Action.Cancel";
+    public const string ActionUngroup = "AppIcon.Action.Ungroup";
+    public const string ActionSwitch = "AppIcon.Action.Switch";
+    public const string ActionClear = "AppIcon.Action.Clear";
+    public const string ActionViewDetails = "AppIcon.Action.ViewDetails";
+    public const string ActionTogglePreview = "AppIcon.Action.TogglePreview";
+    public const string ActionCreateReview = "AppIcon.Action.CreateReview";
+    public const string ChevronUp = "AppIcon.ChevronUp";
+    public const string ChevronRight = "AppIcon.ChevronRight";
+    public const string ChevronLeft = "AppIcon.ChevronLeft";
+    public const string EntityAccount = "AppIcon.Entity.Account";
+    public const string EntityDesktop = "AppIcon.Entity.Desktop";
+    public const string EntityWorkspace = "AppIcon.Entity.Workspace";
+    public const string EntityCalendar = "AppIcon.Entity.Calendar";
+    public const string EntityFile = "AppIcon.Entity.File";
+    public const string EntityFiles = "AppIcon.Entity.Files";
+    public const string EntityList = "AppIcon.Entity.List";
+    public const string EntityBranch = "AppIcon.Entity.Branch";
+    public const string EntityCommit = "AppIcon.Entity.Commit";
+    public const string EntityGroup = "AppIcon.Entity.Group";
+    public const string EntityReview = "AppIcon.Entity.Review";
+    public const string EntityServer = "AppIcon.Entity.Server";
+    public const string EntityConsole = "AppIcon.Entity.Console";
+    public const string StatusInfo = "AppIcon.Status.Info";
+    public const string StatusInfoOutline = "AppIcon.Status.InfoOutline";
+    public const string StatusRunning = "AppIcon.Status.Running";
+    public const string StatusError = "AppIcon.Status.Error";
+    public const string StatusHelp = "AppIcon.Status.Help";
+}

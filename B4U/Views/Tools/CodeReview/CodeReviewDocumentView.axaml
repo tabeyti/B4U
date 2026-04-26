@@ -1,0 +1,804 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:cr="using:B4U.ViewModels.Tools.CodeReview"
+             xmlns:crm="using:B4U.Models.CodeReview"
+             xmlns:swm="using:B4U.Models.Swarm"
+             xmlns:ctl="using:B4U.Controls"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             xmlns:local="using:B4U.Views.Tools.CodeReview"
+             mc:Ignorable="d"
+             d:DesignWidth="1000"
+             d:DesignHeight="700"
+             x:DataType="cr:CodeReviewDocumentViewModel"
+             x:Class="B4U.Views.Tools.CodeReview.CodeReviewDocumentView">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <!-- Loading bar -->
+        <ProgressBar Grid.Row="0"
+                     IsVisible="{Binding IsLoading}"
+                     IsIndeterminate="True"
+                     Height="2" />
+
+        <!-- Error state -->
+        <Border Grid.Row="0" Grid.RowSpan="3"
+                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                Padding="24">
+            <StackPanel Spacing="12" HorizontalAlignment="Center">
+                <i:Icon Value="{DynamicResource AppIcon.Status.AlertCircleOutline}" FontSize="{DynamicResource AppVar.FontSize.Display2}" Opacity="0.5" />
+                <TextBlock Text="{Binding ErrorMessage}"
+                           FontSize="{DynamicResource AppVar.FontSize.H6}"
+                           TextAlignment="Center"
+                           Opacity="0.7" />
+                <Button Content="Retry"
+                        Command="{Binding RefreshCommand}"
+                        HorizontalAlignment="Center"
+                        Padding="16,6" />
+            </StackPanel>
+        </Border>
+
+        <!-- Header strip -->
+        <Border Grid.Row="1"
+                IsVisible="{Binding ReviewDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Padding="12,8"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                Background="{DynamicResource SemiColorAIBackgroundTop}"
+                BorderThickness="0,0,0,1">
+            <StackPanel Spacing="0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ReviewId, StringFormat='#{0}'}"
+                                   FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                   VerticalAlignment="Center" />
+                        <ctl:UserLinkControl Username="{Binding ReviewDetail.Author}"
+                                              Command="{Binding NavigateToUserCommand}"
+                                              AvatarSize="20" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                              VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ReviewDetail.UpdatedUtc, StringFormat='Updated {0:MMM dd, HH:mm}'}"
+                                   FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.5"
+                                   VerticalAlignment="Center" />
+                        <Border CornerRadius="10" Padding="10,3"
+                               Background="{DynamicResource SemiColorSurface}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{Binding ReviewDetail.State, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}}"
+                                        Foreground="{Binding ReviewDetail.State, Converter={x:Static conv:SwarmReviewStateForegroundConverter.Instance}}"
+                                        FontSize="{DynamicResource AppVar.FontSize.H6}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding ReviewDetail.State}"
+                                           FontSize="{DynamicResource AppVar.FontSize.H6}" FontWeight="SemiBold"
+                                           Foreground="{Binding ReviewDetail.State, Converter={x:Static conv:SwarmReviewStateForegroundConverter.Instance}}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <Button Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh" Padding="6" Theme="{StaticResource BorderlessButton}">
+                            <i:Icon Value="{DynamicResource AppIcon.Refresh}" FontSize="{DynamicResource AppVar.FontSize.H4}" />
+                        </Button>
+                        <Button Command="{Binding OpenInBrowserCommand}" ToolTip.Tip="Open in Swarm" Padding="6" Theme="{StaticResource BorderlessButton}">
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Open}" FontSize="{DynamicResource AppVar.FontSize.H4}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <!-- Action error inline banner -->
+                <TextBlock Text="{Binding ActionErrorMessage}"
+                           IsVisible="{Binding ActionErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Foreground="#E57373" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                           Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- Main content: Tabs + Sidebar -->
+        <Grid Grid.Row="2"
+              IsVisible="{Binding ReviewDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
+              ColumnDefinitions="*,Auto">
+
+            <!-- Left: TabbedPage with Overview / Activity / Files Changed -->
+            <TabbedPage Grid.Column="0"
+                        TabPlacement="Top"
+                        SelectedIndex="{Binding ActiveTabIndex}">
+
+                <!-- ═══ Overview tab ═══ -->
+                <ContentPage Header="Overview">
+                    <ScrollViewer Padding="16,12">
+                        <StackPanel Spacing="16">
+
+                            <!-- Summary cards -->
+                            <WrapPanel Orientation="Horizontal">
+                                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
+                                        Background="{DynamicResource SemiColorSurface}" MinWidth="110">
+                                    <StackPanel>
+                                        <TextBlock Text="Changelists" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
+                                        <TextBlock Text="{Binding ReviewDetail.Changes.Count}"
+                                                   FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H3}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
+                                        Background="{DynamicResource SemiColorSurface}" MinWidth="110">
+                                    <StackPanel>
+                                        <TextBlock Text="Comments" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
+                                        <TextBlock Text="{Binding ReviewDetail.CommentCount}"
+                                                   FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H3}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
+                                        Background="{DynamicResource SemiColorSurface}" MinWidth="110">
+                                    <StackPanel>
+                                        <TextBlock Text="Threads" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
+                                        <TextBlock Text="{Binding ReviewDetail.Threads.Count}"
+                                                   FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H3}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
+                                        Background="{DynamicResource SemiColorSurface}" MinWidth="110">
+                                    <StackPanel>
+                                        <TextBlock Text="Versions" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
+                                        <TextBlock Text="{Binding ReviewDetail.Versions.Count}"
+                                                   FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H3}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
+                                        Background="{DynamicResource SemiColorSurface}" MinWidth="110">
+                                    <StackPanel>
+                                        <TextBlock Text="Tests" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
+                                        <TextBlock Text="{Binding ReviewDetail.TestStatus}"
+                                                   FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
+                                        Background="{DynamicResource SemiColorSurface}" MinWidth="140"
+                                        IsVisible="{Binding ReviewDetail.Tasks.HasTasks}">
+                                    <StackPanel>
+                                        <TextBlock Text="Tasks" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                                            <TextBlock Text="{Binding ReviewDetail.Tasks.ProgressLabel}"
+                                                       FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+                                            <StackPanel Orientation="Horizontal" Spacing="3"
+                                                        IsVisible="{Binding ReviewDetail.Tasks.Open}">
+                                                <Border Width="8" Height="8" CornerRadius="4"
+                                                        Background="#F57C00" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding ReviewDetail.Tasks.Open}"
+                                                           FontSize="{DynamicResource AppVar.FontSize.Small}" FontWeight="SemiBold" />
+                                                <TextBlock Text="open" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.55" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="3"
+                                                        IsVisible="{Binding ReviewDetail.Tasks.Addressed}">
+                                                <Border Width="8" Height="8" CornerRadius="4"
+                                                        Background="#1976D2" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding ReviewDetail.Tasks.Addressed}"
+                                                           FontSize="{DynamicResource AppVar.FontSize.Small}" FontWeight="SemiBold" />
+                                                <TextBlock Text="addressed" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.55" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="3"
+                                                        IsVisible="{Binding ReviewDetail.Tasks.Verified}">
+                                                <Border Width="8" Height="8" CornerRadius="4"
+                                                        Background="#388E3C" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding ReviewDetail.Tasks.Verified}"
+                                                           FontSize="{DynamicResource AppVar.FontSize.Small}" FontWeight="SemiBold" />
+                                                <TextBlock Text="verified" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.55" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </WrapPanel>
+
+                            <!-- Task list section (visible only when tasks exist) -->
+                            <Border Padding="14" CornerRadius="6"
+                                    Background="{DynamicResource SemiColorSurface}"
+                                    IsVisible="{Binding ReviewDetail.Tasks.HasTasks}">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="Tasks" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" />
+                                            <Border CornerRadius="8" Padding="6,1" VerticalAlignment="Center"
+                                                    Background="{DynamicResource SemiColorSurface}">
+                                                <TextBlock Text="{Binding ReviewDetail.Tasks.ProgressLabel}"
+                                                           FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.6" />
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                    <!-- Task progress bar -->
+                                    <ProgressBar Minimum="0" Maximum="1"
+                                                 Value="{Binding ReviewDetail.Tasks.Progress}"
+                                                 Height="4" CornerRadius="2"
+                                                 Foreground="#388E3C" />
+                                    <ItemsControl ItemsSource="{Binding TaskItems}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="crm:TaskItem">
+                                                <Border Padding="10,8" Margin="0,2" CornerRadius="4"
+                                                        BorderBrush="{DynamicResource SemiColorBorder}"
+                                                        BorderThickness="1">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                                        <!-- State icon -->
+                                                        <i:Icon Value="{Binding TaskState, Converter={x:Static conv:TaskStateIconConverter.Instance}}"
+                                                                Foreground="{Binding TaskState, Converter={x:Static conv:TaskStateBrushConverter.Instance}}"
+                                                                FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                                                VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                        <!-- Comment body + metadata -->
+                                                        <StackPanel Grid.Column="1" Spacing="2">
+                                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                <TextBlock Text="{Binding Comment.Author}"
+                                                                           FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                                                <TextBlock Text="{Binding LocationLabel}"
+                                                                           FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5"
+                                                                           VerticalAlignment="Center" />
+                                                                <Border CornerRadius="8" Padding="6,1"
+                                                                        Background="{Binding TaskState, Converter={x:Static conv:TaskStateBrushConverter.Instance}}"
+                                                                        VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding StateLabel}"
+                                                                               FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                                               Foreground="White" FontWeight="SemiBold" />
+                                                                </Border>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding Comment.Body}"
+                                                                       FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       MaxLines="2" Opacity="0.8" />
+                                                        </StackPanel>
+                                                        <!-- Action buttons: contextual per state -->
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2"
+                                                                    VerticalAlignment="Center" Margin="8,0,0,0">
+                                                            <Button Classes="Flat" Padding="6,3"
+                                                                    FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                                    Content="&#x2713; Address"
+                                                                    Tag="{Binding}"
+                                                                    Click="OnTaskAddressClicked"
+                                                                    ToolTip.Tip="Mark as addressed">
+                                                                <Button.IsVisible>
+                                                                    <Binding Path="TaskState"
+                                                                             Converter="{x:Static conv:TaskStateVisibilityConverter.IsOpen}" />
+                                                                </Button.IsVisible>
+                                                            </Button>
+                                                            <Button Classes="Flat" Padding="6,3"
+                                                                    FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                                    Content="&#x2713; Verify"
+                                                                    Tag="{Binding}"
+                                                                    Click="OnTaskVerifyClicked"
+                                                                    ToolTip.Tip="Mark as verified">
+                                                                <Button.IsVisible>
+                                                                    <Binding Path="TaskState"
+                                                                             Converter="{x:Static conv:TaskStateVisibilityConverter.IsAddressed}" />
+                                                                </Button.IsVisible>
+                                                            </Button>
+                                                            <Button Classes="Flat" Padding="6,3"
+                                                                    FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                                    Content="&#x21BB; Reopen"
+                                                                    Tag="{Binding}"
+                                                                    Click="OnTaskReopenClicked"
+                                                                    ToolTip.Tip="Reopen task">
+                                                                <Button.IsVisible>
+                                                                    <Binding Path="TaskState"
+                                                                             Converter="{x:Static conv:TaskStateVisibilityConverter.IsVerified}" />
+                                                                </Button.IsVisible>
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Description card -->
+                            <Border Padding="14" CornerRadius="6"
+                                    Background="{DynamicResource SemiColorSurface}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="Description" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" />
+                                    <md:MarkdownRenderer>
+                                        <Interaction.Behaviors>
+                                            <behav:MarkdownTextBehavior Text="{Binding ReviewDetail.Description}" />
+                                        </Interaction.Behaviors>
+                                    </md:MarkdownRenderer>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Review-level comment threads -->
+                            <Border Padding="14" CornerRadius="6"
+                                    Background="{DynamicResource SemiColorSurface}"
+                                    DataContext="{Binding ThreadsVm}"
+                                    x:DataType="cr:CodeReviewThreadsViewModel">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Text="Discussion" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" />
+                                        <Button Grid.Column="1" Classes="Flat" Padding="6,3" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                Content="Add Comment"
+                                                Command="{Binding OpenReviewComposerCommand}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding ReviewThreads}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="crm:CodeReviewThread">
+                                                <ctl:CommentThreadControl Thread="{Binding}"
+                                                                           ShowReactions="False"
+                                                                           ShowReplyButton="True"
+                                                                           ShowTaskBadge="True"
+                                                                           ShowLineBadge="False"
+                                                                           ReplyCommand="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).OpenReplyComposerCommand}"
+                                                                           NavigateToUserCommand="{Binding $parent[UserControl].((cr:CodeReviewDocumentViewModel)DataContext).NavigateToUserCommand}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock IsVisible="{Binding !ReviewThreads.Count}"
+                                               Text="No review-level comments yet"
+                                               FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.45"
+                                               HorizontalAlignment="Center" Margin="0,8" />
+
+                                    <!-- Composer -->
+                                    <Border IsVisible="{Binding IsComposerOpen}"
+                                            Padding="10" Margin="0,4" CornerRadius="4"
+                                            BorderBrush="{DynamicResource SemiColorPrimary}"
+                                            BorderThickness="1">
+                                        <StackPanel Spacing="6">
+                                            <TextBox Text="{Binding ComposerBody}"
+                                                     AcceptsReturn="True"
+                                                     Padding="10"
+                                                     VerticalContentAlignment="Top"
+                                                     MinHeight="60"
+                                                     FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                                <Button Content="Cancel" Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                        Command="{Binding CloseComposerCommand}" />
+                                                <Button Content="Submit" Padding="10,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                        Command="{Binding SubmitCommentCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                        </StackPanel>
+                    </ScrollViewer>
+                </ContentPage>
+
+                <!-- ═══ Activity tab ═══ -->
+                <ContentPage Header="Activity">
+                    <ScrollViewer Padding="16,12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Activity" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7"
+                                       Margin="0,0,0,8" />
+                            <ItemsControl ItemsSource="{Binding Activities}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="crm:CodeReviewActivity">
+                                        <Border Padding="10,8" Margin="0,2" CornerRadius="4"
+                                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                                BorderThickness="0,0,0,1">
+                                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                                <i:Icon Value="{DynamicResource AppIcon.Entity.CircleSmall}" FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                                        Opacity="0.4" Margin="0,0,6,0"
+                                                        VerticalAlignment="Top" />
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <TextBlock Text="{Binding User}"
+                                                                   FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                                        <TextBlock Text="{Binding Action}"
+                                                                   FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.6" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Description}"
+                                                               TextWrapping="Wrap" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                               Opacity="0.8" LineHeight="18"
+                                                               IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2"
+                                                           Text="{Binding TimestampUtc, StringFormat='{}{0:MMM dd, HH:mm}'}"
+                                                           FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.45"
+                                                           VerticalAlignment="Top" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock IsVisible="{Binding !Activities.Count}"
+                                       Text="No activity loaded yet"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.5"
+                                       Margin="0,32" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </ContentPage>
+
+                <!-- ═══ Files Changed tab ═══ -->
+                <ContentPage Header="Files Changed">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*"
+                          x:DataType="cr:CodeReviewDocumentViewModel">
+
+                        <!-- Version selector bar -->
+                        <Border Grid.Row="0" Padding="12,8"
+                                Background="{DynamicResource SemiColorSurface}"
+                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                BorderThickness="0,0,0,1">
+                            <StackPanel Orientation="Horizontal" Spacing="8"
+                                        DataContext="{Binding FilesVm}"
+                                        x:DataType="cr:CodeReviewFilesViewModel">
+                                <TextBlock Text="From:" VerticalAlignment="Center"
+                                           FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.7" />
+                                <ComboBox ItemsSource="{Binding FromVersionOptions}"
+                                          SelectedItem="{Binding SelectedFromOption}"
+                                          MinWidth="160" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                <TextBlock Text="To:" VerticalAlignment="Center"
+                                           FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.7" />
+                                <ComboBox ItemsSource="{Binding ToVersionOptions}"
+                                          SelectedItem="{Binding SelectedToOption}"
+                                          MinWidth="160" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                <Button Content="Refresh" Classes="Flat" Padding="8,4"
+                                        Command="{Binding SwitchVersionPairCommand}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                <TextBlock Text="{Binding ActiveVersionPair.DisplayLabel}"
+                                           VerticalAlignment="Center"
+                                           FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.5"
+                                           Margin="8,0,0,0" />
+                                <TextBlock Text="{Binding FilesVm.Files.Count, StringFormat='{}{0} files'}"
+                                           VerticalAlignment="Center"
+                                           FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.45"
+                                           Margin="8,0,0,0"
+                                           DataContext="{Binding $parent[Grid].DataContext}"
+                                           x:DataType="cr:CodeReviewDocumentViewModel" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Limited warning banner -->
+                        <Border Grid.Row="1" Padding="10,6"
+                                Background="#FFF3CD"
+                                IsVisible="{Binding FilesVm.IsLimited}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <i:Icon Value="{DynamicResource AppIcon.Status.Alert}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="#856404" />
+                                <TextBlock Text="File list is truncated by the server. Some files may not be shown."
+                                           FontSize="{DynamicResource AppVar.FontSize.Regular}" Foreground="#856404" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- File list + file threads panel -->
+                        <Grid Grid.Row="3" RowDefinitions="*,Auto">
+
+                            <!-- File list -->
+                            <ScrollViewer Grid.Row="0" Padding="12,6"
+                                          DataContext="{Binding FilesVm}"
+                                          x:DataType="cr:CodeReviewFilesViewModel">
+                                <StackPanel Spacing="1">
+                                    <ListBox ItemsSource="{Binding Files}"
+                                             SelectedItem="{Binding SelectedFile}"
+                                             Background="Transparent"
+                                             BorderThickness="0"
+                                             Padding="0">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="crm:CodeReviewFileChange">
+                                                <Border Padding="8,6" Margin="0,1" CornerRadius="4"
+                                                        BorderBrush="{DynamicResource SemiColorBorder}"
+                                                        BorderThickness="0,0,0,1">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                                                        <Border CornerRadius="4" Padding="4,1" Margin="0,0,8,0"
+                                                                Background="{DynamicResource SemiColorSurface}">
+                                                            <TextBlock Text="{Binding Action}" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                                       FontWeight="SemiBold" Opacity="0.7" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding RelativePath}"
+                                                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center"
+                                                                   ToolTip.Tip="{Binding DepotPath}" />
+                                                        <Border Grid.Column="2" CornerRadius="8" Padding="5,1"
+                                                                Margin="6,0" Background="{DynamicResource SemiColorAIGeneral}"
+                                                                IsVisible="{Binding CommentCount}"
+                                                                VerticalAlignment="Center">
+                                                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                                                <i:Icon Value="{DynamicResource AppIcon.Entity.CommentOutline}"
+                                                                        FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                                        Foreground="White" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{Binding CommentCount}"
+                                                                           FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                                           Foreground="White" FontWeight="SemiBold"
+                                                                           VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Grid.Column="3" CornerRadius="4" Padding="4,1"
+                                                                Margin="6,0" Background="#E57373"
+                                                                IsVisible="{Binding IsBinary}">
+                                                            <TextBlock Text="binary" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                                       Foreground="White" FontWeight="SemiBold" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="4"
+                                                                   Text="{Binding FileType}"
+                                                                   FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5"
+                                                                   VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <TextBlock IsVisible="{Binding !Files.Count}"
+                                               Text="No files loaded yet. Switch to this tab to load."
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.5"
+                                               Margin="0,32" />
+                                    <TextBlock IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Text="{Binding ErrorMessage}"
+                                               Foreground="#E57373" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                               Margin="0,8" />
+                                </StackPanel>
+                            </ScrollViewer>
+
+                            <!-- File-level threads panel -->
+                            <Border Grid.Row="1"
+                                    DataContext="{Binding ThreadsVm}"
+                                    x:DataType="cr:CodeReviewThreadsViewModel"
+                                    BorderBrush="{DynamicResource SemiColorBorder}"
+                                    BorderThickness="0,1,0,0"
+                                    Padding="12,8"
+                                    MaxHeight="300"
+                                    IsVisible="{Binding FileThreads.Count}">
+                                <ScrollViewer>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="File Comments" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.65" />
+                                    <ItemsControl ItemsSource="{Binding FileThreads}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="crm:CodeReviewThread">
+                                                <ctl:CommentThreadControl Thread="{Binding}"
+                                                                           ShowReactions="True"
+                                                                           ShowReplyButton="True"
+                                                                           ShowTaskBadge="True"
+                                                                           ShowLineBadge="True"
+                                                                           Cursor="Hand"
+                                                                           Tag="{Binding}"
+                                                                           PointerPressed="OnFileThreadClicked"
+                                                                           ReplyCommand="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).OpenReplyComposerCommand}"
+                                                                           ReactionToggled="OnCommentThreadReactionToggled"
+                                                                           ReactionPicked="OnCommentThreadReactionPicked" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <!-- Composer for file thread replies -->
+                                    <Border IsVisible="{Binding IsComposerOpen}"
+                                            Padding="10" Margin="0,4" CornerRadius="4"
+                                            BorderBrush="{DynamicResource SemiColorPrimary}"
+                                            BorderThickness="1">
+                                        <StackPanel Spacing="6">
+                                            <TextBox Text="{Binding ComposerBody}"
+                                                     AcceptsReturn="True"
+                                                     Padding="10"
+                                                     VerticalContentAlignment="Top"
+                                                     MinHeight="60"
+                                                     FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                                <Button Content="Cancel" Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                        Command="{Binding CloseComposerCommand}" />
+                                                <Button Content="Submit" Padding="10,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                        Command="{Binding SubmitCommentCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+
+
+                        </Grid>
+                    </Grid>
+                </ContentPage>
+
+            </TabbedPage>
+
+            <!-- Right: Sidebar -->
+            <Border Grid.Column="1" MinWidth="240"
+                    BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1,0,0,0">
+                <ScrollViewer Padding="12,10">
+                    <StackPanel Spacing="16">
+
+                        <!-- Participants section -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Participants" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.65" />
+                            <ItemsControl ItemsSource="{Binding ReviewDetail.Participants}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="crm:CodeReviewParticipant">
+                                        <Grid ColumnDefinitions="*,Auto,20" Margin="0,3">
+                                            <ctl:UserLinkControl Username="{Binding User}"
+                                                                  Command="{Binding $parent[ScrollViewer].((cr:CodeReviewDocumentViewModel)DataContext).NavigateToUserCommand}"
+                                                                  AvatarSize="18" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                                  FontWeight="Normal"
+                                                                  ShowBadge="{Binding Required}"
+                                                                  BadgeHeader="&#x2605;" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
+                                                        VerticalAlignment="Center">
+                                                <Border CornerRadius="8" Padding="5,1"
+                                                        Background="{DynamicResource SemiColorSurface}">
+                                                    <TextBlock Text="{Binding Role}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" />
+                                                </Border>
+                                            </StackPanel>
+                                            <i:Icon Grid.Column="2" Value="{DynamicResource AppIcon.Action.ThumbUp}" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                    Foreground="{DynamicResource SemiColorSuccess}" IsVisible="{Binding HasVotedUp}" />
+                                            <i:Icon Grid.Column="2" Value="{DynamicResource AppIcon.Action.ThumbDown}" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                    Foreground="{DynamicResource SemiColorDanger}" IsVisible="{Binding HasVotedDown}" />
+                                            <i:Icon Grid.Column="2" Value="{DynamicResource AppIcon.Status.RadioBlank}" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                    Opacity=".5"
+                                                    Foreground="{DynamicResource SemiColorTertiary}">
+                                                <i:Icon.IsVisible>
+                                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                        <Binding Path="!HasVotedUp" />
+                                                        <Binding Path="!HasVotedDown" />
+                                                    </MultiBinding>
+                                                </i:Icon.IsVisible>
+                                            </i:Icon>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <Rectangle Height="1" Fill="{DynamicResource SemiColorBorder}" />
+
+                        <!-- Tasks progress section (sidebar) -->
+                        <StackPanel Spacing="6"
+                                    IsVisible="{Binding ReviewDetail.Tasks.HasTasks}">
+                            <TextBlock Text="Tasks" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.65" />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding ReviewDetail.Tasks.ProgressLabel}"
+                                           FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold" />
+                                <ProgressBar Minimum="0" Maximum="1"
+                                             Value="{Binding ReviewDetail.Tasks.Progress}"
+                                             Height="4" CornerRadius="2"
+                                             Foreground="#388E3C" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="3"
+                                                IsVisible="{Binding ReviewDetail.Tasks.Open}">
+                                        <Border Width="6" Height="6" CornerRadius="3"
+                                                Background="#F57C00" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding ReviewDetail.Tasks.Open, StringFormat='{}{0} open'}"
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="3"
+                                                IsVisible="{Binding ReviewDetail.Tasks.Addressed}">
+                                        <Border Width="6" Height="6" CornerRadius="3"
+                                                Background="#1976D2" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding ReviewDetail.Tasks.Addressed, StringFormat='{}{0} addr'}"
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="3"
+                                                IsVisible="{Binding ReviewDetail.Tasks.Verified}">
+                                        <Border Width="6" Height="6" CornerRadius="3"
+                                                Background="#388E3C" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding ReviewDetail.Tasks.Verified, StringFormat='{}{0} done'}"
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Rectangle Height="1" Fill="{DynamicResource SemiColorBorder}"
+                                   IsVisible="{Binding ReviewDetail.Tasks.HasTasks}" />
+
+                        <!-- Versions section -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Versions" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.65" />
+                            <ItemsControl ItemsSource="{Binding ReviewDetail.Versions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="crm:CodeReviewVersion">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                                            <TextBlock Text="{Binding VersionNumber, StringFormat='v{0}'}"
+                                                       FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                       Width="28" />
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Change, StringFormat='CL {0}'}"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.7" />
+                                            <i:Icon Value="{DynamicResource AppIcon.Status.Shelved}"
+                                                    Grid.Column="2"
+                                                    IsVisible="{Binding Pending}"
+                                                    FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                                    Foreground="{DynamicResource AppBrush.Status.Shelved}" />
+                                            
+                                            <!--<Label  Grid.Column="2"
+                                                    Padding="2 0"
+                                                    Content="shelved"
+                                                    Classes="Ghost Orange"
+                                                    Theme="{StaticResource TagLabel}"
+                                                    IsVisible="{Binding Pending}"/>-->
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <Rectangle Height="1" Fill="{DynamicResource SemiColorBorder}" />
+
+                        <!-- Transitions / Actions section -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Actions" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.65" />
+                            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Content="Approve" Margin="0,0,4,4"
+                                        Theme="{DynamicResource OutlineButton}"
+                                        Command="{Binding ApproveCommand}"
+                                        IsVisible="{Binding CanApprove}"
+                                        IsEnabled="{Binding !IsActionBusy}"
+                                        Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                <Button Content="Needs Revision" Margin="0,0,4,4"
+                                        Theme="{DynamicResource OutlineButton}"
+                                        Command="{Binding RequestRevisionsCommand}"
+                                        IsVisible="{Binding CanRequestRevisions}"
+                                        IsEnabled="{Binding !IsActionBusy}"
+                                        Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                <Button Content="Reject" Margin="0,0,4,4"
+                                        Theme="{DynamicResource OutlineButton}"
+                                        Command="{Binding RejectCommand}"
+                                        IsVisible="{Binding CanReject}"
+                                        IsEnabled="{Binding !IsActionBusy}"
+                                        Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                <Button Content="Archive" Margin="0,0,4,4"
+                                        Theme="{DynamicResource OutlineButton}"
+                                        Command="{Binding ArchiveCommand}"
+                                        IsVisible="{Binding CanArchive}"
+                                        IsEnabled="{Binding !IsActionBusy}"
+                                        Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                            </WrapPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,0" HorizontalAlignment="Center">
+                                <Button Margin="0,0,4,0"
+                                        Command="{Binding VoteUpCommand}"
+                                        Theme="{DynamicResource BorderlessButton}"
+                                        IsEnabled="{Binding !IsActionBusy}"
+                                        ToolTip.Tip="Vote Up">
+                                    <i:Icon Value="mdi-thumb-up-outline" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                </Button>
+                                <Button Margin="0,0,4,0"
+                                        Command="{Binding VoteDownCommand}"
+                                        Theme="{DynamicResource BorderlessButton}"
+                                        IsEnabled="{Binding !IsActionBusy}"
+                                        ToolTip.Tip="Vote Down">
+                                    <i:Icon Value="mdi-thumb-down-outline" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4" Margin="0,4,0,0">
+                                <Button Content="Join Review" Margin="0,0,4,0"
+                                        Command="{Binding JoinCommand}"
+                                        Theme="{StaticResource OutlineButton}"
+                                        IsVisible="{Binding CanJoin}"
+                                        Classes="Success"
+                                        IsEnabled="{Binding !IsActionBusy}"
+                                        Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                <Button Content="Leave Review" Margin="0,0,4,0"
+                                        Command="{Binding LeaveCommand}"
+                                        Theme="{StaticResource OutlineButton}"
+                                        Classes="Warning"
+                                        IsVisible="{Binding CanLeave}"
+                                        IsEnabled="{Binding !IsActionBusy}"
+                                        Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                            </StackPanel>
+                            <ProgressBar IsVisible="{Binding IsActionBusy}"
+                                         IsIndeterminate="True" Height="2"
+                                         Margin="0,4,0,0" />
+                        </StackPanel>
+
+                        <Rectangle Height="1" Fill="{DynamicResource SemiColorBorder}" />
+
+                        <!-- Projects/Groups section -->
+                        <StackPanel Spacing="6"
+                                    IsVisible="{Binding ReviewDetail.Projects.Count}">
+                            <TextBlock Text="Projects" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.65" />
+                            <ItemsControl ItemsSource="{Binding ReviewDetail.Projects}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,1">
+                                            <i:Icon Value="mdi-folder-outline" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.5" />
+                                            <TextBlock Text="{Binding}" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+        </Grid>
+    </Grid>
+</UserControl>
