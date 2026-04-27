@@ -1,9 +1,11 @@
 using Dock.Model.ReactiveUI.Controls;
 using B4U.Common;
+using B4U.Models.CodeReview;
 using B4U.Perforce;
 using B4U.Perforce.Models;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
+using B4U.ViewModels.Tools.CodeReview;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
@@ -45,7 +47,12 @@ public partial class DiffDocumentViewModel : Document
     [Reactive] private string _diffDisplayTooltip = string.Empty;
     [Reactive] private bool _isLivePreview;
 
-    public string IconKey { get; set; } = "mdi-file-compare";
+    public string IconKey { get; set; } = AppIconKeys.ToolDiff;
+
+    /// <summary>
+    /// Comment overlay VM for review-aware diff. Null when no review context is active.
+    /// </summary>
+    public DiffCommentOverlayViewModel CommentOverlay { get; }
 
     public string[] NumContextValues => [5.ToString(), 20.ToString(), 100.ToString(), "Full"];
 
@@ -53,8 +60,6 @@ public partial class DiffDocumentViewModel : Document
     /// Interaction to update diff editors. Input is the target line to scroll to (0 = scroll to home).
     /// </summary>
     public Interaction<int, bool> UpdateDiffEditorsInteraction { get; } = new();
-
-    public Interaction<bool, bool> ToggleWordWrapInteraction { get; } = new();
 
     public Dictionary<string, FileDiff> Cache { get; } = [];
 
@@ -70,6 +75,7 @@ public partial class DiffDocumentViewModel : Document
         _perforceService = perforceService;
         _notificationService = notificationService;
         _clipboardService = clipboardService;
+        CommentOverlay = new DiffCommentOverlayViewModel(logger);
 
         NumberOfContextLines = DefaultNumberOfContextLines;
         Title = DefaultTitle;
@@ -101,6 +107,59 @@ public partial class DiffDocumentViewModel : Document
         this.WhenAnyValue(vm => vm.IsLivePreview)
             .Skip(1)
             .Subscribe(_ => UpdateDiffDisplay(FileDiff));
+    }
+
+    /// <summary>
+    /// Attaches review context so the diff view shows comment indicators and a line composer.
+    /// </summary>
+    public void SetReviewContext(DiffReviewContext context)
+    {
+        CommentOverlay.SetReviewContext(context);
+    }
+
+    /// <summary>
+    /// Removes review context from this diff document.
+    /// </summary>
+    public void ClearReviewContext()
+    {
+        CommentOverlay.ClearReviewContext();
+    }
+
+    /// <summary>
+    /// Scrolls the diff to the document line corresponding to the given right-side source line
+    /// and expands the comment overlay for that line.
+    /// </summary>
+    public async Task ScrollToRightLineAndExpandCommentsAsync(int rightLine)
+    {
+        // Build line map from current diff text to find the document line
+        string diffText = FileDiff.IsDiff2
+            ? FileDiff.Text
+            : FileDiff.TextWithoutFileHeaders;
+
+        List<DiffLineMapper.MappedLine> lineMap = DiffLineMapper.BuildMap(diffText);
+        int docLine = 0;
+        for (int i = 0; i < lineMap.Count; i++)
+        {
+            if (lineMap[i].NewLine == rightLine)
+            {
+                docLine = lineMap[i].DocumentLine;
+                break;
+            }
+        }
+
+        if (docLine > 0)
+        {
+            try
+            {
+                await UpdateDiffEditorsInteraction.Handle(docLine).ToTask();
+            }
+            catch (UnhandledInteractionException<int, bool>)
+            {
+                // View not yet attached
+            }
+        }
+
+        CommentOverlay.ToggleLineComments(rightLine);
     }
 
     public void SetOpenSnapshotAction(Func<DiffDocumentViewModel, Task> openSnapshotAsync)
@@ -378,12 +437,6 @@ public partial class DiffDocumentViewModel : Document
             _logger.Error(ex, "Error loading added file as diff: {DepotFile}", depotFile);
             _ = _notificationService.NotifyError("Failed to load added file.", "Diff Error");
         }
-    }
-
-    [ReactiveCommand]
-    private async Task ToggleWordWrap()
-    {
-        await ToggleWordWrapInteraction.Handle(WordWrapEnabled).ToTask();
     }
 
     [ReactiveCommand]

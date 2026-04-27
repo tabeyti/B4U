@@ -2,88 +2,48 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit"
              xmlns:vm="using:B4U.ViewModels"
              xmlns:view="using:B4U.Views"
-             xmlns:behav="using:B4U.Behaviors"
              xmlns:common="clr-namespace:B4U.Common"
              xmlns:conv="using:B4U.Converters"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:u="https://irihi.tech/ursa"
+             xmlns:controls="using:B4U.Controls.CodeEditor"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:cr="using:B4U.ViewModels.Tools.CodeReview"
+             xmlns:crmodel="using:B4U.Models.CodeReview"
+             xmlns:ctl="using:B4U.Controls"
              mc:Ignorable="d"
              d:DesignWidth="800"
              d:DesignHeight="450"
              x:DataType="vm:Tools.DiffDocumentViewModel"
              x:Class="B4U.Views.Tools.DiffDocumentView">
-    <Grid RowDefinitions="Auto,*">
-        <u:ToolBar Grid.Row="0" Margin="20,8">
-            <TextBlock Text="# Context Lines"
-                       Margin="0 0 10 0"
-                       VerticalAlignment="Center"/>
-            <ComboBox ItemsSource="{Binding NumContextValues}"
-                      Margin="0 0 10 0"
-                      Classes="Small"
-                      VerticalAlignment="Center"
-                      SelectedItem="{Binding NumberOfContextLinesValue}"/>
-            <CheckBox VerticalAlignment="Center"
-                      IsChecked="{Binding WordWrapEnabled}"
-                      Command="{Binding ToggleWordWrapCommand}"
-                      Content="Word wrap"/>
-            <u:ToolBarSeparator />
-            <u:NumericIntUpDown Name="EditorFontSizeInput"
-                                AllowDrag="True"
-                                Classes="Small"
-                                InnerLeftContent="Font size: "
-                                ValueChanged="NumericIntUpDown_ValueChanged"
-                                Step="1"
-                                Minimum="1"
-                                Value="{Binding FontSize}"
-                                Watermark="Font Size"/>
-            <u:ToolBarSeparator />
-            <Button Classes="Small Ghost"
-                    ToolTip.Tip="Open this diff as a new document tab"
-                    Theme="{DynamicResource BorderlessButton}"
-                    Command="{Binding OpenSnapshotCommand}"
-                    IsEnabled="{Binding CanOpenSnapshot}">
-                <i:Icon Value="mdi-tab-plus" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
-            </Button>
-            <u:ToolBarSeparator />
-            <Button Classes="Small Ghost"
-                    ToolTip.Tip="Go to previous change"
-                    Theme="{DynamicResource BorderlessButton}"
-                    Click="OnPrevChangeSet">
-                <i:Icon Value="mdi-chevron-up" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
-            </Button>
-            <Button Classes="Small Ghost"
-                    Theme="{DynamicResource BorderlessButton}"
-                    ToolTip.Tip="Go to next change"
-                    Click="OnNextChangeSet">
-                <i:Icon Value="mdi-chevron-down" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
-            </Button>
-            <u:ToolBarSeparator />
-            <Button Classes="Small Ghost"
-                    Theme="{DynamicResource BorderlessButton}"
-                    ToolTip.Tip="Copy diff to clipboard"
-                    Command="{Binding CopyDiffTextCommand}">
-                <i:Icon Value="mdi-content-copy" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
-            </Button>
-            <Button Classes="Small Ghost"
-                    Theme="{DynamicResource BorderlessButton}"
-                    ToolTip.Tip="Refresh diff"
-                    Command="{Binding RefreshDiffCommand}">
-                <i:Icon Value="mdi-refresh" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
-            </Button>
-            <u:ToolBarSeparator />
-            <TextBlock Text="Comparing:"
-                       Margin="6,0,4,0"
-                       VerticalAlignment="Center"
-                       Foreground="{DynamicResource SemiColorPrimary}" />
-            <TextBlock Text="{Binding DiffDisplayLabel}"
-                       ToolTip.Tip="{Binding DiffDisplayTooltip}"
-                       TextTrimming="CharacterEllipsis"
-                       MaxWidth="520"
-                       VerticalAlignment="Center" />
-        </u:ToolBar>
+    <ContentPage Header="{Binding DiffDisplayLabel}">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <controls:CodeEditorToolBar x:Name="DiffToolbar"
+                                    Grid.Row="0"
+                                    EditorFontSize="{Binding FontSize, Mode=TwoWay}"
+                                    WordWrap="{Binding WordWrapEnabled, Mode=TwoWay}"
+                                    CanOpenSnapshot="{Binding CanOpenSnapshot}"
+                                    OpenSnapshotCommand="{Binding OpenSnapshotCommand}"
+                                    CopyCommand="{Binding CopyDiffTextCommand}"
+                                    RefreshCommand="{Binding RefreshDiffCommand}"
+                                    StatusPrefix="Comparing:"
+                                    StatusText="{Binding DiffDisplayLabel}"
+                                    StatusTooltip="{Binding DiffDisplayTooltip}">
+            <controls:CodeEditorToolBar.LeadingContent>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="# Context Lines"
+                               Margin="0 0 10 0"
+                               VerticalAlignment="Center"/>
+                    <ComboBox ItemsSource="{Binding NumContextValues}"
+                              Margin="0 0 10 0"
+                              Classes="Small"
+                              VerticalAlignment="Center"
+                              SelectedItem="{Binding NumberOfContextLinesValue}"/>
+                </StackPanel>
+            </controls:CodeEditorToolBar.LeadingContent>
+        </controls:CodeEditorToolBar>
         <u:LoadingContainer IsLoading="{Binding IsLoading}"
                             LoadingMessage="Loading diff"
                             Grid.Row="1"
@@ -91,26 +51,23 @@
                             VerticalAlignment="Stretch"
                             VerticalContentAlignment="Stretch"
                             HorizontalContentAlignment="Stretch">
-            <Border Grid.Row="1"
-                    Padding="3"
+            <Border Padding="3"
                     BorderBrush="{DynamicResource SemiViolet0}"
                     BorderThickness=".5">
                 <Grid ColumnDefinitions="*,1,32">
-                    <avaloniaEdit:TextEditor x:Name="DiffTextEditor"
-                                             VerticalScrollBarVisibility="Visible"
-                                             HorizontalScrollBarVisibility="Auto"
-                                             FontWeight="Light"
-                                             FontSize="{DynamicResource SemiFontSizeSmall}"
-                                             FontFamily="Consolas monospace"
-                                             IsReadOnly="True">
-                        <avaloniaEdit:TextEditor.ContextMenu>
+                    <controls:CodeEditorSurface x:Name="DiffEditorSurface"
+                                                FontSize="{Binding FontSize, Mode=TwoWay}"
+                                                WordWrap="{Binding WordWrapEnabled}"
+                                                IsReadOnly="True"
+                                                ShowLineNumbers="False">
+                        <controls:CodeEditorSurface.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="Revert Selection"
                                           IsEnabled="{Binding CanRevertSelection}"
                                           Click="OnRevertSelectionClick"/>
                             </ContextMenu>
-                        </avaloniaEdit:TextEditor.ContextMenu>
-                    </avaloniaEdit:TextEditor>
+                        </controls:CodeEditorSurface.ContextMenu>
+                    </controls:CodeEditorSurface>
                     <Border Grid.Column="1" Background="{DynamicResource SemiGrey3}"/>
                     <common:Minimap x:Name="DiffMini"
                                     Grid.Column="2"
@@ -120,5 +77,108 @@
                 </Grid>
             </Border>
         </u:LoadingContainer>
+
+        <!-- Inline comment panel -->
+        <Border Grid.Row="2" x:Name="CommentPanel"
+                ClipToBounds="True"
+                DataContext="{Binding CommentOverlay}"
+                x:DataType="cr:DiffCommentOverlayViewModel"
+                IsVisible="{Binding IsPanelOpen}"
+                Background="{DynamicResource SemiColorBackground0}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="0,1,0,0"
+                MaxHeight="300">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseOut" />
+                </Transitions>
+            </Border.Transitions>
+            <Grid RowDefinitions="Auto,*,Auto">
+                <!-- Header -->
+                <Border Grid.Row="0" Padding="10,6"
+                        BorderBrush="{DynamicResource SemiColorBorder}"
+                        BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Comments}" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                    Foreground="{DynamicResource SemiColorPrimary}" />
+                            <TextBlock FontSize="{DynamicResource AppVar.FontSize.H6}" FontWeight="Bold"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding ExpandedGroup, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock.Text>
+                                    <MultiBinding StringFormat="Line {0} — {1} comment(s)">
+                                        <Binding Path="ExpandedGroup.RightLine" />
+                                        <Binding Path="ExpandedGroup.TotalCommentCount" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                            <TextBlock FontSize="{DynamicResource AppVar.FontSize.H6}" FontWeight="Bold"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding IsComposerOpen}"
+                                       Text="New Comment" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="Flat" Padding="4,2"
+                                Command="{Binding ClosePanelCommand}"
+                                ToolTip.Tip="Close panel">
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Close}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Scrollable comment threads -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                              IsVisible="{Binding ExpandedGroup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                              Padding="12,6,12,8">
+                    <ItemsControl ItemsSource="{Binding ExpandedGroup.Threads}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="crmodel:CodeReviewThread">
+                                <ctl:CommentThreadControl Thread="{Binding}"
+                                                           ShowReactions="False"
+                                                           ShowReplyButton="False"
+                                                           ShowTaskBadge="False"
+                                                           ShowLineBadge="False"
+                                                           Margin="0,0,0,4" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Line comment composer -->
+                <Border Grid.Row="2" IsVisible="{Binding IsComposerOpen}"
+                        Padding="12,8"
+                        Background="{DynamicResource SemiColorSurface}"
+                        BorderBrush="{DynamicResource SemiColorBorder}"
+                        BorderThickness="0,1,0,0">
+                    <StackPanel Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <i:Icon Value="{DynamicResource AppIcon.Action.CommentAdd}" FontSize="16"
+                                    Foreground="{DynamicResource SemiColorPrimary}" />
+                            <TextBlock FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold">
+                                <TextBlock.Text>
+                                    <MultiBinding StringFormat="Comment on line {0}">
+                                        <Binding Path="ComposerLine" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </StackPanel>
+                        <TextBox Text="{Binding ComposerBody}"
+                                 PlaceholderText="Write a line comment..."
+                                 AcceptsReturn="True"
+                                 VerticalContentAlignment="Top"
+                                 MinHeight="60" MaxHeight="150"
+                                 TextWrapping="Wrap"
+                                 Padding="8"
+                                 FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                            <Button Classes="Flat" Content="Cancel" Padding="12,4"
+                                    Command="{Binding CloseComposerCommand}" />
+                            <Button Classes="Primary" Content="Submit" Padding="12,4"
+                                    Command="{Binding SubmitLineCommentCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
     </Grid>
+    </ContentPage>
 </UserControl>

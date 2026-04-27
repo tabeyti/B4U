@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:cr="using:B4U.ViewModels.Tools.CodeReview"
+             xmlns:crmodel="using:B4U.Models.CodeReview"
+             xmlns:ctl="using:B4U.Controls"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="420"
+             d:DesignHeight="600"
+             Background="{DynamicResource SemiColorBackground0}"
+             x:DataType="cr:DiffCommentOverlayViewModel"
+             x:Class="B4U.Views.Tools.DiffCommentDrawerView">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <!-- Header: line info -->
+        <Border Grid.Row="0"
+                Padding="10"
+                BorderBrush="{DynamicResource SemiColorPrimary}"
+                BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <i:Icon Value="{DynamicResource AppIcon.Entity.Comments}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="{DynamicResource SemiColorPrimary}" />
+                <TextBlock FontSize="{DynamicResource AppVar.FontSize.H6}" FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding ExpandedGroup, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock.Text>
+                        <MultiBinding StringFormat="Line {0} — {1} comment(s)">
+                            <Binding Path="ExpandedGroup.RightLine" />
+                            <Binding Path="ExpandedGroup.TotalCommentCount" />
+                        </MultiBinding>
+                    </TextBlock.Text>
+                </TextBlock>
+                <TextBlock FontSize="{DynamicResource AppVar.FontSize.H6}" FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding IsComposerOpen}"
+                           Text="New Comment" />
+            </StackPanel>
+        </Border>
+
+        <!-- Scrollable comment threads -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      IsVisible="{Binding ExpandedGroup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      Padding="16,8,16,12">
+            <ItemsControl ItemsSource="{Binding ExpandedGroup.Threads}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="crmodel:CodeReviewThread">
+                        <ctl:CommentThreadControl Thread="{Binding}"
+                                                   ShowReactions="False"
+                                                   ShowReplyButton="False"
+                                                   ShowTaskBadge="False"
+                                                   ShowLineBadge="False"
+                                                   Margin="0,0,0,4" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Line comment composer -->
+        <Border Grid.Row="2" IsVisible="{Binding IsComposerOpen}"
+                Padding="16,12"
+                Background="{DynamicResource SemiColorSurface}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="0,1,0,0">
+            <StackPanel Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <i:Icon Value="{DynamicResource AppIcon.Action.CommentAdd}" FontSize="18" Foreground="{DynamicResource SemiColorPrimary}" />
+                    <TextBlock FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="Comment on line {0}">
+                                <Binding Path="ComposerLine" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+                <TextBox Text="{Binding ComposerBody}"
+                         PlaceholderText="Write a line comment..."
+                         AcceptsReturn="True"
+                         VerticalContentAlignment="Top"
+                         MinHeight="80" MaxHeight="200"
+                         TextWrapping="Wrap"
+                         Padding="10"
+                         FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button Classes="Flat" Content="Cancel" Padding="14,6"
+                            Command="{Binding CloseComposerCommand}" />
+                    <Button Classes="Primary" Content="Submit" Padding="14,6"
+                            Command="{Binding SubmitLineCommentCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -9,7 +9,7 @@
              xmlns:conv="using:B4U.Converters"
              xmlns:model="using:B4U.Models"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="1000"
              d:DesignHeight="620"
@@ -21,8 +21,46 @@
         <conv:CommandStatusBrushConverter x:Key="CommandStatusBrushConverter"/>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,*,Auto">
-        <Expander Grid.Row="0"
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+        <!-- Mode toggle -->
+        <Border Grid.Row="0" Padding="8,4"
+                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1">
+            <u:SelectionList SelectedItem="{Binding SelectedMode}"
+                             ItemsSource="{Binding Modes}">
+                <u:SelectionList.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </u:SelectionList.ItemsPanel>
+                <u:SelectionList.Indicator>
+                    <Border Background="{DynamicResource SystemAccentColor}" MaxHeight="25" CornerRadius="3" />
+                </u:SelectionList.Indicator>
+                <u:SelectionList.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Tools.CommandLogMode">
+                        <Panel Height="28" MinWidth="90">
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Spacing="6">
+                                <TextBlock Text="{Binding}"
+                                           VerticalAlignment="Center"
+                                           Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}">
+                                    <TextBlock.Styles>
+                                        <Style Selector="TextBlock.Active">
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </Style>
+                                    </TextBlock.Styles>
+                                </TextBlock>
+                            </StackPanel>
+                        </Panel>
+                    </DataTemplate>
+                </u:SelectionList.ItemTemplate>
+            </u:SelectionList>
+        </Border>
+
+        <!-- Filter -->
+        <Expander Grid.Row="1"
 				  Header="Filter"
                   Padding="5">
             <StackPanel Orientation="Vertical" Spacing="8">
@@ -36,48 +74,50 @@
                              Text="{Binding TextFilter}"/>
                 </u:ToolBar>
                 <TextBlock Text="{Binding ResultTotals}"
-                           FontSize="10"
+                           FontSize="{DynamicResource AppVar.FontSize.Small}"
                            Margin="2"/>
             </StackPanel>
         </Expander>
 
-        <TreeDataGrid Grid.Row="1"
+        <!-- Perforce grid -->
+        <TreeDataGrid Grid.Row="2"
                       x:Name="CommandTreeDataGrid"
                       Source="{Binding CommandSource}"
-                      CanUserSortColumns="True">
+                      CanUserSortColumns="True"
+                      IsVisible="{Binding IsPerforceMode}">
             <TreeDataGrid.ContextMenu>
                 <ContextMenu>
                     <MenuItem Header="Cancel command"
                               Command="{Binding CancelSelectedCommandCommand}"
                               IsVisible="{Binding SelectedEntry.IsCancellable, FallbackValue=False}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-stop-circle-outline"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Status.Error}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator IsVisible="{Binding SelectedEntry.IsCancellable, FallbackValue=False}"/>
                     <MenuItem Header="Copy command"
                               Command="{Binding CopySelectedCommandTextCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-console-line"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Tool.CommandLog}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Copy connection"
                               Command="{Binding CopySelectedConnectionCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-server-network"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Server}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Copy duration"
                               Command="{Binding CopySelectedDurationCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-timer-outline"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Timer}"/>
                         </MenuItem.Icon>
                     </MenuItem>
 					<Separator/>
 					<MenuItem Header="Clear log"
 							  Command="{Binding ClearEntriesCommand}">
 						<MenuItem.Icon>
-							<i:Icon Value="mdi-delete-sweep"/>
+							<i:Icon Value="{DynamicResource AppIcon.Action.Clear}"/>
 						</MenuItem.Icon>
 					</MenuItem>
                 </ContextMenu>
@@ -89,7 +129,7 @@
                                 Margin="4,0"
                                 VerticalAlignment="Center">
                         <i:Icon Value="{Binding Status, Converter={StaticResource CommandStatusIconConverter}}"
-								FontSize="{DynamicResource SemiFontSizeRegular}"
+								FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                 Foreground="{Binding Status, Converter={StaticResource CommandStatusBrushConverter}}"
                                 VerticalAlignment="Center"/>
                         <Button Classes="Small"
@@ -100,14 +140,14 @@
                                 IsVisible="{Binding IsCancellable}"
                                 Padding="2"
                                 VerticalAlignment="Center">
-                            <i:Icon Value="mdi-stop-circle-outline"
-                                    FontSize="{DynamicResource SemiFontSizeRegular}"
+                            <i:Icon Value="{DynamicResource AppIcon.Status.Error}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                     Foreground="{DynamicResource SemiRed4Color}"/>
                         </Button>
                     </StackPanel>
                 </DataTemplate>
                 <DataTemplate x:Key="DurationCell" x:DataType="model:CommandLogEntry">
-                    <TextBlock Text="{Binding DurationMs, Converter={x:Static conv:DurationMillisToStringConverter.Instance}}"
+                    <TextBlock Text="{Binding CurrentElapsedMs, Converter={x:Static conv:DurationMillisToStringConverter.Instance}}"
                                VerticalAlignment="Center"
                                HorizontalAlignment="Right"
                                Margin="4,0"/>
@@ -120,12 +160,79 @@
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background"
-                            Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                            Value="{DynamicResource SemiColorFill0}"/>
                 </Style>
             </TreeDataGrid.Styles>
         </TreeDataGrid>
 
-        <Expander Grid.Row="2"
+        <!-- Swarm grid -->
+        <TreeDataGrid Grid.Row="2"
+                      x:Name="SwarmTreeDataGrid"
+                      Source="{Binding SwarmSource}"
+                      CanUserSortColumns="True"
+                      IsVisible="{Binding IsSwarmMode}">
+            <TreeDataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Copy request"
+                              Command="{Binding CopySelectedCommandTextCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Web}"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Copy server"
+                              Command="{Binding CopySelectedConnectionCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Server}"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Copy duration"
+                              Command="{Binding CopySelectedDurationCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Timer}"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="Clear log"
+                              Command="{Binding ClearEntriesCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Clear}"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </ContextMenu>
+            </TreeDataGrid.ContextMenu>
+            <TreeDataGrid.Resources>
+                <DataTemplate x:Key="SwarmStatusCell" x:DataType="model:SwarmCommandLogEntry">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="6"
+                                Margin="4,0"
+                                VerticalAlignment="Center">
+                        <i:Icon Value="{Binding Status, Converter={StaticResource CommandStatusIconConverter}}"
+                                FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Foreground="{Binding Status, Converter={StaticResource CommandStatusBrushConverter}}"
+                                VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DataTemplate>
+                <DataTemplate x:Key="SwarmDurationCell" x:DataType="model:SwarmCommandLogEntry">
+                    <TextBlock Text="{Binding CurrentElapsedMs, Converter={x:Static conv:DurationMillisToStringConverter.Instance}}"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Right"
+                               Margin="4,0"/>
+                </DataTemplate>
+            </TreeDataGrid.Resources>
+            <TreeDataGrid.Styles>
+                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                    <Setter Property="Background"
+                            Value="{DynamicResource SemiGrey0Color}" />
+                </Style>
+                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                    <Setter Property="Background"
+                            Value="{DynamicResource SemiColorFill0}"/>
+                </Style>
+            </TreeDataGrid.Styles>
+        </TreeDataGrid>
+
+        <!-- Details -->
+        <Expander Grid.Row="3"
                   Header="Details"
                   IsExpanded="{Binding IsDetailsPanelExpanded}"
                   Padding="0">
