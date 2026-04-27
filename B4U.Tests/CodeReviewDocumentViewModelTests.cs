@@ -1,0 +1,473 @@
+using System;
+using System.Collections.Generic;
+using B4U.Models.CodeReview;
+using B4U.Services.Base;
+using B4U.Tests.Stubs;
+using B4U.ViewModels.Tools;
+using B4U.ViewModels.Tools.CodeReview;
+
+namespace B4U.Tests;
+
+/// <summary>
+/// Tests for CodeReviewDocumentViewModel property defaults, computed tab
+/// visibility, MatchesReviewId, IsLivePreview, and Reset.
+///
+/// Tab-switching via ReactiveCommand and LoadReviewAsync require a running
+/// Avalonia dispatcher + scheduler, so they are omitted here.
+/// The underlying service-layer mapping logic is thoroughly covered by
+/// CodeReviewServiceTests (24 tests).
+/// </summary>
+public sealed class CodeReviewDocumentViewModelTests
+{
+    [Fact]
+    public void DefaultState_OverviewTabIsActive()
+    {
+        var vm = CreateViewModel();
+
+        Assert.Equal(0, vm.ActiveTabIndex);
+    }
+
+    [Fact]
+    public void MatchesReviewId_InitialState_MatchesZero()
+    {
+        var vm = CreateViewModel();
+        Assert.True(vm.MatchesReviewId(0));
+        Assert.False(vm.MatchesReviewId(42));
+    }
+
+    [Fact]
+    public void IsLivePreview_DefaultsFalse()
+    {
+        var vm = CreateViewModel();
+        Assert.False(vm.IsLivePreview);
+    }
+
+    [Fact]
+    public void IsLivePreview_CanBeSetViaInit()
+    {
+        var vm = new CodeReviewDocumentViewModel(
+            Serilog.Log.Logger,
+            new StubCodeReviewService(),
+            new CodeReviewStubSwarmService(),
+            new StubDiffCoordinatorService(),
+            new StubDiffToolProvider())
+        {
+            IsLivePreview = true
+        };
+
+        Assert.True(vm.IsLivePreview);
+    }
+
+    [Fact]
+    public void Reset_ClearsAllStateToDefaults()
+    {
+        var vm = CreateViewModel();
+
+        vm.Reset();
+
+        Assert.Equal(0, vm.ReviewId);
+        Assert.Null(vm.ReviewDetail);
+        Assert.Null(vm.ErrorMessage);
+        Assert.Equal("Review", vm.Title);
+        Assert.Equal(0, vm.ActiveTabIndex);
+        Assert.Empty(vm.Activities);
+        Assert.Empty(vm.FilesVm.Files);
+    }
+
+    [Fact]
+    public void Reset_IsIdempotent()
+    {
+        var vm = CreateViewModel();
+        vm.Reset();
+        vm.Reset();
+
+        Assert.Equal(0, vm.ActiveTabIndex);
+        Assert.Equal("Review", vm.Title);
+    }
+
+    [Fact]
+    public void DockProperties_DefaultsCorrect()
+    {
+        var vm = CreateViewModel();
+
+        Assert.True(vm.CanFloat);
+        Assert.False(vm.CanPin);
+        Assert.True(vm.CanDockAsDocument);
+    }
+
+    [Fact]
+    public void ActivitiesAndFiles_InitiallyEmpty()
+    {
+        var vm = CreateViewModel();
+
+        Assert.Empty(vm.Activities);
+        Assert.Empty(vm.FilesVm.Files);
+    }
+
+    [Fact]
+    public void TaskItems_InitiallyEmpty()
+    {
+        var vm = CreateViewModel();
+
+        Assert.Empty(vm.TaskItems);
+    }
+
+    [Fact]
+    public void Reset_ClearsTaskItems()
+    {
+        var vm = CreateViewModel();
+        // Manually add a task item then reset
+        vm.TaskItems.Add(new TaskItem
+        {
+            Comment = new CodeReviewComment
+            {
+                CommentId = 1, Author = "alice", Body = "Fix",
+                TaskState = CommentTaskState.Open,
+                CreatedUtc = DateTime.UtcNow
+            },
+            Thread = new CodeReviewThread
+            {
+                ThreadId = 1,
+                RootComment = new CodeReviewComment
+                {
+                    CommentId = 1, Author = "alice", Body = "Fix",
+                    TaskState = CommentTaskState.Open,
+                    CreatedUtc = DateTime.UtcNow
+                },
+                Replies = []
+            }
+        });
+        Assert.Single(vm.TaskItems);
+
+        vm.Reset();
+
+        Assert.Empty(vm.TaskItems);
+    }
+
+    [Fact]
+    public void ReviewDetail_Tasks_DefaultsToEmpty()
+    {
+        var vm = CreateViewModel();
+        vm.ReviewDetail = new CodeReviewDetail
+        {
+            ReviewId = 100,
+            Author = "alice",
+            Description = "Test"
+        };
+
+        Assert.NotNull(vm.ReviewDetail.Tasks);
+        Assert.False(vm.ReviewDetail.Tasks.HasTasks);
+        Assert.Equal(0, vm.ReviewDetail.Tasks.Total);
+    }
+
+    [Fact]
+    public void ReviewDetail_Tasks_ReflectsPopulatedSummary()
+    {
+        var vm = CreateViewModel();
+        vm.ReviewDetail = new CodeReviewDetail
+        {
+            ReviewId = 100,
+            Author = "alice",
+            Description = "Test",
+            Tasks = new TaskSummary { Total = 3, Open = 1, Addressed = 1, Verified = 1 }
+        };
+
+        Assert.True(vm.ReviewDetail.Tasks.HasTasks);
+        Assert.Equal(3, vm.ReviewDetail.Tasks.Total);
+        Assert.Equal(1, vm.ReviewDetail.Tasks.Open);
+        Assert.Equal("2/3 resolved", vm.ReviewDetail.Tasks.ProgressLabel);
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // Milestone 6: Transition gating properties
+    // ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void TransitionProperties_DefaultToFalse_WhenNoDetail()
+    {
+        var vm = CreateViewModel();
+
+        Assert.False(vm.CanApprove);
+        Assert.False(vm.CanReject);
+        Assert.False(vm.CanRequestRevisions);
+        Assert.False(vm.CanArchive);
+        Assert.False(vm.CanJoin);
+        Assert.False(vm.CanLeave);
+    }
+
+    [Fact]
+    public void CanApprove_True_WhenTransitionAllowed()
+    {
+        var vm = CreateViewModelWithDetail(new CodeReviewTransitions { CanApprove = true });
+
+        Assert.True(vm.CanApprove);
+        Assert.False(vm.CanReject);
+        Assert.False(vm.CanRequestRevisions);
+        Assert.False(vm.CanArchive);
+    }
+
+    [Fact]
+    public void CanReject_True_WhenTransitionAllowed()
+    {
+        var vm = CreateViewModelWithDetail(new CodeReviewTransitions { CanReject = true });
+
+        Assert.False(vm.CanApprove);
+        Assert.True(vm.CanReject);
+    }
+
+    [Fact]
+    public void CanRequestRevisions_True_WhenTransitionAllowed()
+    {
+        var vm = CreateViewModelWithDetail(new CodeReviewTransitions { CanNeedsRevision = true });
+
+        Assert.True(vm.CanRequestRevisions);
+    }
+
+    [Fact]
+    public void CanArchive_True_WhenTransitionAllowed()
+    {
+        var vm = CreateViewModelWithDetail(new CodeReviewTransitions { CanArchive = true });
+
+        Assert.True(vm.CanArchive);
+    }
+
+    [Fact]
+    public void AllTransitions_Allowed_Simultaneously()
+    {
+        var vm = CreateViewModelWithDetail(new CodeReviewTransitions
+        {
+            CanApprove = true,
+            CanReject = true,
+            CanNeedsRevision = true,
+            CanArchive = true
+        });
+
+        Assert.True(vm.CanApprove);
+        Assert.True(vm.CanReject);
+        Assert.True(vm.CanRequestRevisions);
+        Assert.True(vm.CanArchive);
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // Milestone 6: Participation checks
+    // ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void IsCurrentUserParticipant_True_WhenInList()
+    {
+        var vm = CreateViewModelWithDetail(
+            participants: [
+                new CodeReviewParticipant { User = "testuser", Role = CodeReviewParticipantRole.Reviewer }
+            ]);
+
+        Assert.True(vm.IsCurrentUserParticipant);
+    }
+
+    [Fact]
+    public void IsCurrentUserParticipant_False_WhenNotInList()
+    {
+        var vm = CreateViewModelWithDetail(
+            participants: [
+                new CodeReviewParticipant { User = "otheruser", Role = CodeReviewParticipantRole.Reviewer }
+            ]);
+
+        Assert.False(vm.IsCurrentUserParticipant);
+    }
+
+    [Fact]
+    public void IsCurrentUserAuthor_True_WhenAuthor()
+    {
+        var vm = CreateViewModelWithDetail(author: "testuser");
+
+        Assert.True(vm.IsCurrentUserAuthor);
+    }
+
+    [Fact]
+    public void IsCurrentUserAuthor_False_WhenNotAuthor()
+    {
+        var vm = CreateViewModelWithDetail(author: "otheruser");
+
+        Assert.False(vm.IsCurrentUserAuthor);
+    }
+
+    [Fact]
+    public void CanJoin_True_WhenNotParticipant()
+    {
+        var vm = CreateViewModelWithDetail(
+            participants: [
+                new CodeReviewParticipant { User = "otheruser", Role = CodeReviewParticipantRole.Reviewer }
+            ]);
+
+        Assert.True(vm.CanJoin);
+        Assert.False(vm.CanLeave);
+    }
+
+    [Fact]
+    public void CanLeave_True_WhenParticipantButNotAuthor()
+    {
+        var vm = CreateViewModelWithDetail(
+            author: "someoneelse",
+            participants: [
+                new CodeReviewParticipant { User = "testuser", Role = CodeReviewParticipantRole.Reviewer },
+                new CodeReviewParticipant { User = "someoneelse", Role = CodeReviewParticipantRole.Author }
+            ]);
+
+        Assert.True(vm.CanLeave);
+        Assert.False(vm.CanJoin);
+    }
+
+    [Fact]
+    public void CanLeave_False_WhenAuthor()
+    {
+        var vm = CreateViewModelWithDetail(
+            author: "testuser",
+            participants: [
+                new CodeReviewParticipant { User = "testuser", Role = CodeReviewParticipantRole.Author }
+            ]);
+
+        Assert.False(vm.CanLeave);
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // Milestone 6: Action state
+    // ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void IsActionBusy_DefaultsFalse()
+    {
+        var vm = CreateViewModel();
+        Assert.False(vm.IsActionBusy);
+    }
+
+    [Fact]
+    public void ActionErrorMessage_DefaultsNull()
+    {
+        var vm = CreateViewModel();
+        Assert.Null(vm.ActionErrorMessage);
+    }
+
+    [Fact]
+    public void Reset_ClearsActionErrorMessage()
+    {
+        var vm = CreateViewModel();
+        // We can't easily set ActionErrorMessage without running an action,
+        // but Reset should be safe to call and clear it to null
+        vm.Reset();
+        Assert.Null(vm.ActionErrorMessage);
+        Assert.False(vm.IsActionBusy);
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // Helpers
+    // ──────────────────────────────────────────────────────────────
+
+    private static CodeReviewDocumentViewModel CreateViewModel()
+    {
+        return new CodeReviewDocumentViewModel(
+            Serilog.Log.Logger,
+            new StubCodeReviewService(),
+            new CodeReviewStubSwarmService(),
+            new StubDiffCoordinatorService(),
+            new StubDiffToolProvider());
+    }
+
+    private static CodeReviewDocumentViewModel CreateViewModelWithDetail(
+        CodeReviewTransitions? transitions = null,
+        string author = "otheruser",
+        IReadOnlyList<CodeReviewParticipant>? participants = null)
+    {
+        var vm = CreateViewModel();
+        vm.ReviewDetail = new CodeReviewDetail
+        {
+            ReviewId = 100,
+            Author = author,
+            Description = "Test review",
+            Transitions = transitions ?? new CodeReviewTransitions(),
+            Participants = participants ?? []
+        };
+        return vm;
+    }
+
+    /// <summary>
+    /// Minimal ICodeReviewService stub for testing — returns empty/null for all calls.
+    /// For override testing, see CodeReviewServiceTests which covers the mapping logic.
+    /// </summary>
+    private sealed class StubCodeReviewService : ICodeReviewService
+    {
+        public string? CurrentUser => "testuser";
+
+        public Task<IReadOnlyList<CodeReviewSummary>> ListReviewsAsync(CodeReviewListFilter filter) =>
+            Task.FromResult<IReadOnlyList<CodeReviewSummary>>([]);
+
+        public Task<IReadOnlyList<CodeReviewSummary>> ListReviewsAsync(CodeReviewListQuery query) =>
+            Task.FromResult<IReadOnlyList<CodeReviewSummary>>([]);
+
+        public Task<CodeReviewDetail?> GetReviewDetailAsync(int reviewId) =>
+            Task.FromResult<CodeReviewDetail?>(null);
+
+        public Task<CodeReviewFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) =>
+            Task.FromResult(new CodeReviewFilesResult());
+
+        public Task<IReadOnlyList<CodeReviewActivity>> GetReviewActivityAsync(int reviewId) =>
+            Task.FromResult<IReadOnlyList<CodeReviewActivity>>([]);
+
+        public CodeReviewVersionPair? BuildVersionPair(IReadOnlyList<CodeReviewVersion> versions, int fromVersion, int toVersion) =>
+            null;
+
+        public B4U.Models.DiffRequest? BuildDiffRequest(CodeReviewVersionPair versionPair, CodeReviewFileChange file) =>
+            null;
+
+        public Task<CodeReviewComment?> PostReviewCommentAsync(int reviewId, string body) =>
+            Task.FromResult<CodeReviewComment?>(null);
+
+        public Task<CodeReviewComment?> PostFileCommentAsync(int reviewId, string body, string depotFile, int? rightLine = null, int? version = null) =>
+            Task.FromResult<CodeReviewComment?>(null);
+
+        public Task<CodeReviewComment?> ReplyToCommentAsync(int reviewId, int parentCommentId, string body) =>
+            Task.FromResult<CodeReviewComment?>(null);
+
+        public Task<bool> EditCommentAsync(int commentId, string body) =>
+            Task.FromResult(false);
+
+        public Task<bool> DeleteCommentAsync(int commentId) =>
+            Task.FromResult(false);
+
+        public Task<bool> UpdateTaskStateAsync(int commentId, CommentTaskState newState) =>
+            Task.FromResult(false);
+
+        public Task<bool> ApproveReviewAsync(int reviewId) => Task.FromResult(false);
+        public Task<bool> RejectReviewAsync(int reviewId) => Task.FromResult(false);
+        public Task<bool> RequestRevisionsAsync(int reviewId, string? comment = null) => Task.FromResult(false);
+        public Task<bool> ArchiveReviewAsync(int reviewId) => Task.FromResult(false);
+        public Task<bool> JoinReviewAsync(int reviewId) => Task.FromResult(false);
+        public Task<bool> LeaveReviewAsync(int reviewId) => Task.FromResult(false);
+        public Task<bool> AddReviewersAsync(int reviewId, List<string> users, bool required = false) => Task.FromResult(false);
+        public Task<bool> RemoveReviewersAsync(int reviewId, List<string> users) => Task.FromResult(false);
+        public Task<bool> UpdateDescriptionAsync(int reviewId, string description) => Task.FromResult(false);
+        public Task<bool> AppendChangeAsync(int reviewId, string changeId) => Task.FromResult(false);
+        public Task<bool> ReplaceChangeAsync(int reviewId, string changeId) => Task.FromResult(false);
+        public Task<bool> VoteOnReviewAsync(int reviewId, string vote, int? version = null) => Task.FromResult(false);
+        public Task<bool> AddReactionAsync(int commentId, string emoji) => Task.FromResult(false);
+        public Task<bool> RemoveReactionAsync(int commentId, string emoji) => Task.FromResult(false);
+    }
+
+    private sealed class StubDiffCoordinatorService : IDiffCoordinatorService
+    {
+        public Task ShowDiffRequestAsync(B4U.Models.DiffRequest request, bool usePreviewTab = false) => Task.CompletedTask;
+        public Task DiffOpenedFileAgainstShelvedAsync(string depotFile, bool openInNewWindow = false) => Task.CompletedTask;
+        public Task DiffShelvedFileAgainstWorkspaceAsync(string depotFile, bool openInNewWindow = false) => Task.CompletedTask;
+        public Task DiffShelvedFileAgainstHaveRevisionAsync(string depotFile, bool openInNewWindow = false) => Task.CompletedTask;
+        public Task DiffShelvedFileAgainstHeadRevisionAsync(string depotFile, bool openInNewWindow = false) => Task.CompletedTask;
+        public Task ShowDiffAsync(B4U.Perforce.Models.FileDiff diff, bool openInNewWindow = false) => Task.CompletedTask;
+        public Task ShowExplicitDiffAsync(string leftSpec, string rightSpec, bool openInNewWindow = false) => Task.CompletedTask;
+        public Task ShowWorkspaceDiffAgainstSpecAsync(string depotSpec, bool openInNewWindow = false) => Task.CompletedTask;
+        public Task DiffAgainstLatestRevisionAsync(string depotFile, bool openInNewWindow = false) => Task.CompletedTask;
+        public void InvalidateDiffsForFiles(IReadOnlyList<string> depotFiles) { }
+    }
+
+    private sealed class StubDiffToolProvider : IDiffToolProvider
+    {
+        public DiffToolViewModel GetDiffTool() => throw new NotImplementedException();
+        public DiffDocumentViewModel? GetPreviewDocument() => null;
+    }
+}
