@@ -4,6 +4,8 @@ using B4U.Models;
 using B4U.Services.Base;
 using B4U.ViewModels;
 using B4U.ViewModels.Tools;
+using B4U.ViewModels.Tools.CodeReview;
+using B4U.ViewModels.Tools.MergeCopy;
 using B4U.ViewModels.Tools.Pending;
 
 namespace B4U.Services;
@@ -34,7 +36,9 @@ public sealed class ToolCatalogService : IToolCatalogService
         CommandLogViewModel commandLogViewModel,
         DiffToolViewModel diffToolViewModel,
         BlameToolViewModel blameToolViewModel,
-        ChangeDetailsToolViewModel changeDetailsToolViewModel)
+        ChangeDetailsToolViewModel changeDetailsToolViewModel,
+        CodeReviewToolViewModel codeReviewToolViewModel,
+        MergeCopyToolViewModel mergeCopyToolViewModel)
         : this(
             (ToolViewModelBase)navToolViewModel,
             (ToolViewModelBase)bookmarkToolViewModel,
@@ -47,7 +51,9 @@ public sealed class ToolCatalogService : IToolCatalogService
             (ToolViewModelBase)commandLogViewModel,
             (ToolViewModelBase)diffToolViewModel,
             (ToolViewModelBase)blameToolViewModel,
-            (ToolViewModelBase)changeDetailsToolViewModel)
+            (ToolViewModelBase)changeDetailsToolViewModel,
+            (ToolViewModelBase)codeReviewToolViewModel,
+            (ToolViewModelBase)mergeCopyToolViewModel)
     {
     }
 
@@ -66,11 +72,15 @@ public sealed class ToolCatalogService : IToolCatalogService
         ToolViewModelBase commandLogViewModel,
         ToolViewModelBase diffToolViewModel,
         ToolViewModelBase blameToolViewModel,
-        ToolViewModelBase changeDetailsToolViewModel)
+        ToolViewModelBase changeDetailsToolViewModel,
+        ToolViewModelBase codeReviewToolViewModel,
+        ToolViewModelBase mergeCopyToolViewModel)
     {
         diffToolViewModel.Id = "Diff";
         blameToolViewModel.Id = "Blame";
         changeDetailsToolViewModel.Id = "ChangeDetails";
+        codeReviewToolViewModel.Id = "CodeReview";
+        mergeCopyToolViewModel.Id = "MergeCopy";
 
         _dockableTools =
         [
@@ -86,6 +96,8 @@ public sealed class ToolCatalogService : IToolCatalogService
             new DockableToolDefinition(diffToolViewModel,       showInSidebar: true, includeInDefaultLayout: true, SecondaryToolDockId),
             new DockableToolDefinition(blameToolViewModel,      showInSidebar: true, includeInDefaultLayout: true, SecondaryToolDockId),
             new DockableToolDefinition(changeDetailsToolViewModel, showInSidebar: true, includeInDefaultLayout: true, SecondaryToolDockId),
+            new DockableToolDefinition(codeReviewToolViewModel, showInSidebar: true, includeInDefaultLayout: true, SecondaryToolDockId),
+            new DockableToolDefinition(mergeCopyToolViewModel,   showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
         ];
 
         _definitionsById = new Dictionary<string, DockableToolDefinition>(StringComparer.Ordinal);

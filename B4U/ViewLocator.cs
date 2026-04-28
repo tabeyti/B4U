@@ -12,8 +12,12 @@ using B4U.Views.Tools.Pending;
 using B4U.ViewModels.Tools.Pending;
 using B4U.ViewModels.Dialogs;
 using B4U.ViewModels.Dialogs.Base;
+using B4U.ViewModels.Tools.CodeReview;
+using B4U.ViewModels.Tools.MergeCopy;
 using B4U.Views.Dialogs;
 using B4U.Views.Dialogs.Base;
+using B4U.Views.Tools.CodeReview;
+using B4U.Views.Tools.MergeCopy;
 
 namespace B4U;
 
@@ -40,6 +44,11 @@ public partial class ViewLocator : IDataTemplate
         { typeof(WorkspacesToolViewModel), () => new WorkspacesToolView() },
         { typeof(BookmarkToolViewModel), () => new BookmarkToolView() },
         { typeof(ResolveToolViewModel), () => new ResolveToolView() },
+        { typeof(CodeReviewToolViewModel), () => new CodeReviewToolView() },
+        { typeof(CodeReviewDocumentViewModel), () => new CodeReviewDocumentView() },
+        { typeof(CodeReviewListingViewModel), () => new CodeReviewListingView() },
+        { typeof(MergeCopyToolViewModel), () => new MergeCopyToolView() },
+        { typeof(BranchDiffDocumentViewModel), () => new BranchDiffDocumentView() },
         
         // Dialog Base Views
         { typeof(ConfirmationDialogViewModel), () => new ConfirmationDialog() },
@@ -49,6 +58,9 @@ public partial class ViewLocator : IDataTemplate
         { typeof(ChangeGroupDialogViewModel), () => new ChangeGroupDialogView() },
         { typeof(PasswordDialogViewModel), () => new PasswordDialogView() },
         { typeof(ConnectionManagerDialogViewModel), () => new ConnectionManagerDialogView() },
+        
+        // Icon Editor
+        { typeof(IconEditorDialogViewModel), () => new IconEditorDialogView() },
         
         // Overlays
         { typeof(ToolSwitcherViewModel), () => new ToolSwitcherView() },
@@ -76,11 +88,3 @@ public partial class ViewLocator : IDataTemplate
         return data is ReactiveObject || data is IDockable;
     }
 }
-
-
-//public class ViewLocator : ViewLocatorBase
-//{
-//    /// <inheritdoc />
-//    protected override string GetViewName(object viewModel) =>
-//        viewModel.GetType().FullName!.Replace("ViewModel", "View");
-//}

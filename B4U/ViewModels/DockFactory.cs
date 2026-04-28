@@ -7,6 +7,7 @@ using B4U.Models;
 using B4U.Services;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools;
+using B4U.ViewModels.Tools.CodeReview;
 using B4U.ViewModels.Tools.Pending;
 using Serilog;
 using System;
@@ -22,6 +23,7 @@ public class DockFactory : Factory, IDiffToolProvider
     private readonly DiffToolViewModel _diffToolViewModel;
     private readonly BlameToolViewModel _blameToolViewModel;
     private readonly ChangeDetailsToolViewModel _changeDetailsToolViewModel;
+    private readonly CodeReviewToolViewModel _codeReviewToolViewModel;
     private readonly IToolCatalogService _toolCatalogService;
 
     private readonly ILogger _logger;
@@ -33,6 +35,7 @@ public class DockFactory : Factory, IDiffToolProvider
         DiffToolViewModel diffToolViewModel,
         BlameToolViewModel blameToolViewModel,
         ChangeDetailsToolViewModel changeDetailsToolViewModel,
+        CodeReviewToolViewModel codeReviewToolViewModel,
         PendingViewModel pendingViewModel)
     {
         _logger = logger;
@@ -45,6 +48,8 @@ public class DockFactory : Factory, IDiffToolProvider
         _blameToolViewModel.AttachDockFactory(this);
         _changeDetailsToolViewModel = changeDetailsToolViewModel;
         _changeDetailsToolViewModel.AttachDockFactory(this);
+        _codeReviewToolViewModel = codeReviewToolViewModel;
+        _codeReviewToolViewModel.AttachDockFactory(this);
     }
 
     public override IRootDock CreateLayout()
@@ -125,6 +130,7 @@ public class DockFactory : Factory, IDiffToolProvider
         _diffToolViewModel.AttachDockFactory(this);
         _blameToolViewModel.AttachDockFactory(this);
         _changeDetailsToolViewModel.AttachDockFactory(this);
+        _codeReviewToolViewModel.AttachDockFactory(this);
 
         Dictionary<string, Func<IDockable?>> dockableLocator = new()
         {
@@ -162,6 +168,10 @@ public class DockFactory : Factory, IDiffToolProvider
         return _diffToolViewModel;
     }
 
+    /// <inheritdoc />
+    public DiffDocumentViewModel? GetPreviewDocument() => 
+        _diffToolViewModel.PreviewDocument;
+
     /// <summary>
     /// Gets the blame tool and activates it.
     /// </summary>
@@ -178,6 +188,14 @@ public class DockFactory : Factory, IDiffToolProvider
         return _changeDetailsToolViewModel;
     }
 
+    /// <summary>
+    /// Gets the code review tool instance.
+    /// </summary>
+    public CodeReviewToolViewModel GetCodeReviewTool()
+    {
+        return _codeReviewToolViewModel;
+    }
+
     #endregion
 
     public void ResetConnectionScopedTools()
@@ -185,6 +203,7 @@ public class DockFactory : Factory, IDiffToolProvider
         _diffToolViewModel.Reset();
         _blameToolViewModel.Reset();
         _changeDetailsToolViewModel.Reset();
+        _codeReviewToolViewModel.Reset();
 
         if (_toolCatalogService.FindById("Resolve")?.Tool is ResolveToolViewModel resolveToolViewModel)
         {
@@ -352,6 +371,39 @@ public class DockFactory : Factory, IDiffToolProvider
             }
 
             _logger.Debug("Replaced deserialized ChangeDetailsToolViewModel with initialized instance");
+        }
+
+        var deserializedCodeReviewTools = Find(rootDock, d => d is CodeReviewToolViewModel)
+            .OfType<CodeReviewToolViewModel>()
+            .ToList();
+
+        foreach (CodeReviewToolViewModel deserializedCodeReviewTool in deserializedCodeReviewTools)
+        {
+            if (ReferenceEquals(deserializedCodeReviewTool, _codeReviewToolViewModel))
+            {
+                continue;
+            }
+
+            if (deserializedCodeReviewTool.Owner is not IDock ownerDock || ownerDock.VisibleDockables == null)
+            {
+                continue;
+            }
+
+            int index = ownerDock.VisibleDockables.IndexOf(deserializedCodeReviewTool);
+            if (index < 0)
+            {
+                continue;
+            }
+
+            bool wasActive = ReferenceEquals(ownerDock.ActiveDockable, deserializedCodeReviewTool);
+            RemoveDockable(deserializedCodeReviewTool, collapse: false);
+            InsertDockable(ownerDock, _codeReviewToolViewModel, index);
+            if (wasActive)
+            {
+                ownerDock.ActiveDockable = _codeReviewToolViewModel;
+            }
+
+            _logger.Debug("Replaced deserialized CodeReviewToolViewModel with initialized instance");
         }
     }
 }

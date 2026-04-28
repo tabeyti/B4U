@@ -2,20 +2,27 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Dock.Model;
 using Dock.Model.Core;
 using Dock.Serializer;
 using Microsoft.Extensions.Configuration;
+using B4U.Common;
 using B4U.Configuration;
 using B4U.Configurations;
 using B4U.Perforce;
 using B4U.Services;
 using B4U.Services.Base;
+using B4U.Services.Lifecycle;
+using B4U.Services.Workflows;
 using B4U.State;
 using B4U.ViewModels;
 using B4U.ViewModels.Tools;
+using B4U.ViewModels.Tools.CodeReview;
+using B4U.ViewModels.Tools.MergeCopy;
 using B4U.ViewModels.Tools.Pending;
 using B4U.Views;
+using Dock.Controls.DeferredContentControl;
 using Dock.Settings;
 using Semi.Avalonia;
 using Serilog;
@@ -24,6 +31,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Threading.Tasks;
 
 namespace B4U;
 
@@ -39,6 +47,27 @@ public partial class App : Application
         "SemiFontSizeHeader3",
         "SemiFontSizeHeader2",
         "SemiFontSizeHeader1",
+        "SemiFontSizeDisplay2",
+        "SemiFontSizeDisplay1",
+    ];
+
+    /// <summary>
+    /// Parallel array mapping each Semi font-size key to its AppVar.FontSize.* equivalent.
+    /// ApplyFontScale dual-writes to both namespaces so that feature code using
+    /// {DynamicResource AppVar.FontSize.*} picks up the scaled values.
+    /// </summary>
+    private static readonly string[] AppVarFontScaleKeys =
+    [
+        AppVarKeys.FontSizeSmall,
+        AppVarKeys.FontSizeRegular,
+        AppVarKeys.FontSizeH6,
+        AppVarKeys.FontSizeH5,
+        AppVarKeys.FontSizeH4,
+        AppVarKeys.FontSizeH3,
+        AppVarKeys.FontSizeH2,
+        AppVarKeys.FontSizeH1,
+        AppVarKeys.FontSizeDisplay2,
+        AppVarKeys.FontSizeDisplay1,
     ];
 
     private readonly Dictionary<string, double> _baseFontSizes = new(StringComparer.Ordinal);
@@ -91,6 +120,10 @@ public partial class App : Application
         DockSettings.DragPreviewOpacity = 0.7;
         DockSettings.SelectorEnabled = false;
 
+        // Disable deferred content reveal animation to prevent intermittent opacity=0.85
+        // stale state on DeferredContentPresenter (race in Dock's reveal animation)
+        DeferredContentPresentationSettings.RevealDuration = TimeSpan.Zero;
+
         // Apply saved theme from user settings
         var userSettings = Locator.Current.GetService<UserSettings>();
         if (userSettings != null)
@@ -113,6 +146,8 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+        this.AttachDevTools();
+        Dispatcher.UIThread.Post(StartApplicationServices);
     }
 
     private IConfigurationRoot? CreateConfiguration()
@@ -178,11 +213,14 @@ public partial class App : Application
         SplatRegistrations.RegisterConstant(layoutSettings);
         SplatRegistrations.RegisterConstant(externalToolSettings);
         SplatRegistrations.RegisterLazySingleton<IExternalToolService, ExternalToolService>();
-        SplatRegistrations.RegisterLazySingleton<IUiCustomizationService, UiCustomizationService>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new UiCustomizationService(
+            Locator.Current.GetService<UserSettings>()!), typeof(IUiCustomizationService));
         SplatRegistrations.RegisterLazySingleton<IDialogService, DialogService>();
         SplatRegistrations.RegisterLazySingleton<INotificationService, NotificationService>();
         SplatRegistrations.RegisterLazySingleton<IClipboardService, ClipboardService>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmCommandLogService, SwarmCommandLogService>();
         SplatRegistrations.RegisterLazySingleton<ISwarmService, SwarmService>();
+        SplatRegistrations.RegisterLazySingleton<ICodeReviewService, CodeReviewService>();
         SplatRegistrations.RegisterLazySingleton<ICommandLogService, CommandLogService>();
         SplatRegistrations.RegisterLazySingleton<ConnectionManager>();
         SplatRegistrations.RegisterLazySingleton<PerforceService>();
@@ -201,6 +239,15 @@ public partial class App : Application
         SplatRegistrations.RegisterLazySingleton<BookmarkToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<WorkspacesToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<IResolveService, ResolveService>();
+        SplatRegistrations.RegisterLazySingleton<IBranchService, BranchService>();
+        SplatRegistrations.RegisterLazySingleton<IMergeOperationService, MergeOperationService>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new MergeCopyToolViewModel(
+            Locator.Current.GetService<Serilog.ILogger>()!,
+            Locator.Current.GetService<IBranchService>()!,
+            Locator.Current.GetService<INotificationService>()!,
+            Locator.Current.GetService<IDiffCoordinatorService>()!,
+            Locator.Current.GetService<PerforceService>()!),
+            typeof(MergeCopyToolViewModel));
         SplatRegistrations.RegisterLazySingleton<IExternalDiffService, ExternalDiffService>();
         SplatRegistrations.RegisterLazySingleton<IExternalMergeService, ExternalMergeService>();
         SplatRegistrations.RegisterLazySingleton<OpenedFilesGridViewModel>();
@@ -213,6 +260,8 @@ public partial class App : Application
             Locator.Current.GetService<PerforceService>()!,
             Locator.Current.GetService<INotificationService>()!,
             () => Locator.Current.GetService<PendingViewModel>()!), typeof(IFileOperationService));
+        SplatRegistrations.RegisterLazySingleton<IPendingChangelistPicker, PendingChangelistPicker>();
+        SplatRegistrations.RegisterLazySingleton<IPendingFileWorkflowService, PendingFileWorkflowService>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new ChangeGroupService(
             Locator.Current.GetService<Serilog.ILogger>()!,
             Locator.Current.GetService<PerforceService>()!,
@@ -236,7 +285,13 @@ public partial class App : Application
             Locator.Current.GetService<PerforceService>()!,
             Locator.Current.GetService<IClipboardService>()!,
             Locator.Current.GetService<INotificationService>()!,
-            change => Locator.Current.GetService<CommandRelayManager>()!.OpenSubmittedChangeAsync(change)),
+            change =>
+            {
+                IToolNavigationService toolNavigationService = Locator.Current.GetService<IToolNavigationService>()!;
+                return long.TryParse(change, out long changeId)
+                    ? toolNavigationService.OpenSubmittedChangeByIdAsync(changeId)
+                    : toolNavigationService.OpenSubmittedChangeAsync(change);
+            }),
             typeof(BlameToolViewModel));
         Locator.CurrentMutable.RegisterLazySingleton(() => new ChangeDetailsToolViewModel(
             Locator.Current.GetService<Serilog.ILogger>()!,
@@ -244,28 +299,39 @@ public partial class App : Application
             Locator.Current.GetService<PerforceService>()!,
             Locator.Current.GetService<ISwarmService>()!,
             Locator.Current.GetService<AppState>()!,
-            Locator.Current.GetService<UserSettings>()!),
+            Locator.Current.GetService<UserSettings>()!,
+            Locator.Current.GetService<IToolNavigationService>()!),
             typeof(ChangeDetailsToolViewModel));
+        SplatRegistrations.RegisterLazySingleton<IBookmarkWorkflowService, BookmarkWorkflowService>();
+        SplatRegistrations.RegisterLazySingleton<IFileOpenService, FileOpenService>();
+        SplatRegistrations.RegisterLazySingleton<IPathResolutionService, PathResolutionService>();
+        SplatRegistrations.RegisterLazySingleton<IToolNavigationService, ToolNavigationService>();
+        SplatRegistrations.RegisterLazySingleton<IResolveWorkflowService, ResolveWorkflowService>();
+        SplatRegistrations.RegisterLazySingleton<IApplicationStartupService, ApplicationStartupService>();
+        SplatRegistrations.RegisterLazySingleton<IConnectionSessionCoordinator, ConnectionSessionCoordinator>();
+        SplatRegistrations.RegisterLazySingleton<ISyncWorkflowService, SyncWorkflowService>();
+        SplatRegistrations.RegisterLazySingleton<ISubmitWorkflowService, SubmitWorkflowService>();
+        SplatRegistrations.RegisterLazySingleton<IReconcileWorkflowService, ReconcileWorkflowService>();
+        SplatRegistrations.RegisterLazySingleton<IUndoWorkflowService, UndoWorkflowService>();
         SplatRegistrations.RegisterLazySingleton<IRefreshCoordinator, RefreshCoordinator>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new AutoRefreshService(
             Locator.Current.GetService<Serilog.ILogger>()!,
             Locator.Current.GetService<UserSettings>()!,
             Locator.Current.GetService<IRefreshCoordinator>()!), typeof(IAutoRefreshService));
+        Locator.CurrentMutable.RegisterLazySingleton(() => new DispatcherLatencyMonitor(
+            Locator.Current.GetService<Serilog.ILogger>()!), typeof(DispatcherLatencyMonitor));
         SplatRegistrations.RegisterLazySingleton<ProgressQueueViewModel>();
-        SplatRegistrations.RegisterLazySingleton<CommandRelayManager>();
-        Locator.CurrentMutable.RegisterLazySingleton(
-            () => Locator.Current.GetService<CommandRelayManager>()!,
-            typeof(IFileContextMenuCommandRelay));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new ResolveToolViewModel(
+        SplatRegistrations.RegisterLazySingleton<IFileContextMenuCommandRelay, FileContextMenuCommandRelay>();
+        SplatRegistrations.RegisterLazySingleton<ResolveToolViewModel>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new CodeReviewToolViewModel(
             Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<IResolveService>()!,
-            () => Locator.Current.GetService<CommandRelayManager>(),
-            Locator.Current.GetService<IExternalDiffService>()!,
-            Locator.Current.GetService<IExternalMergeService>()!,
-            Locator.Current.GetService<INotificationService>()!,
-            Locator.Current.GetService<IRefreshCoordinator>()!,
-            Locator.Current.GetService<ProgressQueueViewModel>()!),
-            typeof(ResolveToolViewModel));
+            Locator.Current.GetService<ICodeReviewService>()!,
+            Locator.Current.GetService<ISwarmService>()!,
+            Locator.Current.GetService<IDiffCoordinatorService>()!,
+            Locator.Current.GetService<IDiffToolProvider>()!,
+            Locator.Current.GetService<IUserCacheService>()!,
+            Locator.Current.GetService<IToolNavigationService>()),
+            typeof(CodeReviewToolViewModel));
         Locator.CurrentMutable.RegisterLazySingleton(() => new ToolCatalogService(
             Locator.Current.GetService<NavToolViewModel>()!,
             Locator.Current.GetService<BookmarkToolViewModel>()!,
@@ -278,7 +344,9 @@ public partial class App : Application
             Locator.Current.GetService<CommandLogViewModel>()!,
             Locator.Current.GetService<DiffToolViewModel>()!,
             Locator.Current.GetService<BlameToolViewModel>()!,
-            Locator.Current.GetService<ChangeDetailsToolViewModel>()!),
+            Locator.Current.GetService<ChangeDetailsToolViewModel>()!,
+            Locator.Current.GetService<CodeReviewToolViewModel>()!,
+            Locator.Current.GetService<MergeCopyToolViewModel>()!),
             typeof(IToolCatalogService));
         Locator.CurrentMutable.RegisterLazySingleton(() => new DockFactory(
             Locator.Current.GetService<Serilog.ILogger>()!,
@@ -286,10 +354,9 @@ public partial class App : Application
             Locator.Current.GetService<DiffToolViewModel>()!,
             Locator.Current.GetService<BlameToolViewModel>()!,
             Locator.Current.GetService<ChangeDetailsToolViewModel>()!,
+            Locator.Current.GetService<CodeReviewToolViewModel>()!,
             Locator.Current.GetService<PendingViewModel>()!), typeof(DockFactory));
-        Locator.CurrentMutable.RegisterLazySingleton(
-            () => Locator.Current.GetService<DockFactory>()!,
-            typeof(IDiffToolProvider));
+        SplatRegistrations.RegisterLazySingleton<IDiffToolProvider, DiffToolProvider>();
         SplatRegistrations.RegisterLazySingleton<IDragDropService, DragDropService>();
         SplatRegistrations.RegisterLazySingleton<ISelectionPathResolver, SelectionPathResolver>();
         SplatRegistrations.RegisterLazySingleton<IFileContextMenuService, FileContextMenuService>();
@@ -303,8 +370,11 @@ public partial class App : Application
 
         // Finalize our registration
         SplatRegistrations.SetupIOC();
+    }
 
-        // Initialize authentication callback after IOC setup
+    private static void StartApplicationServices()
+    {
+        // Initialize authentication callback after IOC setup and after the shell has been assigned.
         var authService = Locator.Current.GetService<PerforceAuthenticationService>();
         var perforceService = Locator.Current.GetService<PerforceService>();
         if (authService != null && perforceService != null)
@@ -317,13 +387,8 @@ public partial class App : Application
             Log.Logger.Warning("Failed to initialize authentication service - services not found in DI container");
         }
 
-        // Force startup orchestration to initialize immediately rather than waiting
-        // for Pending-related UI behaviors to resolve it lazily.
-        var commandRelayManager = Locator.Current.GetService<CommandRelayManager>();
-        if (commandRelayManager == null)
-        {
-            Log.Logger.Warning("Failed to resolve CommandRelayManager at startup");
-        }
+        var connectionSessionCoordinator = Locator.Current.GetService<IConnectionSessionCoordinator>();
+        connectionSessionCoordinator?.Start();
 
         // Start auto-refresh service if enabled in settings
         var autoRefreshService = Locator.Current.GetService<IAutoRefreshService>();
@@ -332,6 +397,32 @@ public partial class App : Application
             autoRefreshService.Start();
             Log.Logger.Information("Auto-refresh service initialized (Enabled: {Enabled}, Interval: {Interval} min)",
                 autoRefreshService.IsEnabled, autoRefreshService.IntervalMinutes);
+        }
+
+        // Start dispatcher latency monitor for animation performance diagnostics
+        var latencyMonitor = Locator.Current.GetService<DispatcherLatencyMonitor>();
+        latencyMonitor?.Start();
+
+        var startupService = Locator.Current.GetService<IApplicationStartupService>();
+        if (startupService != null)
+        {
+            _ = RunApplicationStartupAsync(startupService);
+        }
+        else
+        {
+            Log.Logger.Warning("Failed to resolve application startup service");
+        }
+    }
+
+    private static async Task RunApplicationStartupAsync(IApplicationStartupService startupService)
+    {
+        try
+        {
+            await startupService.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Logger.Error(ex, "Application startup failed");
         }
     }
 
@@ -364,8 +455,9 @@ public partial class App : Application
 
         double clampedScale = Math.Clamp(scale, UserSettings.MinFontScale, UserSettings.MaxFontScale);
 
-        foreach (string resourceKey in FontScaleResourceKeys)
+        for (int i = 0; i < FontScaleResourceKeys.Length; i++)
         {
+            string resourceKey = FontScaleResourceKeys[i];
             if (!_baseFontSizes.TryGetValue(resourceKey, out double baseValue))
             {
                 continue;
@@ -373,6 +465,7 @@ public partial class App : Application
 
             double scaledValue = Math.Round(baseValue * clampedScale, 2);
             Resources[resourceKey] = scaledValue;
+            Resources[AppVarFontScaleKeys[i]] = scaledValue;
         }
 
         Log.Logger.Debug("Applied font scale: {Scale}", clampedScale);

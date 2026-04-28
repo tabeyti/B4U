@@ -1,0 +1,232 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Models.TreeDataGrid;
+using Avalonia.Controls.Selection;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Reactive.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using ReactiveUI;
+using ReactiveUI.SourceGenerators;
+using B4U.Common;
+using B4U.Perforce;
+using B4U.Perforce.Records;
+using B4U.Services.Base;
+using ILogger = Serilog.ILogger;
+using Avalonia.Layout;
+using B4U.Models;
+
+namespace B4U.ViewModels.Tools.MergeCopy;
+
+/// <summary>
+/// Dockable tool for branch spec management and merge/copy/integrate operations.
+/// </summary>
+public partial class MergeCopyToolViewModel : ToolViewModelBase
+{
+    private readonly ILogger _logger;
+    private readonly IBranchService _branchService;
+    private readonly INotificationService _notificationService;
+    private readonly IDiffCoordinatorService _diffCoordinator;
+    private readonly PerforceService _perforceService;
+    private readonly SemaphoreSlim _refreshGate = new(1, 1);
+    private bool _hasLoaded;
+
+    public ObservableCollection<BranchListItemViewModel> Branches { get; } = [];
+    public FlatTreeDataGridSource<BranchListItemViewModel> BranchesSource { get; }
+    public BranchSpecDetailViewModel DetailPanel { get; }
+
+    [Reactive] private bool _hasDetailSpec;
+    [Reactive] private bool _showingBranchDiff;
+    [Reactive] private BranchDiffDocumentViewModel? _branchDiffPanel;
+
+    [Reactive] private BranchListItemViewModel? _selectedBranch;
+    [Reactive] private string _nameFilter = string.Empty;
+    [Reactive] private bool _showMyBranchesOnly;
+    [Reactive] private int _totalCount;
+
+    public MergeCopyToolViewModel(
+        ILogger logger,
+        IBranchService branchService,
+        INotificationService notificationService,
+        IDiffCoordinatorService diffCoordinator,
+        PerforceService perforceService)
+    {
+        _logger = logger;
+        _branchService = branchService;
+        _notificationService = notificationService;
+        _diffCoordinator = diffCoordinator;
+        _perforceService = perforceService;
+
+        IconKey = AppIconKeys.ToolMergeCopy;
+        Id = Title = "Merge & Copy";
+
+        DetailPanel = new BranchSpecDetailViewModel(branchService, logger);
+
+        DetailPanel.WhenAnyValue(d => d.HasSpec)
+            .Subscribe(hasSpec => HasDetailSpec = hasSpec);
+
+        BranchesSource = new FlatTreeDataGridSource<BranchListItemViewModel>(Branches)
+        {
+            Columns =
+            {
+                new TextColumn<BranchListItemViewModel, string>("Name", x => x.Name, width: new GridLength(250)),
+                new TextColumn<BranchListItemViewModel, string>("Owner", x => x.Owner, width: new GridLength(120)),
+                new TextColumn<BranchListItemViewModel, string>("Description", x => x.Description, width: new GridLength(3, GridUnitType.Star)),
+                new TextColumn<BranchListItemViewModel, DateTime?>("Updated", x => x.Updated, width: new GridLength(160)),
+            }
+        };
+
+        BranchesSource.RowSelection!.SingleSelect = true;
+        BranchesSource.RowSelection.SelectionChanged += OnSelectionChanged;
+
+        // Debounced name filter triggers refresh
+        this.WhenAnyValue(vm => vm.NameFilter)
+            .Throttle(TimeSpan.FromMilliseconds(300))
+            .DistinctUntilChanged()
+            .Subscribe(async _ =>
+            {
+                if (!_hasLoaded) return;
+                await Refresh();
+            });
+
+        // "My Branches" toggle triggers refresh
+        this.WhenAnyValue(vm => vm.ShowMyBranchesOnly)
+            .Skip(1)
+            .Subscribe(async _ =>
+            {
+                if (!_hasLoaded) return;
+                await Refresh();
+            });
+
+        // Lazy load on first activation
+        this.WhenAnyValue(vm => vm.IsActive, vm => vm.IsSelected, (a, s) => a || s)
+            .Where(visible => visible)
+            .Subscribe(_ =>
+            {
+                if (_hasLoaded || IsLoading || _perforceService.User is null) return;
+                Task.Run(async () => await Refresh());
+            });
+    }
+
+    [ReactiveCommand]
+    private async Task Refresh()
+    {
+        await _refreshGate.WaitAsync();
+        try
+        {
+            IsLoading = true;
+
+            string? ownerFilter = ShowMyBranchesOnly ? _perforceService.User : null;
+            string? nameFilter = string.IsNullOrWhiteSpace(NameFilter) ? null : $"*{NameFilter.Trim()}*";
+
+            IReadOnlyList<BranchRecord> records = await _branchService.ListBranchesAsync(
+                nameFilter, ownerFilter, maxResults: 500);
+
+            Branches.Clear();
+            foreach (BranchRecord record in records)
+            {
+                Branches.Add(new BranchListItemViewModel(record));
+            }
+
+            TotalCount = Branches.Count;
+            _hasLoaded = true;
+
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to refresh branch list");
+            await _notificationService.NotifyError(ex, "Failed to load branches");
+        }
+        finally
+        {
+            IsLoading = false;
+            _refreshGate.Release();
+        }
+    }
+
+    [ReactiveCommand]
+    private void NewBranch()
+    {
+        string currentUser = _perforceService.User ?? string.Empty;
+        DetailPanel.StartNew(currentUser);
+        SelectedBranch = null;
+    }
+
+    [ReactiveCommand]
+    private async Task DeleteBranch()
+    {
+        BranchListItemViewModel? target = SelectedBranch;
+        if (target is null) return;
+
+        bool deleted = await _branchService.DeleteBranchSpecAsync(target.Name);
+        if (deleted)
+        {
+            Branches.Remove(target);
+            TotalCount = Branches.Count;
+            DetailPanel.Clear();
+            await _notificationService.NotifySuccess($"Deleted branch spec '{target.Name}'.", "Delete Branch");
+        }
+        else
+        {
+            await _notificationService.NotifyError($"Failed to delete branch spec '{target.Name}'.", "Delete Branch");
+        }
+    }
+
+    [ReactiveCommand]
+    private async Task ShowBranchDiff()
+    {
+        string? branchName = SelectedBranch?.Name ?? DetailPanel.BranchName;
+        if (string.IsNullOrWhiteSpace(branchName))
+        {
+            await _notificationService.NotifyWarning("Select a branch spec first.", "Branch Diff");
+            return;
+        }
+
+        var diffVm = new BranchDiffDocumentViewModel(
+            _logger, _branchService, _perforceService, _notificationService, _diffCoordinator);
+        BranchDiffPanel = diffVm;
+        ShowingBranchDiff = true;
+        await diffVm.LoadAsync(branchName);
+    }
+
+    [ReactiveCommand]
+    private void CloseBranchDiff()
+    {
+        ShowingBranchDiff = false;
+        BranchDiffPanel = null;
+    }
+
+    public void ResetForConnectionChange()
+    {
+        _hasLoaded = false;
+        Branches.Clear();
+        TotalCount = 0;
+        SelectedBranch = null;
+        DetailPanel.Clear();
+        CloseBranchDiff();
+    }
+
+    public async Task OnConnectionChangedAsync(bool reloadIfVisible = true)
+    {
+        ResetForConnectionChange();
+        if (reloadIfVisible && (IsActive || IsSelected))
+        {
+            await Refresh();
+        }
+    }
+
+    private void OnSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<BranchListItemViewModel> args)
+    {
+        SelectedBranch = BranchesSource.RowSelection?.SelectedItem;
+        if (SelectedBranch is not null)
+        {
+            _ = DetailPanel.LoadAsync(SelectedBranch.Name);
+        }
+        else
+        {
+            DetailPanel.Clear();
+        }
+    }
+
+}
