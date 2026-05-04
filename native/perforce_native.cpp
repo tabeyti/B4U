@@ -3,6 +3,126 @@
 #include "single_connection.h"
 #include "ticket_utils.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#include <dbghelp.h>
+#include <atomic>
+#include <cstdio>
+#endif
+
+#ifdef _WIN32
+namespace
+{
+std::atomic<long> g_dumpWriteInProgress{0};
+PVOID g_vectoredExceptionHandler = nullptr;
+
+bool IsDumpWorthyException(DWORD code)
+{
+    return code == EXCEPTION_ACCESS_VIOLATION
+        || code == EXCEPTION_ILLEGAL_INSTRUCTION
+        || code == EXCEPTION_STACK_OVERFLOW
+        || code == EXCEPTION_ARRAY_BOUNDS_EXCEEDED
+        || code == EXCEPTION_DATATYPE_MISALIGNMENT
+        || code == EXCEPTION_IN_PAGE_ERROR;
+}
+
+void ResolveDumpDirectory(char* buffer, DWORD bufferLength)
+{
+    DWORD length = GetEnvironmentVariableA("B4U_NATIVE_CRASH_DUMP_DIR", buffer, bufferLength);
+    if (length > 0 && length < bufferLength)
+    {
+        CreateDirectoryA(buffer, nullptr);
+        return;
+    }
+
+    length = GetTempPathA(bufferLength, buffer);
+    if (length == 0 || length >= bufferLength)
+    {
+        std::snprintf(buffer, bufferLength, ".");
+        return;
+    }
+
+    size_t offset = std::strlen(buffer);
+    if (offset > 0 && buffer[offset - 1] != '\\' && buffer[offset - 1] != '/')
+    {
+        std::snprintf(buffer + offset, bufferLength - offset, "\\");
+        offset = std::strlen(buffer);
+    }
+
+    std::snprintf(buffer + offset, bufferLength - offset, "B4U.NativeDumps");
+    CreateDirectoryA(buffer, nullptr);
+}
+
+LONG CALLBACK B4UNativeVectoredExceptionHandler(PEXCEPTION_POINTERS exceptionPointers)
+{
+    if (!exceptionPointers || !exceptionPointers->ExceptionRecord)
+    {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    if (!IsDumpWorthyException(exceptionPointers->ExceptionRecord->ExceptionCode))
+    {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    if (g_dumpWriteInProgress.exchange(1) != 0)
+    {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    char dumpDirectory[MAX_PATH]{};
+    ResolveDumpDirectory(dumpDirectory, static_cast<DWORD>(sizeof(dumpDirectory)));
+
+    SYSTEMTIME now;
+    GetSystemTime(&now);
+
+    char dumpPath[MAX_PATH]{};
+    std::snprintf(
+        dumpPath,
+        sizeof(dumpPath),
+        "%s\\B4U-native-crash-%lu-%04u%02u%02u-%02u%02u%02u.dmp",
+        dumpDirectory,
+        GetCurrentProcessId(),
+        now.wYear,
+        now.wMonth,
+        now.wDay,
+        now.wHour,
+        now.wMinute,
+        now.wSecond);
+
+    HANDLE file = CreateFileA(
+        dumpPath,
+        GENERIC_WRITE,
+        0,
+        nullptr,
+        CREATE_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL,
+        nullptr);
+
+    if (file != INVALID_HANDLE_VALUE)
+    {
+        MINIDUMP_EXCEPTION_INFORMATION exceptionInfo;
+        exceptionInfo.ThreadId = GetCurrentThreadId();
+        exceptionInfo.ExceptionPointers = exceptionPointers;
+        exceptionInfo.ClientPointers = FALSE;
+
+        MiniDumpWriteDump(
+            GetCurrentProcess(),
+            GetCurrentProcessId(),
+            file,
+            MiniDumpWithFullMemory,
+            &exceptionInfo,
+            nullptr,
+            nullptr);
+
+        CloseHandle(file);
+    }
+
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+}
+#endif
+
 extern "C" {
 
 DLL_EXPORT void
@@ -140,3 +260,26 @@ p4_pool_destroy(P4PoolHandle poolHandle)
 }
 
 } /* extern "C" */
+
+#ifdef _WIN32
+BOOL APIENTRY DllMain(HMODULE, DWORD reason, LPVOID)
+{
+    if (reason == DLL_PROCESS_ATTACH)
+    {
+        if (!g_vectoredExceptionHandler)
+        {
+            g_vectoredExceptionHandler = AddVectoredExceptionHandler(1, B4UNativeVectoredExceptionHandler);
+        }
+    }
+    else if (reason == DLL_PROCESS_DETACH)
+    {
+        if (g_vectoredExceptionHandler)
+        {
+            RemoveVectoredExceptionHandler(g_vectoredExceptionHandler);
+            g_vectoredExceptionHandler = nullptr;
+        }
+    }
+
+    return TRUE;
+}
+#endif

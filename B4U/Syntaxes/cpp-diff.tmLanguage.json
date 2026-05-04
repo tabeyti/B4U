@@ -1,0 +1,36 @@
+{
+	"information_for_contributors": [
+		"Diff highlighting over c++ highlighteing"
+	],
+	"version": "https://github.com/emilast/vscode-logfile-highlighter/commit/396c8552ff99d0e07142fdd940d75dae212dd28c",
+	"name": "CPP Diff",
+	"scopeName": "source.cpp-diff",
+	"patterns": [
+		{
+			"match": ".*\\s+if\\s?\\(.*",
+			"name": "markup.deleted log.warning"
+		},
+		{ "include": "#inserted" },
+		{ "include": "#deleted" },
+		{ "include": "source.cpp" }
+	],
+	"repository": {
+		"inserted": {
+			"begin": "^(\\+)(?!\\+)",
+			"beginCaptures": { "1": { "name": "markup.inserted.diff" } },
+			"end": "$\\n?",
+			"patterns": [
+				{ "include": "source.cpp" }
+			]
+		},
+
+		"deleted": {
+			"begin": "^(-)(?!-)",
+			"beginCaptures": { "1": { "name": "markup.deleted.diff" } },
+			"end": "$\\n?",
+			"patterns": [
+				{ "include": "source.cpp" }
+			]
+		}
+	}
+}

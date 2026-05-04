@@ -1,3 +1,4 @@
+using B4U.Common;
 using B4U.Configuration;
 using B4U.Services.Base;
 using B4U.ViewModels.Dialogs.Base;
@@ -19,7 +20,7 @@ public partial class HistoryToolSettingsDialogViewModel : ToolSettingsDialogView
     public override string SettingsTitle => "History Tool Settings";
 
     /// <inheritdoc />
-    public override string SettingsIconKey => "mdi-history";
+    public override string SettingsIconKey => AppIconKeys.ToolHistory;
 
     public HistoryToolSettingsDialogViewModel(ILogger logger, INotificationService notificationService)
         : base(logger, notificationService)

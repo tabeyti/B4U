@@ -1,0 +1,39 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:locale="clr-namespace:Semi.Avalonia.Locale;assembly=Semi.Avalonia"
+        xmlns:semi="using:Semi.Avalonia">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <!-- Theme-specific color schemes -->
+            <!-- Each scheme loads Semi.Avalonia base + B4U overrides -->
+            <ResourceDictionary.ThemeDictionaries>
+                <!-- Light theme (Avalonia Default) -->
+                <ResourceInclude x:Key="Default" Source="avares://B4U/Styles/Schemes/LightScheme.axaml" />
+                <!-- Light theme (explicit) -->
+                <ResourceInclude x:Key="Light" Source="avares://B4U/Styles/Schemes/LightScheme.axaml" />
+                <!-- Dark theme -->
+                <ResourceInclude x:Key="Dark" Source="avares://B4U/Styles/Schemes/DarkScheme.axaml" />
+                <!-- Semi.Avalonia HighContrast themes -->
+                <ResourceInclude x:Key="{x:Static semi:SemiTheme.Aquatic}" Source="avares://B4U/Styles/Schemes/AquaticScheme.axaml" />
+                <ResourceInclude x:Key="{x:Static semi:SemiTheme.Desert}" Source="avares://B4U/Styles/Schemes/DesertScheme.axaml" />
+                <ResourceInclude x:Key="{x:Static semi:SemiTheme.Dusk}" Source="avares://B4U/Styles/Schemes/DuskScheme.axaml" />
+                <ResourceInclude x:Key="{x:Static semi:SemiTheme.NightSky}" Source="avares://B4U/Styles/Schemes/NightSkyScheme.axaml" />
+            </ResourceDictionary.ThemeDictionaries>
+            
+            <!-- Shared resources loaded for all themes -->
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Semi.Avalonia shared controls and themes -->
+                <ResourceInclude Source="avares://Semi.Avalonia/Controls/_index.axaml" />
+                <ResourceInclude Source="avares://Semi.Avalonia/Themes/Shared/_index.axaml" />
+                <ResourceInclude Source="avares://Semi.Avalonia/Tokens/Variables.axaml" />
+                
+                <!-- B4U variable overrides (sizing, spacing, fonts) -->
+                <ResourceInclude Source="avares://B4U/Styles/Variables.axaml" />
+                
+                <!-- Locale -->
+                <locale:en_us/>
+                
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Styles.Resources>
+</Styles>

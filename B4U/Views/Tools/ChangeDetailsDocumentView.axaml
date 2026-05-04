@@ -10,7 +10,7 @@
              xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:conv="using:B4U.Converters"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:pcs="using:B4U.Perforce.Records"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
              x:DataType="vm:Tools.ChangeDetailsViewModel"
@@ -20,6 +20,7 @@
         <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter"/>
     </UserControl.Resources>
 
+    <ContentPage Header="{Binding ChangeNumber, StringFormat='Change {0}'}">
     <u:LoadingContainer IsLoading="{Binding IsLoading}"
                         LoadingMessage="Loading change details..."
                         HorizontalAlignment="Stretch"
@@ -42,7 +43,7 @@
                         <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8">
                             <Label Classes="Ghost Blue"
                                    Theme="{StaticResource TagLabel}"
-                                   FontSize="{DynamicResource SemiFontSizeSmall}"
+                                   FontSize="{DynamicResource AppVar.FontSize.Small}"
                                    VerticalAlignment="Center"
                                    FontWeight="Bold">
                                 <Label.Content>
@@ -53,13 +54,13 @@
                                    Theme="{StaticResource TagLabel}"
                                    Content="{Binding Status}"
                                    VerticalAlignment="Center"
-                                   FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
                             <Button ToolTip.Tip="Show Change In Swarm"
                                     Classes="Small"
                                     Theme="{DynamicResource BorderlessButton}"
                                     Command="{Binding ShowSwarmChangeCommand}"
                                     VerticalAlignment="Center">
-                                <i:Icon Value="mdi-open-in-new" FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Open}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                             </Button>
                         </StackPanel>
 
@@ -69,8 +70,8 @@
                                    Margin="0,0,12,4"
                                    VerticalAlignment="Center"/>
                         <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <i:Icon Value="mdi-account"
-                                    FontSize="{DynamicResource SemiFontSizeHeader6}"
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Account}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H6}"
                                     Foreground="{DynamicResource SemiBlue5Color}"
                                     VerticalAlignment="Center"/>
                             <HyperlinkButton Content="{Binding SubmittedBy}"
@@ -84,8 +85,8 @@
                                    Margin="0,0,12,4"
                                    VerticalAlignment="Center"/>
                         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                            <i:Icon Value="mdi-desktop-classic"
-                                    FontSize="{DynamicResource SemiFontSizeHeader6}"
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Desktop}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H6}"
                                     Foreground="{DynamicResource SemiGreen5Color}"
                                     VerticalAlignment="Center"/>
                             <HyperlinkButton Content="{Binding Workspace}"
@@ -99,8 +100,8 @@
                                    Margin="0,0,12,0"
                                    VerticalAlignment="Center"/>
                         <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                            <i:Icon Value="mdi-calendar"
-                                    FontSize="{DynamicResource SemiFontSizeHeader6}"
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Calendar}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H6}"
                                     Foreground="{DynamicResource SemiOrange5Color}"
                                     VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding SubmittedDate, Converter={StaticResource TimeAgoDateConverter}}"
@@ -112,8 +113,8 @@
                         <ToggleButton IsChecked="{Binding HeaderVisible, Mode=TwoWay}"
                                       ToolTip.Tip="Show/Hide Change Description"
                                       HorizontalAlignment="Right">
-                            <i:Icon Value="mdi-eye-outline"
-                                    FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.ViewDetails}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                         </ToggleButton>
                     </StackPanel>
                 </Grid>
@@ -145,7 +146,7 @@
                                 DataContext="{Binding ., Converter={x:Static conv:DescribeFileConverters.ToActionIconInfo}}"
                                 x:DataType="conv:FileActionIconStyleInfo"
                                 VerticalAlignment="Center"
-                                FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+                                FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                     </DataTemplate>
                     <DataTemplate x:Key="TypeCell" x:DataType="pcs:DescribeFile">
                         <Label Classes.LightBlue="{Binding FileType, Converter={x:Static conv:FileTypeColorConverters.IsBinary}}"
@@ -166,11 +167,12 @@
                     <DataTemplate x:Key="SizeCell" x:DataType="pcs:DescribeFile">
                         <TextBlock Text="{Binding FileSize, Converter={x:Static conv:CommonStaticConverters.ToSizeString}}"
                                    Foreground="{DynamicResource SemiGrey6Color}"
-                                   FontSize="11"
+                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                    VerticalAlignment="Center"/>
                     </DataTemplate>
                 </controls:FlatFileGridControl.Resources>
             </controls:FlatFileGridControl>
         </Grid>
     </u:LoadingContainer>
+    </ContentPage>
 </UserControl>

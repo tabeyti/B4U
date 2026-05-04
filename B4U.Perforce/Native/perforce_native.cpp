@@ -549,35 +549,42 @@ struct P4ConnectionPool
         }
 
         auto& connection = it->second;
+        bool dropConnectionAfterUnlock = false;
 
-        // Execute command with connection-specific lock
-        std::lock_guard<std::mutex> connLock(connection->runMtx);
+        {
+            // Execute command with connection-specific lock.
+            std::lock_guard<std::mutex> connLock(connection->runMtx);
 
-        // Set up cancellation callback - called every 0.5 seconds during command execution
-        CancellableKeepAlive keepAlive(&request.cancelled);
-        connection->api.SetBreak(&keepAlive);
+            // Set up cancellation callback - called every 0.5 seconds during command execution
+            CancellableKeepAlive keepAlive(&request.cancelled);
+            connection->api.SetBreak(&keepAlive);
 
-        JsonUser ju(request.callback, request.userData, request.inputCallback);
+            JsonUser ju(request.callback, request.userData, request.inputCallback);
 
-        // Convert args to char* array
-        std::vector<char*> argv;
-        for (const auto& arg : request.args) {
-            argv.push_back(const_cast<char*>(arg.c_str()));
+            // Convert args to char* array
+            std::vector<char*> argv;
+            for (const auto& arg : request.args) {
+                argv.push_back(const_cast<char*>(arg.c_str()));
+            }
+
+            connection->api.SetArgv(static_cast<int>(argv.size()), argv.data());
+            connection->api.Run(request.command.c_str(), &ju);
+
+            // Check if command was cancelled during execution.
+            // Mark for removal here, but defer erase until after connLock scope exits to avoid
+            // destroying the connection mutex while still locked.
+            if (request.cancelled.load())
+            {
+                Error finalErr;
+                connection->api.Final(&finalErr);
+                connection->isInitialized = false;
+                dropConnectionAfterUnlock = true;
+            }
         }
 
-        connection->api.SetArgv(static_cast<int>(argv.size()), argv.data());
-        connection->api.Run(request.command.c_str(), &ju);
-
-        // Check if command was cancelled during execution
-        if (request.cancelled.load())
+        if (dropConnectionAfterUnlock)
         {
-            // Connection may be in bad state after cancellation - drop it from pool
-            // so next command gets a fresh connection
-            Error finalErr;
-            connection->api.Final(&finalErr);
-            connection->isInitialized = false;
             connections.erase(request.connectionKey);
-            
             return -2;  // Cancelled
         }
 

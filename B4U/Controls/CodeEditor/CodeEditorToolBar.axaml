@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:controls="using:B4U.Controls.CodeEditor"
+             mc:Ignorable="d"
+             d:DesignWidth="900"
+             d:DesignHeight="60"
+             x:Class="B4U.Controls.CodeEditor.CodeEditorToolBar"
+             x:DataType="controls:CodeEditorToolBar">
+    <u:ToolBar Margin="20,8">
+        <ContentPresenter Content="{Binding LeadingContent, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
+                          VerticalAlignment="Center"
+                          Margin="0,0,8,0"/>
+        <CheckBox VerticalAlignment="Center"
+                  IsChecked="{Binding WordWrap, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}, Mode=TwoWay}"
+                  Content="Word wrap"/>
+        <u:NumericIntUpDown AllowDrag="True"
+                            Classes="Small"
+                            InnerLeftContent="Font size: "
+                            Step="1"
+                            Minimum="1"
+                            Value="{Binding EditorFontSize, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}, Mode=TwoWay}"
+                            Watermark="Font Size"/>
+        <u:ToolBarSeparator />
+        <Button Classes="Small Ghost"
+                ToolTip.Tip="Open this document as a new tab"
+                Theme="{DynamicResource BorderlessButton}"
+                Command="{Binding OpenSnapshotCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
+                IsEnabled="{Binding CanOpenSnapshot, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}">
+            <i:Icon Value="{DynamicResource AppIcon.Action.OpenInNewTab}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+        </Button>
+        <u:ToolBarSeparator />
+        <Button Classes="Small Ghost"
+                Theme="{DynamicResource BorderlessButton}"
+                ToolTip.Tip="Go to previous logical item"
+                Command="{Binding PreviousCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}">
+            <i:Icon Value="{DynamicResource AppIcon.ChevronUp}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+        </Button>
+        <Button Classes="Small Ghost"
+                Theme="{DynamicResource BorderlessButton}"
+                ToolTip.Tip="Go to next logical item"
+                Command="{Binding NextCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}">
+            <i:Icon Value="{DynamicResource AppIcon.ChevronDown}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+        </Button>
+        <u:ToolBarSeparator />
+        <Button Classes="Small Ghost"
+                Theme="{DynamicResource BorderlessButton}"
+                ToolTip.Tip="Copy current text to clipboard"
+                Command="{Binding CopyCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}">
+            <i:Icon Value="{DynamicResource AppIcon.Action.Copy}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+        </Button>
+        <Button Classes="Small Ghost"
+                Theme="{DynamicResource BorderlessButton}"
+                ToolTip.Tip="Refresh document"
+                Command="{Binding RefreshCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}">
+            <i:Icon Value="{DynamicResource AppIcon.Refresh}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+        </Button>
+        <u:ToolBarSeparator />
+        <TextBlock Text="{Binding StatusPrefix, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
+                   Margin="6,0,4,0"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource SemiColorPrimary}" />
+        <TextBlock Text="{Binding StatusText, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
+                   ToolTip.Tip="{Binding StatusTooltip, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
+                   TextTrimming="CharacterEllipsis"
+                   MaxWidth="520"
+                   VerticalAlignment="Center" />
+    </u:ToolBar>
+</UserControl>

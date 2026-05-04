@@ -1,0 +1,154 @@
+using System;
+using System.Reactive.Linq;
+using System.Threading.Tasks;
+using ReactiveUI;
+using B4U.State;
+using B4U.Services.Base;
+using B4U.ViewModels.Tools.Pending;
+using B4U.ViewModels.Tools;
+using B4U.ViewModels;
+using Serilog;
+
+namespace B4U.Services.Lifecycle;
+
+/// <summary>
+/// Coordinates connection/session lifecycle reactions across tools and shared state.
+/// </summary>
+public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
+{
+    private readonly ILogger _logger;
+    private readonly AppState _appState;
+    private readonly ConnectionManager _connectionManager;
+    private readonly IFileOpenService _fileOpenService;
+    private readonly PendingViewModel _pendingViewModel;
+    private readonly NavToolViewModel _navToolViewModel;
+    private readonly HistoryToolViewModel _historyToolViewModel;
+    private readonly SearchToolViewModel _searchToolViewModel;
+    private readonly UsersToolViewModel _usersToolViewModel;
+    private readonly WorkspacesToolViewModel _workspacesToolViewModel;
+    private readonly ICommandLogService _commandLogService;
+    private readonly ISwarmService _swarmService;
+    private readonly DockFactory _dockFactory;
+    private bool _started;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ConnectionSessionCoordinator"/> class.
+    /// </summary>
+    public ConnectionSessionCoordinator(
+        ILogger logger,
+        AppState appState,
+        ConnectionManager connectionManager,
+        IFileOpenService fileOpenService,
+        PendingViewModel pendingViewModel,
+        NavToolViewModel navToolViewModel,
+        HistoryToolViewModel historyToolViewModel,
+        SearchToolViewModel searchToolViewModel,
+        UsersToolViewModel usersToolViewModel,
+        WorkspacesToolViewModel workspacesToolViewModel,
+        ICommandLogService commandLogService,
+        ISwarmService swarmService,
+        DockFactory dockFactory)
+    {
+        _logger = logger;
+        _appState = appState;
+        _connectionManager = connectionManager;
+        _fileOpenService = fileOpenService;
+        _pendingViewModel = pendingViewModel;
+        _navToolViewModel = navToolViewModel;
+        _historyToolViewModel = historyToolViewModel;
+        _searchToolViewModel = searchToolViewModel;
+        _usersToolViewModel = usersToolViewModel;
+        _workspacesToolViewModel = workspacesToolViewModel;
+        _commandLogService = commandLogService;
+        _swarmService = swarmService;
+        _dockFactory = dockFactory;
+    }
+
+    /// <inheritdoc />
+    public void Start()
+    {
+        if (_started)
+        {
+            return;
+        }
+
+        _started = true;
+
+        _appState.WhenAnyValue(vm => vm.ActiveOpenInEditorFileRecord)
+            .Subscribe(fileRecord => _fileOpenService.QueueDepotFileOpen(fileRecord));
+
+        _connectionManager.WhenAnyValue(cm => cm.ActiveConnection)
+            .Skip(1)
+            .Subscribe(_ => OnConnectionVersionChanged());
+
+        _workspacesToolViewModel.WorkspaceSwitchRequested += OnWorkspaceSwitchRequestedAsync;
+    }
+
+    private async void OnConnectionVersionChanged()
+    {
+        try
+        {
+            await ClearConnectionScopedStateAsync();
+
+            if (_connectionManager.ActiveConnection == null)
+            {
+                return;
+            }
+
+            await _pendingViewModel.Initialize();
+            await _navToolViewModel.Initialize();
+            await _usersToolViewModel.OnConnectionChangedAsync();
+            await _workspacesToolViewModel.OnConnectionChangedAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Error refreshing after connection change");
+        }
+    }
+
+    private async Task OnWorkspaceSwitchRequestedAsync(string newWorkspace)
+    {
+        try
+        {
+            _logger.Information("Workspace switched to {Workspace}, refreshing dependent tools", newWorkspace);
+
+            _appState.CurrentDepotPath = "/";
+            _appState.CurrentLocalPath = string.Empty;
+            _appState.ActiveFileRecord = null;
+            _appState.ActiveChangeRecord = null;
+            _appState.ActiveDescribeFile = null;
+            _appState.ActiveOpenInEditorFileRecord = null;
+            _appState.ActiveOpenedChangeFilePath = null;
+            await _pendingViewModel.Initialize();
+            await _navToolViewModel.Initialize();
+
+            _historyToolViewModel.ResetForConnectionChange();
+            _searchToolViewModel.ResetForConnectionChange();
+            _dockFactory.ResetConnectionScopedTools();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Error refreshing after workspace switch to {Workspace}", newWorkspace);
+        }
+    }
+
+    private async Task ClearConnectionScopedStateAsync()
+    {
+        _appState.ActiveChangeRecord = null;
+        _appState.ActiveDescribeFile = null;
+        _appState.ActiveFileRecord = null;
+        _appState.ActiveOpenInEditorFileRecord = null;
+        _appState.ActiveOpenedChangeFilePath = null;
+        _appState.CurrentDepotPath = string.Empty;
+        _appState.CurrentLocalPath = string.Empty;
+        _historyToolViewModel.ResetForConnectionChange();
+        _searchToolViewModel.ResetForConnectionChange();
+        _pendingViewModel.ResetForConnectionChange();
+        _usersToolViewModel.ResetForConnectionChange();
+        _workspacesToolViewModel.ResetForConnectionChange();
+        _dockFactory.ResetConnectionScopedTools();
+
+        _commandLogService.Clear();
+        await _swarmService.ResetForConnectionChangeAsync();
+    }
+}

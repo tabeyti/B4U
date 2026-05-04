@@ -9,7 +9,7 @@
              xmlns:u="https://irihi.tech/ursa"
              xmlns:conv="using:B4U.Converters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              x:DataType="vm:Tools.HistoryToolViewModel"
              x:Class="B4U.Views.Tools.HistoryToolView">
 
@@ -30,7 +30,7 @@
                 CornerRadius="4"
                 IsVisible="{Binding ViewMode, Converter={x:Static conv:EnumConverters.IsFileHistoryMode}}">
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <i:Icon Value="mdi-file-document-outline" FontSize="14" VerticalAlignment="Center"/>
+                <i:Icon Value="{DynamicResource AppIcon.Entity.File}" FontSize="{DynamicResource AppVar.FontSize.H6}" VerticalAlignment="Center"/>
                 <TextBlock Text="{Binding CurrentFilePath}" 
                             VerticalAlignment="Center"/>
             </StackPanel>
@@ -58,11 +58,11 @@
                                 Theme="{DynamicResource BorderlessButton}"
                                 Command="{Binding RefreshCommand}"
                                 ToolTip.Tip="Refresh History">
-                            <i:Icon Value="mdi-refresh"
-                                    FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                            <i:Icon Value="{DynamicResource AppIcon.Refresh}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H6}" />
                         </Button>
 					</StackPanel>
-					<TextBlock Text="{Binding ResultTotals}" FontSize="10" Margin="2"/>
+					<TextBlock Text="{Binding ResultTotals}" FontSize="{DynamicResource AppVar.FontSize.Small}" Margin="2"/>
 				</StackPanel>
 			</StackPanel>
 		</Expander>
@@ -100,8 +100,8 @@
                 </DataTemplate>
                 <DataTemplate x:Key="DescriptionCell" x:DataType="vm:Tools.HistoryTreeRowViewModel">
                     <StackPanel Orientation="Horizontal" Spacing="5" Margin="5,0" VerticalAlignment="Center">
-                        <i:Icon Value="mdi-information"
-								FontSize="{DynamicResource SemiFontSizeRegular}"
+                        <i:Icon Value="{DynamicResource AppIcon.Status.Info}"
+								FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                 Foreground="{DynamicResource SemiBlue5Color}"
                                 VerticalAlignment="Center"
                                 ToolTip.Tip="{Binding Description}"/>
@@ -115,7 +115,7 @@
                     <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                    <Setter Property="Background" Value="{DynamicResource SemiColorFill0}"/>
                 </Style>
             </TreeDataGrid.Styles>
         </TreeDataGrid>
@@ -134,33 +134,33 @@
                 <ContextMenu>
                     <MenuItem Header="Get This Revision" Command="{Binding GetRevisionCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-download"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Sync}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Undo Changes..." Command="{Binding UndoFileRevisionCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-file-undo"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Revert}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Open Changelist Details" Command="{Binding OpenChangeDetailsCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-information-outline"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Status.InfoOutline}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator/>
                     <MenuItem Header="Diff Against Previous" Command="{Binding DiffAgainstPreviousCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-file-compare"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Diff}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Diff Against Workspace" Command="{Binding DiffAgainstWorkspaceCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-folder-sync-outline"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.DiffWorkspace}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Blame This Revision" Command="{Binding BlameRevisionCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-account-search-outline"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.BlameDocument}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                 </ContextMenu>
@@ -178,8 +178,8 @@
                 </DataTemplate>
                 <DataTemplate x:Key="FileDescriptionCell" x:DataType="vm:Tools.FileHistoryRowViewModel">
                     <StackPanel Orientation="Horizontal" Spacing="5" Margin="5,0" VerticalAlignment="Center">
-                        <i:Icon Value="mdi-information"
-                                FontSize="{DynamicResource SemiFontSizeRegular}"
+                        <i:Icon Value="{DynamicResource AppIcon.Status.Info}"
+                                FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                 Foreground="{DynamicResource SemiBlue5Color}"
                                 VerticalAlignment="Center"
                                 ToolTip.Tip="{Binding Description}"/>
@@ -193,7 +193,7 @@
                     <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                    <Setter Property="Background" Value="{DynamicResource SemiColorFill0}"/>
                 </Style>
             </TreeDataGrid.Styles>
         </TreeDataGrid>

@@ -1,0 +1,11 @@
+<!-- B4U Light Theme Scheme -->
+<!-- Loads Semi.Avalonia Light base, then applies B4U overrides (includes AppBrush aliases) -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <!-- Semi.Avalonia Light base palette and theme -->
+        <ResourceInclude Source="avares://Semi.Avalonia/Tokens/Palette/Light.axaml" />
+        <ResourceInclude Source="avares://Semi.Avalonia/Themes/Light/_index.axaml" />
+        <!-- B4U overrides + AppBrush aliases for Light theme -->
+        <ResourceInclude Source="avares://B4U/Styles/Tokens/LightOverrides.axaml" />
+    </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

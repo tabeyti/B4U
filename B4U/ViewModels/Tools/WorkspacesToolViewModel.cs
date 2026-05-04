@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
 using Avalonia.Controls.Templates;
@@ -52,7 +52,7 @@ public partial class WorkspacesToolViewModel : ToolViewModelBase
     private readonly ConnectionManager _connectionManager;
 
     /// <summary>
-    /// Event raised when workspace switch is requested. CommandRelayManager subscribes to trigger full app refresh.
+    /// Event raised when workspace switch is requested. Session coordination subscribes to trigger dependent refreshes.
     /// </summary>
     public event Func<string, Task>? WorkspaceSwitchRequested;
 
@@ -73,7 +73,7 @@ public partial class WorkspacesToolViewModel : ToolViewModelBase
         _pageSize = userSettings.DefaultPageSize;
         _connectionManager = connectionManager;
 
-        IconKey = "mdi-laptop-account";
+        IconKey = AppIconKeys.ToolWorkspaces;
         Id = Title = "Workspaces";
 
         WorkspacesSource = new FlatTreeDataGridSource<WorkspaceRecord>(DisplayableWorkspaces)
@@ -85,11 +85,11 @@ public partial class WorkspacesToolViewModel : ToolViewModelBase
                     new FuncDataTemplate<WorkspaceRecord>((record, _) =>
                     {
                         if (record?.IsCurrentWorkspace != true) return null;
-                        var icon = new Projektanker.Icons.Avalonia.Icon 
-                        { 
-                            Value = "mdi-check-circle", 
-                            Foreground = ThemeResourceResolver.ResolveBrush("AppBrush.Success", new SolidColorBrush(Color.FromRgb(0x4A, 0x90, 0xE2), 0.85)), 
-                            FontSize = 14 
+                        var icon = new Optris.Icons.Avalonia.Icon
+                        {
+                            Value = ThemeResourceResolver.ResolveIcon(AppIconKeys.StatusApproved),
+                            Foreground = ThemeResourceResolver.ResolveBrush("AppBrush.Success", new SolidColorBrush(Color.FromRgb(0x4A, 0x90, 0xE2), 0.85)),
+                            FontSize = ThemeResourceResolver.ResolveDouble(AppVarKeys.FontSizeH6, 14)
                         };
                         icon.Classes.Add("Success");
                         return icon;
@@ -115,7 +115,7 @@ public partial class WorkspacesToolViewModel : ToolViewModelBase
             });
 
         this.WhenAnyValue(vm => vm.UserFilter)
-            .Throttle(TimeSpan.FromMilliseconds(250), RxApp.MainThreadScheduler)
+            .Throttle(TimeSpan.FromMilliseconds(250), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .DistinctUntilChanged()
             .Subscribe(async _ =>
             {

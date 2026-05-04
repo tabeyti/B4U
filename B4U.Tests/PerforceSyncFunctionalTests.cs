@@ -7,6 +7,7 @@ using Serilog;
 using Xunit.Sdk;
 namespace B4U.Tests;
 
+[Trait("Category", "Functional")]
 public sealed class PerforceSyncFunctionalTests
 {
     [Fact]

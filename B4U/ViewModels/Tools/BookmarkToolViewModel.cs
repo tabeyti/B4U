@@ -2,13 +2,13 @@ using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
 using Avalonia.Threading;
+using B4U.Common;
 using B4U.Models;
 using B4U.Services;
 using B4U.Services.Base;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
-using Splat;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -28,20 +28,9 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
     private readonly INotificationService _notificationService;
     private readonly IClipboardService _clipboardService;
     private readonly ConnectionManager _connectionManager;
-
-    private CommandRelayManager _commandRelayManager;
-    private CommandRelayManager CommandRelayManager
-    {
-        get
-        {
-            if (null == _commandRelayManager)
-            {
-                _commandRelayManager = Locator.Current.GetService<CommandRelayManager>() ?? 
-                    throw new InvalidOperationException("Unable to resolve command relay service.");
-            }
-            return _commandRelayManager;
-        }
-    }
+    private readonly IFileOpenService _fileOpenService;
+    private readonly IToolNavigationService _toolNavigationService;
+    private readonly IPathResolutionService _pathResolutionService;
 
     /// <summary>
     /// All bookmarks for the current connection.
@@ -67,14 +56,20 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
         IBookmarkService bookmarkService,
         INotificationService notificationService,
         IClipboardService clipboardService,
-        ConnectionManager connectionManager)
+        ConnectionManager connectionManager,
+        IFileOpenService fileOpenService,
+        IToolNavigationService toolNavigationService,
+        IPathResolutionService pathResolutionService)
     {
         _logger = logger;
         _bookmarkService = bookmarkService;
         _notificationService = notificationService;
         _clipboardService = clipboardService;
         _connectionManager = connectionManager;
-        IconKey = "mdi-bookmark-multiple-outline";
+        _fileOpenService = fileOpenService;
+        _toolNavigationService = toolNavigationService;
+        _pathResolutionService = pathResolutionService;
+        IconKey = AppIconKeys.ToolBookmark;
         Id = Title = "Bookmarks";
 
         BookmarkSource = new FlatTreeDataGridSource<Bookmark>(VisibleBookmarks)
@@ -125,7 +120,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
 
         this.WhenAnyValue(vm => vm.TextFilter)
             .Throttle(TimeSpan.FromMilliseconds(200))
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => ApplyFilter());
 
         this.WhenAnyValue(vm => vm.VisibleBookmarks.Count, vm => vm.AllBookmarks.Count,
@@ -163,7 +158,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
             switch (bookmark.Type)
             {
                 case BookmarkType.File:
-                    await CommandRelayManager.OpenFileInEditorAsync(bookmark.Path, isLocal: false);
+                    await _fileOpenService.OpenFileInEditorAsync(bookmark.Path, isLocal: false);
                     break;
 
                 case BookmarkType.Folder:
@@ -171,7 +166,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
                     break;
 
                 case BookmarkType.Changelist:
-                    await CommandRelayManager.OpenSubmittedChangeAsync(bookmark.Path);
+                    await _toolNavigationService.OpenSubmittedChangeAsync(bookmark.Path);
                     break;
             }
         }
@@ -201,7 +196,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
             return;
         }
 
-        await CommandRelayManager.ShowInNavigatorAsync(bookmark.Path);
+        await _toolNavigationService.ShowInNavigatorAsync(bookmark.Path);
     }
 
     /// <summary>
@@ -356,7 +351,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
     {
         try
         {
-            var localPaths = await CommandRelayManager.GetLocalPathsAsync([depotPath]);
+            var localPaths = await _pathResolutionService.GetLocalPathsAsync([depotPath]);
             if (localPaths.Count == 0)
             {
                 await _notificationService.NotifyWarning($"Could not resolve local path for: {depotPath}", "Bookmark");

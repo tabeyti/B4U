@@ -18,7 +18,6 @@ using B4U.State;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
-using Splat;
 using ILogger = Serilog.ILogger;
 
 namespace B4U.ViewModels.Tools;
@@ -30,6 +29,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     private PerforceService PerforceService { get; }
     private ISwarmService SwarmService { get; }
     private AppState AppState { get; }
+    private IToolNavigationService ToolNavigationService { get; }
 
     // Metadata properties
     [Reactive] private string _changeNumber = string.Empty;
@@ -59,7 +59,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     /// <summary>
     /// Gets the grid source exposed to the shared file-grid control.
     /// </summary>
-    public override object GridSource => FilesSource;
+    public override ITreeDataGridSource? GridSource => FilesSource;
 
     // Selected file for diff viewing
     [Reactive] private DescribeFile? _selectedFile;
@@ -93,7 +93,8 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
         PerforceService perforceService,
         ISwarmService swarmService,
         AppState appState,
-        UserSettings userSettings)
+        UserSettings userSettings,
+        IToolNavigationService toolNavigationService)
         : base(userSettings)
     {
         Logger = logger;
@@ -101,6 +102,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
         PerforceService = perforceService;
         SwarmService = swarmService;
         AppState = appState;
+        ToolNavigationService = toolNavigationService;
 
         // Build TreeDataGrid source with columns
         FilesSource = new FlatTreeDataGridSource<DescribeFile>(DisplayableItems)
@@ -180,13 +182,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
             return;
         }
 
-        if (Locator.Current.GetService(typeof(CommandRelayManager)) is not CommandRelayManager commandRelayManager)
-        {
-            await NotificationService.NotifyError("Unable to resolve command relay service.", "Show In: Users");
-            return;
-        }
-
-        await commandRelayManager.ShowUserInUsersAsync(SubmittedBy);
+        await ToolNavigationService.ShowUserInUsersAsync(SubmittedBy);
     }
 
     [ReactiveCommand]
@@ -198,13 +194,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
             return;
         }
 
-        if (Locator.Current.GetService(typeof(CommandRelayManager)) is not CommandRelayManager commandRelayManager)
-        {
-            await NotificationService.NotifyError("Unable to resolve command relay service.", "Workspace");
-            return;
-        }
-
-        await commandRelayManager.ShowWorkspaceDetailsAsync(Workspace);
+        await ToolNavigationService.ShowWorkspaceDetailsAsync(Workspace);
     }
 
     [ReactiveCommand]

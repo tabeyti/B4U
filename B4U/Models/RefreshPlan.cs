@@ -8,6 +8,7 @@ public record RefreshPlan
     public HashSet<string> ShelvedChanges { get; } = new();
     public HashSet<string> PendingStatusChanges { get; } = new();
     public HashSet<string> PendingListChanges { get; } = new();
+    public HashSet<string> NavDepotFiles { get; } = new();
 
     public RefreshPlan AddOpened(string changeId)
     {
@@ -40,6 +41,21 @@ public record RefreshPlan
         return this;
     }
 
+    public RefreshPlan AddNavDepotFile(string depotFile)
+    {
+        if (!string.IsNullOrWhiteSpace(depotFile)) NavDepotFiles.Add(depotFile);
+        return this;
+    }
+
+    public RefreshPlan AddNavDepotFiles(IEnumerable<string> depotFiles)
+    {
+        foreach (string depotFile in depotFiles)
+        {
+            AddNavDepotFile(depotFile);
+        }
+        return this;
+    }
+
     public static RefreshPlan Merge(params RefreshPlan[] plans)
     {
         var result = new RefreshPlan();
@@ -49,6 +65,7 @@ public record RefreshPlan
             foreach (var s in p.ShelvedChanges) result.ShelvedChanges.Add(s);
             foreach (var changeId in p.PendingStatusChanges) result.PendingStatusChanges.Add(changeId);
             foreach (var changeId in p.PendingListChanges) result.PendingListChanges.Add(changeId);
+            foreach (var depotFile in p.NavDepotFiles) result.NavDepotFiles.Add(depotFile);
         }
         return result;
     }

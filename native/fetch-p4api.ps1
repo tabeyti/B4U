@@ -28,7 +28,7 @@ if ([string]::IsNullOrWhiteSpace($archiveName)) {
     throw "Could not determine archive file name from URI: $Uri"
 }
 
-$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) "b4u-p4api-download"
+$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) "p4p-p4api-download"
 $archivePath = Join-Path $tempDir $archiveName
 $extractRoot = Join-Path $tempDir "extract"
 

@@ -5,6 +5,7 @@ using Serilog;
 
 namespace B4U.Tests;
 
+[Trait("Category", "Functional")]
 public sealed class PerforceSubmitFunctionalTests
 {
     [Fact]

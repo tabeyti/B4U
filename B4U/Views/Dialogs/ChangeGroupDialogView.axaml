@@ -1,4 +1,4 @@
-<UserControl Background="{DynamicResource RibbonBackgroundColor}"
+﻿<UserControl Background="{DynamicResource RibbonBackgroundColor}"
     x:Class="B4U.Views.Dialogs.ChangeGroupDialogView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -6,7 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="using:B4U.ViewModels.Dialogs"
     xmlns:u="https://irihi.tech/ursa"
-    xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+    xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
     d:DesignHeight="800"
     d:DesignWidth="600"
 	MinWidth="500"
@@ -17,22 +17,22 @@
     <Grid RowDefinitions="Auto, *, Auto" Margin="10" ColumnDefinitions="Auto">
         <!-- Header -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
-            <i:Icon 
-                Value="{Binding IsEditMode, Converter={StaticResource BoolToIconConverter}, ConverterParameter=mdi-pencil|mdi-plus-circle}" 
-                FontSize="24"
+            <i:Icon
+                Value="{Binding IsEditMode, Converter={StaticResource BoolToIconConverter}, ConverterParameter=mdi-pencil|mdi-plus-circle}"
+                FontSize="{DynamicResource AppVar.FontSize.H2}"
                 Foreground="{DynamicResource SystemAccentColor}" />
-            <TextBlock 
-                Text="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Edit Change Group|Create Change Group}" 
-                FontSize="{DynamicResource SemiFontSizeHeader5}" 
+            <TextBlock
+                Text="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Edit Change Group|Create Change Group}"
+                FontSize="{DynamicResource AppVar.FontSize.H5}"
                 FontWeight="SemiBold"
                 VerticalAlignment="Center" />
         </StackPanel>
 
         <!-- Content -->
         <u:Form Grid.Row="1" LabelPosition="Top" Margin="0,0,0,24" Width="400">
-			 
+
             <u:FormItem Label="Group Name" IsRequired="True" >
-                <TextBox 
+                <TextBox
                     Text="{Binding GroupName}"
 					HorizontalAlignment="Stretch"
 					HorizontalContentAlignment="Stretch"
@@ -40,9 +40,9 @@
                     u:FocusHelper.DialogFocusHint="True"
                     MaxLength="50" />
             </u:FormItem>
-            
+
             <u:FormItem Label="Description" Margin="0,12,0,0">
-                <TextBox 
+                <TextBox
                     Text="{Binding Description}"
                     Watermark="Optional description..."
                     AcceptsReturn="True"
@@ -50,10 +50,10 @@
                     MinHeight="60"
                     MaxHeight="100" />
             </u:FormItem>
-            
+
             <u:FormItem Label="Group Color" Margin="0,12,0,0">
-                
-                    <ColorPicker 
+
+                    <ColorPicker
 						HorizontalAlignment="Left"
 						Width="32"
 						Height="32"
@@ -67,7 +67,7 @@
 									CornerRadius="3" />
 						</ColorPicker.Content>
 						<ColorPicker.Styles>
-							
+
 							<Style Selector="DropDownButton">
 								<Setter Property="Padding" Value="0" />
 								<Style Selector="^ /template/ PathIcon">
@@ -76,26 +76,26 @@
 							</Style>
 						</ColorPicker.Styles>
 					</ColorPicker>
-                
+
             </u:FormItem>
         </u:Form>
 
         <!-- Buttons -->
-        <StackPanel 
-            Grid.Row="2" 
-            Orientation="Horizontal" 
-            HorizontalAlignment="Right" 
+        <StackPanel
+            Grid.Row="2"
+            Orientation="Horizontal"
+            HorizontalAlignment="Right"
             Spacing="12">
-            
-            <Button 
+
+            <Button
                 Content="Cancel"
                 Command="{Binding CancelCommand}"
                 IsEnabled="{Binding !IsWorking}"
                 MinWidth="80"
                 Theme="{DynamicResource SolidButton}"
                 Classes="Tertiary" />
-            
-            <Button 
+
+            <Button
                 Content="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Save|Create}"
                 Command="{Binding OKCommand}"
                 IsEnabled="{Binding !IsWorking}"
@@ -105,13 +105,13 @@
         </StackPanel>
 
         <!-- Working overlay -->
-        <Border 
+        <Border
             Grid.RowSpan="3"
             Background="{DynamicResource SystemChromeMediumColor}"
             Opacity="0.7"
             IsVisible="{Binding IsWorking}">
-            <StackPanel 
-                HorizontalAlignment="Center" 
+            <StackPanel
+                HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="8">

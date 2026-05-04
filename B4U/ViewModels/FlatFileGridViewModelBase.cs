@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
+using Avalonia.Controls;
 using DynamicData;
 using B4U.Configuration;
 using B4U.Perforce.Records;
@@ -109,7 +110,7 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     /// <summary>
     /// Gets the bound TreeDataGrid source exposed to the shared control.
     /// </summary>
-    public abstract object GridSource { get; }
+    public abstract ITreeDataGridSource? GridSource { get; }
 
     /// <summary>
     /// Gets the type options exposed through the shared control contract.

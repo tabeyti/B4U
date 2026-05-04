@@ -10,6 +10,7 @@ public partial class CommandLogView : ReactiveUserControl<CommandLogViewModel>
     {
         InitializeComponent();
         CommandTreeDataGrid.DoubleTapped += OnTreeDataGridDoubleTapped;
+        SwarmTreeDataGrid.DoubleTapped += OnTreeDataGridDoubleTapped;
     }
 
     private void OnTreeDataGridDoubleTapped(object? sender, TappedEventArgs e)

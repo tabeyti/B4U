@@ -1,3 +1,4 @@
+using B4U.Common;
 using B4U.Configuration.Base;
 using B4U.Services.Base;
 using ReactiveUI.SourceGenerators;
@@ -22,7 +23,7 @@ public abstract partial class ToolSettingsDialogViewModelBase<TSettings> : Dialo
     /// <summary>
     /// The icon key for the settings dialog header (e.g., "mdi-cog-outline").
     /// </summary>
-    public virtual string SettingsIconKey => "mdi-cog-outline";
+    public virtual string SettingsIconKey => AppIconKeys.ActionSettingsOutline;
 
     protected ToolSettingsDialogViewModelBase(ILogger logger, INotificationService notificationService)
         : base(logger, notificationService)

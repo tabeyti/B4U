@@ -1,0 +1,26 @@
+<!-- B4U Desert Theme Scheme -->
+<!-- Loads Semi.Avalonia Desert (HighContrast) base, then applies B4U overrides -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <!-- Semi.Avalonia Desert HighContrast palette and theme -->
+        <ResourceInclude Source="avares://Semi.Avalonia/Tokens/HighContrast/Desert.axaml" />
+        <ResourceInclude Source="avares://Semi.Avalonia/Themes/HighContrast/_index.axaml" />
+        <!-- B4U overrides + AppBrush aliases for Desert theme -->
+        <ResourceInclude Source="avares://B4U/Styles/Tokens/HighContrastOverrides.axaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Ribbon background shader colors (Desert) -->
+    <!-- <Color x:Key="RibbonBackgroundColor">#b88561</Color> -->
+    <Color x:Key="RibbonBackgroundColor">#e0a175</Color>
+    <Color x:Key="RibbonPalette0Color">#724222</Color>
+    <Color x:Key="RibbonPalette1Color">#8C522A</Color>
+    <Color x:Key="RibbonPalette2Color">#A76431</Color>
+    <Color x:Key="RibbonPalette3Color">#C07939</Color>
+    <Color x:Key="RibbonPalette4Color">#DA9345</Color>
+
+    <!-- ListBox hover/selection overlays tuned for Desert -->
+    <SolidColorBrush x:Key="ListBoxItemPointeroverBackground" Color="#338C522A" />
+    <SolidColorBrush x:Key="ListBoxItemSelectedBackground" Color="#4DA76431" />
+    <SolidColorBrush x:Key="ListBoxItemSelectedPointeroverBackground" Color="#66C07939" />
+    <SolidColorBrush x:Key="RadioButtonCardCheckDefaultBorderBrush" Color="#4DA76431" />
+</ResourceDictionary>

@@ -19,7 +19,7 @@ public partial class ToolSwitcherView : ReactiveUserControl<ToolSwitcherViewMode
         {
             disposables(this.WhenAnyValue(x => x.ViewModel!.IsOpen)
                 .Where(isOpen => isOpen)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ => EnsureFocus()));
         });
     }

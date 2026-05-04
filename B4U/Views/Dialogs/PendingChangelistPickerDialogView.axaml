@@ -4,7 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:B4U.ViewModels.Dialogs"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:u="https://irihi.tech/ursa"
              mc:Ignorable="d"
              d:DesignWidth="760"
@@ -20,11 +20,11 @@
         <StackPanel Grid.Row="0"
                     Spacing="6">
             <StackPanel Orientation="Horizontal" Spacing="10">
-                <i:Icon Value="mdi-source-branch"
-                        FontSize="24"
+                <i:Icon Value="{DynamicResource AppIcon.Entity.Branch}"
+                        FontSize="{DynamicResource AppVar.FontSize.H6}"
                         Foreground="{DynamicResource SemiBlue5Color}"/>
                 <TextBlock Text="{Binding HeaderTitle}"
-                           FontSize="{DynamicResource SemiFontSizeHeader5}"
+                           FontSize="{DynamicResource AppVar.FontSize.H5}"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"/>
             </StackPanel>
@@ -45,7 +45,7 @@
                     Classes="Small"
                     IsVisible="{Binding AllowCreate}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <i:Icon Value="mdi-plus" FontSize="{DynamicResource SemiFontSizeHeader6}" VerticalAlignment="Center"/>
+                    <i:Icon Value="{DynamicResource AppIcon.Action.Add}" FontSize="{DynamicResource AppVar.FontSize.H6}" VerticalAlignment="Center"/>
                     <TextBlock Text="New" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
@@ -95,8 +95,8 @@
                             VerticalAlignment="Center"
                             Spacing="8"
                             IsVisible="{Binding !HasVisibleOptions}">
-                    <i:Icon Value="mdi-magnify-close"
-                            FontSize="28"
+                    <i:Icon Value="{DynamicResource AppIcon.Action.Star}"
+                            FontSize="{DynamicResource AppVar.FontSize.H1}"
                             Opacity="0.6"/>
                     <TextBlock Text="No changelists match the current filter."
                                Opacity="0.7"/>

@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using B4U.Configuration;
+using B4U.Services.Base;
 using ReactiveUI.SourceGenerators;
 
 namespace B4U.ViewModels.Tools.Pending;
@@ -26,7 +27,8 @@ public partial class OpenedFilesGridViewModel : PendingChangeGridViewModel
     /// </summary>
     public override string DragDropControlId => "OpenedFilesGrid";
 
-    public OpenedFilesGridViewModel(UserSettings userSettings) : base(userSettings)
+    public OpenedFilesGridViewModel(UserSettings userSettings, IFileOpenService fileOpenService)
+        : base(userSettings, fileOpenService)
     {
     }
 
@@ -39,7 +41,7 @@ public partial class OpenedFilesGridViewModel : PendingChangeGridViewModel
             return;
 
         // Opened files should be opened locally
-        await CommandRelayManager.OpenFileInEditorAsync(SelectedFile.DepotFile, isLocal: true);
+        await FileOpenService.OpenFileInEditorAsync(SelectedFile.DepotFile, isLocal: true);
     }
 
     protected override void CreateTreeView()

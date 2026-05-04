@@ -38,7 +38,9 @@ public sealed class ToolCatalogServiceTests
             tool => Assert.Same(commandLog, tool),
             tool => Assert.Same(diff, tool),
             tool => Assert.Same(blame, tool),
-            tool => Assert.Same(changeDetails, tool));
+            tool => Assert.Same(changeDetails, tool),
+            tool => Assert.Equal("CodeReview", tool.Id),
+            tool => Assert.Equal("MergeCopy", tool.Id));
     }
 
     [Fact]
@@ -66,10 +68,11 @@ public sealed class ToolCatalogServiceTests
 
         Assert.Contains(resolve, primaryTools);
         Assert.Contains(pending, primaryTools);
-        Assert.Equal(3, secondaryTools.Count);
+        Assert.Equal(4, secondaryTools.Count);
         Assert.Same(diff, secondaryTools[0]);
         Assert.Same(blame, secondaryTools[1]);
         Assert.Same(changeDetails, secondaryTools[2]);
+        Assert.Equal("CodeReview", secondaryTools[3].Id);
     }
 
     private static ToolCatalogService CreateCatalog(
@@ -84,8 +87,12 @@ public sealed class ToolCatalogServiceTests
         ToolViewModelBase commandLog,
         ToolViewModelBase diff,
         ToolViewModelBase blame,
-        ToolViewModelBase changeDetails)
+        ToolViewModelBase changeDetails,
+        ToolViewModelBase? codeReview = null,
+        ToolViewModelBase? mergeCopy = null)
     {
+        codeReview ??= new TestToolViewModel("CodeReview");
+        mergeCopy ??= new TestToolViewModel("MergeCopy");
         return new ToolCatalogService(
             nav,
             bookmarks,
@@ -98,7 +105,9 @@ public sealed class ToolCatalogServiceTests
             commandLog,
             diff,
             blame,
-            changeDetails);
+            changeDetails,
+            codeReview,
+            mergeCopy);
     }
 
     private sealed class TestToolViewModel : ToolViewModelBase

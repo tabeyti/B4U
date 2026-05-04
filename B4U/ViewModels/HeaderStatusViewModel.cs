@@ -56,7 +56,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
         ConnManager.WhenAnyValue(cm => cm.ActiveConnection)
             .Where(conn => conn != null)
             .Throttle(TimeSpan.FromMilliseconds(500))
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => LoadCurrentUserAvatarAsync());
 
         // Initial load if already connected

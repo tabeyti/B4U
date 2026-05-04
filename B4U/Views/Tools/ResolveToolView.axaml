@@ -8,7 +8,7 @@
              xmlns:behav="using:B4U.Behaviors"
              xmlns:common="using:B4U.Common"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:tools="using:B4U.ViewModels.Tools"
              xmlns:model="using:B4U.Core.Models"
              mc:Ignorable="d"
@@ -63,8 +63,8 @@
                     VerticalAlignment="Center"
                     HorizontalAlignment="Center"
                     Spacing="16">
-            <i:Icon Value="mdi-source-merge"
-                    FontSize="64"
+            <i:Icon Value="{DynamicResource AppIcon.Tool.Resolve}"
+                    FontSize="{DynamicResource AppVar.FontSize.Display1}"
                     Opacity="0.3" />
             <TextBlock Classes="H4"
                        Text="{Binding EmptyStateTitle}"
@@ -84,8 +84,8 @@
                     <DataTemplate>
                         <StackPanel Orientation="Horizontal"
                                     Spacing="8">
-                            <i:Icon Value="mdi-refresh"
-                                    FontSize="16" />
+                            <i:Icon Value="{DynamicResource AppIcon.Refresh}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H5}" />
                             <TextBlock Text="Load Unresolved Files"
                                        VerticalAlignment="Center" />
                         </StackPanel>
@@ -111,8 +111,8 @@
                                 ToolTip.Tip="Refresh - reload all unresolved files"
                                 Command="{Binding RefreshCommand}"
                                 IsEnabled="{Binding !IsInteractiveSessionActive}">
-                            <i:Icon Value="mdi-refresh"
-                                    FontSize="16" />
+                            <i:Icon Value="{DynamicResource AppIcon.Refresh}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H5}" />
                         </Button>
                         <Rectangle Width="1"
                                    Fill="{DynamicResource SemiColorBorder}"
@@ -223,8 +223,8 @@
                             <StackPanel VerticalAlignment="Center"
                                         HorizontalAlignment="Center"
                                         Spacing="8">
-                                <i:Icon Value="mdi-file-multiple"
-                                        FontSize="48"
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.Files}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Display2}"
                                         Opacity="0.3" />
                                 <TextBlock Text="Multiple files selected"
                                            Classes="H5"
@@ -246,8 +246,8 @@
                                         HorizontalAlignment="Center"
                                         Spacing="8"
                                         IsVisible="{Binding !IsMultipleSelected}">
-                                <i:Icon Value="mdi-cursor-default-click"
-                                        FontSize="48"
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Click}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Display2}"
                                         Opacity="0.3" />
                                 <TextBlock Text="No file selected"
                                            Classes="H5"
@@ -274,7 +274,7 @@
                                 <SelectableTextBlock Grid.Row="1"
                                                      Text="{Binding SelectedItem.LocalPath}"
                                                      Opacity="0.6"
-                                                     FontSize="12"
+                                                     FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                                      TextTrimming="CharacterEllipsis"
                                                      ToolTip.Tip="{Binding SelectedItem.LocalPath}"
                                                      Margin="0,4,0,0" />
@@ -288,8 +288,8 @@
                                         IsVisible="{Binding IsInteractiveSessionActive}">
                                     <StackPanel Orientation="Horizontal"
                                                 Spacing="8">
-                                        <i:Icon Value="mdi-console"
-                                                FontSize="16"
+                                        <i:Icon Value="{DynamicResource AppIcon.Entity.Console}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H5}"
                                                 Foreground="{DynamicResource SemiColorSuccess}" />
                                         <TextBlock Text="{Binding InteractiveSessionStatus}"
                                                    Foreground="{DynamicResource SemiColorSuccess}"
@@ -311,8 +311,8 @@
                                             ToolTip.Tip="Start an interactive resolve session for this file">
                                         <StackPanel Orientation="Horizontal"
                                                     Spacing="6">
-                                            <i:Icon Value="mdi-source-merge"
-                                                    FontSize="16"
+                                            <i:Icon Value="{DynamicResource AppIcon.Tool.Resolve}"
+                                                    FontSize="{DynamicResource AppVar.FontSize.H5}"
                                                     Foreground="{DynamicResource SemiOrange5Color}" />
                                             <TextBlock Text="Start Interactive Resolve"
                                                        VerticalAlignment="Center" />
@@ -338,8 +338,8 @@
                                         ToolTip.Tip="Launch the merge tool to manually resolve conflicts">
                                     <StackPanel Orientation="Horizontal"
                                                 Spacing="6">
-                                        <i:Icon Value="mdi-application-edit"
-                                                FontSize="14" />
+                                        <i:Icon Value="{DynamicResource AppIcon.Action.MergeTool}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
                                         <TextBlock Text="Merge Tool"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
@@ -405,7 +405,7 @@
                                     <TextBlock Text="Use External Diff:"
                                                VerticalAlignment="Center"
                                                Opacity="0.7"
-                                               FontSize="12" />
+                                               FontSize="{DynamicResource AppVar.FontSize.Regular}" />
                                     <ToggleSwitch IsChecked="{Binding UseExternalDiff}"
                                                   ToolTip.Tip="Toggle between internal diff viewer and external diff application"
                                                   OffContent=""
@@ -440,7 +440,7 @@
                                                        Grid.ColumnSpan="2"
                                                        Text="{Binding InteractiveFileStatData}"
                                                        FontFamily="Cascadia Code,Consolas,Monospace"
-                                                       FontSize="11"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                                        TextWrapping="Wrap"
                                                        Opacity="0.9"
                                                        Margin="0,0,0,8"
@@ -455,8 +455,8 @@
                                                     IsVisible="{Binding InteractiveDiffChunks.HasConflicts}">
                                                 <StackPanel Orientation="Horizontal"
                                                             Spacing="8">
-                                                    <i:Icon Value="mdi-alert-circle"
-                                                            FontSize="16"
+                                                    <i:Icon Value="{DynamicResource AppIcon.Warning}"
+                                                            FontSize="{DynamicResource AppVar.FontSize.H5}"
                                                             Foreground="{DynamicResource SemiColorDanger}" />
                                                     <TextBlock FontWeight="SemiBold"
                                                                Foreground="{DynamicResource SemiColorDanger}">
@@ -574,8 +574,8 @@
                                                     IsVisible="{Binding SelectedItem.HasConflicts}">
                                                 <StackPanel Orientation="Horizontal"
                                                             Spacing="8">
-                                                    <i:Icon Value="mdi-alert-circle"
-                                                            FontSize="16"
+                                                    <i:Icon Value="{DynamicResource AppIcon.Warning}"
+                                                            FontSize="{DynamicResource AppVar.FontSize.H5}"
                                                             Foreground="{DynamicResource SemiColorDanger}" />
                                                     <TextBlock FontWeight="SemiBold"
                                                                Foreground="{DynamicResource SemiColorDanger}">
@@ -634,7 +634,7 @@
                                         <TextBlock FontFamily="Cascadia Code,Consolas,Monospace"
                                                    Text="{Binding SelectedItem.RawPreviewText}"
                                                    TextWrapping="Wrap"
-                                                   FontSize="12" />
+                                                   FontSize="{DynamicResource AppVar.FontSize.Regular}" />
                                     </Border>
                                 </StackPanel>
                             </StackPanel>
@@ -654,7 +654,7 @@
                                     <TextBlock FontFamily="Cascadia Code,Consolas,Monospace"
                                                Text="{Binding LastOutput}"
                                                Margin="12"
-                                               FontSize="11" />
+                                               FontSize="{DynamicResource AppVar.FontSize.Regular}" />
                                 </ScrollViewer>
                             </Expander>
                         </Border>

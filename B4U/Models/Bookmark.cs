@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json.Serialization;
+using B4U.Common;
 
 namespace B4U.Models;
 
@@ -70,10 +71,10 @@ public class Bookmark
     [JsonIgnore]
     public string IconKey => Type switch
     {
-        BookmarkType.File => "mdi-file-outline",
-        BookmarkType.Folder => "mdi-folder-outline",
-        BookmarkType.Changelist => "mdi-source-commit",
-        _ => "mdi-bookmark-outline"
+        BookmarkType.File => AppIconKeys.EntityFileOutline,
+        BookmarkType.Folder => AppIconKeys.EntityFolderOutline,
+        BookmarkType.Changelist => AppIconKeys.EntityCommit,
+        _ => AppIconKeys.EntityBookmarkOutline
     };
 
     /// <summary>

@@ -8,7 +8,7 @@
              xmlns:common="using:B4U.Common"
              xmlns:conv="using:B4U.Converters"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:dialogVm="using:B4U.ViewModels.Dialogs"
              mc:Ignorable="d"
              d:DesignWidth="520"
@@ -20,10 +20,10 @@
 
     <Grid RowDefinitions="Auto,*,Auto" Margin="24">
         <StackPanel Orientation="Horizontal" Spacing="8" Grid.Row="0">
-            <i:Icon Value="mdi-cog-outline" FontSize="22" Foreground="{DynamicResource SystemAccentColor}" />
+            <i:Icon Value="{DynamicResource AppIcon.Action.SettingsOutline}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="{DynamicResource SystemAccentColor}" />
             <TextBlock Text="History Tool Settings"
                        VerticalAlignment="Center"
-                       FontSize="{DynamicResource SemiFontSizeHeader5}"
+                       FontSize="{DynamicResource AppVar.FontSize.H5}"
                        FontWeight="SemiBold"
                        Classes="H1" />
         </StackPanel>
@@ -44,7 +44,7 @@
                 <TextBlock Text="Max results" Classes="Subtitle" />
                 <TextBlock Text="Controls maximum number of changes returned."
                             Classes="Tertiary "
-                            FontSize="{DynamicResource SemiFontSizeSmall}"
+                            FontSize="{DynamicResource AppVar.FontSize.Small}"
                             TextWrapping="Wrap" />
                 <TextBox Width="140"
 							HorizontalAlignment="Left"

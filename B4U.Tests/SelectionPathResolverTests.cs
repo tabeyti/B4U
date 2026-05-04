@@ -15,7 +15,7 @@ public sealed class SelectionPathResolverTests
     [Fact]
     public void CollectDepotNavigatorPaths_NormalizesDirectoriesAndFiltersCheckedOutFiles()
     {
-        SelectionPathResolver resolver = new(new FakeRelay());
+        SelectionPathResolver resolver = new(new FakePathResolutionService());
         IReadOnlyList<NavTreeItemViewModel> selected =
         [
             CreateNavItem("//depot/main/src", isDirectory: true),
@@ -38,10 +38,10 @@ public sealed class SelectionPathResolverTests
     [Fact]
     public async Task ResolveWorkspaceDepotPathsAsync_UsesDepotPathAndMappedLocalFallback()
     {
-        FakeRelay relay = new();
+        FakePathResolutionService pathResolutionService = new();
         string localPath = Path.Combine(Path.GetTempPath(), "B4U.Tests", Guid.NewGuid().ToString("N"), "a.txt");
-        relay.DepotPathsByLocalPath[localPath] = "//depot/main/a.txt";
-        SelectionPathResolver resolver = new(relay);
+        pathResolutionService.DepotPathsByLocalPath[localPath] = "//depot/main/a.txt";
+        SelectionPathResolver resolver = new(pathResolutionService);
 
         IReadOnlyList<WorkspacesTreeItemViewModel> selected =
         [
@@ -61,7 +61,7 @@ public sealed class SelectionPathResolverTests
     [Fact]
     public void CollectWorkspaceLocalPaths_WhenRecursiveDirectoriesEnabled_AppendsEllipsisForDirectories()
     {
-        SelectionPathResolver resolver = new(new FakeRelay());
+        SelectionPathResolver resolver = new(new FakePathResolutionService());
         string directoryPath = Path.Combine(Path.GetTempPath(), "B4U.Tests", Guid.NewGuid().ToString("N"), "dir");
         DirectoryInfo directoryInfo = new(directoryPath);
         if (!directoryInfo.Exists)
@@ -139,31 +139,10 @@ public sealed class SelectionPathResolverTests
         return viewModel;
     }
 
-    private sealed class FakeRelay : IFileContextMenuCommandRelay
+    private sealed class FakePathResolutionService : IPathResolutionService
     {
         public Dictionary<string, string> DepotPathsByLocalPath { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-        public Task<CommandResult> ShelveFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) => throw new NotSupportedException();
-        public Task<CommandResult> UnshelveFilesAsync(IReadOnlyList<string> depotFiles, string? sourceChangeId = null, string? targetChangeId = null) => throw new NotSupportedException();
-        public Task<CommandResult> CheckoutFilesAsync(IReadOnlyList<string> depotPaths, string? changeId = null) => throw new NotSupportedException();
-        public Task<CommandResult> RevertFilesAsync(IReadOnlyList<string> depotFiles) => throw new NotSupportedException();
-        public Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) => throw new NotSupportedException();
-        public Task ApplyRefreshPlanAsync(RefreshPlan? plan) => throw new NotSupportedException();
-        public string? GetSelectedPendingChangeId() => throw new NotSupportedException();
-        public Task OpenFileInEditorAsync(string depotFile, bool isLocal = false) => throw new NotSupportedException();
-        public Task OpenLocalPathInEditorAsync(string localPath) => throw new NotSupportedException();
-        public Task ShowDiffRequestAsync(DiffRequest request) => throw new NotSupportedException();
-        public Task ShowBlameAsync(B4U.Perforce.Models.BlameRequest request) => throw new NotSupportedException();
-        public Task OpenDiffRequestInNewTabAsync(DiffRequest request) => throw new NotSupportedException();
-        public Task ShowExplicitDiffAsync(string leftSpec, string rightSpec, bool openInNewWindow = false) => throw new NotSupportedException();
-        public Task DiffAgainstWorkspaceAsync(string depotRevisionSpec) => throw new NotSupportedException();
-        public Task ShowInNavigatorAsync(string depotFile) => throw new NotSupportedException();
-        public Task ShowInHistoryAsync(string depotFile) => throw new NotSupportedException();
-        public Task DiffOpenedFileAgainstShelvedAsync(string depotFile, bool openInNewWindow = false) => throw new NotSupportedException();
-        public Task DiffShelvedFileAgainstWorkspaceAsync(string depotFile, bool openInNewWindow = false) => throw new NotSupportedException();
-        public Task DiffShelvedFileAgainstHaveRevisionAsync(string depotFile, bool openInNewWindow = false) => throw new NotSupportedException();
-        public Task DiffShelvedFileAgainstHeadRevisionAsync(string depotFile, bool openInNewWindow = false) => throw new NotSupportedException();
-        public Task ShowResolveToolForFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) => throw new NotSupportedException();
         public Task<IReadOnlyList<string>> GetLocalPathsAsync(IReadOnlyList<string> depotFiles) => throw new NotSupportedException();
         public Task<IReadOnlyList<string>> GetDepotPathsAsync(IReadOnlyList<string> localPaths)
         {
@@ -173,16 +152,5 @@ public sealed class SelectionPathResolverTests
                 .ToList();
             return Task.FromResult(results);
         }
-        public Task AddFileBookmarkAsync(string depotPath) => throw new NotSupportedException();
-        public Task AddFolderBookmarkAsync(string depotPath) => throw new NotSupportedException();
-        public Task AddChangelistBookmarkAsync(string changeNumber) => throw new NotSupportedException();
-        public Task DiffAgainstLatestRevisionAsync(string depotFile, bool openInNewWindow = false) => throw new NotSupportedException();
-        public Task<CommandResult> SyncToHeadAsync(IReadOnlyList<string> paths) => throw new NotSupportedException();
-        public Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths) => throw new NotSupportedException();
-        public Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null) => throw new NotSupportedException();
-        public Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null) => throw new NotSupportedException();
-        public Task ShowInSwarmAsync(string depotPath) => throw new NotSupportedException();
-        public Task ShowGetRevisionDialogAsync(IReadOnlyList<string> paths, bool isFromHistory = false, string? historyChangeId = null) => throw new NotSupportedException();
-        public Task ShowReconcileDialogAsync(IReadOnlyList<string> localPaths, string? preferredChangeId = null) => throw new NotSupportedException();
     }
 }

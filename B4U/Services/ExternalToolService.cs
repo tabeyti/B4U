@@ -1,4 +1,4 @@
-using B4U.Configuration;
+﻿using B4U.Configuration;
 using B4U.Models;
 using B4U.Services.Base;
 using ReactiveUI;
@@ -31,6 +31,8 @@ public class ExternalToolService : IExternalToolService, IDisposable
 
     public IReadOnlyList<ExternalToolDefinition> Tools => _settings.Tools.AsReadOnly();
     public IObservable<Unit> ToolsChanged => _toolsChangedSubject.AsObservable();
+    public bool HasSubmitOverride => !string.IsNullOrWhiteSpace(_settings.SubmitOverrideToolId)
+        && _settings.Tools.Any(t => t.Id == _settings.SubmitOverrideToolId && t.IsEnabled);
 
     public ExternalToolService(ILogger logger, ExternalToolSettings settings)
     {
@@ -176,7 +178,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
     /// <summary>
     /// Substitutes variables in a string using the provided context.
     /// Supports P4V-compatible variable syntax:
-    /// 
+    ///
     /// Selection variables (%):
     ///   %d/%D = Selected files/folders (depot syntax)
     ///   %f/%F = Selected files (workspace/local syntax)
@@ -185,7 +187,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
     ///   %s/%S = Selected submitted changelists
     ///   %u    = Selected user
     ///   %%    = Literal %
-    /// 
+    ///
     /// Current context variables ($):
     ///   $c = Current client/workspace
     ///   $p = Current port
@@ -202,11 +204,11 @@ public class ExternalToolService : IExternalToolService, IDisposable
         }
 
         StringBuilder result = new(input.Length * 2);
-        
+
         for (int i = 0; i < input.Length; i++)
         {
             char current = input[i];
-            
+
             if (current == '%' && i + 1 < input.Length)
             {
                 char next = input[i + 1];
@@ -284,9 +286,9 @@ public class ExternalToolService : IExternalToolService, IDisposable
         }
 
         // Quote paths that contain spaces
-        IEnumerable<string> quotedPaths = paths.Select(p => 
+        IEnumerable<string> quotedPaths = paths.Select(p =>
             p.Contains(' ') ? $"\"{p}\"" : p);
-        
+
         return string.Join(" ", quotedPaths);
     }
 
@@ -316,7 +318,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
                     h => _fileWatcher.Changed += h,
                     h => _fileWatcher.Changed -= h)
                 .Throttle(TimeSpan.FromSeconds(1))
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ =>
                 {
                     _logger.Debug("External tool settings file changed, reloading...");
@@ -401,6 +403,65 @@ public class ExternalToolService : IExternalToolService, IDisposable
         return File.Exists(path) ? path : null;
     }
 
+    public ExternalToolDefinition? GetSubmitOverrideTool()
+    {
+        if (string.IsNullOrWhiteSpace(_settings.SubmitOverrideToolId))
+        {
+            return null;
+        }
+
+        return _settings.Tools.FirstOrDefault(t =>
+            t.Id == _settings.SubmitOverrideToolId && t.IsEnabled);
+    }
+
+    public void SetSubmitOverrideTool(string? toolId)
+    {
+        _settings.SubmitOverrideToolId = toolId;
+        SaveToDisk();
+        _toolsChangedSubject.OnNext(Unit.Default);
+
+        if (string.IsNullOrWhiteSpace(toolId))
+        {
+            _logger.Information("Cleared submit override tool");
+        }
+        else
+        {
+            ExternalToolDefinition? tool = _settings.Tools.FirstOrDefault(t => t.Id == toolId);
+            _logger.Information("Set submit override tool to '{ToolName}'", tool?.Name ?? toolId);
+        }
+    }
+
+    public async Task<ExternalToolResult> ExecuteSubmitOverrideAsync(
+        string changelistNumber,
+        ExternalToolExecutionContext context)
+    {
+        ExternalToolDefinition? tool = GetSubmitOverrideTool();
+        if (tool == null)
+        {
+            return ExternalToolResult.Failed("No submit override tool is configured.");
+        }
+
+        // Create a context with the changelist number populated
+        ExternalToolExecutionContext submitContext = new()
+        {
+            ChangelistNumber = changelistNumber,
+            DepotFiles = context.DepotFiles,
+            LocalFiles = context.LocalFiles,
+            DepotDirectory = context.DepotDirectory,
+            LocalDirectory = context.LocalDirectory,
+            User = context.User,
+            Port = context.Port,
+            Client = context.Client,
+            Revision = context.Revision
+        };
+
+        _logger.Information(
+            "Executing submit override tool '{ToolName}' for changelist {ChangelistNumber}",
+            tool.Name, changelistNumber);
+
+        return await ExecuteAsync(tool, submitContext);
+    }
+
     private ExternalToolDefinition? ParseP4VToolDefinition(XElement toolDef, List<string> warnings)
     {
         XElement? definition = toolDef.Element("Definition");
@@ -457,7 +518,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
         for (int i = 0; i < input.Length; i++)
         {
             char current = input[i];
-            
+
             if (current == '%' && i + 1 < input.Length)
             {
                 char next = input[i + 1];

@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json.Serialization;
+using B4U.Common;
 
 namespace B4U.Models;
 
@@ -120,7 +121,7 @@ public class ExternalToolDefinition
     /// <summary>
     /// Material Design icon key to use when IconPath is not set (e.g., "mdi-console").
     /// </summary>
-    public string IconKey { get; set; } = "mdi-console";
+    public string IconKey { get; set; } = AppIconKeys.EntityConsole;
 
     /// <summary>
     /// Display order in menus. Lower values appear first.

@@ -1,4 +1,4 @@
-using Avalonia.Controls.Models.TreeDataGrid;
+using Avalonia.Controls;
 using System.Collections.Generic;
 using System.Windows.Input;
 namespace B4U.ViewModels;
@@ -101,7 +101,7 @@ public interface IFlatFileGridViewModel
     /// <summary>
     /// Gets the bound TreeDataGrid source.
     /// </summary>
-    object GridSource { get; }
+    ITreeDataGridSource? GridSource { get; }
 
     /// <summary>
     /// Gets or sets the text filter.

@@ -1,6 +1,8 @@
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using B4U.Core.Models;
+using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
 
@@ -19,34 +21,14 @@ public static partial class PerforceServiceExtensions
         CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetAllUnresolvedFilesAsync));
-        var results = new List<FStatRecord>();
-
         string clientPath = string.IsNullOrWhiteSpace(svc.Client) ? "//..." : $"//{svc.Client}/...";
         string? output = await svc.RunAsync("fstat", ["-Olhp", "-Rcu", clientPath]).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(output))
-        {
-            return results;
-        }
-
-        foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            try
-            {
-                FStatRecord? record = System.Text.Json.JsonSerializer.Deserialize<FStatRecord>(line, svc.SerializerOptions);
-                if (record is null || string.IsNullOrWhiteSpace(record.DepotFile))
-                {
-                    continue;
-                }
-
-                results.Add(record);
-            }
-            catch (Exception ex)
-            {
-                svc.Logger.Debug(ex, "Skipping unresolved fstat line");
-            }
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(GetAllUnresolvedFilesAsync),
+            element => element.TryGetProperty("depotFile", out JsonElement _depotFile));
     }
 
     /// <summary>
@@ -58,11 +40,9 @@ public static partial class PerforceServiceExtensions
         CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetUnresolvedFilesInChangeAsync));
-        var results = new List<FStatRecord>();
-
         if (string.IsNullOrWhiteSpace(changeId))
         {
-            return results;
+            return [];
         }
 
         string clientPath = string.IsNullOrWhiteSpace(svc.Client) ? "//..." : $"//{svc.Client}/...";
@@ -70,28 +50,14 @@ public static partial class PerforceServiceExtensions
         // TODO: Kind of hacky. Need better response mechanism
         if (string.IsNullOrWhiteSpace(output) || output.Contains("not opened in that changelist"))
         {
-            return results;
+            return [];
         }
-
-        foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            try
-            {
-                FStatRecord? record = System.Text.Json.JsonSerializer.Deserialize<FStatRecord>(line, svc.SerializerOptions);
-                if (record is null || string.IsNullOrWhiteSpace(record.DepotFile))
-                {
-                    continue;
-                }
-
-                results.Add(record);
-            }
-            catch (Exception ex)
-            {
-                svc.Logger.Debug(ex, "Skipping unresolved fstat line for CL {ChangeId}", changeId);
-            }
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(GetUnresolvedFilesInChangeAsync),
+            element => element.TryGetProperty("depotFile", out JsonElement _depotFile));
     }
 
     /// <summary>
@@ -105,11 +71,9 @@ public static partial class PerforceServiceExtensions
         CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetOpenedFilesInChangeAsync));
-        var results = new List<FStatRecord>();
-
         if (string.IsNullOrWhiteSpace(changeId))
         {
-            return results;
+            return [];
         }
 
         string clientPath = string.IsNullOrWhiteSpace(svc.Client) ? "//..." : $"//{svc.Client}/...";
@@ -120,28 +84,14 @@ public static partial class PerforceServiceExtensions
         // TODO: Kind of hacky. Need better response mechanism
         if (string.IsNullOrWhiteSpace(output) || output.Contains("not opened in that changelist"))
         {
-            return results;
+            return [];
         }
-
-        foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            try
-            {
-                FStatRecord? record = System.Text.Json.JsonSerializer.Deserialize<FStatRecord>(line, svc.SerializerOptions);
-                if (record is null || string.IsNullOrWhiteSpace(record.DepotFile))
-                {
-                    continue;
-                }
-
-                results.Add(record);
-            }
-            catch (Exception ex)
-            {
-                svc.Logger.Debug(ex, "Skipping opened fstat line for CL {ChangeId}", changeId);
-            }
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(GetOpenedFilesInChangeAsync),
+            element => element.TryGetProperty("depotFile", out JsonElement _depotFile));
     }
 
     /// <summary>
@@ -153,11 +103,9 @@ public static partial class PerforceServiceExtensions
         CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetUnresolvedFilesAsync));
-        var results = new List<FStatRecord>();
-
         if (depotFiles == null || depotFiles.Count == 0)
         {
-            return results;
+            return [];
         }
 
         var args = new List<string> { "-Olhp", "-Rcu" };
@@ -166,30 +114,14 @@ public static partial class PerforceServiceExtensions
         string? output = await svc.RunAsync("fstat", args.ToArray()).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(output))
         {
-            return results;
+            return [];
         }
-
-        foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (line.Contains("not opened on this client")) continue;
-
-            try
-            {
-                FStatRecord? record = System.Text.Json.JsonSerializer.Deserialize<FStatRecord>(line, svc.SerializerOptions);
-                if (record is null || string.IsNullOrWhiteSpace(record.DepotFile))
-                {
-                    continue;
-                }
-
-                results.Add(record);
-            }
-            catch (Exception ex)
-            {
-                svc.Logger.Debug(ex, "Skipping unresolved fstat line while resolving explicit files");
-            }
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(GetUnresolvedFilesAsync),
+            element => element.TryGetProperty("depotFile", out JsonElement _depotFile));
     }
 
     /// <summary>
@@ -202,11 +134,9 @@ public static partial class PerforceServiceExtensions
         CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetResolveRecordsAsync));
-        var results = new List<ResolveRecord>();
-
         if (files == null || files.Count == 0)
         {
-            return results;
+            return [];
         }
 
         var args = new List<string> { "-n" };
@@ -221,26 +151,14 @@ public static partial class PerforceServiceExtensions
         
         if (string.IsNullOrWhiteSpace(output))
         {
-            return results;
+            return [];
         }
-
-        foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            try
-            {
-                ResolveRecord? record = System.Text.Json.JsonSerializer.Deserialize<ResolveRecord>(line, svc.SerializerOptions);
-                if (record != null && !string.IsNullOrWhiteSpace(record.FromFile))
-                {
-                    results.Add(record);
-                }
-            }
-            catch (Exception ex)
-            {
-                svc.Logger.Debug(ex, "Skipping resolve record line");
-            }
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<ResolveRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(GetResolveRecordsAsync),
+            element => element.TryGetProperty("fromFile", out JsonElement _fromFile));
     }
 
     /// <summary>
@@ -280,33 +198,23 @@ public static partial class PerforceServiceExtensions
                     continue;
                 }
 
-                ResolveRecord? record = null;
-                string? diffChunkData = null;
+                ResolveRecord? record = PerforceJsonRecordParser.ParseSingle<ResolveRecord>(
+                    output,
+                    svc.SerializerOptions,
+                    svc.Logger,
+                    nameof(GetDetailedResolveRecordsAsync),
+                    element => element.TryGetProperty("fromFile", out JsonElement _fromFile));
 
-                foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                JsonElement? dataRecord = PerforceJsonRecordParser.ParseSingle<JsonElement>(
+                    output,
+                    svc.SerializerOptions,
+                    svc.Logger,
+                    nameof(GetDetailedResolveRecordsAsync),
+                    element => element.TryGetProperty("data", out JsonElement _data));
+                string? diffChunkData = null;
+                if (dataRecord is JsonElement dataElement && dataElement.TryGetProperty("data", out JsonElement dataValue))
                 {
-                    try
-                    {
-                        // Try to parse as resolve record first
-                        var parsed = System.Text.Json.JsonSerializer.Deserialize<ResolveRecord>(line, svc.SerializerOptions);
-                        if (parsed != null && !string.IsNullOrWhiteSpace(parsed.FromFile))
-                        {
-                            record = parsed;
-                        }
-                        else
-                        {
-                            // Check if it's a diff chunk summary (has "data" field)
-                            var dataRecord = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(line, svc.SerializerOptions);
-                            if (dataRecord.TryGetProperty("data", out var dataValue))
-                            {
-                                diffChunkData = dataValue.GetString();
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        // Ignore parse errors for individual lines
-                    }
+                    diffChunkData = dataValue.GetString();
                 }
 
                 if (record != null)
@@ -387,7 +295,7 @@ public static partial class PerforceServiceExtensions
         }
 
         var builder = new StringBuilder();
-        foreach (string line in rawOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        foreach (string line in PerforceJsonRecordParser.EnumerateNonEmptyLines(rawOutput))
         {
             if (line.Contains(depotFile, StringComparison.OrdinalIgnoreCase))
             {

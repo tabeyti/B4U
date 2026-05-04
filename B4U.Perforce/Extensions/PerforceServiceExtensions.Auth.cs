@@ -33,7 +33,19 @@ public static partial class PerforceServiceExtensions
                 Array.Empty<string>(),
                 () => password).ConfigureAwait(false);
 
-            bool success = result.Count > 0;
+            string? previousPassword = svc.Password;
+            string? statusOutput;
+            try
+            {
+                svc.Password = null;
+                statusOutput = await svc.RunAsync("login", "-s").ConfigureAwait(false);
+            }
+            finally
+            {
+                svc.Password = previousPassword;
+            }
+
+            bool success = result.Count > 0 && !string.IsNullOrWhiteSpace(statusOutput);
             if (success)
             {
                 svc.Logger.Information("p4 login successful - ticket created");
@@ -50,6 +62,27 @@ public static partial class PerforceServiceExtensions
             svc.Logger.Error(ex, "p4 login failed");
             return false;
         }
+    }
+
+    /// <summary>
+    /// Verifies that the configured Perforce connection has a valid login ticket, prompting for login when needed.
+    /// </summary>
+    public static async Task<bool> EnsureAuthenticatedAsync(this PerforceService svc)
+    {
+        if (string.IsNullOrEmpty(svc.Port) || string.IsNullOrEmpty(svc.User) || string.IsNullOrEmpty(svc.Client))
+        {
+            svc.Logger.Warning("Cannot verify authentication: Port, User, or Client not configured");
+            return false;
+        }
+
+        string? output = await svc.RunAsync("login", "-s").ConfigureAwait(false);
+        bool authenticated = output is not null;
+        if (!authenticated)
+        {
+            svc.Logger.Warning("Perforce authentication preflight failed for user {User}", svc.User);
+        }
+
+        return authenticated;
     }
 
     /// <summary>

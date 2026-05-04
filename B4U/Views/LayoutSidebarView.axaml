@@ -8,7 +8,7 @@
              xmlns:common="using:B4U.Common"
              xmlns:conv="using:B4U.Converters"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              x:DataType="vm:LayoutSidebarViewModel"
              mc:Ignorable="d"
              d:DesignWidth="42"
@@ -41,7 +41,7 @@
                                 Command="{Binding $parent[UserControl].((vm:LayoutSidebarViewModel)DataContext).SwitchLayoutCommand}"
                                 CommandParameter="{Binding}">
                             <Border Classes="LayoutIconChip" Classes.Active="{Binding IsActive}" CornerRadius="0">
-                                <i:Icon Value="{Binding IconKey}" Foreground="{Binding IconColor, Converter={StaticResource StringToBrushConverter}}"/>
+                                <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}" Foreground="{Binding IconColor, Converter={StaticResource StringToBrushConverter}}"/>
                             </Border>
                             <Button.ContextMenu>
                                 <ContextMenu>

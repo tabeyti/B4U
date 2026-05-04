@@ -8,7 +8,7 @@
              xmlns:common="using:B4U.Common"
              xmlns:conv="using:B4U.Converters"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="1000"
              d:DesignHeight="600"
@@ -32,10 +32,10 @@
                                  VerticalAlignment="Center"
                                  Watermark="Filter by user, name, email or type"/>
                         <u:IconButton Classes="Small"
-                                      i:Attached.Icon="mdi-refresh"
+                                      i:Attached.Icon="{DynamicResource AppIcon.Refresh}"
                                       Command="{Binding RefreshCommand}"/>
                     </u:ToolBar>
-                    <TextBlock Text="{Binding ResultTotals}" FontSize="10" Margin="2"/>
+                    <TextBlock Text="{Binding ResultTotals}" FontSize="{DynamicResource AppVar.FontSize.Small}" Margin="2"/>
                 </StackPanel>
             </Expander>
 
@@ -49,14 +49,14 @@
                                   Command="{Binding ShowInHistoryCommand}"
                                   CommandParameter="{Binding SelectedUser}">
                             <MenuItem.Icon>
-                                <i:Icon Value="mdi-history"/>
+                                <i:Icon Value="{DynamicResource AppIcon.Action.ShowInHistory}"/>
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Header="Show In: Workspaces"
                                   Command="{Binding ShowInWorkspacesCommand}"
                                   CommandParameter="{Binding SelectedUser}">
                             <MenuItem.Icon>
-                                <i:Icon Value="mdi-laptop-account"/>
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Copy}"/>
                             </MenuItem.Icon>
                         </MenuItem>
                     </ContextMenu>
@@ -66,7 +66,7 @@
                         <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
                     </Style>
                     <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                        <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                        <Setter Property="Background" Value="{DynamicResource SemiColorFill0}"/>
                     </Style>
                 </TreeDataGrid.Styles>
             </TreeDataGrid>

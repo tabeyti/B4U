@@ -2,6 +2,7 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using Dock.Model.ReactiveUI;
 using Dock.Model.ReactiveUI.Controls;
+using B4U.Common;
 using B4U.Perforce;
 using B4U.Perforce.Models;
 using B4U.Services.Base;
@@ -51,7 +52,7 @@ public partial class BlameToolViewModel : ToolViewModelBase
         _openChangeAsync = openChangeAsync;
 
         Id = "Blame";
-        IconKey = "mdi-fire";
+        IconKey = AppIconKeys.ToolBlame;
         Title = DefaultTitle;
         CanClose = true;
         CanFloat = true;

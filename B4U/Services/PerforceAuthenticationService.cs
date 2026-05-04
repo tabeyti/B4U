@@ -5,7 +5,6 @@ using B4U.ViewModels.Dialogs;
 using B4U.Views.Dialogs;
 using Serilog;
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using Ursa.Controls;
 
@@ -21,9 +20,9 @@ namespace B4U.Services
         private readonly ConnectionManager _connectionManager;
         private readonly Serilog.ILogger _logger;
         private readonly INotificationService _notificationService;
-        private readonly SemaphoreSlim _authLock = new(1, 1);
+        private readonly object _authSync = new();
+        private Task<bool>? _authenticationTask;
         private bool _isAuthenticating = false;
-        private bool _isAuthenticated = false;
         private PerforceService? _perforceService; // Stored reference for LoginAsync
 
         public PerforceAuthenticationService(
@@ -58,20 +57,30 @@ namespace B4U.Services
         /// <param name="user">The Perforce username</param>
         /// <param name="client">The Perforce client workspace</param>
         /// <returns>True if login was successful, false otherwise</returns>
-        private async Task<bool> LoginUserAsync(string user, string client)
+        private Task<bool> LoginUserAsync(string user, string client)
         {
-            _isAuthenticated = false;
-            await _authLock.WaitAsync();
-            try
+            lock (_authSync)
             {
-                if (_isAuthenticated) return false;
-                if (_isAuthenticating)
+                if (_authenticationTask is { IsCompleted: false } authenticationTask)
                 {
-                    _logger.Debug("Authentication already in progress, waiting for existing prompt to complete");
-                    return false;
+                    _logger.Debug("Authentication already in progress, joining existing prompt");
+                    return authenticationTask;
                 }
 
-                _isAuthenticating = true;
+                _authenticationTask = LoginUserCoreAsync(user, client);
+                return _authenticationTask;
+            }
+        }
+
+        private async Task<bool> LoginUserCoreAsync(string user, string client)
+        {
+            try
+            {
+                lock (_authSync)
+                {
+                    _isAuthenticating = true;
+                }
+
                 _logger.Information("Requesting password authentication for user: {User}, client: {Client}", user, client);
 
                 var viewModel = new PasswordDialogViewModel(_logger, _notificationService)
@@ -115,7 +124,6 @@ namespace B4U.Services
                         
                         // Clear password from memory - P4 will use ticket automatically
                         _connectionManager.ClearActiveConnectionPassword();
-                        _isAuthenticated = true;
 
                         // Return empty string to signal success (not the password)
                         return true;
@@ -146,14 +154,25 @@ namespace B4U.Services
             }
             finally
             {
-                _isAuthenticating = false;
-                _authLock.Release();
+                lock (_authSync)
+                {
+                    _isAuthenticating = false;
+                }
             }
         }
 
         /// <summary>
         /// Gets whether an authentication dialog is currently being shown.
         /// </summary>
-        public bool IsAuthenticationInProgress => _isAuthenticating;
+        public bool IsAuthenticationInProgress
+        {
+            get
+            {
+                lock (_authSync)
+                {
+                    return _isAuthenticating;
+                }
+            }
+        }
     }
 }

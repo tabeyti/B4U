@@ -1,0 +1,306 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using B4U.Models;
+using B4U.Perforce;
+using B4U.Perforce.Models;
+using B4U.Perforce.Records;
+using B4U.Services.Base;
+using B4U.State;
+using B4U.ViewModels;
+using B4U.ViewModels.Tools;
+using B4U.ViewModels.Tools.CodeReview;
+using Splat;
+using ILogger = Serilog.ILogger;
+
+namespace B4U.Services.Workflows;
+
+/// <summary>
+/// Coordinates tool activation and navigation flows.
+/// </summary>
+public class ToolNavigationService : IToolNavigationService
+{
+    private readonly ILogger _logger;
+    private readonly AppState _appState;
+    private readonly PerforceService _perforceService;
+    private readonly ISwarmService _swarmService;
+    private readonly INotificationService _notificationService;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ToolNavigationService"/> class.
+    /// </summary>
+    public ToolNavigationService(
+        ILogger logger,
+        AppState appState,
+        PerforceService perforceService,
+        ISwarmService swarmService,
+        INotificationService notificationService)
+    {
+        _logger = logger;
+        _appState = appState;
+        _perforceService = perforceService;
+        _swarmService = swarmService;
+        _notificationService = notificationService;
+    }
+
+    /// <inheritdoc />
+    public async Task ShowInNavigatorAsync(string depotFile)
+    {
+        if (string.IsNullOrWhiteSpace(depotFile))
+        {
+            await _notificationService.NotifyWarning("No file specified", "Show in Navigator");
+            return;
+        }
+
+        try
+        {
+            IReadOnlyList<FStatRecord> fstatResults = await _perforceService.FstatAsync(depotFile);
+            FStatRecord? fileRecord = fstatResults.FirstOrDefault();
+            if (fileRecord == null)
+            {
+                await _notificationService.NotifyWarning($"Could not find file: {depotFile}", "Show in Navigator");
+                return;
+            }
+
+            GetDockFactory().ShowTool(GetNavToolViewModel());
+            _appState.CurrentDepotPath = fileRecord.DepotFile;
+            _appState.ActiveFileRecord = fileRecord;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to show file in navigator: {DepotFile}", depotFile);
+            await _notificationService.NotifyError(ex, "Failed to show file in navigator");
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task ShowInHistoryAsync(string depotFile)
+    {
+        if (string.IsNullOrWhiteSpace(depotFile))
+        {
+            await _notificationService.NotifyWarning("No file specified", "Show in History");
+            return;
+        }
+
+        try
+        {
+            IReadOnlyList<FStatRecord> fstatResults = await _perforceService.FstatAsync(depotFile);
+            FStatRecord? fileRecord = fstatResults.FirstOrDefault();
+            if (fileRecord == null)
+            {
+                await _notificationService.NotifyWarning($"Could not find file: {depotFile}", "Show in History");
+                return;
+            }
+
+            _appState.ActiveFileRecord = fileRecord;
+            GetDockFactory().ShowTool(GetHistoryToolViewModel());
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to show file in history: {DepotFile}", depotFile);
+            await _notificationService.NotifyError(ex, "Failed to show file in history");
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task ShowUserInHistoryAsync(string user)
+    {
+        if (string.IsNullOrWhiteSpace(user))
+        {
+            await _notificationService.NotifyWarning("No user specified", "Show in History");
+            return;
+        }
+
+        try
+        {
+            HistoryToolViewModel historyToolViewModel = GetHistoryToolViewModel();
+            Func<Task<IReadOnlyList<ChangeRecord>>> loadHistoryAsync = () =>
+                _perforceService.GetRecentChangesByUser(user, historyToolViewModel.EffectiveMaxResults);
+            IReadOnlyList<ChangeRecord> changes = await loadHistoryAsync();
+
+            _appState.ActiveFileRecord = null;
+            _appState.ActiveChangeRecord = null;
+            await historyToolViewModel.ShowChangelistResultsAsync(changes, loadHistoryAsync);
+
+            GetDockFactory().ShowTool(historyToolViewModel);
+
+            if (changes.Count == 0)
+            {
+                await _notificationService.NotifyInfo($"No submitted changes found for '{user}'.", "Show in History");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to show history for user: {User}", user);
+            await _notificationService.NotifyError(ex, "Failed to show user history");
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task ShowUserInWorkspacesAsync(string user)
+    {
+        if (string.IsNullOrWhiteSpace(user))
+        {
+            await _notificationService.NotifyWarning("No user specified", "Show In: Workspaces");
+            return;
+        }
+
+        try
+        {
+            WorkspacesToolViewModel workspacesToolViewModel = GetWorkspacesToolViewModel();
+            GetDockFactory().ShowTool(workspacesToolViewModel);
+            await workspacesToolViewModel.ShowForUserAsync(user);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to show workspaces for user: {User}", user);
+            await _notificationService.NotifyError(ex, "Failed to show user workspaces");
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task ShowUserInUsersAsync(string user)
+    {
+        if (string.IsNullOrWhiteSpace(user))
+        {
+            await _notificationService.NotifyWarning("No user specified", "Show In: Users");
+            return;
+        }
+
+        try
+        {
+            UsersToolViewModel usersToolViewModel = GetUsersToolViewModel();
+            GetDockFactory().ShowTool(usersToolViewModel);
+            await usersToolViewModel.ShowForUserAsync(user);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to show user in users tool: {User}", user);
+            await _notificationService.NotifyError(ex, "Failed to show user");
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task ShowWorkspaceDetailsAsync(string workspace)
+    {
+        if (string.IsNullOrWhiteSpace(workspace))
+        {
+            await _notificationService.NotifyWarning("No workspace specified", "Workspace");
+            return;
+        }
+
+        try
+        {
+            await GetWorkspacesToolViewModel().ShowWorkspaceDetailsAsync(workspace, readOnly: true);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to show workspace details for {Workspace}", workspace);
+            await _notificationService.NotifyError(ex, "Failed to show workspace details");
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task OpenSubmittedChangeAsync(string changeNumber, bool bindToSingleInstance = false)
+    {
+        if (string.IsNullOrWhiteSpace(changeNumber))
+        {
+            await _notificationService.NotifyWarning("No change number specified");
+            return;
+        }
+
+        ChangeDetailsToolViewModel changeDetailsToolViewModel = GetChangeDetailsToolViewModel();
+        GetDockFactory().ShowTool(changeDetailsToolViewModel);
+
+        if (bindToSingleInstance)
+        {
+            await changeDetailsToolViewModel.ShowPreviewAsync(changeNumber);
+            return;
+        }
+
+        await changeDetailsToolViewModel.OpenSnapshotAsync(changeNumber);
+    }
+
+    /// <inheritdoc />
+    public Task OpenSubmittedChangeAsync(ChangeRecord changeRecord, bool bindToSingleInstance = false) =>
+        OpenSubmittedChangeAsync(changeRecord.Change, bindToSingleInstance);
+
+    /// <inheritdoc />
+    public Task OpenSubmittedChangeByIdAsync(long changeId) =>
+        OpenSubmittedChangeAsync(changeId.ToString());
+
+    /// <inheritdoc />
+    public async Task ShowBlameAsync(BlameRequest request)
+    {
+        if (request == null)
+        {
+            await _notificationService.NotifyWarning("No blame request was provided.", "Blame");
+            return;
+        }
+
+        DockFactory dockFactory = GetDockFactory();
+        BlameToolViewModel blameToolViewModel = dockFactory.GetBlameTool();
+        dockFactory.ShowTool(blameToolViewModel);
+        await blameToolViewModel.OpenRequestAsSnapshotAsync(request);
+    }
+
+    private static NavToolViewModel GetNavToolViewModel() =>
+        Locator.Current.GetService<NavToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Navigator tool.");
+
+    private static HistoryToolViewModel GetHistoryToolViewModel() =>
+        Locator.Current.GetService<HistoryToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve History tool.");
+
+    private static WorkspacesToolViewModel GetWorkspacesToolViewModel() =>
+        Locator.Current.GetService<WorkspacesToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Workspaces tool.");
+
+    private static UsersToolViewModel GetUsersToolViewModel() =>
+        Locator.Current.GetService<UsersToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Users tool.");
+
+    private static ChangeDetailsToolViewModel GetChangeDetailsToolViewModel() =>
+        Locator.Current.GetService<ChangeDetailsToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Change Details tool.");
+
+    private static CodeReviewToolViewModel GetCodeReviewToolViewModel() =>
+        Locator.Current.GetService<CodeReviewToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Code Review tool.");
+
+    private static DockFactory GetDockFactory() =>
+        Locator.Current.GetService<DockFactory>() ?? throw new InvalidOperationException("Unable to resolve DockFactory.");
+
+    /// <inheritdoc />
+    public Task OpenReviewAsync(int reviewId)
+    {
+        if (reviewId <= 0) return Task.CompletedTask;
+
+        try
+        {
+            CodeReviewToolViewModel codeReviewTool = GetCodeReviewToolViewModel();
+            GetDockFactory().ShowTool(codeReviewTool);
+            codeReviewTool.QueueReviewRequest(reviewId);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to open review {ReviewId} in Code Review tool", reviewId);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public async Task ShowInSwarmAsync(string depotPath)
+    {
+        if (string.IsNullOrWhiteSpace(depotPath))
+        {
+            await _notificationService.NotifyWarning("No path specified", "Show In Swarm");
+            return;
+        }
+
+        if (!_swarmService.IsConfigured)
+        {
+            await _notificationService.NotifyWarning("Swarm is not configured.", "Show In Swarm");
+            return;
+        }
+
+        _swarmService.OpenFileInBrowser(depotPath);
+    }
+}

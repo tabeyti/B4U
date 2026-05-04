@@ -1,32 +1,28 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using AvaloniaEdit;
-using AvaloniaEdit.TextMate;
+using AvaloniaEdit.Rendering;
 using B4U.Common;
 using B4U.ViewModels.Tools;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 using System;
 using System.Collections.Generic;
-using System.Reactive.Disposables;
-using TextMateSharp.Grammars;
-using static AvaloniaEdit.TextMate.TextMate;
 
 namespace B4U.Views.Tools;
 
 public partial class BlameDocumentView : ReactiveUserControl<BlameDocumentViewModel>
 {
-    private readonly RegistryOptions _sharedRegistryOpts = new(ThemeName.DarkPlus);
     private readonly BlameAnnotationMargin _annotationMargin = new();
-    private Installation? _textMateInstallation;
     private BlameMinimapAdapter? _minimapAdapter;
 
     public BlameDocumentView()
     {
         InitializeComponent();
+
+        BlameToolbar.PreviousCommand = ReactiveCommand.Create(() => JumpGroup(-1));
+        BlameToolbar.NextCommand = ReactiveCommand.Create(() => JumpGroup(+1));
 
         if (Design.IsDesignMode)
         {
@@ -42,62 +38,22 @@ public partial class BlameDocumentView : ReactiveUserControl<BlameDocumentViewMo
             }
 
             d(viewModel.UpdateBlameEditorInteraction.RegisterHandler(DoBlameEditorUpdate));
-            d(viewModel.ToggleWordWrapInteraction.RegisterHandler(DoToggleWordWrap));
             d(viewModel.WhenAnyValue(vm => vm.BlameFile, vm => vm.SelectedChange)
                 .Subscribe(_ => RenderCurrentBlame(preserveViewport: true)));
-            d(Disposable.Create(() => _textMateInstallation?.SetGrammar("text.html.markdown")));
 
             RenderCurrentBlame(preserveViewport: true);
         });
 
-        this.AddHandler(PointerWheelChangedEvent, (o, i) =>
-        {
-            if (i.KeyModifiers != KeyModifiers.Control || ViewModel == null)
-            {
-                return;
-            }
-
-            ViewModel.FontSize = i.Delta.Y > 0
-                ? ViewModel.FontSize + 1
-                : Math.Max(1, ViewModel.FontSize - 1);
-            BlameTextEditor.FontSize = ViewModel.FontSize;
-            i.Handled = true;
-        }, RoutingStrategies.Tunnel, true);
-
-        AttachedToVisualTree += (_, _) =>
-        {
-            _minimapAdapter ??= new BlameMinimapAdapter(BlameTextEditor, BlameMini);
-            _minimapAdapter.UpdateLines(ViewModel?.BlameFile.Lines ?? []);
-        };
-
-        BlameTextEditor.Options.EnableHyperlinks = true;
-        BlameTextEditor.Options.RequireControlModifierForHyperlinkClick = true;
-        BlameTextEditor.FontFamily = new FontFamily("Consolas, 'Courier New', monospace");
-        BlameTextEditor.TextArea.RightClickMovesCaret = true;
+        _minimapAdapter = new BlameMinimapAdapter(BlameEditorSurface.Editor, BlameMini);
+        BlameEditorSurface.TrackResource(_minimapAdapter);
 
         _annotationMargin.ChangeClicked += OnAnnotationChangeClicked;
-        _textMateInstallation = BlameTextEditor.InstallTextMate(_sharedRegistryOpts);
-        _textMateInstallation.SetGrammar("text.html.markdown");
-        BlameTextEditor.TextArea.LeftMargins.Insert(0, _annotationMargin);
-    }
-
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnDetachedFromVisualTree(e);
-        _annotationMargin.ChangeClicked -= OnAnnotationChangeClicked;
-        _minimapAdapter?.Dispose();
-        _minimapAdapter = null;
+        BlameEditorSurface.Editor.TextArea.LeftMargins.Insert(0, _annotationMargin);
     }
 
     private void DoBlameEditorUpdate(IInteractionContext<int, bool> interaction)
     {
         RenderCurrentBlame(interaction.Input, preserveViewport: false);
-        interaction.SetOutput(true);
-    }
-
-    private void DoToggleWordWrap(IInteractionContext<bool, bool> interaction)
-    {
-        BlameTextEditor.WordWrap = interaction.Input;
         interaction.SetOutput(true);
     }
 
@@ -109,18 +65,15 @@ public partial class BlameDocumentView : ReactiveUserControl<BlameDocumentViewMo
         }
     }
 
-    private void OnPrevGroup(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => JumpGroup(-1);
-
-    private void OnNextGroup(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => JumpGroup(+1);
-
     private void JumpGroup(int direction)
     {
-        if (ViewModel == null || BlameTextEditor.Document == null || ViewModel.BlameFile.Lines.Count == 0)
+        TextEditor editor = BlameEditorSurface.Editor;
+        if (ViewModel == null || editor.Document == null || ViewModel.BlameFile.Lines.Count == 0)
         {
             return;
         }
 
-        int caretLine = Math.Clamp(BlameTextEditor.TextArea.Caret.Line, 1, BlameTextEditor.Document.LineCount);
+        int caretLine = Math.Clamp(editor.TextArea.Caret.Line, 1, editor.Document.LineCount);
         List<int> runStarts = new(ViewModel.BlameFile.Lines.Count);
         string? previousChange = null;
         for (int i = 0; i < ViewModel.BlameFile.Lines.Count; i++)
@@ -166,14 +119,6 @@ public partial class BlameDocumentView : ReactiveUserControl<BlameDocumentViewMo
         SelectLine(targetLine);
     }
 
-    private void NumericIntUpDown_ValueChanged(object? sender, Ursa.Controls.ValueChangedEventArgs<int> e)
-    {
-        if (ViewModel != null)
-        {
-            BlameTextEditor.FontSize = ViewModel.FontSize;
-        }
-    }
-
     private void RenderCurrentBlame(bool preserveViewport) => RenderCurrentBlame(null, preserveViewport);
 
     private void RenderCurrentBlame(int targetLine, bool preserveViewport) => RenderCurrentBlame((int?)targetLine, preserveViewport);
@@ -185,56 +130,25 @@ public partial class BlameDocumentView : ReactiveUserControl<BlameDocumentViewMo
             return;
         }
 
-        string langScope = _sharedRegistryOpts.GetScopeByExtension(ViewModel.BlameFile.Extension) ?? "source.cpp";
-        int existingCaretLine = BlameTextEditor.TextArea.Caret.Line;
-        double existingVerticalOffset = BlameTextEditor.VerticalOffset;
-        double existingHorizontalOffset = BlameTextEditor.HorizontalOffset;
-
-        BlameTextEditor.Text = ViewModel.BlameFile.Text;
-        BlameTextEditor.WordWrap = ViewModel.WordWrapEnabled;
-        BlameTextEditor.FontSize = ViewModel.FontSize;
-        _textMateInstallation?.SetGrammar(langScope);
+        BlameEditorSurface.RenderText(ViewModel.BlameFile.Text, ViewModel.BlameFile.Extension, preserveViewport, targetLine);
         _annotationMargin.UpdateLines(ViewModel.BlameFile.Lines, ViewModel.SelectedChange, ViewModel.GetTooltipForLine);
         _minimapAdapter?.UpdateLines(ViewModel.BlameFile.Lines);
-
-        if (targetLine.HasValue && BlameTextEditor.Document != null)
-        {
-            int requestedLine = targetLine.Value;
-            if (requestedLine > 0)
-            {
-                SelectLine(Math.Clamp(requestedLine, 1, BlameTextEditor.Document.LineCount));
-                return;
-            }
-
-            BlameTextEditor.TextArea.Caret.Position = new TextViewPosition(0, 1);
-            BlameTextEditor.ScrollToHome();
-            return;
-        }
-
-        if (!preserveViewport || BlameTextEditor.Document == null || BlameTextEditor.Document.LineCount == 0)
-        {
-            return;
-        }
-
-        int clampedCaretLine = Math.Clamp(existingCaretLine, 1, BlameTextEditor.Document.LineCount);
-        BlameTextEditor.TextArea.Caret.Position = new TextViewPosition(clampedCaretLine, 1);
-        BlameTextEditor.ScrollToVerticalOffset(existingVerticalOffset);
-        BlameTextEditor.ScrollToHorizontalOffset(existingHorizontalOffset);
     }
 
     private void SelectLine(int lineNumber)
     {
-        if (BlameTextEditor.Document == null || ViewModel == null)
+        TextEditor editor = BlameEditorSurface.Editor;
+        if (editor.Document == null || ViewModel == null)
         {
             return;
         }
 
-        int clampedLine = Math.Clamp(lineNumber, 1, BlameTextEditor.Document.LineCount);
-        BlameTextEditor.TextArea.Caret.Position = new TextViewPosition(clampedLine, 1);
-        BlameTextEditor.ScrollTo(clampedLine, 1);
-        BlameTextEditor.TextArea.ClearSelection();
-        var selectedLine = BlameTextEditor.Document.GetLineByNumber(clampedLine);
-        BlameTextEditor.Select(selectedLine.Offset, selectedLine.Length);
+        int clampedLine = Math.Clamp(lineNumber, 1, editor.Document.LineCount);
+        editor.TextArea.Caret.Position = new TextViewPosition(clampedLine, 1);
+        editor.ScrollTo(clampedLine, 1);
+        editor.TextArea.ClearSelection();
+        var selectedLine = editor.Document.GetLineByNumber(clampedLine);
+        editor.Select(selectedLine.Offset, selectedLine.Length);
         if (clampedLine <= ViewModel.BlameFile.Lines.Count)
         {
             ViewModel.SelectChange(ViewModel.BlameFile.Lines[clampedLine - 1].Change);

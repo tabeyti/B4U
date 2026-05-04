@@ -6,7 +6,7 @@
              xmlns:conv="using:B4U.Converters"
              xmlns:pcs="using:B4U.Perforce.Records"
              xmlns:behav="using:B4U.Behaviors"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:u="https://irihi.tech/ursa"
              mc:Ignorable="d"
              d:DesignWidth="800"
@@ -47,8 +47,8 @@
                                     VerticalAlignment="Center"
                                     IsVisible="{Binding ShowNameOnlyToggle}">
                             <StackPanel Orientation="Horizontal" Spacing="4">
-                                <i:Icon Value="mdi-file-outline"
-                                        FontSize="{DynamicResource SemiFontSizeRegular}"
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.FileOutline}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                         VerticalAlignment="Center"/>
                                 <TextBlock Text="Name Only" VerticalAlignment="Center"/>
                             </StackPanel>
@@ -74,7 +74,7 @@
                                             <i:Icon x:DataType="conv:FileActionIconStyleInfo"
                                                     DataContext="{Binding ., Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
                                                     Value="{Binding Icon}"
-                                                    FontSize="{DynamicResource SemiFontSizeRegular}"
+                                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                                     Foreground="{Binding Brush}"/>
                                         </RadioButton>
                                     </DataTemplate>
@@ -83,7 +83,7 @@
                         </Border>
                     </u:ToolBar>
                     <TextBlock Text="{Binding ResultTotals}"
-                                FontSize="10"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"
                                 Margin="2"
                                 IsVisible="{Binding ShowResultTotals}"/>
                 </StackPanel>
@@ -98,7 +98,7 @@
                         <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
                     </Style>
                     <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                        <Setter Property="Background" Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                        <Setter Property="Background" Value="{DynamicResource SemiColorFill0}"/>
                     </Style>
                 </TreeDataGrid.Styles>
             </TreeDataGrid>

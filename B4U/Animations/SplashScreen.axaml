@@ -1,0 +1,20 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+         <Style>
+			 <!-- Fade in main window -->
+            <Style Selector="Panel.mainContent">
+                <Style.Animations>
+                    <Animation Delay="0:0:3" Duration="0:0:0.5" Easing="QuadraticEaseInOut" FillMode="Both">
+                        <KeyFrame Cue="0%">
+                            <Setter Property="Opacity" Value="0" />
+                        </KeyFrame>
+                        <KeyFrame Cue="100%">
+                            <Setter Property="Opacity" Value="1" />
+                        </KeyFrame>
+                    </Animation>
+                </Style.Animations>
+            </Style>
+        </Style>
+    
+</Styles>

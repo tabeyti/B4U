@@ -1,4 +1,5 @@
 using Dock.Model.ReactiveUI.Controls;
+using B4U.Common;
 using B4U.Perforce;
 using B4U.Perforce.Models;
 using B4U.Perforce.Records;
@@ -42,7 +43,7 @@ public partial class BlameDocumentViewModel : Document
     [Reactive] private BlameWhitespaceMode _whitespaceMode = BlameWhitespaceMode.None;
     [Reactive] private string? _selectedChange;
 
-    public string IconKey { get; set; } = "mdi-account-search-outline";
+    public string IconKey { get; set; } = AppIconKeys.EntityBlameDocument;
 
     public IReadOnlyList<BlameTraceMode> TraceModeValues { get; } =
         [BlameTraceMode.Direct, BlameTraceMode.Branches, BlameTraceMode.Integrations];
@@ -54,8 +55,6 @@ public partial class BlameDocumentViewModel : Document
     /// Interaction to update the editor after blame content changes. Input is target line, or 0 for home.
     /// </summary>
     public Interaction<int, bool> UpdateBlameEditorInteraction { get; } = new();
-
-    public Interaction<bool, bool> ToggleWordWrapInteraction { get; } = new();
 
     public Dictionary<string, BlameFile> Cache { get; } = [];
 
@@ -173,12 +172,6 @@ public partial class BlameDocumentViewModel : Document
         string.Equals(BuildRequestIdentity(_lastRequest), BuildRequestIdentity(request), StringComparison.Ordinal);
 
     [ReactiveCommand]
-    private async Task ToggleWordWrap()
-    {
-        await ToggleWordWrapInteraction.Handle(WordWrapEnabled).ToTask();
-    }
-
-    [ReactiveCommand]
     private async Task CopyFileText()
     {
         await _clipboardService.SetTextAsync(BlameFile.Text);
@@ -251,8 +244,8 @@ public partial class BlameDocumentViewModel : Document
 
         try
         {
-            IReadOnlyList<DescribeRecord> records = await _perforceService.DescribeAsync(missingChanges, numFiles: 0);
-            foreach (DescribeRecord record in records)
+            IReadOnlyList<ChangeRecord> records = await _perforceService.ChangesAsync(missingChanges, blameFile.DepotFile);
+            foreach (ChangeRecord record in records)
             {
                 if (string.IsNullOrWhiteSpace(record.Change))
                 {

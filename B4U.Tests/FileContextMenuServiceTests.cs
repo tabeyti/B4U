@@ -7,7 +7,7 @@ using System.Runtime.Serialization;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Projektanker.Icons.Avalonia.MaterialDesign;
+using Optris.Icons.Avalonia.MaterialDesign;
 using B4U.Models;
 using B4U.Perforce.Records;
 using B4U.Services;
@@ -22,7 +22,7 @@ public sealed class FileContextMenuServiceTests
 {
     static FileContextMenuServiceTests()
     {
-        Projektanker.Icons.Avalonia.IconProvider.Current.Register<MaterialDesignIconProvider>();
+        Optris.Icons.Avalonia.IconProvider.Current.Register<MaterialDesignIconProvider>();
     }
 
     [Fact]
@@ -524,7 +524,7 @@ public sealed class FileContextMenuServiceTests
         (T)FormatterServices.GetUninitializedObject(typeof(T));
 #pragma warning restore SYSLIB0050
 
-    private sealed class FakeCommandRelay : IFileContextMenuCommandRelay
+    private sealed class FakeCommandRelay : IFileContextMenuCommandRelay, IPathResolutionService
     {
         public CommandResult ShelveResult { get; set; } = new() { Success = true, Refresh = new RefreshPlan() };
 
@@ -581,6 +581,7 @@ public sealed class FileContextMenuServiceTests
             LastOpenedLocalPath = localPath;
             return Task.CompletedTask;
         }
+        public Task OpenFolderInExplorerAsync(string localPath) => Task.CompletedTask;
         public Task ShowDiffRequestAsync(DiffRequest request)
         {
             ShownDiffRequests.Add(request);
@@ -695,6 +696,7 @@ public sealed class FileContextMenuServiceTests
     {
         public IReadOnlyList<ExternalToolDefinition> Tools { get; } = [];
         public IObservable<Unit> ToolsChanged { get; } = Observable.Never<Unit>();
+        public bool HasSubmitOverride => false;
 
         public IReadOnlyList<ExternalToolDefinition> GetToolsForContext(ExternalToolContext context) => [];
         public IReadOnlyList<ExternalToolDefinition> GetToolsMenuItems() => [];
@@ -707,6 +709,10 @@ public sealed class FileContextMenuServiceTests
         public void SaveToDisk() { }
         public string SubstituteVariables(string input, ExternalToolExecutionContext context) => input;
         public P4VImportResult ImportFromP4V(string path) => P4VImportResult.Succeeded([]);
-        public string GetDefaultP4VCustomToolsPath() => string.Empty;
+        public string? GetDefaultP4VCustomToolsPath() => null;
+        public ExternalToolDefinition? GetSubmitOverrideTool() => null;
+        public void SetSubmitOverrideTool(string? toolId) { }
+        public Task<ExternalToolResult> ExecuteSubmitOverrideAsync(string changelistNumber, ExternalToolExecutionContext context) =>
+            Task.FromResult(ExternalToolResult.Failed("Not configured"));
     }
 }

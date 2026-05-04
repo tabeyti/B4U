@@ -1,7 +1,7 @@
-using System.Text.Json;
 using B4U.Core.Extensions;
 using B4U.Perforce.Models;
 using B4U.Perforce.Native;
+using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
 
@@ -24,24 +24,11 @@ public static partial class PerforceServiceExtensions
         args.AddRange(paths);
 
         string? output = await svc.RunAsync("shelve", args.ToArray()).ConfigureAwait(false);
-        if (output is null) return results;
-
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var rec = JsonSerializer.Deserialize<ShelveRecord>(line, svc.SerializerOptions);
-                if (rec is null) continue;
-                results.Add(rec);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing shelve records");
-            return [];
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<ShelveRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(ShelveAsync));
     }
 
     public static async Task<IReadOnlyList<UnshelveRecord>> UnshelveAsync(this PerforceService svc, string sourceChangeId, string targetChangeId, IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
@@ -56,24 +43,11 @@ public static partial class PerforceServiceExtensions
         args.AddRange(paths);
 
         string? output = await svc.RunAsync("unshelve", args.ToArray()).ConfigureAwait(false);
-        if (output is null) return results;
-
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var rec = JsonSerializer.Deserialize<UnshelveRecord>(line, svc.SerializerOptions);
-                if (rec is null) continue;
-                results.Add(rec);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing unshelve records");
-            return [];
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<UnshelveRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(UnshelveAsync));
     }
 
     /// <summary>
@@ -197,21 +171,11 @@ public static partial class PerforceServiceExtensions
 
         string? output = await svc.RunAsync("files", [$"@={changeId}"]).ConfigureAwait(false);
         if (null == output || output.Contains("no file(s) at that changelist number")) return [];
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var cr = JsonSerializer.Deserialize<FilesFileRecord>(line, svc.SerializerOptions);
-                if (null == cr) continue;
-                results.Add(cr);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing file records");
-            return [];
-        }
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<FilesFileRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(FilesShelvedInChangeAsync));
     }
 
     /// <summary>

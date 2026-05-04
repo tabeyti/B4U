@@ -45,6 +45,12 @@ artifacts/
 project.lock.json
 project.fragment.lock.json
 
+# TODO: ALLOW LOCAL TreeDataGridView PACKAGE as it's not on nuget yet
+!packages/TreeDataGrid.*.nupkg
+!packages/TreeDataGrid.*.snupkg
+!packages/Dock*.nupkg
+!packages/Dock*.snupkg
+
 # MSBuild
 *.binlog
 msbuild.log
@@ -55,6 +61,7 @@ msbuild.wrn
 .dotnet/
 .dotnet-home/
 .localappdata/
+global.json
 
 # Build logs (project-specific)
 build*.log
@@ -119,27 +126,29 @@ layoutsettings.json
 docklayout*.json
 layout-*.json
 
-# Native build outputs
-native/*.dll
-native/*.pdb
+# Native binaries are tracked separately or via LFS
+# Uncomment if you want to exclude them:
+# native/
+
+# Native build intermediates
+native/*.exp
+native/*.ilk
 native/*.lib
 native/*.obj
-native/*.ilk
-native/*.exp
-B4U.Perforce/Native/*.dll
-B4U.Perforce/Native/*.pdb
+native/vc140.pdb
+native/lib*.dll
+native/openssl*
 
 # Temporary / scratch files
 *.tmp
 *.temp
+tmp/
+images/tmp
 scratch/
 temp/
 
-# Conversation / personal notes (not for public repo)
-convo.md
-notes.md
-plan.md
-p4api-methods.md
+# Conversation and personal notes
+docs/
 
 # .NET template engine cache
 .templateengine/
@@ -148,5 +157,16 @@ p4api-methods.md
 *.dmp
 crashdumps/
 
-# Vendor SDK payloads are fetched locally, not tracked.
+# DocFX output
+_site/
+docfx/api/*.yml
+docfx/api/*.manifest
+
+# TODO: REMOVE ONCE WE KNOW HOW WE WILL DISTRIBUTE THIS
 native/p4api/
+
+# Windows Zone Identifier Files
+*Zone.Identifier
+
+# Local seeding configuration
+B4U.Seeding/seedsettings.json

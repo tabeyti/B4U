@@ -1,6 +1,7 @@
 using System.Text.Json;
 using B4U.Perforce.Models;
 using B4U.Perforce.Native;
+using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
 
@@ -11,22 +12,7 @@ namespace B4U.Perforce;
 /// </summary>
 public static partial class PerforceServiceExtensions
 {
-    private const int ProgressTypeSendFile = 1;
-    private const int ProgressTypeReceiveFile = 2;
-    private const int ProgressTypeFiles = 3;
-    private const int ProgressTypeComputation = 4;
-    private const int ProgressTypeItems = 5;
-    private const int ProgressTypeDirs = 6;
-    private const int ProgressTypeDeleteFile = 7;
-
-    private const int ProgressUnitsPercent = 1;
-    private const int ProgressUnitsFiles = 2;
-    private const int ProgressUnitsKBytes = 3;
-    private const int ProgressUnitsMBytes = 4;
-    private const int ProgressUnitsItems = 6;
-    private const int ProgressUnitsDirs = 7;
-
-    internal sealed class SyncProgressState
+    internal sealed class SyncProgressState : INativeTransferProgressState
     {
         public SyncPhase Phase { get; set; } = SyncPhase.Scanning;
         public int FilesTotal { get; set; }
@@ -135,9 +121,15 @@ public static partial class PerforceServiceExtensions
             IProgress<PerforceProgressUpdate>? nativeProgress = null;
             if (progressState != null)
             {
+                object progressStateGate = new();
                 nativeProgress = new Progress<PerforceProgressUpdate>(update =>
                 {
-                    SyncProgress mapped = MapNativeSyncProgress(update, progressState);
+                    SyncProgress mapped;
+                    lock (progressStateGate)
+                    {
+                        mapped = MapNativeSyncProgress(update, progressState);
+                    }
+
                     progress!.Report(mapped);
                 });
             }
@@ -234,10 +226,15 @@ public static partial class PerforceServiceExtensions
                 TotalsSeededFromPreview = previewSummary is not null
             };
 
+            object progressStateGate = new();
+
             // Direct callback - runs on worker thread, updates accumulator without UI marshaling
             Action<PerforceProgressUpdate> directCallback = update =>
             {
-                UpdateAccumulatorFromNative(update, progressState, accumulator);
+                lock (progressStateGate)
+                {
+                    UpdateAccumulatorFromNative(update, progressState, accumulator);
+                }
             };
 
             string? output = await svc
@@ -249,7 +246,11 @@ public static partial class PerforceServiceExtensions
             {
                 progressState.FilesTotal = Math.Max(progressState.FilesTotal, results.Count);
                 progressState.FilesCompleted = Math.Max(progressState.FilesCompleted, results.Count);
-                UpdateOverallTransferredBytes(progressState);
+                progressState.BytesTransferred = NativeTransferProgressMapper.UpdateOverallTransferredBytes(
+                    progressState,
+                    clampToTotal: progressState.TotalsSeededFromPreview,
+                    progressState.BytesTotal,
+                    progressState.BytesTransferred);
                 accumulator.Update(
                     progressState.Phase,
                     progressState.FilesTotal,
@@ -311,27 +312,13 @@ public static partial class PerforceServiceExtensions
         if (string.IsNullOrWhiteSpace(output))
             return results;
 
-        try
-        {
-            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                using JsonDocument doc = JsonDocument.Parse(line);
-                if (doc.RootElement.ValueKind != JsonValueKind.Object
-                    || !doc.RootElement.TryGetProperty("depotFile", out _))
-                {
-                    continue;
-                }
-
-                SyncRecord? record = doc.RootElement.Deserialize<SyncRecord>(svc.SerializerOptions);
-                if (record is not null)
-                    results.Add(record);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing sync records");
-        }
-
+        IReadOnlyList<SyncRecord> parsed = PerforceJsonRecordParser.ParseRecords<SyncRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(ParseSyncOutputInternal),
+            element => element.ValueKind == JsonValueKind.Object && element.TryGetProperty("depotFile", out _));
+        results.AddRange(parsed);
         return results;
     }
 
@@ -355,44 +342,30 @@ public static partial class PerforceServiceExtensions
             return results;
         }
 
-        try
+        IReadOnlyList<SyncRecord> parsed = PerforceJsonRecordParser.ParseRecords<SyncRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(ParseSyncOutput),
+            element => element.ValueKind == JsonValueKind.Object && element.TryGetProperty("depotFile", out _));
+        results.AddRange(parsed);
+
+        int fileCount = 0;
+        foreach (SyncRecord record in parsed)
         {
-            int fileCount = 0;
-            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            fileCount++;
+
+            // Report progress for each file
+            progress?.Report(new SyncProgress
             {
-                using JsonDocument doc = JsonDocument.Parse(line);
-                if (doc.RootElement.ValueKind != JsonValueKind.Object
-                    || !doc.RootElement.TryGetProperty("depotFile", out _))
-                {
-                    continue;
-                }
-
-                SyncRecord? record = doc.RootElement.Deserialize<SyncRecord>(svc.SerializerOptions);
-                if (record is null)
-                {
-                    continue;
-                }
-
-                results.Add(record);
-                fileCount++;
-
-                // Report progress for each file
-                progress?.Report(new SyncProgress
-                {
-                    Phase = SyncPhase.Transferring,
-                    FilesCompleted = Math.Max(fileCount, progressState?.FilesCompleted ?? 0),
-                    FilesTotal = Math.Max(fileCount, progressState?.FilesTotal ?? 0),
-                    BytesTransferred = progressState?.BytesTransferred ?? 0,
-                    BytesTotal = progressState?.BytesTotal ?? 0,
-                    CurrentFile = record.DepotFile,
-                    CurrentAction = record.Action
-                });
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing sync records");
-            return [];
+                Phase = SyncPhase.Transferring,
+                FilesCompleted = Math.Max(fileCount, progressState?.FilesCompleted ?? 0),
+                FilesTotal = Math.Max(fileCount, progressState?.FilesTotal ?? 0),
+                BytesTransferred = progressState?.BytesTransferred ?? 0,
+                BytesTotal = progressState?.BytesTotal ?? 0,
+                CurrentFile = record.DepotFile,
+                CurrentAction = record.Action
+            });
         }
 
         // Report completion
@@ -470,10 +443,10 @@ public static partial class PerforceServiceExtensions
 
         switch (update.Units)
         {
-            case ProgressUnitsFiles:
-            case ProgressUnitsItems:
-            case ProgressUnitsDirs:
-                if (state.Phase == SyncPhase.Transferring || update.Type == ProgressTypeFiles)
+            case NativeProgressConstants.UnitsFiles:
+            case NativeProgressConstants.UnitsItems:
+            case NativeProgressConstants.UnitsDirs:
+                if (state.Phase == SyncPhase.Transferring || update.Type == NativeProgressConstants.TypeFiles)
                 {
                     state.HasWholeOperationTransferCounts = true;
                     if (totalValue > 0)
@@ -510,12 +483,21 @@ public static partial class PerforceServiceExtensions
                 }
                 break;
 
-            case ProgressUnitsKBytes:
-            case ProgressUnitsMBytes:
-                long multiplier = update.Units == ProgressUnitsMBytes ? 1024L * 1024L : 1024L;
-                if (update.Type == ProgressTypeReceiveFile || update.Type == ProgressTypeSendFile)
+            case NativeProgressConstants.UnitsKBytes:
+            case NativeProgressConstants.UnitsMBytes:
+                long multiplier = NativeTransferProgressMapper.GetBytesUnitMultiplier(update.Units);
+                if (update.Type == NativeProgressConstants.TypeReceiveFile || update.Type == NativeProgressConstants.TypeSendFile)
                 {
-                    UpdateTransferSubProgress(update, state, totalValue, currentValue, multiplier);
+                    state.BytesTotal = NativeTransferProgressMapper.UpdateTransferProgress(
+                        update,
+                        state,
+                        totalValue,
+                        currentValue,
+                        multiplier,
+                        state.CurrentFile,
+                        transferKeyPrefix: "transfer",
+                        updateBytesTotal: !state.TotalsSeededFromPreview,
+                        state.BytesTotal);
                     break;
                 }
 
@@ -531,21 +513,7 @@ public static partial class PerforceServiceExtensions
                 break;
         }
 
-        if ((update.Type == ProgressTypeReceiveFile || update.Type == ProgressTypeSendFile)
-            && update.FileSize > 0)
-        {
-            if (state.CurrentFileBytesTotal <= 0)
-            {
-                state.CurrentFileBytesTotal = update.FileSize;
-            }
-
-            if (!state.TotalsSeededFromPreview)
-            {
-                state.BytesTotal = Math.Max(state.BytesTotal, state.CompletedTransferBytes + state.CurrentFileBytesTotal);
-            }
-        }
-
-        if (update.Type == ProgressTypeFiles && totalValue > 0)
+        if (update.Type == NativeProgressConstants.TypeFiles && totalValue > 0)
         {
             state.HasWholeOperationTransferCounts = true;
             state.TransferFilesTotal = Math.Max(state.TransferFilesTotal, (int)Math.Min(totalValue, int.MaxValue));
@@ -561,13 +529,25 @@ public static partial class PerforceServiceExtensions
             }
         }
 
-        if ((update.Type == ProgressTypeReceiveFile || update.Type == ProgressTypeSendFile) && update.Done)
+        if ((update.Type == NativeProgressConstants.TypeReceiveFile || update.Type == NativeProgressConstants.TypeSendFile) && update.Done)
         {
-            CompleteTransferFileIfNeeded(state);
+            if (NativeTransferProgressMapper.CompleteTransferFileIfNeeded(state) && !state.HasWholeOperationTransferCounts)
+            {
+                state.TransferFilesCompleted++;
+                if (state.TotalsSeededFromPreview)
+                {
+                    state.FilesCompleted = Math.Min(state.FilesTotal, state.DeletesCompleted + state.TransferFilesCompleted);
+                }
+                else
+                {
+                    state.FilesCompleted = state.TransferFilesCompleted;
+                    state.FilesTotal = Math.Max(state.FilesTotal, state.TransferFilesCompleted);
+                }
+            }
         }
 
         // Delete callbacks report one file at a time and reuse Total=1 each time.
-        if (update.Type == ProgressTypeDeleteFile)
+        if (update.Type == NativeProgressConstants.TypeDeleteFile)
         {
             if (update.Done)
             {
@@ -584,17 +564,21 @@ public static partial class PerforceServiceExtensions
             }
         }
 
-        UpdateOverallTransferredBytes(state);
+        state.BytesTransferred = NativeTransferProgressMapper.UpdateOverallTransferredBytes(
+            state,
+            clampToTotal: state.TotalsSeededFromPreview,
+            state.BytesTotal,
+            state.BytesTransferred);
     }
 
     private static SyncPhase DeterminePhase(PerforceProgressUpdate update)
     {
         return update.Type switch
         {
-            ProgressTypeDeleteFile => SyncPhase.Deleting,
-            ProgressTypeReceiveFile or ProgressTypeSendFile or ProgressTypeFiles => SyncPhase.Transferring,
-            ProgressTypeComputation or ProgressTypeItems or ProgressTypeDirs => SyncPhase.Scanning,
-            _ when update.Units == ProgressUnitsPercent => SyncPhase.Transferring,
+            NativeProgressConstants.TypeDeleteFile => SyncPhase.Deleting,
+            NativeProgressConstants.TypeReceiveFile or NativeProgressConstants.TypeSendFile or NativeProgressConstants.TypeFiles => SyncPhase.Transferring,
+            NativeProgressConstants.TypeComputation or NativeProgressConstants.TypeItems or NativeProgressConstants.TypeDirs => SyncPhase.Scanning,
+            _ when update.Units == NativeProgressConstants.UnitsPercent => SyncPhase.Transferring,
             _ => SyncPhase.Scanning
         };
     }
@@ -603,124 +587,6 @@ public static partial class PerforceServiceExtensions
         value.Contains("//", StringComparison.Ordinal)
         || value.Contains('\\', StringComparison.Ordinal)
         || value.Contains('/', StringComparison.Ordinal);
-
-    private static void UpdateTransferSubProgress(
-        PerforceProgressUpdate update,
-        SyncProgressState state,
-        long totalValue,
-        long currentValue,
-        long multiplier)
-    {
-        string transferKey = BuildTransferKey(update, state);
-        bool isNewTransfer = !string.Equals(state.ActiveTransferKey, transferKey, StringComparison.Ordinal)
-            || (currentValue > 0 && currentValue * multiplier < state.CurrentFileBytesTransferred);
-
-        if (isNewTransfer)
-        {
-            state.ActiveTransferKey = transferKey;
-            state.ActiveTransferDoneCounted = false;
-            state.CurrentFileBytesTransferred = 0;
-            state.CurrentFileBytesTotal = 0;
-        }
-
-        long fileTotalBytes = 0;
-        if (totalValue > 0)
-        {
-            fileTotalBytes = totalValue * multiplier;
-        }
-
-        if (update.FileSize > 0)
-        {
-            fileTotalBytes = Math.Max(fileTotalBytes, update.FileSize);
-        }
-
-        if (fileTotalBytes > 0)
-        {
-            state.CurrentFileBytesTotal = Math.Max(state.CurrentFileBytesTotal, fileTotalBytes);
-        }
-
-        long currentBytes = currentValue > 0 ? currentValue * multiplier : 0;
-        if (state.CurrentFileBytesTotal > 0)
-        {
-            currentBytes = Math.Min(currentBytes, state.CurrentFileBytesTotal);
-        }
-
-        if (currentBytes > 0)
-        {
-            state.CurrentFileBytesTransferred = Math.Max(state.CurrentFileBytesTransferred, currentBytes);
-        }
-
-        if (!state.TotalsSeededFromPreview && state.CurrentFileBytesTotal > 0)
-        {
-            state.BytesTotal = Math.Max(state.BytesTotal, state.CompletedTransferBytes + state.CurrentFileBytesTotal);
-        }
-    }
-
-    private static void CompleteTransferFileIfNeeded(SyncProgressState state)
-    {
-        if (state.ActiveTransferDoneCounted)
-        {
-            return;
-        }
-
-        long completedFileBytes = state.CurrentFileBytesTotal > 0
-            ? state.CurrentFileBytesTotal
-            : state.CurrentFileBytesTransferred;
-
-        if (completedFileBytes > 0)
-        {
-            state.CompletedTransferBytes += completedFileBytes;
-        }
-
-        if (!state.HasWholeOperationTransferCounts)
-        {
-            state.TransferFilesCompleted++;
-            if (state.TotalsSeededFromPreview)
-            {
-                state.FilesCompleted = Math.Min(state.FilesTotal, state.DeletesCompleted + state.TransferFilesCompleted);
-            }
-            else
-            {
-                state.FilesCompleted = state.TransferFilesCompleted;
-                state.FilesTotal = Math.Max(state.FilesTotal, state.TransferFilesCompleted);
-            }
-        }
-
-        state.ActiveTransferDoneCounted = true;
-        state.CurrentFileBytesTransferred = 0;
-        state.CurrentFileBytesTotal = 0;
-    }
-
-    private static void UpdateOverallTransferredBytes(SyncProgressState state)
-    {
-        long totalTransferred = state.CompletedTransferBytes + state.CurrentFileBytesTransferred;
-        if (state.TotalsSeededFromPreview && state.BytesTotal > 0)
-        {
-            totalTransferred = Math.Min(totalTransferred, state.BytesTotal);
-        }
-
-        state.BytesTransferred = Math.Max(state.BytesTransferred, totalTransferred);
-    }
-
-    private static string BuildTransferKey(PerforceProgressUpdate update, SyncProgressState state)
-    {
-        if (!string.IsNullOrWhiteSpace(state.CurrentFile))
-        {
-            return state.CurrentFile;
-        }
-
-        if (!string.IsNullOrWhiteSpace(update.Description))
-        {
-            return update.Description.Trim();
-        }
-
-        if (update.FileSize > 0)
-        {
-            return $"filesize:{update.FileSize}";
-        }
-
-        return $"transfer:{update.Type}:{update.Total}";
-    }
 
     /// <summary>
     /// Preview sync operation without actually syncing files.

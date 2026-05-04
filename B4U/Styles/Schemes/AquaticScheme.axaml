@@ -1,0 +1,25 @@
+<!-- B4U Aquatic Theme Scheme -->
+<!-- Loads Semi.Avalonia Aquatic (HighContrast) base, then applies B4U overrides -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <!-- Semi.Avalonia Aquatic HighContrast palette and theme -->
+        <ResourceInclude Source="avares://Semi.Avalonia/Tokens/HighContrast/Aquatic.axaml" />
+        <ResourceInclude Source="avares://Semi.Avalonia/Themes/HighContrast/_index.axaml" />
+        <!-- B4U overrides + AppBrush aliases for Aquatic theme -->
+        <ResourceInclude Source="avares://B4U/Styles/Tokens/HighContrastOverrides.axaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Ribbon background shader colors (Aquatic) -->
+    <Color x:Key="RibbonBackgroundColor">#0F1C23</Color>
+    <Color x:Key="RibbonPalette0Color">#1F5263</Color>
+    <Color x:Key="RibbonPalette1Color">#2B6A80</Color>
+    <Color x:Key="RibbonPalette2Color">#35839E</Color>
+    <Color x:Key="RibbonPalette3Color">#3F9AB9</Color>
+    <Color x:Key="RibbonPalette4Color">#4FB3D1</Color>
+
+    <!-- ListBox hover/selection overlays tuned for Aquatic -->
+    <SolidColorBrush x:Key="ListBoxItemPointeroverBackground" Color="#332B6A80" />
+    <SolidColorBrush x:Key="ListBoxItemSelectedBackground" Color="#4D3F9AB9" />
+    <SolidColorBrush x:Key="ListBoxItemSelectedPointeroverBackground" Color="#664FB3D1" />
+    <SolidColorBrush x:Key="RadioButtonCardCheckDefaultBorderBrush" Color="#4D3F9AB9" />
+</ResourceDictionary>

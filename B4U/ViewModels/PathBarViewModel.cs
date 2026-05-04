@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -12,6 +12,8 @@ using B4U.ViewModels.Tools;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
+using Avalonia;
+using B4U.Configuration;
 
 namespace B4U.ViewModels;
 
@@ -44,16 +46,20 @@ public partial class PathBarViewModel : ViewModelBase
     public Interaction<bool, bool> FocusPathBarInteraction { get; } = new();
     public Action<ToolViewModelBase>? ShowToolOverride { get; set; }
 
+    private readonly UserSettings _userSettings;
+
     public PathBarViewModel(
         ILogger logger,
         PerforceService perforceService,
         AppState appState,
+        UserSettings userSettings,
         NavToolViewModel navToolViewModel)
     {
         _logger = logger;
         _perforceService = perforceService;
         _appState = appState;
         _navToolViewModel = navToolViewModel;
+        _userSettings = userSettings;
 
         // Initialize with current depot path
         PathText = _appState.CurrentDepotPath;
@@ -61,22 +67,40 @@ public partial class PathBarViewModel : ViewModelBase
         // Subscribe to nav mode changes to update the path bar
         _navToolViewModel.WhenAnyValue(x => x.SelectedNavMode)
             .Skip(1)
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(async mode => await OnNavModeChangedAsync(mode));
 
         // Subscribe to external depot path changes (from tree selection)
         _appState.WhenAnyValue(x => x.CurrentDepotPath)
             .Skip(1)
             .Where(_ => !_suppressExternalUpdates && _navToolViewModel.SelectedNavMode == NavViewMode.Depot)
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(path => UpdatePathTextFromExternal(path));
 
         // Subscribe to external local path changes (from workspace tree selection)
         _appState.WhenAnyValue(x => x.CurrentLocalPath)
             .Skip(1)
             .Where(_ => !_suppressExternalUpdates && _navToolViewModel.SelectedNavMode == NavViewMode.Workspace)
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(path => UpdatePathTextFromExternal(path));
+    }
+
+    [ReactiveCommand]
+    private void UpdateAppFontSize(bool increase)
+    {
+        if (Application.Current is App app)
+        {
+            if (_userSettings != null)
+            {
+                double newScale = increase
+                    ? Math.Min(_userSettings.FontScale + 0.1, UserSettings.MaxFontScale)
+                    : Math.Max(_userSettings.FontScale - 0.1, UserSettings.MinFontScale);
+
+                _userSettings.FontScale = newScale;
+                app.ApplyFontScale(newScale);
+                _userSettings.Save();
+            }
+        }
     }
 
     /// <summary>

@@ -1,0 +1,25 @@
+<!-- B4U NightSky Theme Scheme -->
+<!-- Loads Semi.Avalonia NightSky (HighContrast) base, then applies B4U overrides -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <!-- Semi.Avalonia NightSky HighContrast palette and theme -->
+        <ResourceInclude Source="avares://Semi.Avalonia/Tokens/HighContrast/NightSky.axaml" />
+        <ResourceInclude Source="avares://Semi.Avalonia/Themes/HighContrast/_index.axaml" />
+        <!-- B4U overrides + AppBrush aliases for NightSky theme -->
+        <ResourceInclude Source="avares://B4U/Styles/Tokens/HighContrastOverrides.axaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Ribbon background shader colors (NightSky) -->
+    <Color x:Key="RibbonBackgroundColor">#000000</Color>
+    <Color x:Key="RibbonPalette0Color">#243C66</Color>
+    <Color x:Key="RibbonPalette1Color">#2D4A80</Color>
+    <Color x:Key="RibbonPalette2Color">#385A9B</Color>
+    <Color x:Key="RibbonPalette3Color">#4369B4</Color>
+    <Color x:Key="RibbonPalette4Color">#4F7CCC</Color>
+
+    <!-- ListBox hover/selection overlays tuned for NightSky -->
+    <SolidColorBrush x:Key="ListBoxItemPointeroverBackground" Color="#332D4A80" />
+    <SolidColorBrush x:Key="ListBoxItemSelectedBackground" Color="#4D385A9B" />
+    <SolidColorBrush x:Key="ListBoxItemSelectedPointeroverBackground" Color="#664369B4" />
+    <SolidColorBrush x:Key="RadioButtonCardCheckDefaultBorderBrush" Color="#4D385A9B" />
+</ResourceDictionary>

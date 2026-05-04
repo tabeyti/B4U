@@ -19,7 +19,7 @@ public partial class ChangeDetailsDocumentView : ReactiveUserControl<ChangeDetai
             MarkdownRenderer.MarkdownBuilder = markdownBuilder;
 
             d(this.WhenAnyValue(x => x.ViewModel!.Description)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(description =>
                 {
                     markdownBuilder.Clear();

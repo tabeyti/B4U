@@ -2,6 +2,7 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using Dock.Model.ReactiveUI;
 using Dock.Model.ReactiveUI.Controls;
+using B4U.Common;
 using B4U.Models;
 using B4U.Perforce;
 using B4U.Perforce.Models;
@@ -37,6 +38,11 @@ public partial class DiffToolViewModel : ToolViewModelBase
     private bool _hasPendingRequest;
     private DiffDocumentViewModel? _livePreviewDocument;
 
+    /// <summary>
+    /// The live preview document, if initialized.
+    /// </summary>
+    public DiffDocumentViewModel? PreviewDocument => _livePreviewDocument;
+
     private IRootDock? _documentLayout;
     private IDocumentDock? _documentDock;
 
@@ -51,7 +57,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
         _clipboardService = clipboardService;
         _notificationService = notificationService;
 
-        IconKey = "mdi-file-compare";
+        IconKey = AppIconKeys.ToolDiff;
         Title = DefaultTitle;
         CanClose = true;
         CanFloat = true;

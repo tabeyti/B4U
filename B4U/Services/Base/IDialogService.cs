@@ -271,6 +271,11 @@ namespace B4U.Services.Base
         /// <param name="progressQueueViewModel">The shared progress queue to inspect.</param>
         Task ShowProgressQueueDialogAsync(B4U.ViewModels.ProgressQueueViewModel progressQueueViewModel);
 
+        /// <summary>
+        /// Shows the icon editor dialog for customizing AppIcon.* overrides.
+        /// </summary>
+        Task ShowIconEditorDialogAsync();
+
         #endregion
 
         #region File Pickers

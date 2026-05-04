@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="300"
              xmlns:vm="using:B4U.ViewModels"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              Background="{DynamicResource RibbonBackgroundColor}"
              x:DataType="vm:ToolSwitcherViewModel"
              Focusable="True"
@@ -76,8 +76,8 @@
                                 <DataTemplate x:DataType="vm:SwitcherLayoutItemViewModel">
                                     <Grid ColumnDefinitions="Auto,*,Auto">
                                         <i:Icon Grid.Column="0"
-                                                Value="{Binding IconKey}"
-                                                FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                                Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H6}"
                                                 Foreground="{Binding IconColor, Converter={StaticResource StringToBrushConverter}}"
                                                 Margin="0,0,8,0"
                                                 VerticalAlignment="Center"/>
@@ -87,7 +87,7 @@
                                         <TextBlock Grid.Column="2"
                                                    Text="Active"
                                                    Classes="Tertiary"
-                                                   FontSize="11"
+                                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                                    VerticalAlignment="Center"
                                                    IsVisible="{Binding IsActive}"/>
                                     </Grid>
@@ -138,14 +138,14 @@
                                 <DataTemplate x:DataType="vm:ToolViewModelBase">
                                     <Grid ColumnDefinitions="Auto,*">
                                         <i:Icon Grid.Column="0"
-                                                Value="{Binding IconKey}"
-                                                FontSize="{DynamicResource SemiFontSizeHeader5}"
+                                                Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H5}"
                                                 Margin="0,0,12,0"
                                                 VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="1"
                                                    Text="{Binding Title}"
                                                    VerticalAlignment="Center"
-                                                   FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -158,7 +158,7 @@
             <TextBlock Grid.Row="2"
                        Text="Up/Down Navigate | Left/Right Switch Pane | Enter Select | Esc Cancel"
                        Classes="Tertiary"
-                       FontSize="11"
+                       FontSize="{DynamicResource AppVar.FontSize.Regular}"
                        HorizontalAlignment="Center"
                        Margin="0,12,0,0"/>
         </Grid>

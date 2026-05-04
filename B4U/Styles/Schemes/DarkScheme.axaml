@@ -1,0 +1,11 @@
+<!-- B4U Dark Theme Scheme -->
+<!-- Loads Semi.Avalonia Dark base, then applies B4U overrides (includes AppBrush aliases) -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <!-- Semi.Avalonia Dark base palette and theme -->
+        <ResourceInclude Source="avares://Semi.Avalonia/Tokens/Palette/Dark.axaml" />
+        <ResourceInclude Source="avares://Semi.Avalonia/Themes/Dark/_index.axaml" />
+        <!-- B4U overrides + AppBrush aliases for Dark theme -->
+        <ResourceInclude Source="avares://B4U/Styles/Tokens/DarkOverrides.axaml" />
+    </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

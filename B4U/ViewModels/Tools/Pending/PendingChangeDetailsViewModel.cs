@@ -6,7 +6,6 @@ using B4U.Services.Base;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
-using Splat;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,8 +25,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
     private readonly PerforceService _perforceService;
     private readonly INotificationService _notificationService;
     private readonly ISwarmService _swarmService;
-    private CommandRelayManager? _commandRelayManager;
-    private CommandRelayManager CommandRelayManager => _commandRelayManager ??= Locator.Current.GetService<CommandRelayManager>()!;
+    private readonly IToolNavigationService _toolNavigationService;
 
     // The currently selected changelist (set by parent PendingViewModel)
     [Reactive] private PendingChangeViewModel? _selectedChange;
@@ -66,6 +64,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         PerforceService perforceService,
         INotificationService notificationService,
         ISwarmService swarmService,
+        IToolNavigationService toolNavigationService,
         OpenedFilesGridViewModel openedFilesGridViewModel,
         ShelvedFilesGridViewModel shelvedFilesGridViewModel)
     {
@@ -73,6 +72,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         _perforceService = perforceService;
         _notificationService = notificationService;
         _swarmService = swarmService;
+        _toolNavigationService = toolNavigationService;
         OpenedFilesGrid = openedFilesGridViewModel;
         ShelvedFilesGrid = shelvedFilesGridViewModel;
 
@@ -403,7 +403,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
             return;
         }
 
-        _swarmService.OpenReviewInBrowser(SelectedChange.SwarmReviewId);
+        await _toolNavigationService.OpenReviewAsync(SelectedChange.SwarmReviewId);
     }
 
     /// <summary>
@@ -443,7 +443,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
             return;
         }
 
-        await CommandRelayManager.ShowUserInUsersAsync(SelectedChange.Author);
+        await _toolNavigationService.ShowUserInUsersAsync(SelectedChange.Author);
     }
 
     /// <summary>
@@ -459,7 +459,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
             return;
         }
 
-        await CommandRelayManager.ShowWorkspaceDetailsAsync(workspace);
+        await _toolNavigationService.ShowWorkspaceDetailsAsync(workspace);
     }
 
     #endregion

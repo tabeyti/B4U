@@ -1,0 +1,25 @@
+<!-- B4U Dusk Theme Scheme -->
+<!-- Loads Semi.Avalonia Dusk (HighContrast) base, then applies B4U overrides -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <!-- Semi.Avalonia Dusk HighContrast palette and theme -->
+        <ResourceInclude Source="avares://Semi.Avalonia/Tokens/HighContrast/Dusk.axaml" />
+        <ResourceInclude Source="avares://Semi.Avalonia/Themes/HighContrast/_index.axaml" />
+        <!-- B4U overrides + AppBrush aliases for Dusk theme -->
+        <ResourceInclude Source="avares://B4U/Styles/Tokens/HighContrastOverrides.axaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Ribbon background shader colors (Dusk) -->
+    <Color x:Key="RibbonBackgroundColor">#473e59</Color>
+    <Color x:Key="RibbonPalette0Color">#5A3C74</Color>
+    <Color x:Key="RibbonPalette1Color">#704992</Color>
+    <Color x:Key="RibbonPalette2Color">#8656AF</Color>
+    <Color x:Key="RibbonPalette3Color">#9B67C4</Color>
+    <Color x:Key="RibbonPalette4Color">#B27AD8</Color>
+
+    <!-- ListBox hover/selection overlays tuned for Dusk -->
+    <SolidColorBrush x:Key="ListBoxItemPointeroverBackground" Color="#33704992" />
+    <SolidColorBrush x:Key="ListBoxItemSelectedBackground" Color="#4D8656AF" />
+    <SolidColorBrush x:Key="ListBoxItemSelectedPointeroverBackground" Color="#669B67C4" />
+    <SolidColorBrush x:Key="RadioButtonCardCheckDefaultBorderBrush" Color="#4D8656AF" />
+</ResourceDictionary>

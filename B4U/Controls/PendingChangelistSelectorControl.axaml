@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:B4U.ViewModels.Dialogs"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="420"
              d:DesignHeight="88"
@@ -16,8 +16,8 @@
             IsEnabled="{Binding !IsLoading}">
         <Grid ColumnDefinitions="Auto,*,Auto"
               ColumnSpacing="10">
-            <i:Icon Value="mdi-source-branch"
-                    FontSize="{DynamicResource SemiFontSizeHeader6}"
+            <i:Icon Value="{DynamicResource AppIcon.Entity.Branch}"
+                    FontSize="{DynamicResource AppVar.FontSize.H6}"
                     VerticalAlignment="Center"/>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal"
@@ -39,7 +39,7 @@
                 <ProgressBar IsIndeterminate="True"
                              Width="60"
                              IsVisible="{Binding IsLoading}"/>
-                <i:Icon Value="mdi-chevron-down"
+                <i:Icon Value="{DynamicResource AppIcon.ChevronDown}"
                         VerticalAlignment="Center"/>
             </StackPanel>
         </Grid>

@@ -1,0 +1,28 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+   <!--   --><!-- Override DataGridRow to animate details presenter expand/collapse --><!--
+      <ControlTheme x:Key="{x:Type DataGridRow}" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+        --><!-- Add scale transform animation to details presenter when visible --><!--
+        <Style Selector="^ /template/ DataGridDetailsPresenter#PART_DetailsPresenter">
+          <Setter Property="ClipToBounds" Value="True" />
+          <Setter Property="RenderTransform" Value="scaleY(1)" />
+          <Setter Property="RenderTransformOrigin" Value="0.5, 0" />
+          <Setter Property="Transitions">
+            <Transitions>
+              <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="CubicEaseOut" />
+              <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+            </Transitions>
+          </Setter>
+        </Style>
+
+        --><!-- When details are collapsed (not visible), scale to zero --><!--
+        <Style Selector="^ /template/ DataGridDetailsPresenter#PART_DetailsPresenter:not(:visible)">
+          <Setter Property="RenderTransform" Value="scaleY(0)" />
+          <Setter Property="Opacity" Value="0" />
+        </Style>
+      </ControlTheme>-->
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>

@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json.Serialization;
+using B4U.Common;
 
 namespace B4U.Models;
 
@@ -27,7 +28,7 @@ public class LayoutDefinition
     /// <summary>
     /// Material Design icon key (e.g., "mdi-view-dashboard").
     /// </summary>
-    public string IconKey { get; set; } = "mdi-view-dashboard";
+    public string IconKey { get; set; } = AppIconKeys.EntityLayout;
 
     /// <summary>
     /// Icon color in hex format (e.g., "#4472C4").
@@ -69,7 +70,7 @@ public class LayoutDefinition
             Id = "default",
             Name = "Default",
             Description = "Default tool layout",
-            IconKey = "mdi-view-dashboard",
+            IconKey = AppIconKeys.EntityLayout,
             IconColor = "#4472C4",
             IsDefault = true,
             DockLayoutFileName = "layout-default.json",

@@ -1,0 +1,53 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:u="clr-namespace:Ursa.Controls;assembly=Ursa"
+        xmlns:iri="https://irihi.tech/shared">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ControlTheme x:Key="{x:Type u:Loading}" TargetType="u:Loading" BasedOn="{StaticResource {x:Type u:Loading}}">
+        <Setter Property="Template">
+          <ControlTemplate TargetType="u:Loading">
+            <Panel Name="Root" Opacity="0" IsHitTestVisible="False">
+              <iri:PureRectangle
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                Background="{TemplateBinding Background}"
+                IsHitTestVisible="True" />
+
+              <Grid
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                RowDefinitions="Auto, *">
+                <ContentPresenter HorizontalAlignment="Center" Content="{TemplateBinding Indicator}" />
+                <ContentPresenter
+                  Name="PART_ContentPresenter"
+                  Grid.Row="1"
+                  Content="{TemplateBinding Content}"
+                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                  IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </Grid>
+
+              <Panel.Transitions>
+                <Transitions>
+                  <DoubleTransition Property="Opacity" Duration="0:0:0.20" />
+                </Transitions>
+              </Panel.Transitions>
+            </Panel>
+          </ControlTemplate>
+        </Setter>
+
+        <!-- Show overlay and block input when loading -->
+        <Style Selector="^[IsLoading=True] /template/ Panel#Root">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
+
+        <!-- Hide overlay and allow input when not loading -->
+        <Style Selector="^[IsLoading=False] /template/ Panel#Root">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>

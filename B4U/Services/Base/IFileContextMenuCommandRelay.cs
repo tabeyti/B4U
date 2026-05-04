@@ -6,7 +6,7 @@ using B4U.Perforce.Models;
 namespace B4U.Services.Base;
 
 /// <summary>
-/// Defines the command relay operations used by <see cref="FileContextMenuService"/>.
+/// Defines the adapter-facing operations used by <see cref="FileContextMenuService"/>.
 /// </summary>
 public interface IFileContextMenuCommandRelay
 {
@@ -19,6 +19,7 @@ public interface IFileContextMenuCommandRelay
     string? GetSelectedPendingChangeId();
     Task OpenFileInEditorAsync(string depotFile, bool isLocal = false);
     Task OpenLocalPathInEditorAsync(string localPath);
+    Task OpenFolderInExplorerAsync(string localPath);
     Task ShowDiffRequestAsync(DiffRequest request);
     Task ShowBlameAsync(BlameRequest request);
     Task OpenDiffRequestInNewTabAsync(DiffRequest request);

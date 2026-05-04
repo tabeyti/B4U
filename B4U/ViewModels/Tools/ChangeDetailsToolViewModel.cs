@@ -2,6 +2,7 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using Dock.Model.ReactiveUI;
 using Dock.Model.ReactiveUI.Controls;
+using B4U.Common;
 using B4U.Configuration;
 using B4U.Perforce;
 using B4U.Services.Base;
@@ -31,6 +32,7 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
     private readonly ISwarmService _swarmService;
     private readonly AppState _appState;
     private readonly UserSettings _userSettings;
+    private readonly IToolNavigationService _toolNavigationService;
 
     private Factory? _documentFactory;
     private string? _pendingPreviewChangeNumber;
@@ -44,7 +46,8 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
         PerforceService perforceService,
         ISwarmService swarmService,
         AppState appState,
-        UserSettings userSettings)
+        UserSettings userSettings,
+        IToolNavigationService toolNavigationService)
     {
         _logger = logger;
         _notificationService = notificationService;
@@ -52,9 +55,10 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
         _swarmService = swarmService;
         _appState = appState;
         _userSettings = userSettings;
+        _toolNavigationService = toolNavigationService;
 
         Id = "ChangeDetails";
-        IconKey = "mdi-source-commit";
+        IconKey = AppIconKeys.ToolChangeDetails;
         Title = DefaultTitle;
         CanClose = true;
         CanFloat = true;
@@ -256,7 +260,8 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
             _perforceService,
             _swarmService,
             _appState,
-            _userSettings)
+            _userSettings,
+            _toolNavigationService)
         {
             Id = isLivePreview ? LivePreviewDocumentId : $"ChangeDetailsDocument-{Guid.NewGuid():N}",
             DockGroup = ChangeDetailsDocumentsDockGroup,

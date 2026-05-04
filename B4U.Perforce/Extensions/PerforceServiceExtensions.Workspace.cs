@@ -1,6 +1,4 @@
-using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
 
@@ -140,163 +138,48 @@ public static partial class PerforceServiceExtensions
 
     private static WorkspaceSpecRecord ParseWorkspaceSpec(string raw)
     {
-        var spec = new WorkspaceSpecRecord
+        PerforceFormUtilities.PerforceFormDocument doc = PerforceFormUtilities.Parse(raw);
+        return new WorkspaceSpecRecord
         {
-            Client = ReadSingleField(raw, "Client"),
-            Owner = ReadSingleField(raw, "Owner"),
-            Host = ReadSingleField(raw, "Host"),
-            Root = ReadSingleField(raw, "Root"),
-            Stream = ReadSingleField(raw, "Stream"),
-            Options = ReadSingleField(raw, "Options"),
-            SubmitOptions = ReadSingleField(raw, "SubmitOptions"),
-            LineEnd = ReadSingleField(raw, "LineEnd"),
-            Description = ReadMultilineField(raw, "Description"),
-            ViewText = ReadMultilineField(raw, "View")
+            Client = doc.GetSingleLine("Client"),
+            Owner = doc.GetSingleLine("Owner"),
+            Host = doc.GetSingleLine("Host"),
+            Root = doc.GetSingleLine("Root"),
+            Stream = doc.GetSingleLine("Stream"),
+            Options = doc.GetSingleLine("Options"),
+            SubmitOptions = doc.GetSingleLine("SubmitOptions"),
+            LineEnd = doc.GetSingleLine("LineEnd"),
+            Description = doc.GetMultiline("Description"),
+            ViewText = doc.GetMultiline("View")
         };
-
-        return spec;
-    }
-
-    private static string ReadSingleField(string raw, string fieldName)
-    {
-        string pattern = $"^{Regex.Escape(fieldName)}:\\s*(.*)$";
-        Match match = Regex.Match(raw, pattern, RegexOptions.Multiline);
-        return match.Success ? match.Groups[1].Value.Trim() : string.Empty;
-    }
-
-    private static string ReadMultilineField(string raw, string fieldName)
-    {
-        string startPattern = $"^{Regex.Escape(fieldName)}:\\s*$";
-        Match start = Regex.Match(raw, startPattern, RegexOptions.Multiline);
-        if (!start.Success)
-        {
-            return string.Empty;
-        }
-
-        int index = start.Index + start.Length;
-        string tail = raw[index..];
-        string[] lines = tail.Split('\n');
-
-        var buffer = new StringBuilder();
-        foreach (string line in lines)
-        {
-            string clean = line.TrimEnd('\r');
-            if (clean.Length == 0)
-            {
-                if (buffer.Length > 0)
-                {
-                    buffer.AppendLine();
-                }
-                continue;
-            }
-
-            if (!clean.StartsWith('\t'))
-            {
-                break;
-            }
-
-            if (buffer.Length > 0)
-            {
-                buffer.AppendLine();
-            }
-
-            buffer.Append(clean.TrimStart('\t'));
-        }
-
-        return buffer.ToString();
     }
 
     private static string UpdateWorkspaceSpecText(string originalSpec, WorkspaceSpecRecord spec)
     {
-        string updated = originalSpec;
-        updated = ReplaceSingleLineField(updated, "Client", spec.Client);
+        PerforceFormUtilities.PerforceFormDocument doc = PerforceFormUtilities.Parse(originalSpec);
+        doc.SetSingleLine("Client", spec.Client);
         if (!string.IsNullOrWhiteSpace(spec.Owner))
         {
-            updated = ReplaceSingleLineField(updated, "Owner", spec.Owner);
+            doc.SetSingleLine("Owner", spec.Owner);
         }
-        updated = ReplaceSingleLineField(updated, "Host", spec.Host);
-        updated = ReplaceSingleLineField(updated, "Root", spec.Root);
-        updated = ReplaceSingleLineField(updated, "Stream", spec.Stream);
+        doc.SetSingleLine("Host", spec.Host);
+        doc.SetSingleLine("Root", spec.Root);
+        doc.SetSingleLine("Stream", spec.Stream);
         if (!string.IsNullOrWhiteSpace(spec.Options))
         {
-            updated = ReplaceSingleLineField(updated, "Options", spec.Options);
+            doc.SetSingleLine("Options", spec.Options);
         }
         if (!string.IsNullOrWhiteSpace(spec.SubmitOptions))
         {
-            updated = ReplaceSingleLineField(updated, "SubmitOptions", spec.SubmitOptions);
+            doc.SetSingleLine("SubmitOptions", spec.SubmitOptions);
         }
         if (!string.IsNullOrWhiteSpace(spec.LineEnd))
         {
-            updated = ReplaceSingleLineField(updated, "LineEnd", spec.LineEnd);
+            doc.SetSingleLine("LineEnd", spec.LineEnd);
         }
 
-        updated = ReplaceMultilineField(updated, "Description", spec.Description);
-        updated = ReplaceMultilineField(updated, "View", spec.ViewText);
-        return updated;
-    }
-
-    private static string ReplaceSingleLineField(string raw, string fieldName, string value)
-    {
-        string pattern = $"^{Regex.Escape(fieldName)}:\\s*.*$";
-        string replacement = $"{fieldName}: {value}";
-        if (Regex.IsMatch(raw, pattern, RegexOptions.Multiline))
-        {
-            return Regex.Replace(raw, pattern, replacement, RegexOptions.Multiline);
-        }
-
-        return $"{raw.TrimEnd()}{Environment.NewLine}{replacement}{Environment.NewLine}";
-    }
-
-    private static string ReplaceMultilineField(string raw, string fieldName, string value)
-    {
-        string[] lines = raw.Replace("\r\n", "\n").Split('\n');
-        var output = new List<string>(lines.Length + 8);
-        bool replaced = false;
-        bool skippingOldFieldBody = false;
-
-        foreach (string originalLine in lines)
-        {
-            string line = originalLine.TrimEnd('\r');
-
-            if (!replaced && string.Equals(line.Trim(), $"{fieldName}:", StringComparison.Ordinal))
-            {
-                output.Add($"{fieldName}:");
-                string normalized = (value ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
-                string[] descLines = normalized.Split('\n');
-                foreach (string descLine in descLines)
-                {
-                    output.Add($"\t{descLine}");
-                }
-                output.Add(string.Empty);
-                replaced = true;
-                skippingOldFieldBody = true;
-                continue;
-            }
-
-            if (skippingOldFieldBody)
-            {
-                if (line.StartsWith('\t') || string.IsNullOrWhiteSpace(line))
-                {
-                    continue;
-                }
-
-                skippingOldFieldBody = false;
-            }
-
-            output.Add(line);
-        }
-
-        if (!replaced)
-        {
-            output.Add($"{fieldName}:");
-            string normalized = (value ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
-            foreach (string descLine in normalized.Split('\n'))
-            {
-                output.Add($"\t{descLine}");
-            }
-            output.Add(string.Empty);
-        }
-
-        return string.Join('\n', output);
+        doc.SetMultiline("Description", spec.Description);
+        doc.SetMultiline("View", spec.ViewText);
+        return doc.ToText();
     }
 }

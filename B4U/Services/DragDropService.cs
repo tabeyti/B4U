@@ -13,19 +13,26 @@ using B4U.ViewModels.Tools.Pending;
 namespace B4U.Services;
 
 /// <summary>
-/// Routes operations to workflow handlers via the CommandRelayManager.
+/// Routes drag/drop operations to workflow handlers.
 /// </summary>
 public class DragDropService : IDragDropService
 {
-    private readonly CommandRelayManager _commandRelay;
+    private readonly IFileOperationService _fileOperationService;
+    private readonly IChangeGroupService _changeGroupService;
+    private readonly IRefreshCoordinator _refreshCoordinator;
     private readonly Dictionary<string, DropTargetInfo> _dropTargets = new();
 
     public event EventHandler<DragStartedEventArgs>? DragStarted;
     public event EventHandler<DragEndedEventArgs>? DragEnded;
 
-    public DragDropService(CommandRelayManager commandRelay)
+    public DragDropService(
+        IFileOperationService fileOperationService,
+        IChangeGroupService changeGroupService,
+        IRefreshCoordinator refreshCoordinator)
     {
-        _commandRelay = commandRelay;
+        _fileOperationService = fileOperationService;
+        _changeGroupService = changeGroupService;
+        _refreshCoordinator = refreshCoordinator;
     }
 
     public async Task<DragDropResult> ExecuteOperationAsync(DragDropOperation operation)
@@ -55,16 +62,37 @@ public class DragDropService : IDragDropService
         // Dragging pending CLs onto a group
         if (targetVm is ChangeGroupItemEntry targetGroup)
         {
-            var pendingChanges = operation.DraggedItems.OfType<PendingChangeViewModel>().ToList();
-            if (pendingChanges.Count > 0)
+            // Prevent groups from being dropped into groups
+            if (operation.DraggedItems.OfType<ChangeGroupItemEntry>().Any())
             {
-                var changeIds = pendingChanges.Select(cl => cl.Change).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().ToList();
-                var assignRes = await _commandRelay.AssignChangesToGroupAsync(targetGroup.ChangeGroupItem.Id, changeIds);
+                return DragDropResult.Failed("Cannot drop groups into groups");
+            }
+
+            // Extract change IDs from either PendingChangeViewModel or ChangelistBrowserEntry
+            var changeIds = new List<string>();
+            foreach (var item in operation.DraggedItems)
+            {
+                string? changeId = item switch
+                {
+                    PendingChangeViewModel pcvm => pcvm.Change,
+                    ChangelistBrowserEntry cbe => cbe.Changelist.Change,
+                    _ => null
+                };
+                if (!string.IsNullOrWhiteSpace(changeId))
+                {
+                    changeIds.Add(changeId);
+                }
+            }
+
+            changeIds = changeIds.Distinct().ToList();
+            if (changeIds.Count > 0)
+            {
+                var assignRes = await _changeGroupService.AssignChangesToGroupAsync(targetGroup.ChangeGroupItem.Id, changeIds);
                 
                 if (assignRes.Success)
                 {
                     // Apply refresh plan to update UI after group assignment
-                    await _commandRelay.ApplyRefreshPlanAsync(assignRes.Refresh);
+                    await _refreshCoordinator.ApplyRefreshPlanAsync(assignRes.Refresh);
                     return DragDropResult.Successful(assignRes.Message);
                 }
                 else
@@ -81,8 +109,8 @@ public class DragDropService : IDragDropService
         if (sourceVm is OpenedFilesGridViewModel && targetVm is ShelvedFilesGridViewModel)
         {
             string? sourceChangeId = ResolveCommonChangeId(operation.DraggedItems);
-            var res = await _commandRelay.ShelveFilesAsync(files, sourceChangeId);
-            await _commandRelay.ApplyRefreshPlanAsync(res.Refresh);
+            var res = await _fileOperationService.ShelveFilesAsync(files, sourceChangeId);
+            await _refreshCoordinator.ApplyRefreshPlanAsync(res.Refresh);
             return res.Success ? DragDropResult.Successful(res.Message) : DragDropResult.Failed(res.Message ?? "Shelve failed");
         }
 
@@ -90,8 +118,8 @@ public class DragDropService : IDragDropService
         if (sourceVm is ShelvedFilesGridViewModel && targetVm is OpenedFilesGridViewModel)
         {
             string? sourceChangeId = ResolveCommonChangeId(operation.DraggedItems);
-            var res = await _commandRelay.UnshelveFilesAsync(files, sourceChangeId);
-            await _commandRelay.ApplyRefreshPlanAsync(res.Refresh);
+            var res = await _fileOperationService.UnshelveFilesAsync(files, sourceChangeId);
+            await _refreshCoordinator.ApplyRefreshPlanAsync(res.Refresh);
             return res.Success ? DragDropResult.Successful(res.Message) : DragDropResult.Failed(res.Message ?? "Unshelve failed");
         }
 
@@ -100,16 +128,16 @@ public class DragDropService : IDragDropService
         {
             if (sourceVm is OpenedFilesGridViewModel)
             {
-                var res = await _commandRelay.ReopenFilesToChangeAsync(files, targetChange.Changelist.Change);
-                await _commandRelay.ApplyRefreshPlanAsync(res.Refresh);
+                var res = await _fileOperationService.ReopenFilesToChangeAsync(files, targetChange.Changelist.Change);
+                await _refreshCoordinator.ApplyRefreshPlanAsync(res.Refresh);
                 return res.Success ? DragDropResult.Successful(res.Message) : DragDropResult.Failed(res.Message ?? "Reopen failed");
             }
 
             if (sourceVm is ShelvedFilesGridViewModel)
             {
                 string? sourceChangeId = ResolveCommonChangeId(operation.DraggedItems);
-                var res = await _commandRelay.UnshelveFilesAsync(files, sourceChangeId, targetChange.Changelist.Change);
-                await _commandRelay.ApplyRefreshPlanAsync(res.Refresh);
+                var res = await _fileOperationService.UnshelveFilesAsync(files, sourceChangeId, targetChange.Changelist.Change);
+                await _refreshCoordinator.ApplyRefreshPlanAsync(res.Refresh);
                 return res.Success ? DragDropResult.Successful(res.Message) : DragDropResult.Failed(res.Message ?? "Unshelve failed");
             }
         }

@@ -1,4 +1,5 @@
 using B4U.Perforce;
+using B4U.Perforce.Parsing;
 
 namespace B4U.Tests;
 
@@ -16,7 +17,7 @@ public sealed class PerforceServiceDiffParsingTests
 +class NewName {}
 """;
 
-        var results = PerforceService.ParseDiffFiles(diffText, 8);
+        var results = PerforceDiffParser.ParseDiffFiles(diffText, 8);
 
         var file = Assert.Single(results);
         Assert.False(file.IsDiff2);
@@ -48,7 +49,7 @@ public sealed class PerforceServiceDiffParsingTests
 +line three
 """;
 
-        var results = PerforceService.ParseDiff2Files(diff2Text, 5);
+        var results = PerforceDiffParser.ParseDiff2Files(diff2Text, 5);
 
         var file = Assert.Single(results);
         Assert.True(file.IsDiff2);
@@ -71,7 +72,7 @@ public sealed class PerforceServiceDiffParsingTests
     [InlineData("//depot/main/noext", "")]
     public void GetDepotExtension_HandlesRevisionsAndChanges(string depotPath, string expectedExtension)
     {
-        var extension = PerforceService.GetDepotExtension(depotPath);
+        var extension = PerforceDiffParser.GetDepotExtension(depotPath);
         Assert.Equal(expectedExtension, extension);
     }
 }

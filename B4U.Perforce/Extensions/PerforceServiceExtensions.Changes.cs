@@ -1,9 +1,9 @@
-using System.Text;
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.RegularExpressions;
 using B4U.Core.Extensions;
 using B4U.Perforce.Models;
 using B4U.Perforce.Native;
+using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
 
@@ -33,27 +33,15 @@ public static partial class PerforceServiceExtensions
         CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetRecentChanges));
-        var results = new List<ChangeRecord>();
         int normalizedMaxResults = NormalizeMaxResults(maxResults);
 
         string? output = await svc.RunAsync("changes",
             ["-s", "submitted", "-l", "-m", normalizedMaxResults.ToString(), "-t", path]).ConfigureAwait(false);
-        if (null == output) return [];
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var cr = JsonSerializer.Deserialize<ChangeRecord>(line, svc.SerializerOptions);
-                if (null == cr) continue;
-                results.Add(cr);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing change records");
-            return [];
-        }
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(GetRecentChanges));
     }
 
     public static async Task<IReadOnlyList<ChangeRecord>> GetRecentChangesByUser(
@@ -63,34 +51,21 @@ public static partial class PerforceServiceExtensions
         CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetRecentChangesByUser));
-        var results = new List<ChangeRecord>();
         int normalizedMaxResults = NormalizeMaxResults(maxResults);
 
         if (string.IsNullOrWhiteSpace(user))
         {
-            return results;
+            return [];
         }
 
         string? output = await svc.RunAsync(
             "changes",
             ["-s", "submitted", "-l", "-m", normalizedMaxResults.ToString(), "-t", "-u", user]).ConfigureAwait(false);
-        if (null == output) return [];
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var cr = JsonSerializer.Deserialize<ChangeRecord>(line, svc.SerializerOptions);
-                if (null == cr) continue;
-                results.Add(cr);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing user change records for {User}", user);
-            return [];
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(GetRecentChangesByUser));
     }
 
     public static async Task<IReadOnlyList<ChangeRecord>> GetPendingChanges(this PerforceService svc)
@@ -104,30 +79,17 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<ChangeRecord>> GetPendingChangesForUserAsync(this PerforceService svc, string user)
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetPendingChangesForUserAsync));
-        var results = new List<ChangeRecord>();
-
         if (string.IsNullOrWhiteSpace(user))
         {
-            return results;
+            return [];
         }
 
         string? output = await svc.RunAsync("changes", ["-s", "pending", "-l", "-u", user]).ConfigureAwait(false);
-        if (null == output) return [];
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var cr = JsonSerializer.Deserialize<ChangeRecord>(line, svc.SerializerOptions);
-                if (null == cr) continue;
-                results.Add(cr);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing change records");
-            return [];
-        }
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(GetPendingChangesForUserAsync));
     }
 
     /// <summary>
@@ -165,25 +127,49 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<ChangeRecord>> GetChanges(this PerforceService svc, string path, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetChanges));
-        var results = new List<ChangeRecord>();
-
         string? output = await svc.RunAsync("changes", ["-l", $"{path}"]).ConfigureAwait(false);
-        if (null == output) return [];
-        try
+        return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(GetChanges));
+    }
+
+    /// <summary>
+    /// Fetches changelist metadata for multiple changelists by ID using <c>p4 changes -e</c>.
+    /// This is lighter than <c>p4 describe</c> because it does not return file lists.
+    /// </summary>
+    public static async Task<IReadOnlyList<ChangeRecord>> ChangesAsync(
+        this PerforceService svc,
+        IEnumerable<string> changeIds,
+        string file = "",
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(ChangesAsync));
+        List<string> idList = changeIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
+        if (idList.Count == 0)
         {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var cr = JsonSerializer.Deserialize<ChangeRecord>(line, svc.SerializerOptions);
-                if (null == cr) continue;
-                results.Add(cr);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing change records");
             return [];
         }
-        return results;
+
+        List<string> args = ["-l"];
+        foreach (string id in idList)
+        {
+            args.Add("-e");
+            args.Add(id);
+        }
+
+        if (!string.IsNullOrWhiteSpace(file))
+        {
+            args.Add(file);
+        }
+
+        string? output = await svc.RunAsync("changes", args.ToArray()).ConfigureAwait(false);
+        return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(ChangesAsync));
     }
 
     /// <summary>
@@ -285,25 +271,7 @@ public static partial class PerforceServiceExtensions
             return outcome;
         }
 
-        string normalizedDescription = (description ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
-        string[] descriptionLines = normalizedDescription.Split('\n', StringSplitOptions.None);
-
-        var specBuilder = new StringBuilder();
-        specBuilder.AppendLine("Change: new");
-        specBuilder.AppendLine($"Client: {svc.Client}");
-        specBuilder.AppendLine($"User: {svc.User}");
-        specBuilder.AppendLine("Status: new");
-        specBuilder.AppendLine("Description:");
-        foreach (string descLine in descriptionLines)
-        {
-            specBuilder.AppendLine($"\t{descLine.TrimEnd('\r')}");
-        }
-
-        specBuilder.AppendLine();
-        specBuilder.AppendLine("Files:");
-        specBuilder.AppendLine();
-
-        string updatedSpec = specBuilder.ToString();
+        string updatedSpec = PerforceFormUtilities.BuildPendingChangeForm(svc.User, svc.Client, description);
 
         IReadOnlyList<JsonElement> result;
         try
@@ -321,7 +289,7 @@ public static partial class PerforceServiceExtensions
             return outcome;
         }
 
-        if (result.First().ValueKind == JsonValueKind.String && 
+        if (result.First().ValueKind == JsonValueKind.String &&
             result.First().GetString() is string message &&
             Regex.Match(message, @"Change (\d+) created") is Match match)
         {
@@ -364,62 +332,13 @@ public static partial class PerforceServiceExtensions
         if (string.IsNullOrEmpty(changeSpec))
             throw new InvalidOperationException($"Failed to get change spec for {changeId}");
 
-        // Parse and update the description in the spec
-        // The spec format has "Description:" followed by indented lines (tab-prefixed)
-        var lines = changeSpec.Split('\n').ToList();
-        var newLines = new List<string>();
-        bool inDescription = false;
-        bool descriptionWritten = false;
-
-        foreach (var line in lines)
-        {
-            // Clean up carriage returns
-            var cleanLine = line.TrimEnd('\r');
-            
-            if (cleanLine.StartsWith("Description:"))
-            {
-                inDescription = true;
-                newLines.Add("Description:");
-                // Add the new description with proper indentation (tab prefix)
-                // Each line must be tab-indented, and empty lines in description should also be tab-indented
-                foreach (var descLine in newDescription.Split('\n'))
-                {
-                    var trimmedDescLine = descLine.TrimEnd('\r');
-                    // Always add tab prefix, even for empty lines within description
-                    newLines.Add("\t" + trimmedDescLine);
-                }
-                // Add empty line to separate from next section
-                newLines.Add("");
-                descriptionWritten = true;
-                continue;
-            }
-
-            // Skip old description lines (they start with tab when in description section)
-            if (inDescription)
-            {
-                // Description lines are tab-indented; a non-indented line starts a new section
-                if (cleanLine.StartsWith("\t"))
-                {
-                    continue; // Skip old description content
-                }
-                else if (string.IsNullOrWhiteSpace(cleanLine))
-                {
-                    continue; // Skip blank lines within old description
-                }
-                else
-                {
-                    inDescription = false; // End of description section, this line is a new section header
-                }
-            }
-
-            newLines.Add(cleanLine);
-        }
-
-        if (!descriptionWritten)
+        PerforceFormUtilities.PerforceFormDocument form = PerforceFormUtilities.Parse(changeSpec);
+        if (!changeSpec.Contains("Description:", StringComparison.Ordinal))
             throw new InvalidOperationException("Could not find Description field in change spec");
 
-        var updatedSpec = string.Join("\n", newLines);
-        
+        form.SetMultiline("Description", newDescription);
+        string updatedSpec = form.ToText();
+
         svc.Logger.Debug("Submitting updated change spec:\n{Spec}", updatedSpec);
 
         // Submit the updated spec using p4 change -i
@@ -434,29 +353,16 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<DescribeRecord>> DescribeAsync(this PerforceService svc, IEnumerable<string> changeIds, int numFiles, bool shelfOnly = false, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(DescribeAsync));
-        var results = new List<DescribeRecord>();
-
         List<string> args = ["-s"];
         if (shelfOnly) args.Add("-S");
         args.AddRange(changeIds.Select(id => id.ToString()).ToList());
 
         string? output = await svc.RunAsync("describe", args.ToArray()).ConfigureAwait(false);
-        if (null == output) return [];
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var cr = JsonSerializer.Deserialize<DescribeRecord>(line, svc.SerializerOptions);
-                if (null == cr) continue;
-                results.Add(cr);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing change records");
-            return [];
-        }
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<DescribeRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(DescribeAsync));
     }
 
     public static async Task<IReadOnlyList<ChangeFileRecord>> ChangeFilesAsync(this PerforceService svc, string changeId, CancellationToken cancellationToken = default)
@@ -582,37 +488,7 @@ public static partial class PerforceServiceExtensions
             || output.Contains("not", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static PerforceIssueSeverity ClassifyCreatePendingChangeIssueSeverity(string? message)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            return PerforceIssueSeverity.Error;
-        }
-
-        if (Regex.IsMatch(message, @"\b[Cc]hange\s+\d+\s+created\b"))
-        {
-            return PerforceIssueSeverity.Info;
-        }
-
-        if (message.Contains("warning", StringComparison.OrdinalIgnoreCase))
-        {
-            return PerforceIssueSeverity.Warning;
-        }
-
-        if (message.Contains("can't", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("cannot", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("failed", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("error", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("invalid", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("password", StringComparison.OrdinalIgnoreCase))
-        {
-            return PerforceIssueSeverity.Error;
-        }
-
-        return PerforceIssueSeverity.Warning;
-    }
-
-    private static int NormalizeMaxResults(int maxResults) => 
+    private static int NormalizeMaxResults(int maxResults) =>
         maxResults < 1 ? 1 : maxResults;
 
     private static ChangeRecord BuildFallbackDefaultChangeRecord(PerforceService svc)

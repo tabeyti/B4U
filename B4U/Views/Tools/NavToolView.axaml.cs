@@ -10,6 +10,7 @@ using B4U.ViewModels.Tools;
 using System;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using ReactiveUI;
 
@@ -109,19 +110,13 @@ public partial class NavToolView : ReactiveUserControl<NavToolViewModel>
             return;
         }
 
-        var scrollViewer = treeDataGrid.Scroll;
-        if (scrollViewer == null)
-        {
-            return;
-        }
-
         double estimatedRowHeight = GetEstimatedRowHeight(treeDataGrid);
         if (estimatedRowHeight <= 0)
         {
             estimatedRowHeight = 24;
         }
 
-        scrollViewer.Offset = scrollViewer.Offset.WithY(rowIndex * estimatedRowHeight);
+        TryScrollToRow(treeDataGrid, rowIndex, estimatedRowHeight);
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
@@ -130,6 +125,31 @@ public partial class NavToolView : ReactiveUserControl<NavToolViewModel>
                 row.BringIntoView();
             }
         }, DispatcherPriority.Background);
+    }
+
+    private static void TryScrollToRow(TreeDataGrid treeDataGrid, int rowIndex, double estimatedRowHeight)
+    {
+        object? scrollViewer = treeDataGrid.GetType().GetProperty("Scroll", BindingFlags.Public | BindingFlags.Instance)
+            ?.GetValue(treeDataGrid);
+
+        if (scrollViewer == null)
+        {
+            return;
+        }
+
+        PropertyInfo? offsetProperty = scrollViewer.GetType().GetProperty("Offset", BindingFlags.Public | BindingFlags.Instance);
+        if (offsetProperty == null || !offsetProperty.CanWrite)
+        {
+            return;
+        }
+
+        object? offsetValue = offsetProperty.GetValue(scrollViewer);
+        if (offsetValue is not Vector currentOffset)
+        {
+            return;
+        }
+
+        offsetProperty.SetValue(scrollViewer, currentOffset.WithY(rowIndex * estimatedRowHeight));
     }
 
     private static double GetEstimatedRowHeight(TreeDataGrid treeDataGrid)

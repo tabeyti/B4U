@@ -35,6 +35,7 @@ namespace B4U.Services
         private readonly ConnectionManager _connectionManager;
         private readonly PerforceService _perforceService;
         private readonly ISwarmService _swarmService;
+        private readonly IToolNavigationService _toolNavigationService;
         private ProgressQueueViewModel? _activeProgressDialogQueue;
         private readonly object _progressDialogGate = new();
 
@@ -44,7 +45,8 @@ namespace B4U.Services
             UserSettings userSettings,
             ConnectionManager connectionManager,
             PerforceService perforceService,
-            ISwarmService swarmService)
+            ISwarmService swarmService,
+            IToolNavigationService toolNavigationService)
         {
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
@@ -52,6 +54,7 @@ namespace B4U.Services
             _connectionManager = connectionManager ?? throw new ArgumentNullException(nameof(connectionManager));
             _perforceService = perforceService ?? throw new ArgumentNullException(nameof(perforceService));
             _swarmService = swarmService ?? throw new ArgumentNullException(nameof(swarmService));
+            _toolNavigationService = toolNavigationService ?? throw new ArgumentNullException(nameof(toolNavigationService));
         }
 
         #region Window Dialogs
@@ -711,7 +714,8 @@ namespace B4U.Services
                     _logger,
                     _notificationService,
                     _perforceService,
-                    _swarmService);
+                    _swarmService,
+                    _toolNavigationService);
 
                 // Initialize the dialog with changelist data
                 await viewModel.InitializeAsync(changeId, description, workspace);
@@ -1064,6 +1068,42 @@ namespace B4U.Services
             {
                 _logger.Error(ex, "Error showing pending changelist picker");
                 return null;
+            }
+        }
+
+        public async Task ShowIconEditorDialogAsync()
+        {
+            try
+            {
+                _logger.Debug("Showing icon editor dialog");
+
+                var userSettings = Splat.Locator.Current.GetService(typeof(UserSettings)) as UserSettings;
+                var uiCustomizationService = Splat.Locator.Current.GetService(typeof(IUiCustomizationService)) as IUiCustomizationService;
+                if (userSettings == null || uiCustomizationService == null)
+                {
+                    _logger.Error("Required services not found in DI container for icon editor");
+                    await _notificationService.NotifyError("Icon editor services not available", "Configuration Error");
+                    return;
+                }
+
+                var viewModel = new IconEditorDialogViewModel(
+                    _logger, _notificationService, userSettings, uiCustomizationService);
+
+                var options = new DialogOptions
+                {
+                    Mode = DialogMode.None,
+                    Button = DialogButton.None,
+                    CanResize = true,
+                    CanDragMove = true,
+                    StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
+                };
+
+                await ShowModalAsync<IconEditorDialogView, IconEditorDialogViewModel>(viewModel, options);
+                _logger.Debug("Icon editor dialog closed");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error showing icon editor dialog");
             }
         }
 

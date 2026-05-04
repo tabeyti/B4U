@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Text.Json;
+using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
 
@@ -13,25 +13,12 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<OpenedFileRecord>> OpenedAsync(this PerforceService svc, string changeId, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(OpenedAsync));
-        var results = new List<OpenedFileRecord>();
-
         string? output = await svc.RunAsync("opened", ["-c", changeId]).ConfigureAwait(false);
-        if (null == output) return [];
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var cr = JsonSerializer.Deserialize<OpenedFileRecord>(line, svc.SerializerOptions);
-                if (null == cr) continue;
-                results.Add(cr);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing opened file records");
-            return [];
-        }
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<OpenedFileRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(OpenedAsync));
     }
 
     /// <summary>
@@ -65,27 +52,11 @@ public static partial class PerforceServiceExtensions
         {
             return results;
         }
-
-        try
-        {
-            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                EditRecord? record = JsonSerializer.Deserialize<EditRecord>(line, svc.SerializerOptions);
-                if (record is null)
-                {
-                    continue;
-                }
-
-                results.Add(record);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing edit records");
-            return [];
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<EditRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(EditAsync));
     }
 
     public static async Task<IReadOnlyList<ReopenRecord>> ReopenAsync(this PerforceService svc, string changeId, IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
@@ -100,24 +71,11 @@ public static partial class PerforceServiceExtensions
         args.AddRange(paths);
 
         string? output = await svc.RunAsync("reopen", args.ToArray()).ConfigureAwait(false);
-        if (output is null) return results;
-
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var rec = JsonSerializer.Deserialize<ReopenRecord>(line, svc.SerializerOptions);
-                if (rec is null) continue;
-                results.Add(rec);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing reopen records");
-            return [];
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<ReopenRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(ReopenAsync));
     }
 
     /// <summary>
@@ -146,52 +104,22 @@ public static partial class PerforceServiceExtensions
         {
             return results;
         }
-
-        try
-        {
-            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                ReopenRecord? rec = JsonSerializer.Deserialize<ReopenRecord>(line, svc.SerializerOptions);
-                if (rec is null)
-                {
-                    continue;
-                }
-
-                results.Add(rec);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing reopen records for type change");
-            return [];
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<ReopenRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(ReopenAsTypeAsync));
     }
 
     public static async Task<IReadOnlyList<FStatRecord>> FstatAsync(this PerforceService svc, string path, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(FstatAsync));
-        var results = new List<FStatRecord>();
-
         string? output = await svc.RunAsync("fstat", ["-Olhp", "-Dl", path]).ConfigureAwait(false);
-        if (null == output) return [];
-
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var cr = JsonSerializer.Deserialize<FStatRecord>(line, svc.SerializerOptions);
-                if (null == cr) continue;
-                results.Add(cr);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing change records");
-            return [];
-        }
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(FstatAsync));
     }
 
     /// <summary>
@@ -208,31 +136,11 @@ public static partial class PerforceServiceExtensions
         }
 
         string? output = await svc.RunAsync("fstat", ["-Olhp", "-Dl", .. paths.Where(path => !string.IsNullOrWhiteSpace(path))]).ConfigureAwait(false);
-        if (output is null)
-        {
-            return [];
-        }
-
-        try
-        {
-            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                FStatRecord? record = JsonSerializer.Deserialize<FStatRecord>(line, svc.SerializerOptions);
-                if (record is null)
-                {
-                    continue;
-                }
-
-                results.Add(record);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing fstat records");
-            return [];
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(FstatAsync));
     }
 
     /// <summary>
@@ -241,27 +149,13 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<FStatRecord>> FstatShelvedAsync(this PerforceService svc, string depotFile, string changeId, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(FstatShelvedAsync));
-        var results = new List<FStatRecord>();
-
         // Use -Rs to get shelved file info, -e to specify the changelist
         string? output = await svc.RunAsync("fstat", ["-Olhp", "-Rs", "-e", changeId, depotFile]).ConfigureAwait(false);
-        if (null == output) return [];
-
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var cr = JsonSerializer.Deserialize<FStatRecord>(line, svc.SerializerOptions);
-                if (null == cr) continue;
-                results.Add(cr);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing shelved fstat records");
-            return [];
-        }
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(FstatShelvedAsync));
     }
 
     /// <summary>
@@ -289,22 +183,11 @@ public static partial class PerforceServiceExtensions
 
         string? output = await svc.RunAsync("revert", paths.ToArray()).ConfigureAwait(false);
         if (null == output) return results;
-
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var record = JsonSerializer.Deserialize<RevertRecord>(line, svc.SerializerOptions);
-                if (record != null)
-                    results.Add(record);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Failed to parse revert output");
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<RevertRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(RevertAsync));
     }
 
     /// <summary>
@@ -322,22 +205,11 @@ public static partial class PerforceServiceExtensions
 
         string? output = await svc.RunAsync("revert", args.ToArray()).ConfigureAwait(false);
         if (null == output) return results;
-
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var record = JsonSerializer.Deserialize<RevertRecord>(line, svc.SerializerOptions);
-                if (record != null)
-                    results.Add(record);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Failed to parse revert -a output");
-        }
-
-        return results;
+        return PerforceJsonRecordParser.ParseRecords<RevertRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(RevertUnchangedAsync));
     }
 
     public static async Task<string> PrintAsync(this PerforceService svc, string path, CancellationToken cancellationToken = default)
@@ -410,24 +282,13 @@ public static partial class PerforceServiceExtensions
     public static async Task<FileLogRecord?> FileLogAsync(this PerforceService svc, string path, int maxNumRevisions, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(FileLogAsync));
-
-        List<FileLogRecord> results = new();
         string? output = await svc.RunAsync("filelog", [$"-m{maxNumRevisions}", $"{path}"]).ConfigureAwait(false);
         if (null == output) return null;
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var cr = JsonSerializer.Deserialize<FileLogRecord>(line, svc.SerializerOptions);
-                if (null == cr) continue;
-                results.Add(cr);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing file log records");
-            return null;
-        }
-        return results.FirstOrDefault();
+        IReadOnlyList<FileLogRecord> parsed = PerforceJsonRecordParser.ParseRecords<FileLogRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(FileLogAsync));
+        return parsed.FirstOrDefault();
     }
 }

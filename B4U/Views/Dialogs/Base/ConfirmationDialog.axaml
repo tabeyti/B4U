@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
     x:Class="B4U.Views.Dialogs.Base.ConfirmationDialog"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -6,7 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="using:B4U.ViewModels.Dialogs.Base"
     xmlns:u="https://irihi.tech/ursa"
-    xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+    xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
     MinWidth="400"
     MaxWidth="600"
     d:DesignHeight="300"
@@ -15,51 +15,51 @@
     mc:Ignorable="d">
 
     <Grid RowDefinitions="Auto, *, Auto" Margin="24">
-        
+
         <!-- Header -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,16">
-            <i:Icon 
-                Value="fa-solid fa-question-circle" 
-                FontSize="24"
+            <i:Icon
+                Value="fa-solid fa-question-circle"
+                FontSize="{DynamicResource AppVar.FontSize.H6}"
                 Foreground="{DynamicResource SystemAccentColor}" />
-            <TextBlock 
-                Text="{Binding Title}" 
-                FontSize="{DynamicResource SemiFontSizeHeader5}" 
+            <TextBlock
+                Text="{Binding Title}"
+                FontSize="{DynamicResource AppVar.FontSize.H5}"
                 FontWeight="SemiBold"
                 VerticalAlignment="Center" />
         </StackPanel>
 
         <!-- Content -->
         <StackPanel Grid.Row="1" Spacing="8" Margin="0,0,0,24">
-            <TextBlock 
-                Text="{Binding Message}" 
+            <TextBlock
+                Text="{Binding Message}"
                 TextWrapping="Wrap"
-                FontSize="{DynamicResource SemiFontSizeRegular}" />
-            
-            <TextBlock 
-                Text="{Binding Details}" 
+                FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+
+            <TextBlock
+                Text="{Binding Details}"
                 TextWrapping="Wrap"
-                FontSize="{DynamicResource SemiFontSizeSmall}"
+                FontSize="{DynamicResource AppVar.FontSize.Small}"
                 Foreground="{DynamicResource SystemBaseMediumColor}"
                 IsVisible="{Binding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
 
         <!-- Buttons -->
-        <StackPanel 
-            Grid.Row="2" 
-            Orientation="Horizontal" 
-            HorizontalAlignment="Right" 
+        <StackPanel
+            Grid.Row="2"
+            Orientation="Horizontal"
+            HorizontalAlignment="Right"
             Spacing="12">
-            
-            <Button 
+
+            <Button
                 Content="{Binding CancelButtonText}"
                 Command="{Binding CancelCommand}"
                 IsEnabled="{Binding !IsWorking}"
                 MinWidth="80"
                 Theme="{DynamicResource SolidButton}"
                 Classes="Secondary" />
-            
-            <Button 
+
+            <Button
                 Content="{Binding ConfirmButtonText}"
                 Command="{Binding OKCommand}"
                 IsEnabled="{Binding !IsWorking}"
@@ -75,13 +75,13 @@
         </StackPanel>
 
         <!-- Working overlay -->
-        <Border 
+        <Border
             Grid.RowSpan="3"
             Background="{DynamicResource SystemChromeMediumColor}"
             Opacity="0.7"
             IsVisible="{Binding IsWorking}">
-            <StackPanel 
-                HorizontalAlignment="Center" 
+            <StackPanel
+                HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="8">

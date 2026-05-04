@@ -20,14 +20,7 @@ public class RefreshCoordinatorTests
     {
         return new RefreshCoordinator(
             new LoggerConfiguration().CreateLogger(),
-            null!, // PerforceService
-            null!, // PendingViewModel
-            null!, // OpenedFilesGridViewModel
-            null!, // ShelvedFilesGridViewModel
-            null!, // NavToolViewModel
-            null!, // HistoryToolViewModel
-            null!, // UsersToolViewModel
-            null!); // WorkspacesToolViewModel
+            null!); // PerforceService
     }
 
     #region ApplyRefreshPlanAsync Tests

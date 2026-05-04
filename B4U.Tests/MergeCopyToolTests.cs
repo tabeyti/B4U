@@ -4,6 +4,7 @@ using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls.Notifications;
+using Avalonia.Headless.XUnit;
 using ReactiveUI;
 using Serilog;
 using B4U.Perforce.Models;
@@ -237,7 +238,7 @@ public sealed class MergeCopyToolTests
 
     // ── MergeCopyToolViewModel ──────────────────────────────────────
 
-    [Fact]
+    [AvaloniaFact]
     public void ToolVm_InitialState()
     {
         var stub = new StubBranchService();
@@ -255,7 +256,7 @@ public sealed class MergeCopyToolTests
         Assert.False(vm.DetailPanel.HasSpec);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ToolVm_ResetForConnectionChange_ClearsState()
     {
         var stub = new StubBranchService();

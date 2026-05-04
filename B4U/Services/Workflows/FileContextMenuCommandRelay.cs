@@ -1,0 +1,191 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using B4U.Models;
+using B4U.Perforce.Models;
+using B4U.Services.Base;
+
+namespace B4U.Services.Workflows;
+
+/// <summary>
+/// Adapts file context menu requests to their owning workflow services.
+/// </summary>
+public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
+{
+    private readonly IPendingFileWorkflowService _pendingFileWorkflowService;
+    private readonly IRefreshCoordinator _refreshCoordinator;
+    private readonly IFileOpenService _fileOpenService;
+    private readonly IDiffCoordinatorService _diffCoordinatorService;
+    private readonly IToolNavigationService _toolNavigationService;
+    private readonly IResolveWorkflowService _resolveWorkflowService;
+    private readonly IPathResolutionService _pathResolutionService;
+    private readonly IBookmarkWorkflowService _bookmarkWorkflowService;
+    private readonly ISyncWorkflowService _syncWorkflowService;
+    private readonly IReconcileWorkflowService _reconcileWorkflowService;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="FileContextMenuCommandRelay"/> class.
+    /// </summary>
+    public FileContextMenuCommandRelay(
+        IPendingFileWorkflowService pendingFileWorkflowService,
+        IRefreshCoordinator refreshCoordinator,
+        IFileOpenService fileOpenService,
+        IDiffCoordinatorService diffCoordinatorService,
+        IToolNavigationService toolNavigationService,
+        IResolveWorkflowService resolveWorkflowService,
+        IPathResolutionService pathResolutionService,
+        IBookmarkWorkflowService bookmarkWorkflowService,
+        ISyncWorkflowService syncWorkflowService,
+        IReconcileWorkflowService reconcileWorkflowService)
+    {
+        _pendingFileWorkflowService = pendingFileWorkflowService;
+        _refreshCoordinator = refreshCoordinator;
+        _fileOpenService = fileOpenService;
+        _diffCoordinatorService = diffCoordinatorService;
+        _toolNavigationService = toolNavigationService;
+        _resolveWorkflowService = resolveWorkflowService;
+        _pathResolutionService = pathResolutionService;
+        _bookmarkWorkflowService = bookmarkWorkflowService;
+        _syncWorkflowService = syncWorkflowService;
+        _reconcileWorkflowService = reconcileWorkflowService;
+    }
+
+    /// <inheritdoc />
+    public Task<CommandResult> ShelveFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) =>
+        _pendingFileWorkflowService.ShelveFilesAsync(depotFiles, changeId);
+
+    /// <inheritdoc />
+    public Task<CommandResult> UnshelveFilesAsync(IReadOnlyList<string> depotFiles, string? sourceChangeId = null, string? targetChangeId = null) =>
+        _pendingFileWorkflowService.UnshelveFilesAsync(depotFiles, sourceChangeId, targetChangeId);
+
+    /// <inheritdoc />
+    public Task<CommandResult> CheckoutFilesAsync(IReadOnlyList<string> depotPaths, string? changeId = null) =>
+        _pendingFileWorkflowService.CheckoutFilesAsync(depotPaths, changeId);
+
+    /// <inheritdoc />
+    public Task<CommandResult> RevertFilesAsync(IReadOnlyList<string> depotFiles) =>
+        _pendingFileWorkflowService.RevertFilesAsync(depotFiles);
+
+    /// <inheritdoc />
+    public Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) =>
+        _pendingFileWorkflowService.DeleteShelvedFilesAsync(depotFiles, changeId);
+
+    /// <inheritdoc />
+    public Task ApplyRefreshPlanAsync(RefreshPlan? plan) =>
+        _refreshCoordinator.ApplyRefreshPlanAsync(plan);
+
+    /// <inheritdoc />
+    public string? GetSelectedPendingChangeId() =>
+        _pendingFileWorkflowService.GetSelectedPendingChangeId();
+
+    /// <inheritdoc />
+    public Task OpenFileInEditorAsync(string depotFile, bool isLocal = false) =>
+        _fileOpenService.OpenFileInEditorAsync(depotFile, isLocal);
+
+    /// <inheritdoc />
+    public Task OpenLocalPathInEditorAsync(string localPath) =>
+        _fileOpenService.OpenLocalPathInEditorAsync(localPath);
+
+    /// <inheritdoc />
+    public Task OpenFolderInExplorerAsync(string localPath) =>
+        _fileOpenService.OpenFolderInExplorerAsync(localPath);
+
+    /// <inheritdoc />
+    public Task ShowDiffRequestAsync(DiffRequest request) =>
+        _diffCoordinatorService.ShowDiffRequestAsync(request, usePreviewTab: false);
+
+    /// <inheritdoc />
+    public Task ShowBlameAsync(BlameRequest request) =>
+        _toolNavigationService.ShowBlameAsync(request);
+
+    /// <inheritdoc />
+    public Task OpenDiffRequestInNewTabAsync(DiffRequest request) =>
+        _diffCoordinatorService.ShowDiffRequestAsync(request, usePreviewTab: false);
+
+    /// <inheritdoc />
+    public Task ShowExplicitDiffAsync(string leftSpec, string rightSpec, bool openInNewWindow = false) =>
+        _diffCoordinatorService.ShowExplicitDiffAsync(leftSpec, rightSpec, openInNewWindow);
+
+    /// <inheritdoc />
+    public Task DiffAgainstWorkspaceAsync(string depotRevisionSpec) =>
+        _diffCoordinatorService.ShowWorkspaceDiffAgainstSpecAsync(depotRevisionSpec);
+
+    /// <inheritdoc />
+    public Task ShowInNavigatorAsync(string depotFile) =>
+        _toolNavigationService.ShowInNavigatorAsync(depotFile);
+
+    /// <inheritdoc />
+    public Task ShowInHistoryAsync(string depotFile) =>
+        _toolNavigationService.ShowInHistoryAsync(depotFile);
+
+    /// <inheritdoc />
+    public Task DiffOpenedFileAgainstShelvedAsync(string depotFile, bool openInNewWindow = true) =>
+        _diffCoordinatorService.DiffOpenedFileAgainstShelvedAsync(depotFile, openInNewWindow);
+
+    /// <inheritdoc />
+    public Task DiffShelvedFileAgainstWorkspaceAsync(string depotFile, bool openInNewWindow = true) =>
+        _diffCoordinatorService.DiffShelvedFileAgainstWorkspaceAsync(depotFile, openInNewWindow);
+
+    /// <inheritdoc />
+    public Task DiffShelvedFileAgainstHaveRevisionAsync(string depotFile, bool openInNewWindow = true) =>
+        _diffCoordinatorService.DiffShelvedFileAgainstHaveRevisionAsync(depotFile, openInNewWindow);
+
+    /// <inheritdoc />
+    public Task DiffShelvedFileAgainstHeadRevisionAsync(string depotFile, bool openInNewWindow = true) =>
+        _diffCoordinatorService.DiffShelvedFileAgainstHeadRevisionAsync(depotFile, openInNewWindow);
+
+    /// <inheritdoc />
+    public Task ShowResolveToolForFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) =>
+        _resolveWorkflowService.ShowResolveToolForFilesAsync(depotFiles, changeId);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<string>> GetLocalPathsAsync(IReadOnlyList<string> depotFiles) =>
+        _pathResolutionService.GetLocalPathsAsync(depotFiles);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<string>> GetDepotPathsAsync(IReadOnlyList<string> localPaths) =>
+        _pathResolutionService.GetDepotPathsAsync(localPaths);
+
+    /// <inheritdoc />
+    public Task AddFileBookmarkAsync(string depotPath) =>
+        _bookmarkWorkflowService.AddFileBookmarkAsync(depotPath);
+
+    /// <inheritdoc />
+    public Task AddFolderBookmarkAsync(string depotPath) =>
+        _bookmarkWorkflowService.AddFolderBookmarkAsync(depotPath);
+
+    /// <inheritdoc />
+    public Task AddChangelistBookmarkAsync(string changeNumber) =>
+        _bookmarkWorkflowService.AddChangelistBookmarkAsync(changeNumber);
+
+    /// <inheritdoc />
+    public Task DiffAgainstLatestRevisionAsync(string depotFile, bool openInNewWindow = false) =>
+        _diffCoordinatorService.DiffAgainstLatestRevisionAsync(depotFile, openInNewWindow);
+
+    /// <inheritdoc />
+    public Task<CommandResult> SyncToHeadAsync(IReadOnlyList<string> paths) =>
+        _syncWorkflowService.SyncToHeadAsync(paths);
+
+    /// <inheritdoc />
+    public Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths) =>
+        _syncWorkflowService.RemoveFromWorkspaceAsync(depotPaths);
+
+    /// <inheritdoc />
+    public Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null) =>
+        _syncWorkflowService.MarkForAddAsync(localPaths, changeId);
+
+    /// <inheritdoc />
+    public Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null) =>
+        _syncWorkflowService.MarkForDeleteAsync(depotPaths, changeId);
+
+    /// <inheritdoc />
+    public Task ShowInSwarmAsync(string depotPath) =>
+        _toolNavigationService.ShowInSwarmAsync(depotPath);
+
+    /// <inheritdoc />
+    public Task ShowGetRevisionDialogAsync(IReadOnlyList<string> paths, bool isFromHistory = false, string? historyChangeId = null) =>
+        _syncWorkflowService.ShowGetRevisionDialogAsync(paths, isFromHistory, historyChangeId);
+
+    /// <inheritdoc />
+    public Task ShowReconcileDialogAsync(IReadOnlyList<string> localPaths, string? preferredChangeId = null) =>
+        _reconcileWorkflowService.ShowReconcileDialogAsync(localPaths, preferredChangeId);
+}

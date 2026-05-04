@@ -4,8 +4,7 @@
 
 class JsonProgress : public ClientProgress
 {
-    P4ProgressCb _cb;
-    void* _ud;
+    std::shared_ptr<class CallbackSink> _sink;
     int _progressType;
     int _units = 0;
     long _total = 0;
@@ -16,7 +15,7 @@ class JsonProgress : public ClientProgress
     void Emit(bool done = false, int fail = 0);
 
 public:
-    JsonProgress(int progressType, P4ProgressCb cb, void* ud, long long fileSize = 0);
+    JsonProgress(int progressType, std::shared_ptr<CallbackSink> sink, long long fileSize = 0);
 
     void Description(const StrPtr* desc, int units) override;
     void Total(long total) override;
@@ -24,12 +23,36 @@ public:
     void Done(int fail) override;
 };
 
-class JsonUser : public ClientUser
+class CallbackSink
 {
-    P4OutputCb _cb;
+    P4OutputCb _outputCb;
     P4ProgressCb _progressCb;
     P4InputCb _inputCb;
-    void* _ud;
+    void* _userData;
+    std::mutex _mutex;
+    std::condition_variable _cv;
+    int _inFlight = 0;
+    bool _accepting = true;
+
+    bool BeginInvoke();
+    void EndInvoke();
+
+public:
+    CallbackSink(P4OutputCb outputCb, P4ProgressCb progressCb, P4InputCb inputCb, void* userData);
+    CallbackSink(const CallbackSink&) = delete;
+    CallbackSink& operator=(const CallbackSink&) = delete;
+
+    bool HasProgress() const;
+    bool HasInput() const;
+    void InvokeOutput(const char* utf8Json);
+    void InvokeProgress(const char* utf8Json);
+    void InvokeInput(char* buffer, int maxLen);
+    void StopAndWait();
+};
+
+class JsonUser : public ClientUser
+{
+    std::shared_ptr<CallbackSink> _sink;
     std::string _buf;
 
     void Send();
@@ -38,6 +61,7 @@ class JsonUser : public ClientUser
 
 public:
     JsonUser(P4OutputCb cb, void* ud, P4ProgressCb progressCb = nullptr, P4InputCb inputCb = nullptr);
+    ~JsonUser() override;
 
     int CanParallelProgress() override;
     int ProgressIndicator() override;

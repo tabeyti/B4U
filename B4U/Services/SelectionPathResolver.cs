@@ -13,11 +13,11 @@ namespace B4U.Services;
 /// </summary>
 public sealed class SelectionPathResolver : ISelectionPathResolver
 {
-    private readonly IFileContextMenuCommandRelay _commandRelay;
+    private readonly IPathResolutionService _pathResolutionService;
 
-    public SelectionPathResolver(IFileContextMenuCommandRelay commandRelay)
+    public SelectionPathResolver(IPathResolutionService pathResolutionService)
     {
-        _commandRelay = commandRelay;
+        _pathResolutionService = pathResolutionService;
     }
 
     public IReadOnlyList<string> CollectDepotNavigatorPaths(
@@ -56,7 +56,7 @@ public sealed class SelectionPathResolver : ISelectionPathResolver
         HashSet<string> depotPaths = new(selection.DirectDepotPaths, StringComparer.OrdinalIgnoreCase);
         if (selection.UnresolvedLocalPaths.Count > 0)
         {
-            IReadOnlyList<string> mappedDepotPaths = await _commandRelay.GetDepotPathsAsync(selection.UnresolvedLocalPaths);
+            IReadOnlyList<string> mappedDepotPaths = await _pathResolutionService.GetDepotPathsAsync(selection.UnresolvedLocalPaths);
             foreach (string mappedDepotPath in mappedDepotPaths)
             {
                 depotPaths.Add(mappedDepotPath);

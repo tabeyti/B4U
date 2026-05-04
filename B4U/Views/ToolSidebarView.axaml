@@ -8,7 +8,7 @@
              xmlns:common="using:B4U.Common"
              xmlns:conv="using:B4U.Converters"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              x:DataType="vm:ToolSidebarViewModel"
              mc:Ignorable="d"
              d:DesignWidth="42"
@@ -28,7 +28,7 @@
                                 ToolTip.Tip="{Binding Title}"
                                 Command="{Binding $parent[UserControl].((vm:ToolSidebarViewModel)DataContext).ActivateToolCommand}"
                                 CommandParameter="{Binding}">
-                            <i:Icon Value="{Binding IconKey}" />
+                            <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}" />
                         </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -54,7 +54,7 @@
                                        Stretch="Uniform"
                                        Source="{Binding IconSource}"
                                        IsVisible="{Binding HasCustomIcon}" />
-                                <i:Icon Value="{Binding IconKey}"
+                                <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
                                         IsVisible="{Binding !HasCustomIcon}" />
                             </Grid>
                         </Button>

@@ -8,8 +8,8 @@ using B4U.Perforce.Models;
 using B4U.Perforce.Records;
 using B4U.Services;
 using B4U.Services.Base;
-using ReactiveUI.SourceGenerators;
 using Splat;
+using ReactiveUI.SourceGenerators;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -95,8 +95,9 @@ public partial class PendingViewModel : ToolViewModelBase
     private readonly ISwarmService _swarmService;
     private readonly IDialogService _dialogService;
     private readonly IUserCacheService _userCacheService;
-    private CommandRelayManager? _commandRelayManager;
-    private CommandRelayManager CommandRelayManager => _commandRelayManager ??= Splat.Locator.Current.GetService<CommandRelayManager>()!;
+    private readonly IFileOperationService _fileOperationService;
+    private readonly IChangeGroupService _changeGroupService;
+    private readonly IToolNavigationService _toolNavigationService;
     private bool _hasInitialized;
     private bool _isVisibilityRefreshInProgress;
     private DateTimeOffset _lastVisibilityRefreshUtc = DateTimeOffset.MinValue;
@@ -109,7 +110,10 @@ public partial class PendingViewModel : ToolViewModelBase
         IDialogService dialogService,
         IUserCacheService userCacheService,
         PendingChangeDetailsViewModel detailsPanel,
-        ChangeGroupsViewModel changeGroupsViewModel)
+        ChangeGroupsViewModel changeGroupsViewModel,
+        IFileOperationService fileOperationService,
+        IChangeGroupService changeGroupService,
+        IToolNavigationService toolNavigationService)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -117,9 +121,12 @@ public partial class PendingViewModel : ToolViewModelBase
         _swarmService = swarmService;
         _dialogService = dialogService;
         _userCacheService = userCacheService;
+        _fileOperationService = fileOperationService;
+        _changeGroupService = changeGroupService;
+        _toolNavigationService = toolNavigationService;
         DetailsPanel = detailsPanel;
         ChangeGroups = changeGroupsViewModel;
-        IconKey = "mdi-source-branch";
+        IconKey = AppIconKeys.StatusPending;
         Id = Title = "Pending";
 
         // Forward selected change to details panel
@@ -159,13 +166,18 @@ public partial class PendingViewModel : ToolViewModelBase
         // Subscribe to sorting and filtering changes
         this.WhenAnyValue(vm => vm.SortMode, vm => vm.DescriptionFilter, vm => vm.ShowGroups)
             .Throttle(TimeSpan.FromMilliseconds(200))
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => RefreshUnifiedList());
 
         this.WhenAnyValue(vm => vm.IsActive, vm => vm.IsSelected, (isActive, isSelected) => isActive || isSelected)
             .DistinctUntilChanged()
             .Where(isVisible => isVisible)
-            .Subscribe(async _ => await RefreshOnToolVisibleAsync());
+            .Subscribe(__ =>
+            {
+                Dispatcher.UIThread.Post(
+                    () => _ = RefreshOnToolVisibleAsync(),
+                    DeferredDispatchPriority);
+            });
 
         // Workspace filtering: refresh when filter toggle changes
         this.WhenAnyValue(vm => vm.FilterByCurrentWorkspace)
@@ -713,8 +725,8 @@ public partial class PendingViewModel : ToolViewModelBase
         try
         {
             var changeId = item.Changelist.Change;
-            CommandResult result = await CommandRelayManager.DeleteChangelistsAsync(new[] { changeId });
-            await CommandRelayManager.ApplyRefreshPlanAsync(result.Refresh);
+            CommandResult result = await _fileOperationService.DeleteChangelistsAsync(new[] { changeId });
+            await GetRefreshCoordinator().ApplyRefreshPlanAsync(result.Refresh);
         }
         catch (Exception ex)
         {
@@ -729,8 +741,8 @@ public partial class PendingViewModel : ToolViewModelBase
         try
         {
             var changeId = item.Changelist.Change;
-            var res = await CommandRelayManager.RevertAllFilesInChangeAsync(changeId);
-            await CommandRelayManager.ApplyRefreshPlanAsync(res.Refresh);
+            var res = await _fileOperationService.RevertAllFilesInChangeAsync(changeId);
+            await GetRefreshCoordinator().ApplyRefreshPlanAsync(res.Refresh);
         }
         catch (Exception ex)
         {
@@ -745,8 +757,8 @@ public partial class PendingViewModel : ToolViewModelBase
         try
         {
             var changeId = item.Changelist.Change;
-            var res = await CommandRelayManager.RevertAllUnchangedFilesInChangeAsync(changeId);
-            await CommandRelayManager.ApplyRefreshPlanAsync(res.Refresh);
+            var res = await _fileOperationService.RevertAllUnchangedFilesInChangeAsync(changeId);
+            await GetRefreshCoordinator().ApplyRefreshPlanAsync(res.Refresh);
         }
         catch (Exception ex)
         {
@@ -761,8 +773,8 @@ public partial class PendingViewModel : ToolViewModelBase
         try
         {
             var changeId = item.Changelist.Change;
-            var res = await CommandRelayManager.ShelveAllFilesInChangeAsync(changeId);
-            await CommandRelayManager.ApplyRefreshPlanAsync(res.Refresh);
+            var res = await _fileOperationService.ShelveAllFilesInChangeAsync(changeId);
+            await GetRefreshCoordinator().ApplyRefreshPlanAsync(res.Refresh);
         }
         catch (Exception ex)
         {
@@ -777,8 +789,8 @@ public partial class PendingViewModel : ToolViewModelBase
         try
         {
             var changeId = item.Changelist.Change;
-            var res = await CommandRelayManager.DeleteAllShelvedFilesInChangeAsync(changeId);
-            await CommandRelayManager.ApplyRefreshPlanAsync(res.Refresh);
+            var res = await _fileOperationService.DeleteAllShelvedFilesInChangeAsync(changeId);
+            await GetRefreshCoordinator().ApplyRefreshPlanAsync(res.Refresh);
         }
         catch (Exception ex)
         {
@@ -803,7 +815,7 @@ public partial class PendingViewModel : ToolViewModelBase
             return;
         }
 
-        _swarmService.OpenReviewInBrowser(item.Changelist.SwarmReviewId);
+        await _toolNavigationService.OpenReviewAsync(item.Changelist.SwarmReviewId);
     }
 
     public async Task CreateReview(ChangelistBrowserEntry item)
@@ -844,7 +856,7 @@ public partial class PendingViewModel : ToolViewModelBase
         try
         {
             var changeId = item.Changelist.Change;
-            await CommandRelayManager.RemoveChangesFromGroupsAsync(new[] { changeId });
+            await _changeGroupService.RemoveChangesFromGroupsAsync(new[] { changeId });
         }
         catch (Exception ex)
         {
@@ -898,7 +910,7 @@ public partial class PendingViewModel : ToolViewModelBase
             if (targetGroup != null)
             {
                 targetGroup.IsExpanded = true;
-                var assignResult = await CommandRelayManager.AssignChangesToGroupAsync(targetGroup.Id, new[] { changeId });
+                var assignResult = await _changeGroupService.AssignChangesToGroupAsync(targetGroup.Id, new[] { changeId });
                 if (!assignResult.Success)
                 {
                     await _notificationService.NotifyWarning(assignResult.Message ?? "Failed to assign changelist to group.", "Create Changelist");
@@ -925,9 +937,26 @@ public partial class PendingViewModel : ToolViewModelBase
 
     private bool SelectChangeById(string changeId)
     {
+        // First search top-level changelists
         ChangelistBrowserEntry? listItem = UnifiedPendingList
             .OfType<ChangelistBrowserEntry>()
             .FirstOrDefault(item => string.Equals(item.Changelist.Change, changeId, StringComparison.OrdinalIgnoreCase));
+
+        // If not found, search within groups
+        if (listItem == null)
+        {
+            foreach (ChangeGroupItemEntry group in UnifiedPendingList.OfType<ChangeGroupItemEntry>())
+            {
+                listItem = group.Changelists
+                    .FirstOrDefault(item => string.Equals(item.Changelist.Change, changeId, StringComparison.OrdinalIgnoreCase));
+                if (listItem != null)
+                {
+                    // Ensure the group is expanded so the changelist is visible
+                    group.IsExpanded = true;
+                    break;
+                }
+            }
+        }
 
         if (listItem == null)
         {
@@ -1110,4 +1139,7 @@ public partial class PendingViewModel : ToolViewModelBase
 
     private static bool IsDefaultChangeId(string? changeId) =>
         string.Equals(changeId, DefaultChangelistId, StringComparison.OrdinalIgnoreCase);
+
+    private static IRefreshCoordinator GetRefreshCoordinator() =>
+        Locator.Current.GetService<IRefreshCoordinator>() ?? throw new InvalidOperationException("Unable to resolve refresh coordinator.");
 }

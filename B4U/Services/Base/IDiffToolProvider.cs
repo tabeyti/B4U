@@ -12,4 +12,9 @@ public interface IDiffToolProvider
     /// Gets the primary diff tool instance.
     /// </summary>
     DiffToolViewModel GetDiffTool();
+
+    /// <summary>
+    /// Gets the live preview diff document, if one exists.
+    /// </summary>
+    DiffDocumentViewModel? GetPreviewDocument();
 }

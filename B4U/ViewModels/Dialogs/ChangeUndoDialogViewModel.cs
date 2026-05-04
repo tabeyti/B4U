@@ -274,7 +274,7 @@ public partial class ChangeUndoDialogViewModel : DialogViewModelBase, IFlatFileG
     public bool IsLoading => IsLoadingPreview || IsWorking;
 
     /// <inheritdoc/>
-    public object GridSource => PreviewSource;
+    public ITreeDataGridSource? GridSource => PreviewSource;
 
     /// <inheritdoc/>
     public IReadOnlyList<string> AvailableTypeOptions => TypeOptions;

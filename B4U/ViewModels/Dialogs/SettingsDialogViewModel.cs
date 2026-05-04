@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Styling;
 using B4U;
+using B4U.Common;
 using B4U.Configuration;
 using B4U.Services.Base;
 using B4U.ViewModels.Dialogs.Base;
@@ -83,11 +84,11 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// </summary>
     public ObservableCollection<SettingsPageOption> SettingsPages { get; } =
     [
-        new SettingsPageOption(SettingsPageId.Appearance, "Appearance", "Theme, compact mode, typography scale", "mdi-palette"),
-        new SettingsPageOption(SettingsPageId.Performance, "Performance", "Auto-refresh and polling behavior", "mdi-speedometer"),
-        new SettingsPageOption(SettingsPageId.Display, "Display", "Default list density and pagination", "mdi-view-grid"),
-        new SettingsPageOption(SettingsPageId.Diff, "Diff", "External diff application settings", "mdi-file-compare"),
-        new SettingsPageOption(SettingsPageId.Merge, "Merge", "External merge application settings", "mdi-source-merge"),
+        new SettingsPageOption(SettingsPageId.Appearance, "Appearance", "Theme, compact mode, typography scale", AppIconKeys.SettingsPageAppearance),
+        new SettingsPageOption(SettingsPageId.Performance, "Performance", "Auto-refresh and polling behavior", AppIconKeys.SettingsPagePerformance),
+        new SettingsPageOption(SettingsPageId.Display, "Display", "Default list density and pagination", AppIconKeys.SettingsPageDisplay),
+        new SettingsPageOption(SettingsPageId.Diff, "Diff", "External diff application settings", AppIconKeys.SettingsPageDiff),
+        new SettingsPageOption(SettingsPageId.Merge, "Merge", "External merge application settings", AppIconKeys.SettingsPageMerge),
     ];
 
     /// <summary>
@@ -310,6 +311,19 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         if (files.Count > 0)
         {
             ExternalMergeApplication = files[0].Path.LocalPath;
+        }
+    }
+
+    /// <summary>
+    /// Opens the Icon Editor dialog for customizing AppIcon.* overrides.
+    /// </summary>
+    [ReactiveCommand]
+    private async Task OpenIconEditor()
+    {
+        var dialogService = global::Splat.Locator.Current.GetService(typeof(IDialogService)) as IDialogService;
+        if (dialogService != null)
+        {
+            await dialogService.ShowIconEditorDialogAsync();
         }
     }
 

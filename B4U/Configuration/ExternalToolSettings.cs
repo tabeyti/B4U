@@ -24,6 +24,13 @@ public class ExternalToolSettings
     public List<ExternalToolDefinition> Tools { get; set; } = new();
 
     /// <summary>
+    /// ID of the external tool that overrides the submit action.
+    /// When set, submitting a changelist invokes this tool instead of the native P4 submit.
+    /// The tool is responsible for performing the actual submission.
+    /// </summary>
+    public string? SubmitOverrideToolId { get; set; }
+
+    /// <summary>
     /// Path to the settings file. Not serialized.
     /// </summary>
     [JsonIgnore]

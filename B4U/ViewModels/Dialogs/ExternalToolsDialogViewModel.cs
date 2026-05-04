@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Svg;
+using B4U.Common;
 using B4U.Models;
 using B4U.Services.Base;
 using B4U.ViewModels.Dialogs.Base;
@@ -15,6 +15,7 @@ using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using Avalonia.Svg.Skia;
 using Ursa.Controls;
 
 namespace B4U.ViewModels.Dialogs;
@@ -48,6 +49,11 @@ public partial class ExternalToolsDialogViewModel : DialogViewModelBase
     /// </summary>
     [Reactive] private string _commandPreview = string.Empty;
 
+    /// <summary>
+    /// The tool selected as submit override, or null for native submit.
+    /// </summary>
+    [Reactive] private ExternalToolItemViewModel? _submitOverrideTool;
+
     public ExternalToolsDialogViewModel(
         ILogger logger,
         INotificationService notificationService,
@@ -69,6 +75,10 @@ public partial class ExternalToolsDialogViewModel : DialogViewModelBase
                 CommandPreview = GenerateCommandPreview();
             });
 
+        // Update IsSubmitOverride flags when submit override selection changes
+        this.WhenAnyValue(x => x.SubmitOverrideTool)
+            .Subscribe(_ => UpdateSubmitOverrideFlags());
+
         // Update command preview when tool properties change
         this.WhenAnyValue(
                 x => x.SelectedTool,
@@ -76,7 +86,7 @@ public partial class ExternalToolsDialogViewModel : DialogViewModelBase
                 x => x.SelectedTool!.Arguments,
                 x => x.SelectedTool!.InitialDirectory)
             .Throttle(TimeSpan.FromMilliseconds(200))
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => CommandPreview = GenerateCommandPreview());
     }
 
@@ -91,6 +101,13 @@ public partial class ExternalToolsDialogViewModel : DialogViewModelBase
         if (Tools.Count > 0)
         {
             SelectedTool = Tools[0];
+        }
+
+        // Load submit override selection
+        var overrideTool = _externalToolService.GetSubmitOverrideTool();
+        if (overrideTool != null)
+        {
+            SubmitOverrideTool = Tools.FirstOrDefault(t => t.Id == overrideTool.Id);
         }
     }
 
@@ -416,6 +433,14 @@ public partial class ExternalToolsDialogViewModel : DialogViewModelBase
         }
     }
 
+    private void UpdateSubmitOverrideFlags()
+    {
+        foreach (var tool in Tools)
+        {
+            tool.IsSubmitOverride = SubmitOverrideTool != null && tool.Id == SubmitOverrideTool.Id;
+        }
+    }
+
     protected override Task<bool> ValidateAsync()
     {
         // Validate all tools have names
@@ -487,6 +512,9 @@ public partial class ExternalToolsDialogViewModel : DialogViewModelBase
                 }
             }
 
+            // Save submit override setting
+            _externalToolService.SetSubmitOverrideTool(SubmitOverrideTool?.Id);
+
             _externalToolService.SaveToDisk();
             _logger.Information("Saved {Count} external tool definitions", Tools.Count);
 
@@ -526,7 +554,7 @@ public partial class ExternalToolItemViewModel : ViewModelBase
     [Reactive] private bool _promptBeforeRun = false;
     [Reactive] private bool _closeOnCompletion = true;
     [Reactive] private string? _iconPath;
-    [Reactive] private string _iconKey = "mdi-console";
+    [Reactive] private string _iconKey = AppIconKeys.EntityConsole;
     [Reactive] private int _sortOrder = 0;
     [Reactive] private bool _isEnabled = true;
 
@@ -540,6 +568,7 @@ public partial class ExternalToolItemViewModel : ViewModelBase
     [Reactive] private bool _contextDepotTree = false;
     [Reactive] private bool _contextHistoryGrid = false;
     [Reactive] private bool _contextSubmittedChange = false;
+    [Reactive] private bool _isSubmitOverride = false;
 
     public string Id => _id;
 
@@ -578,7 +607,7 @@ public partial class ExternalToolItemViewModel : ViewModelBase
         // Use Material icon as fallback
         if (!string.IsNullOrEmpty(IconKey))
         {
-            return new Projektanker.Icons.Avalonia.Icon { Value = IconKey, FontSize = 16 };
+            return new Optris.Icons.Avalonia.Icon { Value = IconKey, FontSize = ThemeResourceResolver.ResolveDouble(AppVarKeys.FontSizeH5, 16) };
         }
 
         return null;
@@ -617,7 +646,7 @@ public partial class ExternalToolItemViewModel : ViewModelBase
         // Subscribe to IconPath changes to reload icon when path changes
         this.WhenAnyValue(x => x.IconPath)
             .Throttle(TimeSpan.FromMilliseconds(300))
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => LoadIconFromPath());
     }
 

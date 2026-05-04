@@ -12,7 +12,7 @@
              xmlns:behav="using:B4U.Behaviors"
              xmlns:common="using:B4U.Common"
              xmlns:conv="using:B4U.Converters"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:ae="using:AvaloniaEdit"
              xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:pending="using:B4U.ViewModels.Tools.Pending"
@@ -38,7 +38,7 @@
 										Spacing="8"
 										VerticalAlignment="Center">
 								<i:Icon Value="{DynamicResource AppIcon.Entity.Account}"
-										FontSize="{DynamicResource SemiFontSizeHeader6}"
+										FontSize="{DynamicResource AppVar.FontSize.H6}"
 										Foreground="{DynamicResource AppBrush.Entity.Account}" />
 								<TextBlock Text="User:"
 											VerticalAlignment="Center"
@@ -64,8 +64,8 @@
 										ToolTip.Tip="Reset to current user"
 										Command="{Binding ResetToCurrentUserCommand}"
 										IsVisible="{Binding IsViewingOtherUser}">
-									<i:Icon Value="mdi-account-arrow-left"
-											FontSize="{DynamicResource SemiFontSizeHeader6}" />
+									<i:Icon Value="{DynamicResource AppIcon.Action.AccountReturn}"
+											FontSize="{DynamicResource AppVar.FontSize.H6}" />
 								</Button>
 								<Border Background="{DynamicResource AppBrush.Status.Shelved}"
 										CornerRadius="4"
@@ -73,7 +73,7 @@
 										IsVisible="{Binding IsViewingOtherUser}"
 										VerticalAlignment="Center">
 									<TextBlock Text="{Binding SelectedUser}"
-												FontSize="11"
+												FontSize="{DynamicResource AppVar.FontSize.H4}"
 												Foreground="{DynamicResource AppBrush.Text.Inverse}" />
 								</Border>
 							</StackPanel>
@@ -91,13 +91,13 @@
 									Theme="{DynamicResource BorderlessButton}"
 									ToolTip.Tip="Create New Changelist"
 									HorizontalContentAlignment="Center"
-									FontSize="{DynamicResource SemiFontSizeHeader6}">
+									FontSize="{DynamicResource AppVar.FontSize.H6}">
 								<StackPanel Orientation="Horizontal"
 											HorizontalAlignment="Center">
-									<i:Icon Value="mdi-plus"
-											FontSize="{DynamicResource SemiFontSizeHeader6}" />
-									<i:Icon Value="mdi-triangle"
-											FontSize="{DynamicResource SemiFontSizeHeader6}" />
+									<i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+											FontSize="{DynamicResource AppVar.FontSize.H6}" />
+									<i:Icon Value="{DynamicResource AppIcon.Entity.Triangle}"
+											FontSize="{DynamicResource AppVar.FontSize.H6}" />
 								</StackPanel>
 							</Button>
 							<Button Command="{Binding ChangeGroups.NewChangeGroupCommand}"
@@ -107,10 +107,10 @@
 									Classes="Small">
 								<StackPanel Orientation="Horizontal"
 											HorizontalAlignment="Center">
-									<i:Icon Value="mdi-plus"
-											FontSize="{DynamicResource SemiFontSizeHeader6}" />
-									<i:Icon Value="mdi-group"
-											FontSize="{DynamicResource SemiFontSizeHeader6}" />
+									<i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+											FontSize="{DynamicResource AppVar.FontSize.H6}" />
+									<i:Icon Value="{DynamicResource AppIcon.Entity.Group}"
+											FontSize="{DynamicResource AppVar.FontSize.H6}" />
 								</StackPanel>
 							</Button>
 						</StackPanel>
@@ -121,7 +121,7 @@
 								DockPanel.Dock="Right"
 								Command="{Binding RefreshPendingListCommand}">
 							<i:Icon Value="{DynamicResource AppIcon.Refresh}"
-									FontSize="{DynamicResource SemiFontSizeHeader6}" />
+									FontSize="{DynamicResource AppVar.FontSize.H6}" />
 						</Button>
 					</DockPanel>
 					<!-- Sorting and Filtering Controls -->
@@ -148,7 +148,7 @@
 											Classes="Small">
 									<StackPanel Orientation="Horizontal" Spacing="4">
 										<i:Icon Value="{DynamicResource AppIcon.Entity.List}"
-												FontSize="{DynamicResource SemiFontSizeRegular}"
+												FontSize="{DynamicResource AppVar.FontSize.Regular}"
 												VerticalAlignment="Center" />
 										<TextBlock Text="Show Groups" VerticalAlignment="Center" />
 									</StackPanel>
@@ -166,7 +166,7 @@
 									<StackPanel Orientation="Horizontal" Spacing="4">
 										<i:Icon Value="{DynamicResource AppIcon.Entity.Desktop}"
 												ToolTip.Tip="Only show changelists from the current workspace"
-												FontSize="{DynamicResource SemiFontSizeRegular}"
+												FontSize="{DynamicResource AppVar.FontSize.Regular}"
 												VerticalAlignment="Center" />
 										<TextBlock Text="Current Workspace" VerticalAlignment="Center" />
 									</StackPanel>
@@ -346,13 +346,13 @@
                                 <DockPanel HorizontalAlignment="Stretch">
                                     <i:Icon Value="{DynamicResource AppIcon.ChevronDown}"
                                             DockPanel.Dock="Left"
-                                            FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                            FontSize="{DynamicResource AppVar.FontSize.H6}"
                                             Margin="0,0,8,0"
                                             VerticalAlignment="Center"
                                             IsVisible="{Binding IsExpanded}" />
                                     <i:Icon Value="{DynamicResource AppIcon.ChevronRight}"
                                             DockPanel.Dock="Left"
-                                            FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                            FontSize="{DynamicResource AppVar.FontSize.H6}"
                                             Margin="0,0,8,0"
                                             VerticalAlignment="Center"
                                             IsVisible="{Binding !IsExpanded}" />
@@ -365,7 +365,7 @@
                                                 DockPanel.Dock="Left"
                                                 Classes="Tertiary"
                                                 VerticalAlignment="Center"
-                                                FontSize="{StaticResource SemiFontSizeSmall}" />
+                                                FontSize="{DynamicResource AppVar.FontSize.Small}" />
                                 </DockPanel>
                             </Border>
                         </Grid>
@@ -396,18 +396,18 @@
                                             Spacing="6"
                                             VerticalAlignment="Center"
                                             Margin="5,0,5,0">
-                                    <i:Icon Value="mdi-star-four-points"
-                                            FontSize="{DynamicResource SemiFontSizeSmall}"
+                                    <i:Icon Value="{DynamicResource AppIcon.Action.Star}"
+                                            FontSize="{DynamicResource AppVar.FontSize.Small}"
                                             IsVisible="{Binding IsDefaultChangelist}" />
                                     <TextBlock Text="{Binding Changelist.Change}"
                                                 Classes="H6"
                                                 Classes.Default="{Binding ., Converter={x:Static conv:PendingChangeClassConverters.IsDefault}}"
                                                 VerticalAlignment="Center"
-                                                FontWeight="{DynamicResource SemiFontWeightBold}" />
+                                                FontWeight="{DynamicResource AppVar.FontWeight.Bold}" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="1"
                                             Text="{Binding Changelist.Header}"
-                                            FontSize="{DynamicResource SemiFontSizeRegular}"
+                                            FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                             TextWrapping="Wrap"
                                             VerticalAlignment="Center"
                                             Classes="Secondary"
@@ -422,7 +422,7 @@
                                             IsVisible="{Binding Changelist.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}, ConverterParameter=isVisible}">
                                         <i:Icon Value="{Binding Changelist.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}}"
                                                 Foreground="{Binding Changelist.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateForegroundConverter.Instance}}"
-                                                FontSize="{DynamicResource SemiFontSizeHeader5}" />
+                                                FontSize="{DynamicResource AppVar.FontSize.H5}" />
                                     </Border>
                                     <!-- P4 Status Indicators -->
                                     <Border ToolTip.Tip="Unresolved files"
@@ -431,21 +431,21 @@
                                         <i:Icon Value="{DynamicResource AppIcon.Status.Help}"
                                                 IsVisible="{Binding Changelist.HasUnresolved}"
                                                 Foreground="{DynamicResource AppBrush.Status.NeedsResolve}"
-                                                FontSize="{DynamicResource SemiFontSizeHeader5}" />
+                                                FontSize="{DynamicResource AppVar.FontSize.H5}" />
                                     </Border>
                                     <Border ToolTip.Tip="Shelved files"
                                             Background="Transparent">
                                         <i:Icon Value="{DynamicResource AppIcon.Status.Shelved}"
                                                 Foreground="{DynamicResource AppBrush.Status.Shelved}"
                                                 IsVisible="{Binding Changelist.HasShelved}"
-                                                FontSize="{DynamicResource SemiFontSizeHeader5}" />
+                                                FontSize="{DynamicResource AppVar.FontSize.H5}" />
                                     </Border>
                                     <Border ToolTip.Tip="Out of date files"
                                             Background="Transparent">
                                         <i:Icon Value="{DynamicResource AppIcon.Status.Alert}"
                                                 IsVisible="{Binding Changelist.HasOutOfDate}"
                                                 Foreground="{DynamicResource AppBrush.Status.OutOfDate}"
-                                                FontSize="{DynamicResource SemiFontSizeHeader5}" />
+                                                FontSize="{DynamicResource AppVar.FontSize.H5}" />
                                     </Border>
                                 </StackPanel>
                             </Grid>

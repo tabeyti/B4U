@@ -1,0 +1,45 @@
+{
+  "profile": "Full",
+  "connection": {
+    "port": "perforce:1666",
+    "adminUser": "seed-admin",
+    "adminClient": "seed-bootstrap",
+    "passwordEnvVar": "B4U_SEED_P4PASSWD"
+  },
+  "namespace": {
+    "id": "b4u-ue-seed",
+    "workspaceRootBase": ".b4u-seeding/workspaces"
+  },
+  "gitSource": {
+    "repositoryPath": "C:/src/example-game",
+    "lowerTag": "5.5.0-release",
+    "upperTag": "5.7.4-release",
+    "historyMode": "SampledReplay",
+    "includePaths": [
+      "Engine",
+      "Samples",
+      "Templates"
+    ],
+    "excludeGlobs": [
+      "**/.git/**",
+      "**/Binaries/**",
+      "**/Intermediate/**"
+    ]
+  },
+  "replay": {
+    "maxReplayCommitCount": 36,
+    "commitSelectionStrategy": "EvenSpacing",
+    "authorMode": "PreserveNames"
+  },
+  "verification": {
+    "minimumReplayChanges": 8,
+    "minimumDistinctSubmitters": 3,
+    "minimumStreamFileCount": 1000,
+    "minimumLegacyFileCount": 1000,
+    "minimumWorkspaceCount": 3,
+    "minimumUserCount": 3
+  },
+  "output": {
+    "directory": ".b4u-seeding/reports"
+  }
+}

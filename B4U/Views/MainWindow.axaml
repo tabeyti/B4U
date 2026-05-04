@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+﻿<?xml version="1.0" encoding="UTF-8" ?>
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -10,7 +10,7 @@
         xmlns:views="clr-namespace:B4U.Views"
         xmlns:vm="using:B4U.ViewModels"
         xmlns:m="using:B4U.Models"
-        xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+        xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
         xmlns:u="https://irihi.tech/ursa"
         xmlns:drag="clr-namespace:B4U.Drag;assembly=B4U"
         Icon="/Assets/icon.ico"
@@ -27,8 +27,9 @@
         TransparencyLevelHint="AcrylicBlur"
         ExtendClientAreaToDecorationsHint="True">
     <Window.KeyBindings>
-        <KeyBinding Gesture="Alt+D"
-                    Command="{Binding PathBarViewModel.FocusPathBarCommand}" />
+        <KeyBinding Gesture="Alt+D" Command="{Binding PathBarViewModel.FocusPathBarCommand}" />
+        <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding PathBarViewModel.UpdateAppFontSizeCommand}" CommandParameter="{x:True}" />
+        <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding PathBarViewModel.UpdateAppFontSizeCommand}" CommandParameter="{x:False}" />
     </Window.KeyBindings>
     <Window.Resources>
         <drag:PreviewOffsetCalculator x:Key="PreviewOffsetCalculator" />
@@ -84,7 +85,7 @@
                                     Margin="0 0 5 0"
                                     HorizontalAlignment="Right">
                                 <i:Icon Value="{DynamicResource AppIcon.Entity.Bookmarks}"
-                                        FontSize="{DynamicResource SemiFontSizeHeader6}" />
+                                        FontSize="{DynamicResource AppVar.FontSize.H6}" />
                                 <Button.Flyout>
                                     <MenuFlyout ItemsSource="{Binding BookmarkToolViewModel.AllBookmarks}">
                                         <MenuFlyout.ItemContainerTheme>
@@ -168,7 +169,7 @@
                                     <StackPanel Orientation="Horizontal"
                                                 Spacing="6">
                                         <i:Icon Value="{DynamicResource AppIcon.Status.Running}"
-                                                FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H6}"
                                                 Foreground="{DynamicResource AppBrush.Info}"
                                                 VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding ActiveCommandCount, StringFormat='({0})'}"
@@ -200,19 +201,21 @@
                                     <StackPanel Orientation="Horizontal"
                                                 Spacing="6">
                                         <i:Icon Value="{DynamicResource AppIcon.Entity.ProgressDetails}"
-                                                FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H6}"
                                                 Foreground="{DynamicResource AppBrush.Info}" />
                                         <TextBlock Text="Details"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button Theme="{DynamicResource BorderlessButton}"
-                                        i:Attached.Icon="{DynamicResource AppIcon.Action.CloseCircle}"
                                         VerticalAlignment="Center"
                                         VerticalContentAlignment="Center"
                                         IsVisible="{Binding ProgressQueueViewModel.HasActiveProgress}"
                                         Command="{Binding ProgressQueueViewModel.ActiveCancelCommand, FallbackValue={x:Null}}"
-                                        Foreground="{DynamicResource AppBrush.Danger}" />
+                                        Foreground="{DynamicResource AppBrush.Danger}">
+                                    <i:Icon Value="{DynamicResource AppIcon.Action.CloseCircle}"
+                                            FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                </Button>
                             </StackPanel>
                         </Grid>
                     </Border>

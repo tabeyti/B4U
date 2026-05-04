@@ -1,4 +1,4 @@
-using System.Text.Json;
+using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
 
@@ -22,39 +22,17 @@ public static partial class PerforceServiceExtensions
         CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(WhereAsync));
-        var results = new List<WhereRecord>();
-
         if (paths == null || paths.Count == 0)
         {
-            return results;
-        }
-
-        string? output = await svc.RunAsync("where", paths.ToArray()).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(output))
-        {
-            return results;
-        }
-
-        try
-        {
-            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                WhereRecord? record = JsonSerializer.Deserialize<WhereRecord>(line, svc.SerializerOptions);
-                if (record is null)
-                {
-                    continue;
-                }
-
-                results.Add(record);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing where records");
             return [];
         }
 
-        return results;
+        string? output = await svc.RunAsync("where", paths.ToArray()).ConfigureAwait(false);
+        return PerforceJsonRecordParser.ParseRecords<WhereRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(WhereAsync));
     }
 
     /// <summary>

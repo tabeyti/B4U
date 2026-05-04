@@ -18,7 +18,7 @@ public partial class ToolSidebarView : ReactiveUserControl<ToolSidebarViewModel>
             if (ViewModel is null) return;
 
             d(this.WhenAnyValue(x => x.ViewModel!.IsCompactMode)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(new Action<bool>(isCompact => PseudoClasses.Set(":compact", isCompact))));
         });
     }

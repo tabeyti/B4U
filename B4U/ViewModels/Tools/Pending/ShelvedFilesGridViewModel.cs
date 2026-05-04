@@ -3,6 +3,7 @@ using Avalonia.Controls.Models.TreeDataGrid;
 using DynamicData;
 using B4U.Configuration;
 using B4U.Perforce.Records;
+using B4U.Services.Base;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using System;
@@ -26,7 +27,8 @@ public partial class ShelvedFilesGridViewModel : PendingChangeGridViewModel
     /// </summary>
     public override string LoadingMessage => "Loading Shelved Files";
 
-    public ShelvedFilesGridViewModel(UserSettings userSettings) : base(userSettings)
+    public ShelvedFilesGridViewModel(UserSettings userSettings, IFileOpenService fileOpenService)
+        : base(userSettings, fileOpenService)
     {
     }
 

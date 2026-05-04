@@ -499,6 +499,9 @@ struct P4ConnectionPool
             return;
         }
 
+        // Ensure no stack-backed keepalive callback remains attached while finalizing.
+        connection->api.SetBreak(nullptr);
+
         {
             std::lock_guard<std::mutex> bucketLock(bucket->mutex);
             if (bucket->inUseCount > 0)
@@ -535,17 +538,21 @@ struct P4ConnectionPool
         CancellableKeepAlive keepAlive(&request.cancelled);
         checkedOut.connection->api.SetBreak(&keepAlive);
 
-        JsonUser ju(request.callback, request.userData, request.progressCallback, request.inputCallback);
-
-        std::vector<char*> argv;
-        argv.reserve(request.args.size());
-        for (const auto& arg : request.args)
+        // Keep JsonUser (and its callback sink) alive only for the Run call, and ensure
+        // its destructor has drained in-flight callbacks before any connection teardown.
         {
-            argv.push_back(const_cast<char*>(arg.c_str()));
-        }
+            JsonUser ju(request.callback, request.userData, request.progressCallback, request.inputCallback);
 
-        checkedOut.connection->api.SetArgv(static_cast<int>(argv.size()), argv.data());
-        checkedOut.connection->api.Run(request.command.c_str(), &ju);
+            std::vector<char*> argv;
+            argv.reserve(request.args.size());
+            for (const auto& arg : request.args)
+            {
+                argv.push_back(const_cast<char*>(arg.c_str()));
+            }
+
+            checkedOut.connection->api.SetArgv(static_cast<int>(argv.size()), argv.data());
+            checkedOut.connection->api.Run(request.command.c_str(), &ju);
+        }
 
         if (request.cancelled.load())
         {

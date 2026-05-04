@@ -8,17 +8,7 @@ namespace B4U.Perforce;
 
 public static partial class PerforceServiceExtensions
 {
-    private const int SubmitProgressTypeSendFile = 1;
-    private const int SubmitProgressTypeFiles = 3;
-    private const int SubmitProgressTypeComputation = 4;
-
-    private const int SubmitProgressUnitsPercent = 1;
-    private const int SubmitProgressUnitsFiles = 2;
-    private const int SubmitProgressUnitsKBytes = 3;
-    private const int SubmitProgressUnitsMBytes = 4;
-    private const int SubmitProgressUnitsItems = 6;
-
-    internal sealed class SubmitProgressState
+    internal sealed class SubmitProgressState : INativeTransferProgressState
     {
         public SubmitPhase Phase { get; set; } = SubmitPhase.Preparing;
         public int FilesTotal { get; set; }
@@ -70,10 +60,14 @@ public static partial class PerforceServiceExtensions
 
         string[] args = ["-c", changeId];
         var state = new SubmitProgressState();
+        object progressStateGate = new();
 
         Action<PerforceProgressUpdate> directCallback = update =>
         {
-            UpdateSubmitAccumulatorFromNative(update, state, accumulator);
+            lock (progressStateGate)
+            {
+                UpdateSubmitAccumulatorFromNative(update, state, accumulator);
+            }
         };
 
         string? output = !string.IsNullOrEmpty(svc.Port)
@@ -186,7 +180,7 @@ public static partial class PerforceServiceExtensions
         long totalValue = update.Total;
         long currentValue = update.Done && update.Total > 0 ? update.Total : update.Current;
 
-        if (update.Units is SubmitProgressUnitsFiles or SubmitProgressUnitsItems)
+        if (update.Units is NativeProgressConstants.UnitsFiles or NativeProgressConstants.UnitsItems)
         {
             state.HasWholeOperationCounts = true;
             if (totalValue > 0)
@@ -199,12 +193,21 @@ public static partial class PerforceServiceExtensions
                 state.FilesCompleted = Math.Max(state.FilesCompleted, (int)Math.Min(currentValue, int.MaxValue));
             }
         }
-        else if (update.Units is SubmitProgressUnitsKBytes or SubmitProgressUnitsMBytes)
+        else if (update.Units is NativeProgressConstants.UnitsKBytes or NativeProgressConstants.UnitsMBytes)
         {
-            long multiplier = update.Units == SubmitProgressUnitsMBytes ? 1024L * 1024L : 1024L;
-            if (update.Type == SubmitProgressTypeSendFile)
+            long multiplier = NativeTransferProgressMapper.GetBytesUnitMultiplier(update.Units);
+            if (update.Type == NativeProgressConstants.TypeSendFile)
             {
-                UpdateSubmitTransferProgress(update, state, totalValue, currentValue, multiplier);
+                state.BytesTotal = NativeTransferProgressMapper.UpdateTransferProgress(
+                    update,
+                    state,
+                    totalValue,
+                    currentValue,
+                    multiplier,
+                    state.CurrentFile,
+                    transferKeyPrefix: "submit",
+                    updateBytesTotal: true,
+                    state.BytesTotal);
             }
             else
             {
@@ -220,32 +223,29 @@ public static partial class PerforceServiceExtensions
             }
         }
 
-        if (update.Units == SubmitProgressUnitsPercent && currentValue > 0)
+        if (update.Units == NativeProgressConstants.UnitsPercent && currentValue > 0)
         {
             state.FilesTotal = Math.Max(state.FilesTotal, 100);
             state.FilesCompleted = Math.Max(state.FilesCompleted, (int)Math.Min(currentValue, 100));
         }
 
-        if (update.Type == SubmitProgressTypeSendFile && update.FileSize > 0)
+        if (update.Type == NativeProgressConstants.TypeSendFile && update.Done)
         {
-            state.CurrentFileBytesTotal = Math.Max(state.CurrentFileBytesTotal, update.FileSize);
-            state.BytesTotal = Math.Max(state.BytesTotal, state.CompletedTransferBytes + state.CurrentFileBytesTotal);
+            if (NativeTransferProgressMapper.CompleteTransferFileIfNeeded(state) && !state.HasWholeOperationCounts)
+            {
+                state.TransferFilesCompleted++;
+                state.FilesCompleted = Math.Max(state.FilesCompleted, state.TransferFilesCompleted);
+                state.FilesTotal = Math.Max(state.FilesTotal, state.FilesCompleted);
+            }
         }
 
-        if (update.Type == SubmitProgressTypeSendFile && update.Done)
-        {
-            CompleteSubmitTransferFileIfNeeded(state);
-        }
+        state.BytesTransferred = NativeTransferProgressMapper.UpdateOverallTransferredBytes(
+            state,
+            clampToTotal: true,
+            state.BytesTotal,
+            state.BytesTransferred);
 
-        long totalTransferred = state.CompletedTransferBytes + state.CurrentFileBytesTransferred;
-        if (state.BytesTotal > 0)
-        {
-            totalTransferred = Math.Min(totalTransferred, state.BytesTotal);
-        }
-
-        state.BytesTransferred = Math.Max(state.BytesTransferred, totalTransferred);
-
-        if (update.Done && update.Fail == 0 && update.Type == SubmitProgressTypeComputation)
+        if (update.Done && update.Fail == 0 && update.Type == NativeProgressConstants.TypeComputation)
         {
             state.Phase = SubmitPhase.Completed;
         }
@@ -255,102 +255,11 @@ public static partial class PerforceServiceExtensions
     {
         return update.Type switch
         {
-            SubmitProgressTypeSendFile or SubmitProgressTypeFiles => SubmitPhase.Transferring,
-            SubmitProgressTypeComputation => SubmitPhase.Committing,
-            _ when update.Units == SubmitProgressUnitsPercent => SubmitPhase.Committing,
+            NativeProgressConstants.TypeSendFile or NativeProgressConstants.TypeFiles => SubmitPhase.Transferring,
+            NativeProgressConstants.TypeComputation => SubmitPhase.Committing,
+            _ when update.Units == NativeProgressConstants.UnitsPercent => SubmitPhase.Committing,
             _ => SubmitPhase.Preparing
         };
-    }
-
-    private static void UpdateSubmitTransferProgress(
-        PerforceProgressUpdate update,
-        SubmitProgressState state,
-        long totalValue,
-        long currentValue,
-        long multiplier)
-    {
-        string transferKey = BuildSubmitTransferKey(update, state);
-        bool isNewTransfer = !string.Equals(state.ActiveTransferKey, transferKey, StringComparison.Ordinal)
-            || (currentValue > 0 && currentValue * multiplier < state.CurrentFileBytesTransferred);
-
-        if (isNewTransfer)
-        {
-            state.ActiveTransferKey = transferKey;
-            state.ActiveTransferDoneCounted = false;
-            state.CurrentFileBytesTransferred = 0;
-            state.CurrentFileBytesTotal = 0;
-        }
-
-        long fileTotalBytes = totalValue > 0 ? totalValue * multiplier : 0;
-        if (update.FileSize > 0)
-        {
-            fileTotalBytes = Math.Max(fileTotalBytes, update.FileSize);
-        }
-
-        if (fileTotalBytes > 0)
-        {
-            state.CurrentFileBytesTotal = Math.Max(state.CurrentFileBytesTotal, fileTotalBytes);
-            state.BytesTotal = Math.Max(state.BytesTotal, state.CompletedTransferBytes + state.CurrentFileBytesTotal);
-        }
-
-        long currentBytes = currentValue > 0 ? currentValue * multiplier : 0;
-        if (state.CurrentFileBytesTotal > 0)
-        {
-            currentBytes = Math.Min(currentBytes, state.CurrentFileBytesTotal);
-        }
-
-        if (currentBytes > 0)
-        {
-            state.CurrentFileBytesTransferred = Math.Max(state.CurrentFileBytesTransferred, currentBytes);
-        }
-    }
-
-    private static void CompleteSubmitTransferFileIfNeeded(SubmitProgressState state)
-    {
-        if (state.ActiveTransferDoneCounted)
-        {
-            return;
-        }
-
-        long completedFileBytes = state.CurrentFileBytesTotal > 0
-            ? state.CurrentFileBytesTotal
-            : state.CurrentFileBytesTransferred;
-
-        if (completedFileBytes > 0)
-        {
-            state.CompletedTransferBytes += completedFileBytes;
-        }
-
-        if (!state.HasWholeOperationCounts)
-        {
-            state.TransferFilesCompleted++;
-            state.FilesCompleted = Math.Max(state.FilesCompleted, state.TransferFilesCompleted);
-            state.FilesTotal = Math.Max(state.FilesTotal, state.FilesCompleted);
-        }
-
-        state.ActiveTransferDoneCounted = true;
-        state.CurrentFileBytesTransferred = 0;
-        state.CurrentFileBytesTotal = 0;
-    }
-
-    private static string BuildSubmitTransferKey(PerforceProgressUpdate update, SubmitProgressState state)
-    {
-        if (!string.IsNullOrWhiteSpace(state.CurrentFile))
-        {
-            return state.CurrentFile;
-        }
-
-        if (!string.IsNullOrWhiteSpace(update.Description))
-        {
-            return update.Description.Trim();
-        }
-
-        if (update.FileSize > 0)
-        {
-            return $"filesize:{update.FileSize}";
-        }
-
-        return $"submit:{update.Type}:{update.Total}";
     }
 
     private static bool LooksLikeSubmitPath(string value) =>

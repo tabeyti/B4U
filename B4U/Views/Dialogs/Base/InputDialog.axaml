@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
     x:Class="B4U.Views.Dialogs.Base.InputDialog"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -6,7 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="using:B4U.ViewModels.Dialogs.Base"
     xmlns:u="https://irihi.tech/ursa"
-    xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+    xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
     xmlns:conv="using:B4U.Converters"
     MinWidth="400"
     MaxWidth="600"
@@ -16,62 +16,62 @@
     mc:Ignorable="d">
 
     <Grid RowDefinitions="Auto, *, Auto" Margin="24">
-        
+
         <!-- Header -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,16">
-            <i:Icon 
-                Value="fa-solid fa-edit" 
-                FontSize="24"
+            <i:Icon
+                Value="fa-solid fa-edit"
+                FontSize="{DynamicResource AppVar.FontSize.H6}"
                 Foreground="{DynamicResource SystemAccentColor}" />
-            <TextBlock 
-                Text="{Binding Title}" 
-                FontSize="{DynamicResource SemiFontSizeHeader5}" 
+            <TextBlock
+                Text="{Binding Title}"
+                FontSize="{DynamicResource AppVar.FontSize.H5}"
                 FontWeight="SemiBold"
                 VerticalAlignment="Center" />
         </StackPanel>
 
         <!-- Content -->
         <StackPanel Grid.Row="1" Spacing="12" Margin="0,0,0,24">
-            <TextBlock 
-                Text="{Binding Prompt}" 
+            <TextBlock
+                Text="{Binding Prompt}"
                 TextWrapping="Wrap"
-                FontSize="{DynamicResource SemiFontSizeRegular}" />
-            
+                FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+
             <!-- Input field -->
             <StackPanel Spacing="4">
-                <TextBox 
+                <TextBox
                     x:Name="InputTextBox"
                     Text="{Binding Value}"
                     Watermark="{Binding Placeholder}"
                     MaxLength="{Binding MaxLength}"
                     PasswordChar="{Binding IsPassword, Converter={x:Static conv:BoolToCharConverter.Instance}}"
                     u:FocusHelper.DialogFocusHint="True" />
-                
+
                 <!-- Validation error -->
-                <TextBlock 
+                <TextBlock
                     Text="{Binding ValidationError}"
                     Foreground="{DynamicResource SystemErrorTextColor}"
-                    FontSize="{DynamicResource SemiFontSizeSmall}"
+                    FontSize="{DynamicResource AppVar.FontSize.Small}"
                     IsVisible="{Binding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
         </StackPanel>
 
         <!-- Buttons -->
-        <StackPanel 
-            Grid.Row="2" 
-            Orientation="Horizontal" 
-            HorizontalAlignment="Right" 
+        <StackPanel
+            Grid.Row="2"
+            Orientation="Horizontal"
+            HorizontalAlignment="Right"
             Spacing="12">
-            
-            <Button 
+
+            <Button
                 Content="Cancel"
                 Command="{Binding CancelCommand}"
                 IsEnabled="{Binding !IsWorking}"
                 MinWidth="80"
                 Theme="{DynamicResource SolidButton}"
                 Classes="Secondary" />
-            
-            <Button 
+
+            <Button
                 Content="OK"
                 Command="{Binding OKCommand}"
                 IsEnabled="{Binding !IsWorking}"
@@ -81,17 +81,17 @@
         </StackPanel>
 
         <!-- Working overlay -->
-        <Border 
+        <Border
             Grid.RowSpan="3"
             Background="{DynamicResource SystemChromeMediumColor}"
             Opacity="0.7"
             IsVisible="{Binding IsWorking}">
-            <StackPanel 
-                HorizontalAlignment="Center" 
+            <StackPanel
+                HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="8">
-                
+
                 <TextBlock Text="Working..." />
             </StackPanel>
         </Border>

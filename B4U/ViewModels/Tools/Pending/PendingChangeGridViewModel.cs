@@ -4,10 +4,9 @@ using Avalonia.Controls.Models.TreeDataGrid;
 using DynamicData;
 using B4U.Configuration;
 using B4U.Perforce.Records;
-using B4U.Services;
+using B4U.Services.Base;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
-using Splat;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -39,14 +38,12 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
     public FlatTreeDataGridSource<PendingFileViewModel> FilesSource { get; protected set; }
     [Reactive] private PendingFileViewModel? _selectedFile;
     [Reactive] private bool _isMultipleSelected;
-
-    private CommandRelayManager? _commandRelayManager;
-    protected CommandRelayManager CommandRelayManager => _commandRelayManager ??= Locator.Current.GetService<CommandRelayManager>()!;
+    protected readonly IFileOpenService FileOpenService;
 
     /// <summary>
     /// Gets the grid source exposed to the shared file-grid control.
     /// </summary>
-    public override object GridSource => FilesSource;
+    public override ITreeDataGridSource? GridSource => FilesSource;
 
     /// <summary>
     /// Gets a value indicating whether drag behavior should be attached.
@@ -73,9 +70,10 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
     /// </summary>
     public override ICommand? RowDoubleTapCommand => OpenSelectedFileCommand;
 
-    protected PendingChangeGridViewModel(UserSettings userSettings)
+    protected PendingChangeGridViewModel(UserSettings userSettings, IFileOpenService fileOpenService)
         : base(userSettings)
     {
+        FileOpenService = fileOpenService;
         FilesSource = new FlatTreeDataGridSource<PendingFileViewModel>(DisplayableItems);
         CreateTreeView();
     }
@@ -403,7 +401,7 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
             return;
 
         // Default: open as depot file (print to temp)
-        await CommandRelayManager.OpenFileInEditorAsync(SelectedFile.DepotFile, isLocal: false);
+        await FileOpenService.OpenFileInEditorAsync(SelectedFile.DepotFile, isLocal: false);
     }
 
     protected override string GetItemPath(PendingFileViewModel item) => item.DepotFile;

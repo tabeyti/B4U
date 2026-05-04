@@ -6,6 +6,7 @@ using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
 using Avalonia.Threading;
 using DynamicData;
+using B4U.Common;
 using B4U.Perforce;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
@@ -97,6 +98,7 @@ public partial class NavToolViewModel : ToolViewModelBase
     private int _suppressExternalDepotPathNavigationCount;
     private bool _isSwitchingModes;
     private int _refreshVersion;
+    private bool _shouldScrollToSelectionOnRefresh;
 
     internal Func<Task<IReadOnlyList<DepotRecord>>>? LoadDepotsOverride { get; set; }
     internal Func<Task>? RefreshDepotTreeOverride { get; set; }
@@ -116,34 +118,53 @@ public partial class NavToolViewModel : ToolViewModelBase
         _perforceService = perforceService;
         _notificationService = notificationService;
         AppState = appState;
-        IconKey = "mdi-file-tree";
+        IconKey = AppIconKeys.ToolNav;
         Id = Title = "Nav";
 
-        AppState.WhenAnyValue(app => app.CurrentDepotPath).Skip(1).Subscribe(async path =>
+        AppState.WhenAnyValue(app => app.CurrentDepotPath).Skip(1).Subscribe(path =>
         {
             // Navigate to the specified path if it exists (only in depot mode)
             if (SelectedNavMode == NavViewMode.Depot
                 && Volatile.Read(ref _suppressExternalDepotPathNavigationCount) == 0)
             {
-                await NavigateToPathAsync(path);
+                Dispatcher.UIThread.Post(
+                    () => _ = NavigateToPathAsync(path),
+                    DeferredDispatchPriority);
             }
         });
 
         // Subscribe to nav mode changes for cross-selection sync
         this.WhenAnyValue(vm => vm.SelectedNavMode)
             .Skip(1)
-            .Subscribe(async mode => await OnNavModeChangedAsync(mode));
+            .Subscribe(mode =>
+            {
+                Dispatcher.UIThread.Post(
+                    () => _ = OnNavModeChangedAsync(mode),
+                    DeferredDispatchPriority);
+            });
 
         this.WhenAnyValue(vm => vm.IsActive, vm => vm.IsSelected, (a, s) => a || s)
             .DistinctUntilChanged()
             .Where(isVisible => isVisible)
-            .Subscribe(async _ => await RefreshCurrentViewAsync());
+            .Subscribe(__ =>
+            {
+                // When tool becomes visible, scroll to restore selection
+                _shouldScrollToSelectionOnRefresh = true;
+                Dispatcher.UIThread.Post(
+                    () => _ = RefreshCurrentViewAsync(),
+                    DeferredDispatchPriority);
+            });
 
         // Subscribe to UserInfo changes to initialize workspace tree when ClientRoot becomes available
         AppState.WhenAnyValue(app => app.UserInfo)
             .Where(info => !string.IsNullOrWhiteSpace(info?.ClientRoot))
             .Take(1)
-            .Subscribe(async _ => await InitializeWorkspaceTreeAsync());
+            .Subscribe(__ =>
+            {
+                Dispatcher.UIThread.Post(
+                    () => _ = InitializeWorkspaceTreeAsync(),
+                    DeferredDispatchPriority);
+            });
 
         CreateDepotTreeHierarchy();
         CreateWorkspaceTreeHierarchy();
@@ -161,6 +182,9 @@ public partial class NavToolViewModel : ToolViewModelBase
         {
             IsLoading = true;
             int refreshVersion = Interlocked.Increment(ref _refreshVersion);
+            bool shouldScroll = _shouldScrollToSelectionOnRefresh;
+            _shouldScrollToSelectionOnRefresh = false;
+
             if (SelectedNavMode == NavViewMode.Depot)
             {
                 string selectedPath = AppState.CurrentDepotPath;
@@ -173,8 +197,9 @@ public partial class NavToolViewModel : ToolViewModelBase
                     await RefreshDepotTreeInPlaceAsync();
                 }
 
-                // We only want to apply our post-refresh restores when we are the latest refresh
-                if (refreshVersion == Volatile.Read(ref _refreshVersion)
+                // Only scroll to selection on specific triggers (mode switch, path bar, explicit nav selection)
+                if (shouldScroll
+                    && refreshVersion == Volatile.Read(ref _refreshVersion)
                     && !string.IsNullOrWhiteSpace(selectedPath)
                     && SelectedNavMode == NavViewMode.Depot)
                 {
@@ -194,8 +219,9 @@ public partial class NavToolViewModel : ToolViewModelBase
                     await RefreshWorkspaceTreeInPlaceAsync();
                 }
 
-                // We only want to apply our post-refresh restores when we are the latest refresh
-                if (refreshVersion == Volatile.Read(ref _refreshVersion)
+                // Only scroll to selection on specific triggers (mode switch, path bar, explicit nav selection)
+                if (shouldScroll
+                    && refreshVersion == Volatile.Read(ref _refreshVersion)
                     && !string.IsNullOrWhiteSpace(selectedPath)
                     && SelectedNavMode == NavViewMode.Workspace)
                 {
@@ -521,6 +547,8 @@ public partial class NavToolViewModel : ToolViewModelBase
     private async Task OnNavModeChangedAsync(NavViewMode newMode)
     {
         _isSwitchingModes = true;
+        // Mode switches should scroll to the synced selection
+        _shouldScrollToSelectionOnRefresh = true;
         try
         {
             if (newMode == NavViewMode.Depot && !string.IsNullOrEmpty(_lastSelectedWorkspacePath))
@@ -568,6 +596,22 @@ public partial class NavToolViewModel : ToolViewModelBase
     /// </summary>
     private async Task SyncDepotToWorkspaceSelectionAsync(string depotPath)
     {
+        if (string.IsNullOrWhiteSpace(depotPath))
+        {
+            return;
+        }
+
+        // TODO: There has to be a cleaner/nicer way of doing this. Shit like this is bloating the code-base.
+        // Skip depot root paths (e.g., "//depot" or "//stream-name") - they can't be mapped to local paths
+        // A valid mappable path should have at least 3 segments: //depot/something
+        string trimmed = depotPath.TrimEnd('/');
+        int slashCount = trimmed.Count(c => c == '/');
+        if (slashCount < 3)
+        {
+            _logger.Debug("Skipping depot root path for workspace sync: {DepotPath}", depotPath);
+            return;
+        }
+
         try
         {
             var whereResult = await _perforceService.WhereAsync(depotPath);
@@ -631,7 +675,7 @@ public partial class NavToolViewModel : ToolViewModelBase
             {
                 rootItem.IsExpanded = true;
                 WorkspaceItemsSource.Expand(rootIndexPath);
-            }, DispatcherPriority.Background);
+            }, DispatcherPriority.Default);
 
             // Navigate by matching LocalPath directly
             await ExpandToWorkspacePathByLocalPathAsync(children, localPath, rootIndexPath);
@@ -694,7 +738,7 @@ public partial class NavToolViewModel : ToolViewModelBase
             {
                 matchingItem.IsExpanded = true;
                 WorkspaceItemsSource.Expand(currentIndexPath);
-            }, DispatcherPriority.Background);
+            }, DispatcherPriority.Default);
 
             return await ExpandToWorkspacePathByLocalPathAsync(children, targetPath, currentIndexPath);
         }
@@ -879,7 +923,7 @@ public partial class NavToolViewModel : ToolViewModelBase
 
                 // Explicitly tell the TreeDataGrid to expand this item using IndexPath
                 ItemsSource.Expand(currentIndexPath);
-            }, DispatcherPriority.Background);
+            }, DispatcherPriority.Default);
 
             // Continue recursively with the children and the current IndexPath
             return await ExpandToPathRecursiveAsync(children, pathSegments, currentDepth + 1, targetPath, currentIndexPath);
@@ -1025,6 +1069,109 @@ public partial class NavToolViewModel : ToolViewModelBase
             : await _perforceService.FstatAsync(refreshTarget.DepotFile).ConfigureAwait(false);
 
         return (refreshTarget.Item, statuses.FirstOrDefault());
+    }
+
+    /// <summary>
+    /// Refresh file statuses for workspace tree items matching the specified depot files.
+    /// Updates checked-out, out-of-date, and needs-resolve indicators.
+    /// </summary>
+    public async Task RefreshWorkspaceFileStatusesAsync(IReadOnlyList<string> depotFiles)
+    {
+        if (depotFiles.Count == 0 || WorkspaceRootItems.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            _logger.Debug("Refreshing workspace file statuses for {Count} depot files", depotFiles.Count);
+
+            List<(WorkspacesTreeItemViewModel Item, string DepotFile)> refreshTargets = [];
+            HashSet<string> seenPaths = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string depotFile in depotFiles)
+            {
+                if (!seenPaths.Add(depotFile))
+                {
+                    continue;
+                }
+
+                WorkspacesTreeItemViewModel? item = FindWorkspaceItemByDepotPath(depotFile);
+                if (item == null)
+                {
+                    continue;
+                }
+
+                refreshTargets.Add((item, depotFile));
+            }
+
+            if (refreshTargets.Count == 0)
+            {
+                return;
+            }
+
+            _logger.Debug("Refreshing {Count} workspace items", refreshTargets.Count);
+
+            List<string> depotPaths = refreshTargets.Select(t => t.DepotFile).ToList();
+            IReadOnlyList<FStatRecord> fstatRecords = await _perforceService.FstatAsync(depotPaths).ConfigureAwait(false);
+
+            Dictionary<string, FStatRecord> fstatByDepotPath = fstatRecords
+                .Where(r => !string.IsNullOrWhiteSpace(r.DepotFile))
+                .ToDictionary(r => r.DepotFile, StringComparer.OrdinalIgnoreCase);
+
+            foreach ((WorkspacesTreeItemViewModel item, string depotFile) in refreshTargets)
+            {
+                if (fstatByDepotPath.TryGetValue(depotFile, out FStatRecord? fstat))
+                {
+                    item.IsCheckedOut = !string.IsNullOrWhiteSpace(fstat.Action);
+                    item.IsOutOfDate = fstat.HaveRev > 0 && fstat.HaveRev < fstat.HeadRev;
+                    item.IsNeedsResolve = !string.IsNullOrWhiteSpace(fstat.Unresolved);
+                }
+                else
+                {
+                    // File no longer open - clear status
+                    item.IsCheckedOut = false;
+                    item.IsNeedsResolve = false;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Error refreshing workspace file statuses");
+        }
+    }
+
+    /// <summary>
+    /// Find a workspace tree item by its depot path.
+    /// </summary>
+    private WorkspacesTreeItemViewModel? FindWorkspaceItemByDepotPath(string depotPath)
+    {
+        return FindWorkspaceItemByDepotPathRecursive(WorkspaceRootItems, depotPath);
+    }
+
+    private WorkspacesTreeItemViewModel? FindWorkspaceItemByDepotPathRecursive(
+        ObservableCollection<WorkspacesTreeItemViewModel> items,
+        string depotPath)
+    {
+        foreach (var item in items)
+        {
+            if (!string.IsNullOrWhiteSpace(item.DepotPath) &&
+                item.DepotPath.Equals(depotPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return item;
+            }
+
+            if (item.HasLoadedChildren && item.Children.Count > 0)
+            {
+                var found = FindWorkspaceItemByDepotPathRecursive(item.Children, depotPath);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "B4U": {
+      "commandName": "Project",
+      "nativeDebugging": false
+    },
+    "B4U Mixed (C# + Native)": {
+      "commandName": "Project",
+      "nativeDebugging": true
+    }
+  }
+}

@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
-using Avalonia.Svg;
 using Dock.Model.ReactiveUI.Controls;
+using B4U.Common;
 using B4U.Models;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
@@ -13,7 +13,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Icon = Projektanker.Icons.Avalonia.Icon;
+using Avalonia.Svg.Skia;
+using Icon = Optris.Icons.Avalonia.Icon;
 
 namespace B4U.Services;
 
@@ -163,7 +164,7 @@ public class FileContextMenuService : IFileContextMenuService
 
         if (!string.IsNullOrEmpty(tool.IconKey))
         {
-            return new Icon { Value = tool.IconKey, FontSize = 16 };
+            return new Icon { Value = ThemeResourceResolver.ResolveIcon(tool.IconKey), FontSize = ThemeResourceResolver.ResolveDouble(AppVarKeys.FontSizeH5, 16) };
         }
 
         return null;

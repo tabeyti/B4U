@@ -1,0 +1,233 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Dialogs"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="600"
+             x:DataType="vm:IconEditorDialogViewModel"
+             x:Class="B4U.Views.Dialogs.IconEditorDialogView"
+             Width="800"
+             Height="600"
+             MaxWidth="800"
+             MaxHeight="600">
+
+    <Panel>
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="20" RowSpacing="12">
+        <!-- Header -->
+        <StackPanel Orientation="Horizontal" Spacing="8" Grid.Row="0">
+            <i:Icon Value="{DynamicResource AppIcon.SettingsPage.Appearance}"
+                    FontSize="{DynamicResource AppVar.FontSize.H3}"
+                    Foreground="{DynamicResource SystemAccentColor}"/>
+            <TextBlock Text="Icon Editor"
+                       VerticalAlignment="Center"
+                       FontSize="{DynamicResource AppVar.FontSize.H5}"
+                       FontWeight="SemiBold"/>
+        </StackPanel>
+
+        <!-- Search -->
+        <TextBox Grid.Row="1"
+                 Text="{Binding IconSearchQuery}"
+                 Watermark="Search icons..."/>
+
+        <!-- Icon List -->
+        <ListBox Grid.Row="2"
+                 ItemsSource="{Binding FilteredIconItems}"
+                 Background="Transparent"
+                 BorderThickness="0">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:IconOverrideItem">
+                    <Grid ColumnDefinitions="28,*,Auto,Auto,Auto" ColumnSpacing="8" Margin="2">
+                        <!-- Icon preview -->
+                        <i:Icon Grid.Column="0"
+                                Value="{Binding EffectiveValue}"
+                                FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                VerticalAlignment="Center"/>
+
+                        <!-- Key name -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding DisplayName}"
+                                       FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                            <TextBlock Text="{Binding EffectiveValue}"
+                                       FontFamily="Consolas"
+                                       FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                       Opacity="0.5"/>
+                        </StackPanel>
+
+                        <!-- Override badge -->
+                        <Border Grid.Column="2"
+                                IsVisible="{Binding HasOverride}"
+                                Background="{DynamicResource SemiColorInformationLight}"
+                                CornerRadius="4"
+                                Padding="4,2"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="Override"
+                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                        </Border>
+
+                        <!-- Change icon button -->
+                        <Button Grid.Column="3"
+                                Command="{Binding $parent[ListBox].((vm:IconEditorDialogViewModel)DataContext).OpenIconPickerCommand}"
+                                CommandParameter="{Binding}"
+                                Classes="Tertiary"
+                                Padding="4"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Change icon">
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                        </Button>
+
+                        <!-- Clear override button -->
+                        <Button Grid.Column="4"
+                                Command="{Binding $parent[ListBox].((vm:IconEditorDialogViewModel)DataContext).ClearIconOverrideCommand}"
+                                CommandParameter="{Binding}"
+                                IsVisible="{Binding HasOverride}"
+                                Classes="Tertiary"
+                                Padding="4"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Reset to default">
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Close}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                        </Button>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Footer -->
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" Grid.Row="3" Margin="0,10,0,0">
+            <Button Grid.Column="0"
+                    Content="Reset All"
+                    Command="{Binding ResetAllOverridesCommand}"
+                    MinWidth="80"/>
+
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        IsVisible="{Binding HasUnsavedChanges}">
+                <i:Icon Value="{DynamicResource AppIcon.Warning}"
+                        Foreground="{DynamicResource SemiColorWarning}"
+                        FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+                <TextBlock Text="You have unsaved changes"
+                           Foreground="{DynamicResource SemiColorWarning}"
+                           FontSize="{DynamicResource AppVar.FontSize.Small}"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <Button Grid.Column="2"
+                    Content="Save"
+                    Command="{Binding SaveOverridesCommand}"
+                    IsEnabled="{Binding HasUnsavedChanges}"
+                    Classes="Primary"
+                    Margin="0,0,8,0"
+                    MinWidth="100"/>
+            <Button Grid.Column="3"
+                    Content="Close"
+                    Command="{Binding CancelCommand}"
+                    MinWidth="80"/>
+        </Grid>
+    </Grid>
+
+    <!-- Icon Picker Overlay -->
+    <Border IsVisible="{Binding IsIconPickerOpen}"
+            Background="#CC000000"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            ZIndex="100">
+        <Border Background="{DynamicResource SemiColorBackground1}"
+                CornerRadius="12"
+                Padding="20"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                MinWidth="520"
+                MaxWidth="600"
+                MaxHeight="500">
+            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+                <!-- Header -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Choose Icon"
+                                   FontWeight="SemiBold"
+                                   FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+                        <TextBlock Text="{Binding SelectedIconItem.DisplayName}"
+                                   FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                   Opacity="0.6"/>
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Command="{Binding CloseIconPickerCommand}"
+                            Classes="Tertiary"
+                            Padding="6"
+                            VerticalAlignment="Top">
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Close}"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+                    </Button>
+                </Grid>
+
+                <!-- Search -->
+                <TextBox Grid.Row="1"
+                         Text="{Binding IconPickerSearchQuery}"
+                         Watermark="Search icons (e.g. account, folder)..."/>
+
+                <!-- Icon Grid -->
+                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding PagedPickerIcons}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding ((vm:IconEditorDialogViewModel)DataContext).SelectPickerIconCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Classes="Tertiary"
+                                        Width="44" Height="44"
+                                        Padding="4"
+                                        Margin="2"
+                                        ToolTip.Tip="{Binding}">
+                                    <i:Icon Value="{Binding}"
+                                            FontSize="{DynamicResource AppVar.FontSize.H5}"/>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Pagination -->
+                <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
+                    <Button Grid.Column="0"
+                            Content="Previous"
+                            Command="{Binding PreviousIconPickerPageCommand}"
+                            IsEnabled="{Binding CanGoToPreviousIconPage}"
+                            MinWidth="80"/>
+                    <TextBlock Grid.Column="1"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="{DynamicResource AppVar.FontSize.Small}">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="Page {0} • {1} icons">
+                                <Binding Path="IconPickerPage"/>
+                                <Binding Path="IconPickerTotalCount"/>
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                    <Button Grid.Column="2"
+                            Content="Next"
+                            Command="{Binding NextIconPickerPageCommand}"
+                            IsEnabled="{Binding CanGoToNextIconPage}"
+                            MinWidth="80"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Border>
+    </Panel>
+</UserControl>

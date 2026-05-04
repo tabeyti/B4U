@@ -81,4 +81,30 @@ public interface IExternalToolService
     /// On Windows: %USERPROFILE%\.p4qt\customtools.xml
     /// </summary>
     string? GetDefaultP4VCustomToolsPath();
+
+    /// <summary>
+    /// Gets whether a submit override tool is configured.
+    /// </summary>
+    bool HasSubmitOverride { get; }
+
+    /// <summary>
+    /// Gets the configured submit override tool, or null if none is configured.
+    /// </summary>
+    ExternalToolDefinition? GetSubmitOverrideTool();
+
+    /// <summary>
+    /// Sets the submit override tool by ID. Pass null to clear the override.
+    /// </summary>
+    void SetSubmitOverrideTool(string? toolId);
+
+    /// <summary>
+    /// Executes the submit override tool for the given changelist.
+    /// The tool is responsible for performing the actual submission.
+    /// </summary>
+    /// <param name="changelistNumber">The changelist number to submit.</param>
+    /// <param name="context">Execution context with connection info.</param>
+    /// <returns>Result indicating whether the external tool succeeded.</returns>
+    Task<ExternalToolResult> ExecuteSubmitOverrideAsync(
+        string changelistNumber,
+        ExternalToolExecutionContext context);
 }

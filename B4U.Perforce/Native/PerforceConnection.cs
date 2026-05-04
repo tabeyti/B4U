@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -274,70 +276,80 @@ public sealed class PerforceConnection : IDisposable
 
    public static void Callback(IntPtr jsonUtf8, IntPtr userData)
    {
-       string json = Marshal.PtrToStringUTF8(jsonUtf8)!;
-
-       var state = (CallbackState)((GCHandle)userData).Target!;
-
-       using var doc = JsonDocument.Parse(json);
-       var root = doc.RootElement;
-       string code = root.GetProperty("code").GetString() ?? "";
-
-       switch (code)
+       CallbackState? state = null;
+       try
        {
-           case "stat":
-           case "info":
-           case "text":
-               state.Sink.Add(
-                   root.GetProperty("data").Clone());     // common envelope: return payload only
-               break;
+           string json = Marshal.PtrToStringUTF8(jsonUtf8) ?? string.Empty;
+           if (!TryGetCallbackState(userData, out state))
+           {
+               return;
+           }
 
-           case "prompt":
-               // Native layer sends { code: "prompt", message: "...", noEcho: "true|false" }
-               // Older paths might use { code: "prompt", data: "..." }
-               {
-                   string msg =
-                       (root.TryGetProperty("data", out var d) ? d.GetString() : null)
-                       ?? (root.TryGetProperty("message", out var m) ? m.GetString() : null)
-                       ?? "Server requested input";
-                   state.Error(new PerforceException(msg));
-               }
-               break;
+           using var doc = JsonDocument.Parse(json);
+           var root = doc.RootElement;
+           string code = root.GetProperty("code").GetString() ?? "";
 
-           case "input":
-               // Informational record emitted before InputData; nothing to return or error on.
-               // Ignore this record to avoid disrupting the flow.
-               break;
+           switch (code)
+           {
+               case "stat":
+               case "info":
+               case "text":
+                   state.Sink.Add(
+                       root.GetProperty("data").Clone());     // common envelope: return payload only
+                   break;
 
-           case "error":
-               // Perforce uses the 'error' envelope for info/warn as well. Use severity to decide.
-               // E_INFO=1, E_WARN=2, E_FAILED=3, E_FATAL=4
-               {
-                   int sevVal = root.TryGetProperty("severity", out var sev) ? ParseInt(sev) : 0;
-                   if (json.Contains("no such file(s)")) break; // benign, ignore
-
-                   if (sevVal >= 3)
+               case "prompt":
+                   // Native layer sends { code: "prompt", message: "...", noEcho: "true|false" }
+                   // Older paths might use { code: "prompt", data: "..." }
                    {
-                       // Failed/Fatal -> raise exception
-                       state.Error(new PerforceException(
-                           root.GetProperty("data").GetString() ?? "Perforce error",
-                           severity: sevVal,
-                           generic: root.TryGetProperty("generic", out var gen) ? ParseInt(gen) : 0));
+                       string msg =
+                           (root.TryGetProperty("data", out var d) ? d.GetString() : null)
+                           ?? (root.TryGetProperty("message", out var m) ? m.GetString() : null)
+                           ?? "Server requested input";
+                       state.Error(new PerforceException(msg));
                    }
-                   else if (sevVal == 2)
-                   {
-                       state.Warning(root.GetProperty("data").GetString() ?? "Perforce warning");
-                   }
-                   else
-                   {
-                       // Info -> treat as normal output text
-                       state.Sink.Add(root.GetProperty("data").Clone());
-                   }
-               }
-               break;
+                   break;
 
-           default:
-               state.Error(new InvalidOperationException($"Unknown record code '{code}'"));
-               break;
+               case "input":
+                   // Informational record emitted before InputData; nothing to return or error on.
+                   // Ignore this record to avoid disrupting the flow.
+                   break;
+
+               case "error":
+                   // Perforce uses the 'error' envelope for info/warn as well. Use severity to decide.
+                   // E_INFO=1, E_WARN=2, E_FAILED=3, E_FATAL=4
+                   {
+                       int sevVal = root.TryGetProperty("severity", out var sev) ? ParseInt(sev) : 0;
+                       if (json.Contains("no such file(s)")) break; // benign, ignore
+
+                       if (sevVal >= 3)
+                       {
+                           // Failed/Fatal -> raise exception
+                           state.Error(new PerforceException(
+                               root.GetProperty("data").GetString() ?? "Perforce error",
+                               severity: sevVal,
+                               generic: root.TryGetProperty("generic", out var gen) ? ParseInt(gen) : 0));
+                       }
+                       else if (sevVal == 2)
+                       {
+                           state.Warning(root.GetProperty("data").GetString() ?? "Perforce warning");
+                       }
+                       else
+                       {
+                           // Info -> treat as normal output text
+                           state.Sink.Add(root.GetProperty("data").Clone());
+                       }
+                   }
+                   break;
+
+               default:
+                   state.Error(new InvalidOperationException($"Unknown record code '{code}'"));
+                   break;
+           }
+       }
+       catch (Exception ex)
+       {
+           state?.Error(ex);
        }
    }
 
@@ -375,11 +387,15 @@ public sealed class PerforceConnection : IDisposable
 
    public static void ProgressCallback(IntPtr jsonUtf8, IntPtr userData)
    {
-       string json = Marshal.PtrToStringUTF8(jsonUtf8)!;
-       var state = (CallbackState)((GCHandle)userData).Target!;
-
+       CallbackState? state = null;
        try
        {
+           string json = Marshal.PtrToStringUTF8(jsonUtf8) ?? string.Empty;
+           if (!TryGetCallbackState(userData, out state))
+           {
+               return;
+           }
+
            using var doc = JsonDocument.Parse(json);
            JsonElement root = doc.RootElement;
            JsonElement payload = root;
@@ -407,7 +423,23 @@ public sealed class PerforceConnection : IDisposable
        }
        catch (Exception ex)
        {
-           state.Error(ex);
+           state?.Error(ex);
+       }
+   }
+
+   private static bool TryGetCallbackState(IntPtr userData, [NotNullWhen(true)] out CallbackState? state)
+   {
+       state = null;
+
+       try
+       {
+           object? handleTarget = ((GCHandle)userData).Target;
+           state = handleTarget as CallbackState;
+           return state is not null;
+       }
+       catch
+       {
+           return false;
        }
    }
 }
@@ -425,7 +457,7 @@ public class PerforceConnectionPool : IDisposable
     /// Tracks active native requests for cancellation support.
     /// Key: CommandId (Guid), Value: Native request ID (ulong)
     /// </summary>
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, ulong> _activeNativeRequests = new();
+    private readonly ConcurrentDictionary<Guid, ulong> _activeNativeRequests = new();
 
     public PerforceConnectionPool()
     {
@@ -454,6 +486,169 @@ public class PerforceConnectionPool : IDisposable
         {
             PerforceConnection.Native.p4_pool_destroy(_poolHandle);
             _disposed = true;
+        }
+    }
+
+    private void ThrowIfDisposed()
+    {
+        if (_disposed)
+        {
+            throw new ObjectDisposedException(nameof(PerforceConnectionPool));
+        }
+    }
+
+    private static ulong ToNativeRequestId(Guid commandId) =>
+        commandId == Guid.Empty ? 0 : BitConverter.ToUInt64(commandId.ToByteArray(), 0);
+
+    private PerforceCommandResult InvokePooledCommand(
+        string nativeEntryPointName,
+        Guid commandId,
+        string[] args,
+        Action<PerforceProgressUpdate>? progressHandler,
+        Func<NativeArgumentArray, NativeCallbackRegistration, ulong, int> invokeNative,
+        Func<Exception, bool>? ignoreCapturedException = null,
+        Func<Exception, IReadOnlyList<string>, PerforceCommandResult>? mapCapturedException = null,
+        bool supportsCancellation = true)
+    {
+        ThrowIfDisposed();
+
+        using var nativeArgs = new NativeArgumentArray(args);
+        using var callback = new NativeCallbackRegistration(progressHandler);
+        using var requestRegistration = new NativeRequestRegistration(_activeNativeRequests, commandId);
+
+        int rc = invokeNative(nativeArgs, callback, requestRegistration.NativeRequestId);
+        if (supportsCancellation && rc == -2)
+        {
+            throw new OperationCanceledException("Command was cancelled by user");
+        }
+
+        if (rc != 0)
+        {
+            throw new InvalidOperationException($"{nativeEntryPointName} returned {rc}");
+        }
+
+        if (callback.CapturedException is Exception captured)
+        {
+            if (mapCapturedException is not null)
+            {
+                return mapCapturedException(captured, callback.Warnings);
+            }
+
+            if (ignoreCapturedException?.Invoke(captured) != true)
+            {
+                ExceptionDispatchInfo.Capture(captured).Throw();
+            }
+        }
+
+        return new PerforceCommandResult
+        {
+            Records = callback.Results,
+            WarningMessages = callback.Warnings
+        };
+    }
+
+    private sealed class NativeArgumentArray : IDisposable
+    {
+        public IntPtr[] Values { get; }
+        public int Length => Values.Length;
+
+        public NativeArgumentArray(string[] args)
+        {
+            Values = new IntPtr[args.Length];
+            for (int i = 0; i < args.Length; ++i)
+            {
+                Values[i] = Marshal.StringToHGlobalAnsi(args[i]);
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (IntPtr value in Values)
+            {
+                if (value != IntPtr.Zero)
+                {
+                    Marshal.FreeHGlobal(value);
+                }
+            }
+        }
+    }
+
+    private sealed class NativeCallbackRegistration : IDisposable
+    {
+        private readonly GCHandle _handle;
+        private Exception? _capturedException;
+        private PerforceConnection.Native.P4InputCb? _inputCallback;
+
+        public List<JsonElement> Results { get; } = [];
+        public List<string> Warnings { get; } = [];
+        public Exception? CapturedException => _capturedException;
+        public IntPtr UserData => (IntPtr)_handle;
+
+        public NativeCallbackRegistration(Action<PerforceProgressUpdate>? progressHandler = null)
+        {
+            var state = new PerforceConnection.CallbackState(
+                Results,
+                Warnings,
+                ex => _capturedException = ex,
+                progressHandler);
+            _handle = GCHandle.Alloc(state);
+        }
+
+        public PerforceConnection.Native.P4InputCb CreateInputCallback(Func<string> inputProvider)
+        {
+            _inputCallback = (buffer, maxLen, _) =>
+            {
+                try
+                {
+                    string input = inputProvider();
+                    byte[] bytes = System.Text.Encoding.UTF8.GetBytes(input);
+                    int copyLen = Math.Min(bytes.Length, maxLen - 1);
+                    Marshal.Copy(bytes, 0, buffer, copyLen);
+                    Marshal.WriteByte(buffer, copyLen, 0);
+                }
+                catch
+                {
+                    Marshal.WriteByte(buffer, 0, 0);
+                }
+            };
+
+            return _inputCallback;
+        }
+
+        public void Dispose()
+        {
+            if (_handle.IsAllocated)
+            {
+                _handle.Free();
+            }
+        }
+    }
+
+    private sealed class NativeRequestRegistration : IDisposable
+    {
+        private readonly ConcurrentDictionary<Guid, ulong> _activeRequests;
+        private readonly Guid _commandId;
+
+        public ulong NativeRequestId { get; }
+
+        public NativeRequestRegistration(ConcurrentDictionary<Guid, ulong> activeRequests, Guid commandId)
+        {
+            _activeRequests = activeRequests;
+            _commandId = commandId;
+            NativeRequestId = ToNativeRequestId(commandId);
+
+            if (commandId != Guid.Empty)
+            {
+                _activeRequests[commandId] = NativeRequestId;
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_commandId != Guid.Empty)
+            {
+                _activeRequests.TryRemove(_commandId, out _);
+            }
         }
     }
 
@@ -617,71 +812,25 @@ public class PerforceConnectionPool : IDisposable
         Guid commandId,
         params string[] args)
     {
-        if (_disposed)
-            throw new ObjectDisposedException(nameof(PerforceConnectionPool));
-
-        var results = new List<JsonElement>();
-        var warnings = new List<string>();
-        Exception? captured = null;
-
-        // Marshal argv
-        IntPtr[] native = new IntPtr[args.Length];
-        for (int i = 0; i < args.Length; ++i)
-            native[i] = Marshal.StringToHGlobalAnsi(args[i]);
-
-        var state = new PerforceConnection.CallbackState(results, warnings, ex => captured = ex);
-        var gch = GCHandle.Alloc(state);
-
-        // Generate native request ID from commandId (use first 8 bytes of GUID)
-        // Track BEFORE the blocking call so cancellation can find it
-        ulong nativeRequestId = 0;
-        if (commandId != Guid.Empty)
-        {
-            nativeRequestId = BitConverter.ToUInt64(commandId.ToByteArray(), 0);
-            _activeNativeRequests[commandId] = nativeRequestId;
-        }
-
-        try
-        {
-            int rc = PerforceConnection.Native.p4_pool_run_async_ex(
-                _poolHandle, 
+        return InvokePooledCommand(
+            nativeEntryPointName: nameof(PerforceConnection.Native.p4_pool_run_async_ex),
+            commandId: commandId,
+            args: args,
+            progressHandler: null,
+            invokeNative: (nativeArgs, callback, nativeRequestId) => PerforceConnection.Native.p4_pool_run_async_ex(
+                _poolHandle,
                 port,
                 user,
                 client,
                 password,
                 cmd,
-                native.Length,
-                native,
+                nativeArgs.Length,
+                nativeArgs.Values,
                 PerforceConnection.Callback,
-                (IntPtr)gch,
-                nativeRequestId);
-
-            if (rc == -2)
-                throw new OperationCanceledException("Command was cancelled by user");
-            
-
-            if (rc != 0)
-                throw new InvalidOperationException($"p4_pool_run_async_ex returned {rc}");
-
-            if (captured is not null && !captured.Message.Contains("Slashes (/) not allowed"))
-                ExceptionDispatchInfo.Capture(captured).Throw();
-
-            return new PerforceCommandResult
-            {
-                Records = results,
-                WarningMessages = warnings
-            };
-        }
-        finally
-        {
-            // Remove from tracking after command completes
-            if (commandId != Guid.Empty)
-            {
-                _activeNativeRequests.TryRemove(commandId, out _);
-            }
-            foreach (IntPtr p in native) Marshal.FreeHGlobal(p);
-            if (gch.IsAllocated) gch.Free();
-        }
+                callback.UserData,
+                nativeRequestId),
+            ignoreCapturedException: ex => ex.Message.Contains("Slashes (/) not allowed", StringComparison.Ordinal),
+            supportsCancellation: true);
     }
 
     /// <summary>
@@ -708,70 +857,25 @@ public class PerforceConnectionPool : IDisposable
         Action<PerforceProgressUpdate>? progressHandler,
         params string[] args)
     {
-        if (_disposed)
-            throw new ObjectDisposedException(nameof(PerforceConnectionPool));
-
-        var results = new List<JsonElement>();
-        var warnings = new List<string>();
-        Exception? captured = null;
-
-        IntPtr[] native = new IntPtr[args.Length];
-        for (int i = 0; i < args.Length; ++i)
-            native[i] = Marshal.StringToHGlobalAnsi(args[i]);
-
-        var state = new PerforceConnection.CallbackState(results, warnings, ex => captured = ex, progressHandler);
-        var gch = GCHandle.Alloc(state);
-
-        ulong nativeRequestId = 0;
-        if (commandId != Guid.Empty)
-        {
-            nativeRequestId = BitConverter.ToUInt64(commandId.ToByteArray(), 0);
-            _activeNativeRequests[commandId] = nativeRequestId;
-        }
-
-        try
-        {
-            int rc = PerforceConnection.Native.p4_pool_run_async_with_progress_ex(
+        return InvokePooledCommand(
+            nativeEntryPointName: nameof(PerforceConnection.Native.p4_pool_run_async_with_progress_ex),
+            commandId: commandId,
+            args: args,
+            progressHandler: progressHandler,
+            invokeNative: (nativeArgs, callback, nativeRequestId) => PerforceConnection.Native.p4_pool_run_async_with_progress_ex(
                 _poolHandle,
                 port,
                 user,
                 client,
                 password,
                 cmd,
-                native.Length,
-                native,
+                nativeArgs.Length,
+                nativeArgs.Values,
                 PerforceConnection.Callback,
                 PerforceConnection.ProgressCallback,
-                (IntPtr)gch,
-                nativeRequestId);
-
-            if (rc == -2)
-            {
-                throw new OperationCanceledException("Command was cancelled by user");
-            }
-
-            if (rc != 0)
-                throw new InvalidOperationException($"p4_pool_run_async_with_progress_ex returned {rc}");
-
-            if (captured is not null)
-                ExceptionDispatchInfo.Capture(captured).Throw();
-
-            return new PerforceCommandResult
-            {
-                Records = results,
-                WarningMessages = warnings
-            };
-        }
-        finally
-        {
-            if (commandId != Guid.Empty)
-            {
-                _activeNativeRequests.TryRemove(commandId, out _);
-            }
-
-            foreach (IntPtr p in native) Marshal.FreeHGlobal(p);
-            if (gch.IsAllocated) gch.Free();
-        }
+                callback.UserData,
+                nativeRequestId),
+            supportsCancellation: true);
     }
 
     /// <summary>
@@ -898,72 +1002,24 @@ public class PerforceConnectionPool : IDisposable
         Guid commandId,
         params string[] args)
     {
-        if (_disposed)
-            throw new ObjectDisposedException(nameof(PerforceConnectionPool));
-
-        var results = new List<JsonElement>();
-        var warnings = new List<string>();
-        Exception? captured = null;
-
-        // Marshal argv
-        IntPtr[] native = new IntPtr[args.Length];
-        for (int i = 0; i < args.Length; ++i)
-            native[i] = Marshal.StringToHGlobalAnsi(args[i]);
-
-        var state = new PerforceConnection.CallbackState(results, warnings, ex => captured = ex);
-        var gch = GCHandle.Alloc(state);
-
-        // Generate native request ID from commandId (use first 8 bytes of GUID)
-        // Track BEFORE the blocking call so cancellation can find it
-        ulong nativeRequestId = 0;
-        if (commandId != Guid.Empty)
-        {
-            nativeRequestId = BitConverter.ToUInt64(commandId.ToByteArray(), 0);
-            _activeNativeRequests[commandId] = nativeRequestId;
-        }
-
-        try
-        {
-            int rc = PerforceConnection.Native.p4_pool_run_raw_async_ex(
+        return InvokePooledCommand(
+            nativeEntryPointName: nameof(PerforceConnection.Native.p4_pool_run_raw_async_ex),
+            commandId: commandId,
+            args: args,
+            progressHandler: null,
+            invokeNative: (nativeArgs, callback, nativeRequestId) => PerforceConnection.Native.p4_pool_run_raw_async_ex(
                 _poolHandle,
                 port,
                 user,
                 client,
                 password,
                 cmd,
-                native.Length,
-                native,
+                nativeArgs.Length,
+                nativeArgs.Values,
                 PerforceConnection.Callback,
-                (IntPtr)gch,
-                nativeRequestId);
-
-            if (rc == -2)
-            {
-                throw new OperationCanceledException("Command was cancelled by user");
-            }
-
-            if (rc != 0)
-                throw new InvalidOperationException($"p4_pool_run_raw_async_ex returned {rc}");
-
-            if (captured is not null)
-                ExceptionDispatchInfo.Capture(captured).Throw();
-
-            return new PerforceCommandResult
-            {
-                Records = results,
-                WarningMessages = warnings
-            };
-        }
-        finally
-        {
-            // Remove from tracking after command completes
-            if (commandId != Guid.Empty)
-            {
-                _activeNativeRequests.TryRemove(commandId, out _);
-            }
-            foreach (IntPtr p in native) Marshal.FreeHGlobal(p);
-            if (gch.IsAllocated) gch.Free();
-        }
+                callback.UserData,
+                nativeRequestId),
+            supportsCancellation: true);
     }
 
     /// <summary>
@@ -1054,80 +1110,37 @@ public class PerforceConnectionPool : IDisposable
         string[] args,
         Func<string> inputProvider)
     {
-        if (_disposed)
-            throw new ObjectDisposedException(nameof(PerforceConnectionPool));
-
-        var results = new List<JsonElement>();
-        var warnings = new List<string>();
-        Exception? captured = null;
-
-        // Marshal argv
-        IntPtr[] native = new IntPtr[args.Length];
-        for (int i = 0; i < args.Length; ++i)
-            native[i] = Marshal.StringToHGlobalAnsi(args[i]);
-
-        var state = new PerforceConnection.CallbackState(results, warnings, ex => captured = ex);
-        var gch = GCHandle.Alloc(state);
-
-        // Create input callback that calls the inputProvider
-        PerforceConnection.Native.P4InputCb inputCallback = (buffer, maxLen, userData) =>
-        {
-            try
+        return InvokePooledCommand(
+            nativeEntryPointName: nameof(PerforceConnection.Native.p4_pool_run_with_input_async),
+            commandId: Guid.Empty,
+            args: args,
+            progressHandler: null,
+            invokeNative: (nativeArgs, callback, _) =>
             {
-                string input = inputProvider();
-                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(input);
-                int copyLen = Math.Min(bytes.Length, maxLen - 1); // Leave space for null terminator
-                Marshal.Copy(bytes, 0, buffer, copyLen);
-                // Null terminate
-                Marshal.WriteByte(buffer, copyLen, 0);
-            }
-            catch (Exception)
+                var inputCallback = callback.CreateInputCallback(inputProvider);
+                return PerforceConnection.Native.p4_pool_run_with_input_async(
+                    _poolHandle,
+                    port,
+                    user,
+                    client,
+                    password,
+                    cmd,
+                    nativeArgs.Length,
+                    nativeArgs.Values,
+                    PerforceConnection.Callback,
+                    inputCallback,
+                    callback.UserData);
+            },
+            mapCapturedException: (captured, warnings) =>
             {
-                // If input provider throws, write empty string
-                Marshal.WriteByte(buffer, 0, 0);
-            }
-        };
-
-        try
-        {
-            int rc = PerforceConnection.Native.p4_pool_run_with_input_async(
-                _poolHandle,
-                port,
-                user,
-                client,
-                password,
-                cmd,
-                native.Length,
-                native,
-                PerforceConnection.Callback,
-                inputCallback,
-                (IntPtr)gch);
-
-            if (rc != 0)
-                throw new InvalidOperationException($"p4_pool_run_with_input_async returned {rc}");
-
-            if (captured is not null)
-            {
-                // Properly serialize the error message to handle special characters like newlines
-                var errorJson = JsonSerializer.Serialize(new { message = captured.Message });
+                string errorJson = JsonSerializer.Serialize(new { message = captured.Message });
                 return new PerforceCommandResult
                 {
                     Records = [JsonSerializer.Deserialize<JsonElement>(errorJson)],
                     WarningMessages = warnings
                 };
-            }
-
-            return new PerforceCommandResult
-            {
-                Records = results,
-                WarningMessages = warnings
-            };
-        }
-        finally
-        {
-            foreach (IntPtr p in native) Marshal.FreeHGlobal(p);
-            if (gch.IsAllocated) gch.Free();
-        }
+            },
+            supportsCancellation: false);
     }
 
     /// <summary>

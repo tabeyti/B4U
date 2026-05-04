@@ -9,7 +9,6 @@ using B4U.Perforce;
 using B4U.Services.Base;
 using Avalonia.Media;
 using B4U.Services;
-using Splat;
 using ILogger = Serilog.ILogger;
 
 namespace B4U.ViewModels.Tools.Pending;
@@ -22,10 +21,9 @@ public partial class ChangeGroupsViewModel : ViewModelBase
 {
     private readonly ILogger _logger;
     private readonly INotificationService _notificationService;
+    private readonly IChangeGroupService _changeGroupService;
     private readonly UserSettings _userSettings;
     private readonly PerforceService _perforceService;
-    private CommandRelayManager? _commandRelayManager;
-    private CommandRelayManager CommandRelayManager => _commandRelayManager ??= Splat.Locator.Current.GetService<CommandRelayManager>()!;
 
     public ObservableCollection<ChangeGroupItemViewModel> Groups { get; } = new();
 
@@ -38,12 +36,14 @@ public partial class ChangeGroupsViewModel : ViewModelBase
         INotificationService notificationService,
 		IDialogService dialogService,
         UserSettings userSettings,
-        PerforceService perforceService)
+        PerforceService perforceService,
+        IChangeGroupService changeGroupService)
     {
         _logger = logger;
         _notificationService = notificationService;
         _userSettings = userSettings;
         _perforceService = perforceService;
+        _changeGroupService = changeGroupService;
 		_dialogService = dialogService;
 
 
@@ -363,7 +363,7 @@ public partial class ChangeGroupsViewModel : ViewModelBase
         {
             var changeIds = group.ChangeIds.ToList();
 
-            var res = await CommandRelayManager.RemoveChangesFromGroupsAsync(changeIds);
+            var res = await _changeGroupService.RemoveChangesFromGroupsAsync(changeIds);
 
             if (!res.Success)
                 throw new Exception("Failed to ungroup changes");

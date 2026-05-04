@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
 using DynamicData;
+using B4U.Common;
 using B4U.Configuration;
 using B4U.Perforce;
 using B4U.Perforce.Records;
@@ -9,7 +10,6 @@ using B4U.Services;
 using B4U.Services.Base;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
-using Splat;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -25,6 +25,7 @@ public partial class UsersToolViewModel : ToolViewModelBase
     private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
     private readonly INotificationService _notificationService;
+    private readonly IToolNavigationService _toolNavigationService;
 
     private bool _hasLoaded;
 
@@ -47,15 +48,17 @@ public partial class UsersToolViewModel : ToolViewModelBase
         PerforceService perforceService,
         INotificationService notificationService,
         ConnectionManager connectionManager,
-        UserSettings userSettings)
+        UserSettings userSettings,
+        IToolNavigationService toolNavigationService)
     {
         _logger = logger;
         _perforceService = perforceService;
         _notificationService = notificationService;
         _pageSize = userSettings.DefaultPageSize;
         _connectionManager = connectionManager;
+        _toolNavigationService = toolNavigationService;
 
-        IconKey = "mdi-account-multiple";
+        IconKey = AppIconKeys.ToolUsers;
         Id = Title = "Users";
 
         UsersSource = new FlatTreeDataGridSource<UserRecord>(DisplayableUsers)
@@ -155,13 +158,7 @@ public partial class UsersToolViewModel : ToolViewModelBase
             return;
         }
 
-        if (Locator.Current.GetService(typeof(CommandRelayManager)) is not CommandRelayManager commandRelayManager)
-        {
-            await _notificationService.NotifyError("Unable to resolve command relay service.", "Show In: History");
-            return;
-        }
-
-        await commandRelayManager.ShowUserInHistoryAsync(targetUser.User);
+        await _toolNavigationService.ShowUserInHistoryAsync(targetUser.User);
     }
 
     [ReactiveCommand]
@@ -174,13 +171,7 @@ public partial class UsersToolViewModel : ToolViewModelBase
             return;
         }
 
-        if (Locator.Current.GetService(typeof(CommandRelayManager)) is not CommandRelayManager commandRelayManager)
-        {
-            await _notificationService.NotifyError("Unable to resolve command relay service.", "Show In: Workspaces");
-            return;
-        }
-
-        await commandRelayManager.ShowUserInWorkspacesAsync(targetUser.User);
+        await _toolNavigationService.ShowUserInWorkspacesAsync(targetUser.User);
     }
 
     private void RefreshUsers() 

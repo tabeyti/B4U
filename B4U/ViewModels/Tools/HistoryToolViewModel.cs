@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
+using Avalonia.Threading;
+using B4U.Common;
 using B4U.Configuration;
 using B4U.Perforce;
 using B4U.Perforce.Models;
@@ -32,6 +34,10 @@ public partial class HistoryToolViewModel : ToolViewModelBase
     private readonly PerforceService _perforceService;
     private readonly UserSettings _userSettings;
     private readonly IDialogService _dialogService;
+    private readonly IToolNavigationService _toolNavigationService;
+    private readonly ISyncWorkflowService _syncWorkflowService;
+    private readonly IUndoWorkflowService _undoWorkflowService;
+    private readonly IDiffCoordinatorService _diffCoordinatorService;
     
     private FStatRecord? _pendingFileRecord;
     private bool _hasLoadedUsers;
@@ -69,7 +75,11 @@ public partial class HistoryToolViewModel : ToolViewModelBase
         AppState appState,
         UserSettings userSettings,
         IDialogService dialogService,
-        IClipboardService clipboardService)
+        IClipboardService clipboardService,
+        IToolNavigationService toolNavigationService,
+        ISyncWorkflowService syncWorkflowService,
+        IUndoWorkflowService undoWorkflowService,
+        IDiffCoordinatorService diffCoordinatorService)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -77,7 +87,11 @@ public partial class HistoryToolViewModel : ToolViewModelBase
         _userSettings = userSettings;
         _dialogService = dialogService;
         _clipboardService = clipboardService;
-        IconKey = "mdi-history";
+        _toolNavigationService = toolNavigationService;
+        _syncWorkflowService = syncWorkflowService;
+        _undoWorkflowService = undoWorkflowService;
+        _diffCoordinatorService = diffCoordinatorService;
+        IconKey = AppIconKeys.ToolHistory;
         Id = Title = "History";
 
         HistoryToolSettings settings = _userSettings.HistoryTool ?? new HistoryToolSettings();
@@ -193,7 +207,7 @@ public partial class HistoryToolViewModel : ToolViewModelBase
         FileHistorySource.RowSelection!.SingleSelect = false;
 
         this.WhenAnyValue(vm => vm.DescriptionFilter, vm => vm.UserFilter)
-            .Throttle(TimeSpan.FromMilliseconds(500), RxApp.MainThreadScheduler)
+            .Throttle(TimeSpan.FromMilliseconds(500), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => ApplyFilters());
 
         this.WhenAnyValue(
@@ -244,10 +258,13 @@ public partial class HistoryToolViewModel : ToolViewModelBase
         this.WhenAnyValue(vm => vm.IsActive, vm => vm.IsSelected, (a, s) => a || s)
             .DistinctUntilChanged()
             .Where(isVisible => isVisible)
-            .Subscribe(async _ =>
+            .Subscribe(_ =>
             {
-                await EnsureUserSuggestionsLoadedAsync();
-                await RefreshCurrentContextAsync();
+                Dispatcher.UIThread.Post(async () =>
+                {
+                    await EnsureUserSuggestionsLoadedAsync();
+                    await RefreshCurrentContextAsync();
+                }, DeferredDispatchPriority);
             });
 
         this.WhenAnyValue(vm => vm.BindToSubmittedInstance)
@@ -434,10 +451,6 @@ public partial class HistoryToolViewModel : ToolViewModelBase
     [ReactiveCommand]
     private async Task OpenSubmittedChanges()
     {
-        var commandRelay = Splat.Locator.Current.GetService(typeof(CommandRelayManager)) as CommandRelayManager;
-        if (commandRelay == null)
-            return;
-
         if (HistorySource.RowSelection?.SelectedItems is { Count: > 0 } selectedItems)
         {
             if (BindToSubmittedInstance)
@@ -448,7 +461,7 @@ public partial class HistoryToolViewModel : ToolViewModelBase
                     return;
                 }
 
-                await commandRelay.OpenSubmittedChangeAsync(firstSelected.ChangeRecord, bindToSingleInstance: true);
+                await _toolNavigationService.OpenSubmittedChangeAsync(firstSelected.ChangeRecord, bindToSingleInstance: true);
                 return;
             }
 
@@ -459,7 +472,7 @@ public partial class HistoryToolViewModel : ToolViewModelBase
                     continue;
                 }
 
-                await commandRelay.OpenSubmittedChangeAsync(row.ChangeRecord);
+                await _toolNavigationService.OpenSubmittedChangeAsync(row.ChangeRecord);
             }
 
             return;
@@ -467,7 +480,7 @@ public partial class HistoryToolViewModel : ToolViewModelBase
 
         if (HistorySource.RowSelection?.SelectedItem is HistoryTreeRowViewModel selectedRow)
         {
-            await commandRelay.OpenSubmittedChangeAsync(selectedRow.ChangeRecord, bindToSingleInstance: BindToSubmittedInstance);
+            await _toolNavigationService.OpenSubmittedChangeAsync(selectedRow.ChangeRecord, bindToSingleInstance: BindToSubmittedInstance);
         }
     }
 
@@ -623,13 +636,7 @@ public partial class HistoryToolViewModel : ToolViewModelBase
             return;
         }
 
-        var commandRelay = Splat.Locator.Current.GetService(typeof(CommandRelayManager)) as CommandRelayManager;
-        if (commandRelay == null)
-        {
-            return;
-        }
-
-        await commandRelay.SyncFileAsync(selectedRow.RevisionSpec);
+        await _syncWorkflowService.SyncToRevisionAsync([selectedRow.RevisionSpec]);
     }
 
     [ReactiveCommand]
@@ -640,13 +647,7 @@ public partial class HistoryToolViewModel : ToolViewModelBase
             return;
         }
 
-        var commandRelay = Splat.Locator.Current.GetService(typeof(CommandRelayManager)) as CommandRelayManager;
-        if (commandRelay == null)
-        {
-            return;
-        }
-
-        await commandRelay.ShowFileUndoDialogAsync(selectedRow);
+        await _undoWorkflowService.ShowFileUndoDialogAsync(selectedRow);
     }
 
     [ReactiveCommand]
@@ -657,13 +658,7 @@ public partial class HistoryToolViewModel : ToolViewModelBase
             return;
         }
 
-        var commandRelay = Splat.Locator.Current.GetService(typeof(CommandRelayManager)) as CommandRelayManager;
-        if (commandRelay == null)
-        {
-            return;
-        }
-
-        await commandRelay.OpenSubmittedChangeByIdAsync(selectedRow.Change);
+        await _toolNavigationService.OpenSubmittedChangeByIdAsync(selectedRow.Change);
     }
 
     [ReactiveCommand]
@@ -679,15 +674,9 @@ public partial class HistoryToolViewModel : ToolViewModelBase
             return;
         }
 
-        var commandRelay = Splat.Locator.Current.GetService(typeof(CommandRelayManager)) as CommandRelayManager;
-        if (commandRelay == null)
-        {
-            return;
-        }
-
         string leftSpec = $"{selectedRow.DepotFile}#{selectedRow.Revision - 1}";
         string rightSpec = selectedRow.RevisionSpec;
-        await commandRelay.DiffTwoFilesAsync(leftSpec, rightSpec);
+        await _diffCoordinatorService.ShowExplicitDiffAsync(leftSpec, rightSpec);
     }
 
     [ReactiveCommand]
@@ -698,13 +687,7 @@ public partial class HistoryToolViewModel : ToolViewModelBase
             return;
         }
 
-        var commandRelay = Splat.Locator.Current.GetService(typeof(CommandRelayManager)) as CommandRelayManager;
-        if (commandRelay == null)
-        {
-            return;
-        }
-
-        await commandRelay.DiffAgainstWorkspaceAsync(selectedRow.RevisionSpec);
+        await _diffCoordinatorService.ShowWorkspaceDiffAgainstSpecAsync(selectedRow.RevisionSpec);
     }
 
     [ReactiveCommand]
@@ -715,13 +698,7 @@ public partial class HistoryToolViewModel : ToolViewModelBase
             return;
         }
 
-        var commandRelay = Splat.Locator.Current.GetService(typeof(CommandRelayManager)) as CommandRelayManager;
-        if (commandRelay == null)
-        {
-            return;
-        }
-
-        await commandRelay.ShowBlameAsync(BlameRequest.ForFileSpec(selectedRow.RevisionSpec));
+        await _toolNavigationService.ShowBlameAsync(BlameRequest.ForFileSpec(selectedRow.RevisionSpec));
     }
 
     private async Task RefreshCurrentContextAsync()

@@ -1,3 +1,4 @@
+using B4U.Common;
 using B4U.Models;
 using B4U.Perforce;
 using B4U.Perforce.Models;
@@ -27,7 +28,7 @@ public sealed class DiffDocumentViewModelTests
         Assert.Equal(5, vm.NumberOfContextLines);
         Assert.False(vm.IsLoading);
         Assert.False(vm.CanRevertSelection);
-        Assert.Equal("mdi-file-compare", vm.IconKey);
+        Assert.Equal(AppIconKeys.ToolDiff, vm.IconKey);
     }
 
     [Fact]

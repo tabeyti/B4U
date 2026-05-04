@@ -9,7 +9,7 @@
              xmlns:conv="using:B4U.Converters"
              xmlns:model="using:B4U.Models"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="800"
              d:DesignHeight="500"
@@ -33,11 +33,11 @@
                                   Theme="{DynamicResource BorderlessButton}"
                                   ToolTip.Tip="Refresh bookmarks"   
                                   Command="{Binding RefreshCommand}">
-                        <i:Icon Value="mdi-refresh" FontSize="{DynamicResource SemiFontHeader}"/>
+                        <i:Icon Value="{DynamicResource AppIcon.Refresh}" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
                     </Button>
                 </u:ToolBar>
                 <TextBlock Text="{Binding ResultTotals}"
-                           FontSize="10"
+                           FontSize="{DynamicResource AppVar.FontSize.Small}"
                            Margin="2"/>
             </StackPanel>
         </Expander>
@@ -51,43 +51,43 @@
                     <MenuItem Header="Open"
                               Command="{Binding OpenSelectedBookmarkCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-open-in-new"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Open}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Show in Nav"
                               Command="{Binding ShowSelectedBookmarkInNavCommand}"
                               IsVisible="{Binding SelectedBookmark.Type, Converter={x:Static conv:BookmarkTypeConverters.IsNotChangelist}, FallbackValue=False}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-file-tree"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.ShowInNavigator}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Show in Pending"
                               Command="{Binding ShowInPendingCommand}"
                               IsVisible="{Binding SelectedBookmark.Type, Converter={x:Static conv:BookmarkTypeConverters.IsFile}, FallbackValue=False}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-source-branch"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.ShowInHistory}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator/>
                     <MenuItem Header="Copy Path"
                               Command="{Binding CopyPathCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-content-copy"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Copy}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator/>
                     <MenuItem Header="Delete Bookmark"
                               Command="{Binding DeleteBookmarkCommand}">
                         <MenuItem.Icon>
-                            <i:Icon Value="mdi-delete-outline"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.DeleteOutline}"/>
                         </MenuItem.Icon>
                     </MenuItem>
                 </ContextMenu>
             </TreeDataGrid.ContextMenu>
             <TreeDataGrid.Resources>
                 <DataTemplate x:Key="BookmarkTypeCell" x:DataType="model:Bookmark">
-                    <i:Icon Value="{Binding IconKey}"
-                            FontSize="{DynamicResource SemiFontSizeHeader6}"
+                    <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                            FontSize="{DynamicResource AppVar.FontSize.H6}"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Center"/>
                 </DataTemplate>
@@ -99,7 +99,7 @@
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background"
-                            Value="{DynamicResource TreeDataGridHeaderPointerOverBackground}"/>
+                            Value="{DynamicResource SemiColorFill0}"/>
                 </Style>
             </TreeDataGrid.Styles>
         </TreeDataGrid>

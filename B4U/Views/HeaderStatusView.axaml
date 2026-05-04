@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="800"
              d:DesignHeight="50"
@@ -23,7 +23,8 @@
 					IsHitTestVisible="False"/>
             
 			<!--Background Animation-->
-			<ctrls:RibbonBackground IsHitTestVisible="False" Opacity=".2" Grid.Row="1"/>
+            <!--<Border Background="{DynamicResource RibbonBackgroundColor}" Grid.Row="1" IsHitTestVisible="False"/>-->
+			<ctrls:RibbonBackground IsHitTestVisible="False" Opacity="1" Grid.Row="1"/>
 
             <Border Grid.Row="1"
                     Padding="10"
@@ -222,6 +223,7 @@
                         <Border Width="24"
                                 Height="24"
                                 CornerRadius="18"
+                                HorizontalAlignment="Right"
                                 ClipToBounds="True"
                                 BorderThickness="2"
                                 BorderBrush="{DynamicResource AppBrush.Accent.Primary}"

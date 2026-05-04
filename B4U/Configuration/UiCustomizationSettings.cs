@@ -8,13 +8,8 @@ namespace B4U.Configuration;
 public class UiCustomizationSettings
 {
     /// <summary>
-    /// Optional icon overrides keyed by semantic resource name (for example, AppIcon.Settings).
+    /// Icon overrides keyed by AppIcon.* resource name.
+    /// Values are mdi-* icon provider strings (e.g., "mdi-home").
     /// </summary>
     public Dictionary<string, string> Icons { get; set; } = new();
-
-    /// <summary>
-    /// Optional brush overrides keyed by semantic resource name (for example, AppBrush.Accent).
-    /// Values may be hex colors or existing application resource keys.
-    /// </summary>
-    public Dictionary<string, string> Brushes { get; set; } = new();
 }

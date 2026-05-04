@@ -1,8 +1,9 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -75,11 +76,11 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
             getOpenTargetsAsync: items => Task.FromResult(_selectionPathResolver.CollectDepotNavigatorPaths(
                 items,
                 recursiveDirectories: false,
-                includeDirectories: false)),
+                includeDirectories: true)),
             getHistoryPathsAsync: items => Task.FromResult(_selectionPathResolver.CollectDepotNavigatorPaths(
                 items,
                 recursiveDirectories: false,
-                includeDirectories: false)),
+                includeDirectories: true)),
             getDiffPathsAsync: items => Task.FromResult(_selectionPathResolver.CollectDepotNavigatorPaths(
                 items,
                 recursiveDirectories: false,
@@ -97,7 +98,18 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
             getCopyDepotPathsAsync: items => Task.FromResult(_selectionPathResolver.CollectDepotNavigatorPaths(items, recursiveDirectories: false)),
             getCopyLocalPathsAsync: items => CommandRelay.GetLocalPathsAsync(_selectionPathResolver.CollectDepotNavigatorPaths(items, recursiveDirectories: false)),
             getReconcilePathsAsync: items => CommandRelay.GetLocalPathsAsync(_selectionPathResolver.CollectDepotNavigatorPaths(items, recursiveDirectories: true)),
-            openAsync: path => CommandRelay.OpenFileInEditorAsync(path, isLocal: false),
+            openAsync: async path =>
+            {
+                IReadOnlyList<string> localPaths = await CommandRelay.GetLocalPathsAsync([path]);
+                if (localPaths.Count == 1 && Directory.Exists(localPaths[0]))
+                {
+                    await CommandRelay.OpenFolderInExplorerAsync(localPaths[0]);
+                }
+                else
+                {
+                    await CommandRelay.OpenFileInEditorAsync(path, isLocal: false);
+                }
+            },
             addBookmarkAsync: target => target.IsDirectory
                 ? CommandRelay.AddFolderBookmarkAsync(target.DepotPath)
                 : CommandRelay.AddFileBookmarkAsync(target.DepotPath),
@@ -134,11 +146,11 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
             getRevertPathsAsync: items => _selectionPathResolver.ResolveWorkspaceDepotPathsAsync(items, recursiveDirectories: true),
             getRemoveFromWorkspacePathsAsync: items => _selectionPathResolver.ResolveWorkspaceDepotPathsAsync(items, recursiveDirectories: true),
             getSyncPathsAsync: items => _selectionPathResolver.ResolveWorkspaceDepotPathsAsync(items, recursiveDirectories: true),
-            getOpenTargetsAsync: items => Task.FromResult(_selectionPathResolver.CollectWorkspaceLocalPaths(items, includeDirectories: false)),
+            getOpenTargetsAsync: items => Task.FromResult(_selectionPathResolver.CollectWorkspaceLocalPaths(items, includeDirectories: true)),
             getHistoryPathsAsync: items => _selectionPathResolver.ResolveWorkspaceDepotPathsAsync(
                 items,
                 recursiveDirectories: false,
-                includeDirectories: false),
+                includeDirectories: true),
             getDiffPathsAsync: items => _selectionPathResolver.ResolveWorkspaceDepotPathsAsync(
                 items,
                 recursiveDirectories: false,
@@ -162,7 +174,9 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
             getCopyDepotPathsAsync: items => _selectionPathResolver.ResolveWorkspaceDepotPathsAsync(items, recursiveDirectories: false),
             getCopyLocalPathsAsync: items => Task.FromResult(_selectionPathResolver.CollectWorkspaceLocalPaths(items)),
             getReconcilePathsAsync: items => Task.FromResult(_selectionPathResolver.CollectWorkspaceLocalPaths(items, recursiveDirectories: true, includeDirectories: true)),
-            openAsync: path => CommandRelay.OpenLocalPathInEditorAsync(path),
+            openAsync: path => Directory.Exists(path)
+                ? CommandRelay.OpenFolderInExplorerAsync(path)
+                : CommandRelay.OpenLocalPathInEditorAsync(path),
             addBookmarkAsync: target => target.IsDirectory
                 ? CommandRelay.AddFolderBookmarkAsync(target.DepotPath)
                 : CommandRelay.AddFileBookmarkAsync(target.DepotPath),

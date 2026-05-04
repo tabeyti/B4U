@@ -1,0 +1,26 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Style Selector="Border.ProgressCard">
+        <Setter Property="Padding" Value="16"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}"/>
+        <Setter Property="Background" Value="{DynamicResource SemiColorBackground1}"/>
+    </Style>
+
+    <Style Selector="Border.ProgressStatusPill">
+        <Setter Property="Padding" Value="8,3"/>
+        <Setter Property="CornerRadius" Value="999"/>
+        <Setter Property="Background" Value="{DynamicResource SemiColorFillTertiary}"/>
+    </Style>
+
+    <Style Selector="Border.ProgressEmptyState">
+        <Setter Property="Padding" Value="20"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}"/>
+        <Setter Property="Background" Value="{DynamicResource SemiColorBackground1}"/>
+        <Setter Property="MinHeight" Value="120"/>
+    </Style>
+</Styles>

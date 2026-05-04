@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using B4U.Common;
 using B4U.Models;
 using B4U.Services;
 using B4U.Services.Base;
@@ -50,7 +51,7 @@ public partial class LayoutEditorDialogViewModel : DialogViewModelBase
     /// <summary>
     /// The selected icon key.
     /// </summary>
-    [Reactive] private string _selectedIconKey = "mdi-view-dashboard";
+    [Reactive] private string _selectedIconKey = AppIconKeys.EntityLayout;
 
     /// <summary>
     /// The HSV color for the ColorPicker binding.
@@ -101,7 +102,7 @@ public partial class LayoutEditorDialogViewModel : DialogViewModelBase
         // Update filtered icons when search query changes
         this.WhenAnyValue(x => x.IconSearchQuery)
             .Throttle(TimeSpan.FromMilliseconds(150))
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ =>
             {
                 CurrentPage = 1;

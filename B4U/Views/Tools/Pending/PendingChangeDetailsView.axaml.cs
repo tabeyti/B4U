@@ -33,7 +33,7 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
             // Sync editor text with ViewModel.EditableDescription (two-way)
             // When ViewModel changes, update editor
             d(this.WhenAnyValue(x => x.ViewModel!.EditableDescription)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(description =>
                 {
                     if (DescriptionEditor.Text != description)
@@ -50,7 +50,7 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
                     h => DescriptionEditor.TextChanged += h,
                     h => DescriptionEditor.TextChanged -= h)
                 .Throttle(TimeSpan.FromMilliseconds(100))
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ =>
                 {
                     if (ViewModel != null && ViewModel.EditableDescription != DescriptionEditor.Text)

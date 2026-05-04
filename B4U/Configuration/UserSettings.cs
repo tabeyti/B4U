@@ -67,6 +67,11 @@ namespace B4U.Configuration
         public HistoryToolSettings HistoryTool { get; set; } = new();
 
         /// <summary>
+        /// Persisted settings for the Search tool.
+        /// </summary>
+        public SearchToolSettings SearchTool { get; set; } = new();
+
+        /// <summary>
         /// Auto-refresh settings for checking server updates.
         /// </summary>
         public AutoRefreshSettings AutoRefresh { get; set; } = new();
@@ -147,6 +152,7 @@ namespace B4U.Configuration
         public UserSettings(UserSettings userSettings)
         {
             HistoryToolSettings historyTool = userSettings.HistoryTool ?? new HistoryToolSettings();
+            SearchToolSettings searchTool = userSettings.SearchTool ?? new SearchToolSettings();
             AutoRefreshSettings autoRefresh = userSettings.AutoRefresh ?? new AutoRefreshSettings();
 
             Theme = userSettings.Theme;
@@ -160,6 +166,12 @@ namespace B4U.Configuration
                 BindToSubmittedInstance = historyTool.BindToSubmittedInstance,
                 MaxResults = historyTool.MaxResults
             };
+            SearchTool = new SearchToolSettings
+            {
+                DefaultResultLimit = searchTool.DefaultResultLimit,
+                DefaultStatus = searchTool.DefaultStatus,
+                RequireConfirmationForExpensiveSearch = searchTool.RequireConfirmationForExpensiveSearch
+            };
             AutoRefresh = new AutoRefreshSettings
             {
                 IsEnabled = autoRefresh.IsEnabled,
@@ -172,8 +184,7 @@ namespace B4U.Configuration
             ExternalMerge = userSettings.ExternalMerge?.Clone() ?? new ExternalMergeSettings();
             UiCustomization = new UiCustomizationSettings
             {
-                Icons = new Dictionary<string, string>(userSettings.UiCustomization?.Icons ?? new Dictionary<string, string>()),
-                Brushes = new Dictionary<string, string>(userSettings.UiCustomization?.Brushes ?? new Dictionary<string, string>())
+                Icons = new Dictionary<string, string>(userSettings.UiCustomization?.Icons ?? new Dictionary<string, string>())
             };
         }
 

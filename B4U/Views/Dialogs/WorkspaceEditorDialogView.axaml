@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:B4U.ViewModels.Dialogs"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              x:Class="B4U.Views.Dialogs.WorkspaceEditorDialogView"
              x:DataType="vm:WorkspaceEditorDialogViewModel"
              d:DesignWidth="560"
@@ -14,10 +14,10 @@
     <Grid RowDefinitions="Auto,*,Auto" Margin="20" RowSpacing="12">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
             <i:Icon Value="{Binding IsEditMode, Converter={StaticResource BoolToIconConverter}, 
-					ConverterParameter=mdi-pencil|mdi-plus-circle}" FontSize="22"
+					ConverterParameter=mdi-pencil|mdi-plus-circle}" FontSize="{DynamicResource AppVar.FontSize.H2}"
 					Foreground="{DynamicResource SystemAccentColor}"/>
             <TextBlock Text="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Edit Workspace|Create Workspace}"
-                       FontSize="{DynamicResource SemiFontSizeHeader5}"
+                       FontSize="{DynamicResource AppVar.FontSize.H5}"
                        FontWeight="SemiBold"/>
         </StackPanel>
 

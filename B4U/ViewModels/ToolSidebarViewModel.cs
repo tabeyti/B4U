@@ -1,6 +1,5 @@
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Svg;
 using B4U.Models;
 using B4U.Configuration;
 using B4U.Services.Base;
@@ -13,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using Avalonia.Svg.Skia;
 using ILogger = Serilog.ILogger;
 
 namespace B4U.ViewModels;
@@ -56,7 +56,7 @@ public partial class ToolSidebarViewModel : ViewModelBase
 
         ReloadExternalTools();
         _externalToolService.ToolsChanged
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(new Action<System.Reactive.Unit>(_ => ReloadExternalTools()));
     }
 

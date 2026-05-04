@@ -1,0 +1,78 @@
+<!-- B4U HighContrast Theme Overrides -->
+<!-- Custom overrides and AppBrush aliases for Aquatic, Desert, Dusk, and NightSky themes -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <!-- ================================================================ -->
+    <!-- SEMI.AVALONIA OVERRIDES - Customize Semi's HighContrast theme values            -->
+    <!-- ================================================================ -->
+    
+    <!-- Dock.Avalonia theme integration -->
+    <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="{DynamicResource WindowColor}" />
+
+    <!-- ================================================================ -->
+    <!-- APP BRUSH ALIASES - Semantic brushes for B4U application code                   -->
+    <!-- Use {DynamicResource AppBrush.*} in XAML for theme-aware styling                -->
+    <!-- ================================================================ -->
+
+    <!-- Surface brushes -->
+    <StaticResource x:Key="AppBrush.Surface.Base" ResourceKey="SemiColorBackground0" />
+    <StaticResource x:Key="AppBrush.Surface.Primary" ResourceKey="SemiColorBackground1" />
+    <StaticResource x:Key="AppBrush.Surface.Secondary" ResourceKey="SemiColorBackground2" />
+    <StaticResource x:Key="AppBrush.Surface.Tertiary" ResourceKey="SemiColorBackground4" />
+    <StaticResource x:Key="AppBrush.Surface.Raised" ResourceKey="SemiGrey1" />
+    <StaticResource x:Key="AppBrush.Surface.Subtle" ResourceKey="SemiGrey0" />
+    <StaticResource x:Key="AppBrush.Surface.Overlay" ResourceKey="SemiColorOverlayBackground" />
+
+    <!-- Border brushes -->
+    <StaticResource x:Key="AppBrush.Border.Default" ResourceKey="SemiColorBorder" />
+    <StaticResource x:Key="AppBrush.Border.Subtle" ResourceKey="SemiColorDisabledBorder" />
+    <StaticResource x:Key="AppBrush.Border.Emphasis" ResourceKey="SemiViolet2" />
+    <StaticResource x:Key="AppBrush.Border.Emphasis.Subtle" ResourceKey="SemiViolet0" />
+
+    <!-- Accent brushes -->
+    <StaticResource x:Key="AppBrush.Accent.Primary" ResourceKey="SemiColorPrimary" />
+    <StaticResource x:Key="AppBrush.Accent.PrimaryLight" ResourceKey="SemiColorPrimaryLight" />
+    <StaticResource x:Key="AppBrush.Accent.PrimaryActive" ResourceKey="SemiColorPrimaryActive" />
+    <StaticResource x:Key="AppBrush.Accent.Foreground" ResourceKey="SemiColorPrimary" />
+    <StaticResource x:Key="AppBrush.Accent.Interactive" ResourceKey="SemiOrange5" />
+    <StaticResource x:Key="AppBrush.Accent.Subtle" ResourceKey="SemiColorPrimaryLight" />
+
+    <!-- Text brushes -->
+    <StaticResource x:Key="AppBrush.Text.Primary" ResourceKey="SemiColorPrimary" />
+    <StaticResource x:Key="AppBrush.Text.Secondary" ResourceKey="SemiColorSecondary" />
+    <StaticResource x:Key="AppBrush.Text.Tertiary" ResourceKey="SemiColorTertiary" />
+    <StaticResource x:Key="AppBrush.Text.Subtle" ResourceKey="SemiGrey6" />
+    <StaticResource x:Key="AppBrush.Text.Disabled" ResourceKey="SemiColorDisabledText" />
+    <StaticResource x:Key="AppBrush.Text.Inverse" ResourceKey="SemiColorBackground0" />
+
+    <!-- Status brushes -->
+    <StaticResource x:Key="AppBrush.Success" ResourceKey="SemiColorSuccess" />
+    <StaticResource x:Key="AppBrush.Success.Subtle" ResourceKey="SemiColorSuccessLight" />
+    <StaticResource x:Key="AppBrush.Warning" ResourceKey="SemiColorWarning" />
+    <StaticResource x:Key="AppBrush.Warning.Subtle" ResourceKey="SemiOrange1" />
+    <StaticResource x:Key="AppBrush.Danger" ResourceKey="SemiColorDanger" />
+    <StaticResource x:Key="AppBrush.Danger.Subtle" ResourceKey="SemiColorDangerLight" />
+    <StaticResource x:Key="AppBrush.Info" ResourceKey="SemiColorInformation" />
+    <StaticResource x:Key="AppBrush.Info.Subtle" ResourceKey="SemiColorInformationLight" />
+    <StaticResource x:Key="AppBrush.Status.Shelved" ResourceKey="SemiTeal4" />
+    <StaticResource x:Key="AppBrush.Status.OutOfDate" ResourceKey="SemiColorWarning" />
+    <StaticResource x:Key="AppBrush.Status.NeedsResolve" ResourceKey="SemiColorDanger" />
+
+    <!-- Fill brushes -->
+    <StaticResource x:Key="AppBrush.Fill.Subtle" ResourceKey="SemiColorFill0" />
+
+    <!-- Interaction brushes -->
+    <StaticResource x:Key="AppBrush.Interaction.Secondary" ResourceKey="SemiColorSecondary" />
+    <StaticResource x:Key="AppBrush.Interaction.Secondary.PointerOver" ResourceKey="SemiColorSecondaryPointerover" />
+
+    <!-- Nav brushes -->
+    <StaticResource x:Key="AppBrush.Nav.Row.Alternate" ResourceKey="SemiGrey0" />
+    <StaticResource x:Key="AppBrush.Nav.Status.CheckedOut" ResourceKey="SemiColorSuccess" />
+    <StaticResource x:Key="AppBrush.Nav.Status.OutOfDate" ResourceKey="SemiColorWarning" />
+    <StaticResource x:Key="AppBrush.Nav.Status.NeedsResolve" ResourceKey="SemiColorDanger" />
+
+    <!-- Entity brushes -->
+    <StaticResource x:Key="AppBrush.Entity.Account" ResourceKey="SemiBlue5" />
+    <StaticResource x:Key="AppBrush.Entity.Workspace" ResourceKey="SemiGreen5" />
+    <StaticResource x:Key="AppBrush.Entity.Time" ResourceKey="SemiOrange5" />
+</ResourceDictionary>

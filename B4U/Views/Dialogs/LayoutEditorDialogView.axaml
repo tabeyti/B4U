@@ -1,4 +1,4 @@
-<UserControl Background="{DynamicResource RibbonBackgroundColor}"
+﻿<UserControl Background="{DynamicResource RibbonBackgroundColor}"
     x:Class="B4U.Views.Dialogs.LayoutEditorDialogView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -6,23 +6,23 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="using:B4U.ViewModels.Dialogs"
     xmlns:u="https://irihi.tech/ursa"
-    xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+    xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
     d:DesignHeight="600"
     d:DesignWidth="550"
-    MinWidth="500"    
+    MinWidth="500"
     x:DataType="vm:LayoutEditorDialogViewModel"
     mc:Ignorable="d">
 
     <Grid RowDefinitions="Auto, *, Auto" Margin="24" ColumnDefinitions="Auto">
         <!-- Header -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
-            <i:Icon 
-                Value="{Binding IsEditMode, Converter={StaticResource BoolToIconConverter}, ConverterParameter=mdi-pencil|mdi-plus-circle}" 
-                FontSize="24"
+            <i:Icon
+                Value="{Binding IsEditMode, Converter={StaticResource BoolToIconConverter}, ConverterParameter=mdi-pencil|mdi-plus-circle}"
+                FontSize="{DynamicResource AppVar.FontSize.H2}"
                 Foreground="{DynamicResource SystemAccentColor}" />
-            <TextBlock 
-                Text="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Edit Layout|Create Layout}" 
-                FontSize="{DynamicResource SemiFontSizeHeader5}" 
+            <TextBlock
+                Text="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Edit Layout|Create Layout}"
+                FontSize="{DynamicResource AppVar.FontSize.H5}"
                 FontWeight="SemiBold"
                 VerticalAlignment="Center" />
         </StackPanel>
@@ -30,9 +30,9 @@
         <!-- Content -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <u:Form LabelPosition="Top" Margin="0,0,0,24" Width="450">
-                 
+
                 <u:FormItem Label="Layout Name" IsRequired="True">
-                    <TextBox 
+                    <TextBox
                         Text="{Binding LayoutName}"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch"
@@ -40,9 +40,9 @@
                         u:FocusHelper.DialogFocusHint="True"
                         MaxLength="50" />
                 </u:FormItem>
-                
+
                 <u:FormItem Label="Description" Margin="0,12,0,0">
-                    <TextBox 
+                    <TextBox
                         Text="{Binding Description}"
                         Watermark="Optional description..."
                         AcceptsReturn="True"
@@ -51,29 +51,29 @@
                         MaxHeight="100" />
                 </u:FormItem>
 
-				
+
 				<u:FormItem Label="Icon and Color" Margin="0,12,0,0">
 					<StackPanel Orientation="Horizontal" Spacing="12">
 						<!-- Icon Picker Button with Flyout -->
 						<Button HorizontalContentAlignment="Left"
 								Command="{Binding OpenIconPickerCommand}"
 								HorizontalAlignment="Left">
-							<i:Icon Value="{Binding SelectedIconKey}" FontSize="{DynamicResource SemiFontSizeHeader1}" />								
+							<i:Icon Value="{Binding SelectedIconKey, Converter={StaticResource IconResourceKeyConverter}}" FontSize="{DynamicResource AppVar.FontSize.H1}" />
 							<Button.Flyout>
 								<Flyout IsOpen="{Binding IsIconPickerOpen, Mode=TwoWay}" Placement="Bottom">
 									<Border Width="360" Height="430" Padding="8">
 										<Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
 											<!-- Search Box -->
-											<TextBox 
+											<TextBox
 												Grid.Row="0"
 												Text="{Binding IconSearchQuery}"
 												Watermark="Search icons..."
 												Margin="0,0,0,8">
 												<TextBox.InnerLeftContent>
-													<i:Icon Value="mdi-magnify" Margin="8,0,0,0" />
+													<i:Icon Value="{DynamicResource AppIcon.Tool.Search}" Margin="8,0,0,0" />
 												</TextBox.InnerLeftContent>
 											</TextBox>
-                                            
+
 											<!-- Icon Grid -->
 											<ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
 												<ItemsControl ItemsSource="{Binding PagedIcons}">
@@ -84,8 +84,8 @@
 													</ItemsControl.ItemsPanel>
 													<ItemsControl.ItemTemplate>
 														<DataTemplate x:DataType="x:String">
-															<Button 
-																Width="40" 
+															<Button
+																Width="40"
 																Height="40"
 																Padding="0"
 																Margin="2"
@@ -93,7 +93,7 @@
 																ToolTip.Tip="{Binding}"
 																Command="{Binding $parent[UserControl].((vm:LayoutEditorDialogViewModel)DataContext).SelectIconCommand}"
 																CommandParameter="{Binding}">
-																<i:Icon Value="{Binding}" FontSize="20" />
+																<i:Icon Value="{Binding}" FontSize="{DynamicResource AppVar.FontSize.H3}" />
 															</Button>
 														</DataTemplate>
 													</ItemsControl.ItemTemplate>
@@ -115,11 +115,11 @@
 								</Flyout>
 							</Button.Flyout>
 						</Button>
-						<ColorPicker 
+						<ColorPicker
 							HorizontalAlignment="Left"
 							Width="32"
 							Height="32"
-							MinWidth="32"							
+							MinWidth="32"
 							x:Name="IconColorPicker"
 							HsvColor="{Binding HsvColor, Mode=TwoWay}">
 							<ColorPicker.Content>
@@ -129,7 +129,7 @@
 										CornerRadius="3" />
 							</ColorPicker.Content>
 							<ColorPicker.Styles>
-							
+
 								<Style Selector="DropDownButton">
 									<Setter Property="Padding" Value="0" />
 									<Style Selector="^ /template/ PathIcon">
@@ -150,21 +150,21 @@
         </ScrollViewer>
 
         <!-- Buttons -->
-        <StackPanel 
-            Grid.Row="2" 
-            Orientation="Horizontal" 
-            HorizontalAlignment="Right" 
+        <StackPanel
+            Grid.Row="2"
+            Orientation="Horizontal"
+            HorizontalAlignment="Right"
             Spacing="12">
-            
-            <Button 
+
+            <Button
                 Content="Cancel"
                 Command="{Binding CancelCommand}"
                 IsEnabled="{Binding !IsWorking}"
                 MinWidth="80"
                 Theme="{DynamicResource SolidButton}"
                 Classes="Tertiary" />
-            
-            <Button 
+
+            <Button
                 Content="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Save|Create}"
                 Command="{Binding OKCommand}"
                 IsEnabled="{Binding !IsWorking}"
@@ -174,13 +174,13 @@
         </StackPanel>
 
         <!-- Working overlay -->
-        <Border 
+        <Border
             Grid.RowSpan="3"
             Background="{DynamicResource SystemChromeMediumColor}"
             Opacity="0.7"
             IsVisible="{Binding IsWorking}">
-            <StackPanel 
-                HorizontalAlignment="Center" 
+            <StackPanel
+                HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="8">

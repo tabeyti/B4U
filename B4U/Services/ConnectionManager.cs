@@ -159,17 +159,40 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
             }
 
             var testResult = await TestConnectionAsync(connection);
-            if (!testResult.IsSuccess)
+            if (!testResult.IsSuccess && !IsAuthenticationFailure(testResult.ErrorMessage))
             {
                 _logger.Warning("Connection test failed for {Name}: {Error}", connection.Name, testResult.ErrorMessage);
                 return false;
             }
 
-            // Configure PerforceService for new connection
+            if (!testResult.IsSuccess)
+            {
+                _logger.Information(
+                    "Connection test for {Name} requires authentication; continuing to login preflight",
+                    connection.Name);
+            }
+
+            string? previousPort = _perforceService.Port;
+            string? previousUser = _perforceService.User;
+            string? previousClient = _perforceService.Client;
+            string? previousPassword = _perforceService.Password;
+
+            // Configure PerforceService before the auth preflight so p4 login can target this connection.
             _perforceService.Port = connection.Port;
             _perforceService.User = connection.User;
             _perforceService.Client = connection.Client;
             _perforceService.Password = connection.Password;
+
+            bool authenticated = await _perforceService.EnsureAuthenticatedAsync();
+            if (!authenticated)
+            {
+                _perforceService.Port = previousPort;
+                _perforceService.User = previousUser;
+                _perforceService.Client = previousClient;
+                _perforceService.Password = previousPassword;
+                _logger.Warning("Connection authentication preflight failed for {Name}", connection.Name);
+                return false;
+            }
 
             ActiveConnection = connection;
             UpdateActiveConnectionFlags();
@@ -326,22 +349,29 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
     /// </summary>
     public void ClearActiveConnectionPassword()
     {
-        if (ActiveConnection == null)
+        ConnectionInfo? connection = AvailableConnections.FirstOrDefault(candidate =>
+            string.Equals(candidate.Port, _perforceService.Port, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(candidate.User, _perforceService.User, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(candidate.Client, _perforceService.Client, StringComparison.OrdinalIgnoreCase))
+            ?? ActiveConnection;
+
+        if (connection == null)
         {
-            _logger.Warning("Cannot clear password: no active connection");
+            _logger.Warning("Cannot clear password: no active or pending connection matches the Perforce service");
+            _perforceService.Password = null;
             return;
         }
 
-        _logger.Information("Clearing password for connection: {Name} (using tickets)", ActiveConnection.Name);
+        _logger.Information("Clearing password for connection: {Name} (using tickets)", connection.Name);
 
         // Clear password from PerforceService - P4 will use ticket
         _perforceService.Password = null;
 
         // Clear from connection info
-        ActiveConnection.Password = null;
+        connection.Password = null;
         SaveConnectionsToSettings();
 
-        _logger.Debug("Password cleared successfully for connection: {Name}", ActiveConnection.Name);
+        _logger.Debug("Password cleared successfully for connection: {Name}", connection.Name);
     }
 
     /// <summary>
@@ -426,6 +456,27 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
 
     private static string GetConnectionKey(ConnectionInfo connection) =>
         $"{connection.Port}|{connection.User}|{connection.Client}";
+
+    private static bool IsAuthenticationFailure(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return false;
+        }
+
+        return message.Contains("your session has expired", StringComparison.OrdinalIgnoreCase)
+            || (message.Contains("Perforce password", StringComparison.OrdinalIgnoreCase)
+                && (message.Contains("invalid", StringComparison.OrdinalIgnoreCase)
+                    || message.Contains("unset", StringComparison.OrdinalIgnoreCase)
+                    || message.Contains("missing", StringComparison.OrdinalIgnoreCase)
+                    || message.Contains("not set", StringComparison.OrdinalIgnoreCase)))
+            || ((message.Contains("P4PASSWD", StringComparison.OrdinalIgnoreCase)
+                    || message.Contains("P4PWD", StringComparison.OrdinalIgnoreCase))
+                && (message.Contains("invalid", StringComparison.OrdinalIgnoreCase)
+                    || message.Contains("unset", StringComparison.OrdinalIgnoreCase)
+                    || message.Contains("missing", StringComparison.OrdinalIgnoreCase)
+                    || message.Contains("not set", StringComparison.OrdinalIgnoreCase)));
+    }
 
     private void UpdateActiveConnectionFlags()
     {

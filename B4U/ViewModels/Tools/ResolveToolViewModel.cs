@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
+using B4U.Common;
 using B4U.Core.Models;
 using B4U.Models;
 using B4U.Perforce;
@@ -28,12 +29,12 @@ public partial class ResolveToolViewModel : ToolViewModelBase
 {
     private readonly ILogger _logger;
     private readonly IResolveService _resolveService;
-    private readonly Func<CommandRelayManager?> _commandRelayAccessor;
     private readonly IExternalDiffService _externalDiffService;
     private readonly IExternalMergeService _externalMergeService;
     private readonly INotificationService _notificationService;
     private readonly IRefreshCoordinator _refreshCoordinator;
     private readonly ProgressQueueViewModel _progressQueueViewModel;
+    private readonly IDiffCoordinatorService _diffCoordinatorService;
 
     [Reactive] private ResolveItemViewModel? _selectedItem;
     [Reactive] private bool _hasSession;
@@ -62,22 +63,22 @@ public partial class ResolveToolViewModel : ToolViewModelBase
     public ResolveToolViewModel(
         ILogger logger,
         IResolveService resolveService,
-        Func<CommandRelayManager?> commandRelayAccessor,
         IExternalDiffService externalDiffService,
         IExternalMergeService externalMergeService,
         INotificationService notificationService,
         IRefreshCoordinator refreshCoordinator,
-        ProgressQueueViewModel progressQueueViewModel)
+        ProgressQueueViewModel progressQueueViewModel,
+        IDiffCoordinatorService diffCoordinatorService)
     {
         _logger = logger;
         _resolveService = resolveService;
-        _commandRelayAccessor = commandRelayAccessor;
         _externalDiffService = externalDiffService;
         _externalMergeService = externalMergeService;
         _notificationService = notificationService;
         _refreshCoordinator = refreshCoordinator;
         _progressQueueViewModel = progressQueueViewModel;
-        IconKey = "mdi-source-merge";
+        _diffCoordinatorService = diffCoordinatorService;
+        IconKey = AppIconKeys.ToolResolve;
         Id = Title = "Resolve";
 
         InitializeTreeDataGrid();
@@ -324,14 +325,7 @@ public partial class ResolveToolViewModel : ToolViewModelBase
         }
         else
         {
-            CommandRelayManager? commandRelay = _commandRelayAccessor();
-            if (commandRelay == null)
-            {
-                await _notificationService.NotifyWarning("Diff routing is unavailable.", "Diff");
-                return;
-            }
-
-            await commandRelay.DiffAgainstWorkspaceAsync(SelectedItem.BaseSpec);
+            await _diffCoordinatorService.ShowWorkspaceDiffAgainstSpecAsync(SelectedItem.BaseSpec);
         }
     }
 
@@ -352,14 +346,7 @@ public partial class ResolveToolViewModel : ToolViewModelBase
         }
         else
         {
-            CommandRelayManager? commandRelay = _commandRelayAccessor();
-            if (commandRelay == null)
-            {
-                await _notificationService.NotifyWarning("Diff routing is unavailable.", "Diff");
-                return;
-            }
-
-            await commandRelay.ShowExplicitDiffAsync(SelectedItem.BaseSpec, SelectedItem.TheirsSpec);
+            await _diffCoordinatorService.ShowExplicitDiffAsync(SelectedItem.BaseSpec, SelectedItem.TheirsSpec);
         }
     }
 
@@ -378,14 +365,7 @@ public partial class ResolveToolViewModel : ToolViewModelBase
         }
         else
         {
-            CommandRelayManager? commandRelay = _commandRelayAccessor();
-            if (commandRelay == null)
-            {
-                await _notificationService.NotifyWarning("Diff routing is unavailable.", "Diff");
-                return;
-            }
-
-            await commandRelay.DiffAgainstWorkspaceAsync(SelectedItem.TheirsSpec);
+            await _diffCoordinatorService.ShowWorkspaceDiffAgainstSpecAsync(SelectedItem.TheirsSpec);
         }
     }
 

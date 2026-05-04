@@ -7,7 +7,7 @@ using System.Reflection;
 namespace B4U.Services;
 
 /// <summary>
-/// Service for accessing available Material Design icons from the Projektanker.Icons.Avalonia.MaterialDesign package.
+/// Service for accessing available Material Design icons from the Optris.Icons.Avalonia.MaterialDesign package.
 /// </summary>
 public class IconService
 {
@@ -25,11 +25,11 @@ public class IconService
         try
         {
             // Get the MaterialDesignIconProvider assembly
-            var assembly = Assembly.Load("Projektanker.Icons.Avalonia.MaterialDesign");
+            var assembly = Assembly.Load("Optris.Icons.Avalonia.MaterialDesign");
             var resourceNames = assembly.GetManifestResourceNames();
 
-            // Resource names are in format: Projektanker.Icons.Avalonia.MaterialDesign.Assets.{icon-name}.svg
-            const string prefix = "Projektanker.Icons.Avalonia.MaterialDesign.Assets.";
+            // Resource names are in format: Optris.Icons.Avalonia.MaterialDesign.Assets.{icon-name}.svg
+            const string prefix = "Optris.Icons.Avalonia.MaterialDesign.Assets.";
             const string suffix = ".svg";
 
             foreach (var resourceName in resourceNames)

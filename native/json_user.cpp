@@ -3,7 +3,7 @@
 void
 JsonProgress::Emit(bool done, int fail)
 {
-    if (!_cb)
+    if (!_sink)
     {
         return;
     }
@@ -28,11 +28,11 @@ JsonProgress::Emit(bool done, int fail)
     buf += R"(,"description":")";
     json_escape(_description.c_str(), buf);
     buf += "\"}}";
-    _cb(buf.c_str(), _ud);
+    _sink->InvokeProgress(buf.c_str());
 }
 
-JsonProgress::JsonProgress(int progressType, P4ProgressCb cb, void* ud, long long fileSize)
-    : _cb(cb), _ud(ud), _progressType(progressType), _fileSize(fileSize)
+JsonProgress::JsonProgress(int progressType, std::shared_ptr<CallbackSink> sink, long long fileSize)
+    : _sink(std::move(sink)), _progressType(progressType), _fileSize(fileSize)
 {
 }
 
@@ -63,7 +63,7 @@ void JsonProgress::Done(int fail)
 
 void JsonUser::Send()
 {
-    _cb(_buf.c_str(), _ud);
+    _sink->InvokeOutput(_buf.c_str());
     _buf.clear();
 }
 
@@ -85,41 +85,135 @@ void JsonUser::AddEsc(const char* key, char level)
     _buf += "\",";
 }
 
+CallbackSink::CallbackSink(P4OutputCb outputCb, P4ProgressCb progressCb, P4InputCb inputCb, void* userData)
+    : _outputCb(outputCb), _progressCb(progressCb), _inputCb(inputCb), _userData(userData)
+{
+}
+
+bool CallbackSink::BeginInvoke()
+{
+    std::lock_guard<std::mutex> lock(_mutex);
+    if (!_accepting)
+    {
+        return false;
+    }
+
+    ++_inFlight;
+    return true;
+}
+
+void CallbackSink::EndInvoke()
+{
+    std::lock_guard<std::mutex> lock(_mutex);
+    if (_inFlight > 0)
+    {
+        --_inFlight;
+    }
+
+    if (_inFlight == 0)
+    {
+        _cv.notify_all();
+    }
+}
+
+bool CallbackSink::HasProgress() const
+{
+    return _progressCb != nullptr;
+}
+
+bool CallbackSink::HasInput() const
+{
+    return _inputCb != nullptr;
+}
+
+void CallbackSink::InvokeOutput(const char* utf8Json)
+{
+    if (!_outputCb || !BeginInvoke())
+    {
+        return;
+    }
+
+    _outputCb(utf8Json, _userData);
+    EndInvoke();
+}
+
+void CallbackSink::InvokeProgress(const char* utf8Json)
+{
+    if (!_progressCb || !BeginInvoke())
+    {
+        return;
+    }
+
+    _progressCb(utf8Json, _userData);
+    EndInvoke();
+}
+
+void CallbackSink::InvokeInput(char* buffer, int maxLen)
+{
+    if (!_inputCb || !BeginInvoke())
+    {
+        if (buffer && maxLen > 0)
+        {
+            buffer[0] = '\0';
+        }
+
+        return;
+    }
+
+    _inputCb(buffer, maxLen, _userData);
+    EndInvoke();
+}
+
+void CallbackSink::StopAndWait()
+{
+    std::unique_lock<std::mutex> lock(_mutex);
+    _accepting = false;
+    _cv.wait(lock, [this] { return _inFlight == 0; });
+}
+
 JsonUser::JsonUser(P4OutputCb cb, void* ud, P4ProgressCb progressCb, P4InputCb inputCb)
-    : _cb(cb), _progressCb(progressCb), _inputCb(inputCb), _ud(ud)
+    : _sink(std::make_shared<CallbackSink>(cb, progressCb, inputCb, ud))
 {
     _buf.reserve(256);
     SetQuiet();
 }
 
+JsonUser::~JsonUser()
+{
+    if (_sink)
+    {
+        _sink->StopAndWait();
+    }
+}
+
 int JsonUser::CanParallelProgress()
 {
-    return _progressCb ? 1 : 0;
+    return _sink->HasProgress() ? 1 : 0;
 }
 
 int JsonUser::ProgressIndicator()
 {
-    return _progressCb ? 1 : 0;
+    return _sink->HasProgress() ? 1 : 0;
 }
 
 ClientProgress* JsonUser::CreateProgress(int progressType, P4INT64 fileSize)
 {
-    if (!_progressCb)
+    if (!_sink->HasProgress())
     {
         return nullptr;
     }
 
-    return new JsonProgress(progressType, _progressCb, _ud, static_cast<long long>(fileSize));
+    return new JsonProgress(progressType, _sink, static_cast<long long>(fileSize));
 }
 
 ClientProgress* JsonUser::CreateProgress(int progressType)
 {
-    if (!_progressCb)
+    if (!_sink->HasProgress())
     {
         return nullptr;
     }
 
-    return new JsonProgress(progressType, _progressCb, _ud);
+    return new JsonProgress(progressType, _sink);
 }
 
 void JsonUser::OutputInfo(char level, const char* data)
@@ -309,9 +403,9 @@ void JsonUser::Diff(FileSys* f1, FileSys* f2, FileSys* /*fout*/, int /*doPage*/,
         while (std::fgets(buf, sizeof(buf), tmpFile))
         {
             _buf.clear();
-            _buf += "{\\\"code\\\":\\\"text\\\",\\\"data\\\":\\\"";
+            _buf += "{\"code\":\"text\",\"data\":\"";
             json_escape_len(buf, static_cast<int>(std::strlen(buf)), _buf);
-            _buf += "\\\"}";
+            _buf += "\"}";
             Send();
         }
     }
@@ -342,13 +436,13 @@ void JsonUser::HandleError(Error* e)
 
 void JsonUser::Prompt(const StrPtr& msg, StrBuf& response, int noEcho, Error* e)
 {
-    if (_inputCb)
+    if (_sink->HasInput())
     {
         const int maxInputLen = 4096;
         char inputBuffer[maxInputLen];
         std::memset(inputBuffer, 0, maxInputLen);
 
-        _inputCb(inputBuffer, maxInputLen, _ud);
+        _sink->InvokeInput(inputBuffer, maxInputLen);
         response.Set(inputBuffer);
         return;
     }
@@ -365,13 +459,13 @@ void JsonUser::Prompt(const StrPtr& msg, StrBuf& response, int noEcho, Error* e)
 
 void JsonUser::InputData(StrBuf* response, Error* e)
 {
-    if (_inputCb && response)
+    if (_sink->HasInput() && response)
     {
         const int maxInputLen = 4096;
         char inputBuffer[maxInputLen];
         std::memset(inputBuffer, 0, maxInputLen);
 
-        _inputCb(inputBuffer, maxInputLen, _ud);
+        _sink->InvokeInput(inputBuffer, maxInputLen);
         response->Set(inputBuffer);
     }
     else

@@ -1,0 +1,16 @@
+{
+  "profiles": {
+    "WSL": {
+      "commandName": "WSL2",
+      "distributionName": ""
+    },
+    "B4U.Seeding (seed)": {
+      "commandName": "Project",
+      "commandLineArgs": "seed --config seedsettings.json"
+    },
+    "B4U.Seeding (cleanup)": {
+      "commandName": "Project",
+      "commandLineArgs": "cleanup --config seedsettings.json"
+    }
+  }
+}

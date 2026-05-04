@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
-using Avalonia.Svg;
 using B4U.Common;
 using B4U.Models;
 using B4U.Services.Base;
@@ -13,7 +12,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Icon = Projektanker.Icons.Avalonia.Icon;
+using Avalonia.Svg.Skia;
+using Icon = Optris.Icons.Avalonia.Icon;
 
 namespace B4U.Services;
 
@@ -22,27 +22,36 @@ namespace B4U.Services;
 /// </summary>
 public class ChangelistContextMenuService : IChangelistContextMenuService
 {
-    private readonly CommandRelayManager _commandRelay;
     private readonly IClipboardService _clipboardService;
     private readonly INotificationService _notificationService;
     private readonly IExternalToolService _externalToolService;
     private readonly ConnectionManager _connectionManager;
     private readonly AppState _appState;
+    private readonly IToolNavigationService _toolNavigationService;
+    private readonly IResolveWorkflowService _resolveWorkflowService;
+    private readonly ISubmitWorkflowService _submitWorkflowService;
+    private readonly IUndoWorkflowService _undoWorkflowService;
 
     public ChangelistContextMenuService(
-        CommandRelayManager commandRelay,
         IClipboardService clipboardService,
         INotificationService notificationService,
         IExternalToolService externalToolService,
         ConnectionManager connectionManager,
-        AppState appState)
+        AppState appState,
+        IToolNavigationService toolNavigationService,
+        IResolveWorkflowService resolveWorkflowService,
+        ISubmitWorkflowService submitWorkflowService,
+        IUndoWorkflowService undoWorkflowService)
     {
-        _commandRelay = commandRelay;
         _clipboardService = clipboardService;
         _notificationService = notificationService;
         _externalToolService = externalToolService;
         _connectionManager = connectionManager;
         _appState = appState;
+        _toolNavigationService = toolNavigationService;
+        _resolveWorkflowService = resolveWorkflowService;
+        _submitWorkflowService = submitWorkflowService;
+        _undoWorkflowService = undoWorkflowService;
     }
 
     public MenuFlyout BuildFor(object? contextDataContext, IReadOnlyList<object> selectedItems)
@@ -162,26 +171,13 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             "Resolve...",
             AppIconKeys.ActionResolve,
             canResolve,
-            () => _commandRelay.ShowResolveToolForChangesAsync(
+            () => _resolveWorkflowService.ShowResolveToolForChangesAsync(
                 selectedItems
                     .Where(item => item.Changelist.HasUnresolved)
                     .Select(item => item.Changelist.Change)
                     .ToList()));
 
-        AddAction(
-            flyout,
-            "Submit...",
-            AppIconKeys.EntityCommit,
-            canSubmit,
-            async () =>
-            {
-                if (selectedItems.Count == 1)
-                {
-                    await _commandRelay.SubmitPendingChangeAsync(selectedItems[0].Changelist.Change);
-                }
-            },
-            iconForegroundResourceKey: "AppBrush.Danger",
-            foregroundResourceKey: "AppBrush.Danger");
+        AddSubmitAction(flyout, canSubmit, selectedItems);
 
         if (canManage || canDelete || canUngroup || canResolve || canSubmit)
         {
@@ -251,7 +247,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             {
                 if (selectedItems.Count == 1)
                 {
-                    await _commandRelay.ShowChangeUndoDialogAsync(selectedItems[0].ChangeRecord);
+                    await _undoWorkflowService.ShowChangeUndoDialogAsync(selectedItems[0].ChangeRecord);
                 }
             });
 
@@ -332,13 +328,13 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
         if (historyViewModel.BindToSubmittedInstance)
         {
-            await _commandRelay.OpenSubmittedChangeAsync(selectedItems[0].ChangeRecord, bindToSingleInstance: true);
+            await _toolNavigationService.OpenSubmittedChangeAsync(selectedItems[0].ChangeRecord, bindToSingleInstance: true);
             return;
         }
 
         foreach (HistoryTreeRowViewModel row in selectedItems)
         {
-            await _commandRelay.OpenSubmittedChangeAsync(row.ChangeRecord);
+            await _toolNavigationService.OpenSubmittedChangeAsync(row.ChangeRecord);
         }
     }
 
@@ -457,9 +453,36 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         // Use Material icon as fallback
         if (!string.IsNullOrEmpty(tool.IconKey))
         {
-            return new Icon { Value = tool.IconKey, FontSize = 16 };
+            return new Icon { Value = ThemeResourceResolver.ResolveIcon(tool.IconKey), FontSize = ThemeResourceResolver.ResolveDouble(AppVarKeys.FontSizeH5, 16) };
         }
 
         return null;
+    }
+
+    private void AddSubmitAction(
+        MenuFlyout flyout,
+        bool canSubmit,
+        IReadOnlyList<ChangelistBrowserEntry> selectedItems)
+    {
+        var overrideTool = _externalToolService.GetSubmitOverrideTool();
+        string header = overrideTool != null
+            ? $"Submit via {overrideTool.Name}..."
+            : "Submit...";
+
+        MenuItem item = ContextMenuVisualFactory.CreateMenuItem(
+            header,
+            overrideTool != null ? CreateToolIcon(overrideTool) : ContextMenuVisualFactory.ToMenuIcon(AppIconKeys.EntityCommit, "AppBrush.Danger"),
+            canSubmit,
+            "AppBrush.Danger");
+
+        item.Click += async (_, _) => await SafeRun(async () =>
+        {
+            if (selectedItems.Count == 1)
+            {
+                await _submitWorkflowService.SubmitPendingChangeAsync(selectedItems[0].Changelist.Change);
+            }
+        });
+
+        flyout.Items.Add(item);
     }
 }

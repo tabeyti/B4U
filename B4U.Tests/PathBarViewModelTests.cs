@@ -2,15 +2,15 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls.Notifications;
-using B4U.Perforce;
+using Avalonia.Headless.XUnit;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
 using B4U.State;
+using B4U.Tests.Stubs;
 using B4U.ViewModels;
 using B4U.ViewModels.Tools;
 using ReactiveUI;
 using System.Reactive.Threading.Tasks;
-using Serilog;
 
 namespace B4U.Tests;
 
@@ -29,7 +29,7 @@ public sealed class PathBarViewModelTests : IDisposable
         Directory.CreateDirectory(_tempRoot);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Constructor_InitializesFromCurrentDepotPath()
     {
         var appState = new AppState
@@ -42,7 +42,7 @@ public sealed class PathBarViewModelTests : IDisposable
         Assert.Equal("//depot/main", viewModel.PathText);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task PathText_DepotPath_UpdatesDepotModeAndAppState()
     {
         var appState = new AppState();
@@ -69,7 +69,7 @@ public sealed class PathBarViewModelTests : IDisposable
         Assert.True(navShown);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task PathText_DepotPath_NavigatesOnceWithoutExternalRetriggerOrExistenceCheck()
     {
         var appState = new AppState();
@@ -101,7 +101,7 @@ public sealed class PathBarViewModelTests : IDisposable
         Assert.False(verifyExists);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task PathText_LocalWorkspaceFile_UpdatesWorkspaceModeAndLocalPath()
     {
         var appState = new AppState();
@@ -132,7 +132,7 @@ public sealed class PathBarViewModelTests : IDisposable
         Assert.True(navShown);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task PathText_DepotDirectory_PublishesDirectoryAsActiveFileRecord()
     {
         var appState = new AppState();
@@ -151,7 +151,7 @@ public sealed class PathBarViewModelTests : IDisposable
         Assert.Equal("//depot/main/folder", appState.ActiveFileRecord?.Dir);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task PathText_LocalPathOutsideWorkspaceRoot_DoesNotChangeState()
     {
         var appState = new AppState
@@ -183,7 +183,7 @@ public sealed class PathBarViewModelTests : IDisposable
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task CurrentDepotPath_WhenInDepotMode_UpdatesPathText()
     {
         var appState = new AppState();
@@ -196,7 +196,7 @@ public sealed class PathBarViewModelTests : IDisposable
         Assert.Equal("//depot/updated/path", viewModel.PathText);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task CurrentLocalPath_WhenInWorkspaceMode_UpdatesPathText()
     {
         var appState = new AppState();
@@ -214,7 +214,7 @@ public sealed class PathBarViewModelTests : IDisposable
         Assert.Equal(filePath, viewModel.PathText);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task FocusPathBarCommand_RaisesFocusInteraction()
     {
         var appState = new AppState();
@@ -239,9 +239,10 @@ public sealed class PathBarViewModelTests : IDisposable
         Action<ToolViewModelBase>? showTool = null)
     {
         var viewModel = new PathBarViewModel(
-            new LoggerConfiguration().CreateLogger(),
-            new PerforceService(new LoggerConfiguration().CreateLogger()),
+            Serilog.Log.Logger,
+            new StubPerforceService(),
             appState,
+            new B4U.Configuration.UserSettings(string.Empty),
             navTool);
         viewModel.ShowToolOverride = showTool;
         return viewModel;
@@ -250,8 +251,8 @@ public sealed class PathBarViewModelTests : IDisposable
     private static NavToolViewModel CreateNavTool(AppState appState)
     {
         return new NavToolViewModel(
-            new LoggerConfiguration().CreateLogger(),
-            new PerforceService(new LoggerConfiguration().CreateLogger()),
+            Serilog.Log.Logger,
+            new StubPerforceService(),
             new StubNotificationService(),
             appState);
     }

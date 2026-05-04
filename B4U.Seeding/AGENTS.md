@@ -1,0 +1,78 @@
+# B4U.Seeding Agent Guide
+
+This project owns the replayable Unreal-to-Perforce seed workflow used for functional testing.
+
+## Goal
+
+Keep `B4U.Seeding` able to:
+
+- seed the configured two-depot Unreal dataset
+- verify the resulting Perforce state
+- clean it up deterministically
+- be rerun by an agent without tribal knowledge
+
+Do not reintroduce synthetic content/history seeding unless the owner explicitly asks for it.
+
+Cleanup is namespace-scoped. Treat `cleanup` as a sweep for every depot, workspace, user, pending changelist, and stream topology the seeder created for that namespace, even if the manifest is missing or stale.
+
+## Build
+
+Use the repo-local .NET environment described by the repo root guide.
+
+Known-good PowerShell pattern:
+
+```powershell
+$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1'
+$env:AVALONIA_TELEMETRY_OPTOUT='1'
+dotnet build B4U.Seeding\B4U.Seeding.csproj -nologo --no-restore -m:1 --disable-build-servers
+```
+
+For `B4U.Tests`, disable the Avalonia stats target during isolated test-project builds:
+
+```powershell
+dotnet build B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers /p:BuildProjectReferences=false /p:UsedAvaloniaProducts=
+```
+
+## Run
+
+Sample commands:
+
+```powershell
+dotnet run --project B4U.Seeding -- seed --config B4U.Seeding/seedsettings.json
+dotnet run --project B4U.Seeding -- verify --config B4U.Seeding/seedsettings.json
+dotnet run --project B4U.Seeding -- cleanup --config B4U.Seeding/seedsettings.json
+```
+
+Useful overrides:
+
+- `--git-repo`
+- `--lower-tag`
+- `--upper-tag`
+- `--history-mode`
+- `--max-replay-commits`
+- `--dry-run`
+
+## Validation
+
+Minimum validation after changes:
+
+1. Build `B4U.Seeding`.
+2. Build `B4U.Tests` with `/p:UsedAvaloniaProducts=`.
+3. Run targeted seeder tests.
+4. If Perforce access is available, run `seed`, then `verify`, then `cleanup`.
+
+Generated artifacts land under the configured output directory as:
+
+- `seed-manifest.json`
+- `seed-report.json`
+- `verify-report.json`
+- `cleanup-report.json`
+
+## Git and Perforce Expectations
+
+- The seeder reads a local Unreal checkout. It does not clone Unreal.
+- Git access should always use command-scoped safe-directory handling for `C:\src\example-game`.
+- Perforce mutations must go through `B4U.Perforce` helpers; do not shell out to `p4`.
+- Replay commits should stay chronological and deterministic.
+- If you change config/schema/behavior, update docs and sample config in the same change.

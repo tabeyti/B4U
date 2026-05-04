@@ -60,6 +60,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly ConnectionManager _connectionManager;
     private readonly ILayoutService _layoutService;
     private readonly ICommandLogService _commandLogService;
+    private readonly ISwarmCommandLogService _swarmCommandLogService;
     private readonly IToolCatalogService _toolCatalogService;
 
 
@@ -86,6 +87,7 @@ public partial class MainWindowViewModel : ViewModelBase
         ToolSidebarViewModel toolSidebarViewModel,
         ILayoutService layoutService,
         ICommandLogService commandLogService,
+        ISwarmCommandLogService swarmCommandLogService,
         IToolCatalogService toolCatalogService,
         AppState appState)
     {
@@ -105,6 +107,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _dialogService = dialogService;
         _layoutService = layoutService;
         _commandLogService = commandLogService;
+        _swarmCommandLogService = swarmCommandLogService;
         _toolCatalogService = toolCatalogService;
 
         LayoutSettings = layoutSettings;
@@ -121,6 +124,7 @@ public partial class MainWindowViewModel : ViewModelBase
         // Subscribe to layout changes to reload the dock
         _layoutService.ActiveLayoutChanged += OnActiveLayoutChanged;
         _commandLogService.ActiveCommandsChanged += OnActiveCommandsChanged;
+        _swarmCommandLogService.ActiveRequestsChanged += OnActiveCommandsChanged;
 
         UpdateActiveCommandsState();
     }
@@ -324,11 +328,27 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void UpdateActiveCommandsState()
     {
-        ActiveCommandCount = _commandLogService.ActiveCommandCount;
+        int p4Count = _commandLogService.ActiveCommandCount;
+        int swarmCount = _swarmCommandLogService.ActiveRequestCount;
+        ActiveCommandCount = p4Count + swarmCount;
         HasActiveCommands = ActiveCommandCount > 0;
-        ActiveCommandsTooltip = ActiveCommandCount == 1
-            ? "1 command is still running. Open command log."
-            : $"{ActiveCommandCount} commands are still running. Open command log.";
+
+        if (p4Count > 0 && swarmCount > 0)
+        {
+            ActiveCommandsTooltip = $"{p4Count} P4 + {swarmCount} Swarm commands running. Open command log.";
+        }
+        else if (swarmCount > 0)
+        {
+            ActiveCommandsTooltip = swarmCount == 1
+                ? "1 Swarm request is running. Open command log."
+                : $"{swarmCount} Swarm requests are running. Open command log.";
+        }
+        else
+        {
+            ActiveCommandsTooltip = ActiveCommandCount == 1
+                ? "1 command is still running. Open command log."
+                : $"{ActiveCommandCount} commands are still running. Open command log.";
+        }
     }
 }
 

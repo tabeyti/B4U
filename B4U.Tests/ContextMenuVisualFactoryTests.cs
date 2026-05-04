@@ -10,20 +10,26 @@ public sealed class ContextMenuVisualFactoryTests
     [Fact]
     public void CreateMenuItem_WithForegroundResourceKey_AppliesForeground()
     {
-        MenuItem item = ContextMenuVisualFactory.CreateMenuItem(
-            "Delete",
-            icon: null,
-            isEnabled: true,
-            foregroundResourceKey: "SemiColorDanger");
+        AvaloniaTestHelper.Run(() =>
+        {
+            MenuItem item = ContextMenuVisualFactory.CreateMenuItem(
+                "Delete",
+                icon: null,
+                isEnabled: true,
+                foregroundResourceKey: "SemiColorDanger");
 
-        Assert.NotNull(item.Foreground);
+            Assert.NotNull(item.Foreground);
+        });
     }
 
     [Fact]
     public void ToMenuIcon_WithForegroundResourceKey_AppliesForeground()
     {
-        Control icon = ContextMenuVisualFactory.ToMenuIcon("mdi-delete", "SemiColorDanger");
+        AvaloniaTestHelper.Run(() =>
+        {
+            Control icon = ContextMenuVisualFactory.ToMenuIcon("mdi-delete", "SemiColorDanger");
 
-        Assert.NotNull(icon.GetValue(TextElement.ForegroundProperty));
+            Assert.NotNull(icon.GetValue(TextElement.ForegroundProperty));
+        });
     }
 }

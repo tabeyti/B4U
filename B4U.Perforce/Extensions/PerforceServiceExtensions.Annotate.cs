@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Globalization;
 using B4U.Perforce.Models;
+using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
 
@@ -64,7 +65,7 @@ public static partial class PerforceServiceExtensions
             {
                 FileSpec = request.FileSpec,
                 DepotFile = request.FileSpec,
-                Extension = PerforceService.GetDepotExtension(request.FileSpec)
+                Extension = PerforceDiffParser.GetDepotExtension(request.FileSpec)
             };
         }
 
@@ -162,7 +163,7 @@ public static partial class PerforceServiceExtensions
         {
             FileSpec = fileSpec,
             DepotFile = depotFile,
-            Extension = PerforceService.GetDepotExtension(depotFile),
+            Extension = PerforceDiffParser.GetDepotExtension(depotFile),
             Text = textBuilder.ToString(),
             Lines = lines
         };

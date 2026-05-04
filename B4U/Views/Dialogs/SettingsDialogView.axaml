@@ -8,7 +8,7 @@
              xmlns:common="using:B4U.Common"
              xmlns:conv="using:B4U.Converters"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Projektanker.Icons.Avalonia;assembly=Projektanker.Icons.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="880"
              d:DesignHeight="560"
@@ -23,17 +23,17 @@
 
     <UserControl.Styles>
         <Style Selector="TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}"/>
+            <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.Regular}"/>
         </Style>
     </UserControl.Styles>
 
 
     <Grid RowDefinitions="Auto,*,Auto" Margin="24" RowSpacing="12">
         <StackPanel Orientation="Horizontal" Spacing="8" Grid.Row="0">
-            <i:Icon Value="mdi-cog" FontSize="{DynamicResource SemiFontSizeHeader3}" Foreground="{DynamicResource SystemAccentColor}"/>
+            <i:Icon Value="{DynamicResource AppIcon.Settings}" FontSize="{DynamicResource AppVar.FontSize.H3}" Foreground="{DynamicResource SystemAccentColor}"/>
             <TextBlock Text="Settings"
                        VerticalAlignment="Center"
-                       FontSize="{DynamicResource SemiFontSizeHeader5}"
+                       FontSize="{DynamicResource AppVar.FontSize.H5}"
                        FontWeight="SemiBold"
                        Classes="H1" />
         </StackPanel>
@@ -62,17 +62,17 @@
                             <Border Padding="0,8" CornerRadius="6" HorizontalAlignment="Center">
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
                                     <i:Icon Grid.Column="0" Grid.RowSpan="2"
-                                            Value="{Binding IconKey}"
-                                            FontSize="{DynamicResource SemiFontSizeHeader5}"
+                                            Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                            FontSize="{DynamicResource AppVar.FontSize.H5}"
                                             VerticalAlignment="Top"/>
                                     <TextBlock Text="{Binding Title}"
                                                 Grid.Column="1" Grid.Row="0"
-                                                FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H6}"
                                                 FontWeight="SemiBold"
                                                 Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}"/>
                                     <TextBlock Text="{Binding Description}"
                                                 Grid.ColumnSpan="2" Grid.Row="1"
-                                                FontSize="{DynamicResource SemiFontSizeSmall}"
+                                                FontSize="{DynamicResource AppVar.FontSize.Small}"
                                                 Opacity="0.75"
                                                 Margin="0 5 5 5"
                                                 
@@ -91,12 +91,12 @@
                 <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
                     <TextBlock Grid.Row="0"
                                Text="{Binding SelectedPage.Title}"
-                               FontSize="{DynamicResource SemiFontSizeHeader6}"
+                               FontSize="{DynamicResource AppVar.FontSize.H6}"
                                FontWeight="SemiBold"/>
                     <TextBlock Grid.Row="1"
                                Text="{Binding SelectedPage.Description}"
                                Classes="Tertiary"
-                               FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                               FontSize="{DynamicResource AppVar.FontSize.Small}"/>
 
                     <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Spacing="16">
@@ -110,7 +110,7 @@
                                         <TextBlock Text="Select a color theme for the application. Changes are previewed in real-time."
                                                    Classes="Tertiary"
                                                    TextWrapping="Wrap"
-                                                   FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                         <ListBox ItemsSource="{Binding ThemeOptions}"
                                                  SelectedItem="{Binding SelectedTheme}"
                                                  Background="Transparent"
@@ -141,7 +141,7 @@
                                                         <TextBlock Text="{Binding Name}"
                                                                    FontWeight="SemiBold"/>
                                                         <TextBlock Text="{Binding Description}"
-                                                                   FontSize="{DynamicResource SemiFontSizeSmall}"
+                                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"
                                                                    Opacity="0.7"/>
                                                     </StackPanel>
                                                 </DataTemplate>
@@ -159,7 +159,7 @@
                                         <TextBlock Text="Scale Semi typography variables globally. Changes are previewed in real-time."
                                                    Classes="Tertiary"
                                                    TextWrapping="Wrap"
-                                                   FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                         <Grid ColumnDefinitions="*,Auto"
                                               RowDefinitions="Auto,Auto"
                                               ColumnSpacing="8">
@@ -188,15 +188,27 @@
                                                 <StackPanel Spacing="2">
                                                     <TextBlock Text="Preview"
                                                                Classes="Tertiary"
-                                                               FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                               FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                                     <TextBlock Text="The quick brown fox"
-                                                               FontSize="{DynamicResource SemiFontSizeRegular}"/>
+                                                               FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
                                                     <TextBlock Text="Heading sample"
-                                                               FontSize="{DynamicResource SemiFontSizeHeader6}"
+                                                               FontSize="{DynamicResource AppVar.FontSize.H6}"
                                                                FontWeight="SemiBold"/>
                                                 </StackPanel>
                                             </Border>
                                         </Grid>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="Icon Overrides" Classes="Subtitle"/>
+                                        <TextBlock Text="Customize the icons used throughout the application by replacing any AppIcon with a different icon."
+                                                   Classes="Tertiary"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        <Button Content="Open Icon Editor..."
+                                                Command="{Binding OpenIconEditorCommand}"
+                                                HorizontalAlignment="Left"
+                                                Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -212,7 +224,7 @@
                                             <TextBlock Text="Automatically check the server for updates at a regular interval."
                                                        Classes="Tertiary"
                                                        TextWrapping="Wrap"
-                                                       FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                         </StackPanel>
                                         <ToggleSwitch Grid.Column="1" Grid.Row="0"
                                                       IsChecked="{Binding AutoRefreshEnabled}"
@@ -251,7 +263,7 @@
                                         <TextBlock Text="Number of items shown per page in file lists. Individual tools may override this value."
                                                    Classes="Tertiary"
                                                    TextWrapping="Wrap"
-                                                   FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
                                         <NumericUpDown Value="{Binding DefaultPageSize}"
@@ -279,7 +291,7 @@
                                             <TextBlock Text="Launch an external diff tool instead of the built-in diff viewer for file comparisons."
                                                        Classes="Tertiary"
                                                        TextWrapping="Wrap"
-                                                       FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                         </StackPanel>
                                         <ToggleSwitch Grid.Column="1"
                                                       IsChecked="{Binding UseExternalDiff}"
@@ -294,7 +306,7 @@
                                         <TextBlock Text="Path to the external diff application executable (e.g., Araxis Merge, Beyond Compare, WinMerge)."
                                                    Classes="Tertiary"
                                                    TextWrapping="Wrap"
-                                                   FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                         <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
                                             <TextBox Grid.Column="0"
                                                      Text="{Binding ExternalDiffApplication}"
@@ -312,7 +324,7 @@
                                         <TextBlock Text="Command-line arguments passed to the diff application. Use variables below."
                                                    Classes="Tertiary"
                                                    TextWrapping="Wrap"
-                                                   FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                         <TextBox Text="{Binding ExternalDiffArguments}"
                                                  Watermark="%1 %2"
                                                  Margin="0,8,0,0"/>
@@ -326,7 +338,7 @@
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="Variable Reference" 
                                                        FontWeight="SemiBold"
-                                                       FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                                                 <TextBlock Grid.Row="0" Grid.Column="0" Text="%1" FontFamily="Consolas" Margin="0,0,16,4"/>
                                                 <TextBlock Grid.Row="0" Grid.Column="1" Text="Left file path (base/older version)" Margin="0,0,0,4"/>
@@ -354,22 +366,22 @@
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="Common Examples" 
                                                        FontWeight="SemiBold"
-                                                       FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="Araxis Merge:" FontWeight="SemiBold" FontSize="11"/>
-                                                <TextBlock Text="%1 %2" FontFamily="Consolas" FontSize="11" Opacity="0.8"/>
+                                                <TextBlock Text="Araxis Merge:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                                <TextBlock Text="%1 %2" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
                                             </StackPanel>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="Beyond Compare:" FontWeight="SemiBold" FontSize="11"/>
-                                                <TextBlock Text="%1 %2 /title1=%t /title2=%T" FontFamily="Consolas" FontSize="11" Opacity="0.8"/>
+                                                <TextBlock Text="Beyond Compare:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                                <TextBlock Text="%1 %2 /title1=%t /title2=%T" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
                                             </StackPanel>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="WinMerge:" FontWeight="SemiBold" FontSize="11"/>
-                                                <TextBlock Text="%1 %2" FontFamily="Consolas" FontSize="11" Opacity="0.8"/>
+                                                <TextBlock Text="WinMerge:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                                <TextBlock Text="%1 %2" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
                                             </StackPanel>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="VS Code:" FontWeight="SemiBold" FontSize="11"/>
-                                                <TextBlock Text="--diff %1 %2" FontFamily="Consolas" FontSize="11" Opacity="0.8"/>
+                                                <TextBlock Text="VS Code:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                                <TextBlock Text="--diff %1 %2" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -388,7 +400,7 @@
                                         <TextBlock Text="Select which application to use for three-way merges during resolve operations."
                                                    Classes="Tertiary"
                                                    TextWrapping="Wrap"
-                                                   FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                         <StackPanel Spacing="8" Margin="0,8,0,0">
                                             <RadioButton IsChecked="{Binding UseP4Merge}"
                                                          Content="P4Merge"
@@ -405,7 +417,7 @@
                                         <TextBlock Text="Path to the external merge application executable (e.g., Araxis Merge, Beyond Compare, KDiff3)."
                                                    Classes="Tertiary"
                                                    TextWrapping="Wrap"
-                                                   FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                         <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
                                             <TextBox Grid.Column="0"
                                                      Text="{Binding ExternalMergeApplication}"
@@ -423,7 +435,7 @@
                                         <TextBlock Text="Command-line arguments passed to the merge application. Use variables below."
                                                    Classes="Tertiary"
                                                    TextWrapping="Wrap"
-                                                   FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                         <TextBox Text="{Binding ExternalMergeArguments}"
                                                  Watermark="%b %1 %2 %r"
                                                  Margin="0,8,0,0"/>
@@ -437,7 +449,7 @@
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="Variable Reference" 
                                                        FontWeight="SemiBold"
-                                                       FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                                                 <TextBlock Grid.Row="0" Grid.Column="0" Text="%b" FontFamily="Consolas" Margin="0,0,16,4"/>
                                                 <TextBlock Grid.Row="0" Grid.Column="1" Text="Base file (common ancestor)" Margin="0,0,0,4"/>
@@ -467,22 +479,22 @@
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="Common Examples" 
                                                        FontWeight="SemiBold"
-                                                       FontSize="{DynamicResource SemiFontSizeSmall}"/>
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="Araxis Merge:" FontWeight="SemiBold" FontSize="11"/>
-                                                <TextBlock Text="%b %1 %2 %r" FontFamily="Consolas" FontSize="11" Opacity="0.8"/>
+                                                <TextBlock Text="Araxis Merge:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                                <TextBlock Text="%b %1 %2 %r" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
                                             </StackPanel>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="Beyond Compare:" FontWeight="SemiBold" FontSize="11"/>
-                                                <TextBlock Text="%1 %2 %b %r" FontFamily="Consolas" FontSize="11" Opacity="0.8"/>
+                                                <TextBlock Text="Beyond Compare:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                                <TextBlock Text="%1 %2 %b %r" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
                                             </StackPanel>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="KDiff3:" FontWeight="SemiBold" FontSize="11"/>
-                                                <TextBlock Text="%b %1 %2 -o %r" FontFamily="Consolas" FontSize="11" Opacity="0.8"/>
+                                                <TextBlock Text="KDiff3:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                                <TextBlock Text="%b %1 %2 -o %r" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
                                             </StackPanel>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="Meld:" FontWeight="SemiBold" FontSize="11"/>
-                                                <TextBlock Text="%1 %b %2 --output=%r" FontFamily="Consolas" FontSize="11" Opacity="0.8"/>
+                                                <TextBlock Text="Meld:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                                <TextBlock Text="%1 %b %2 --output=%r" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -500,12 +512,12 @@
                         Spacing="6"
                         VerticalAlignment="Center"
                         IsVisible="{Binding HasChanges}">
-                <i:Icon Value="mdi-alert-circle"
+                <i:Icon Value="{DynamicResource AppIcon.Warning}"
                         Foreground="{DynamicResource SemiColorWarning}"
-                        FontSize="{DynamicResource SemiFontSizeHeader6}"/>
+                        FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                 <TextBlock Text="You have unsaved changes"
                            Foreground="{DynamicResource SemiColorWarning}"
-                           FontSize="{DynamicResource SemiFontSizeSmall}"
+                           FontSize="{DynamicResource AppVar.FontSize.Small}"
                            VerticalAlignment="Center"/>
             </StackPanel>
 

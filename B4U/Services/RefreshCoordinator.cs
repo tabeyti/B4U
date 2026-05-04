@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reactive.Threading.Tasks;
 using System.Threading;
@@ -11,7 +12,8 @@ using B4U.Services.Base;
 using B4U.ViewModels;
 using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.Pending;
-using Serilog;
+using Splat;
+using ILogger = Serilog.ILogger;
 
 namespace B4U.Services;
 
@@ -22,35 +24,14 @@ public class RefreshCoordinator : IRefreshCoordinator
 {
     private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
-    private readonly PendingViewModel _pendingViewModel;
-    private readonly OpenedFilesGridViewModel _openedFilesGridViewModel;
-    private readonly ShelvedFilesGridViewModel _shelvedFilesGridViewModel;
-    private readonly NavToolViewModel _navToolViewModel;
-    private readonly HistoryToolViewModel _historyToolViewModel;
-    private readonly UsersToolViewModel _usersToolViewModel;
-    private readonly WorkspacesToolViewModel _workspacesToolViewModel;
     private readonly SemaphoreSlim _visibleRefreshGate = new(1, 1);
 
     public RefreshCoordinator(
         ILogger logger,
-        PerforceService perforceService,
-        PendingViewModel pendingViewModel,
-        OpenedFilesGridViewModel openedFilesGridViewModel,
-        ShelvedFilesGridViewModel shelvedFilesGridViewModel,
-        NavToolViewModel navToolViewModel,
-        HistoryToolViewModel historyToolViewModel,
-        UsersToolViewModel usersToolViewModel,
-        WorkspacesToolViewModel workspacesToolViewModel)
+        PerforceService perforceService)
     {
         _logger = logger;
         _perforceService = perforceService;
-        _pendingViewModel = pendingViewModel;
-        _openedFilesGridViewModel = openedFilesGridViewModel;
-        _shelvedFilesGridViewModel = shelvedFilesGridViewModel;
-        _navToolViewModel = navToolViewModel;
-        _historyToolViewModel = historyToolViewModel;
-        _usersToolViewModel = usersToolViewModel;
-        _workspacesToolViewModel = workspacesToolViewModel;
     }
 
     /// <inheritdoc />
@@ -78,7 +59,7 @@ public class RefreshCoordinator : IRefreshCoordinator
             return Task.CompletedTask;
         }
 
-        return _pendingViewModel.RefreshPendingListPassiveAsync(changeIds);
+        return GetPendingViewModel().RefreshPendingListPassiveAsync(changeIds);
     }
 
     /// <inheritdoc />
@@ -86,7 +67,8 @@ public class RefreshCoordinator : IRefreshCoordinator
     {
         // Only refresh if this change is currently selected in the pending view
         // TODO: May be brittle
-        var currentlySelectedChange = _pendingViewModel.SelectedChange?.Change;
+        PendingViewModel pendingViewModel = GetPendingViewModel();
+        var currentlySelectedChange = pendingViewModel.SelectedChange?.Change;
         if (string.IsNullOrEmpty(currentlySelectedChange) || 
             !string.Equals(currentlySelectedChange, changeId, StringComparison.OrdinalIgnoreCase))
         {
@@ -138,14 +120,15 @@ public class RefreshCoordinator : IRefreshCoordinator
             })
             .ToList();
 
-        _openedFilesGridViewModel.Update(viewModels);
+        GetOpenedFilesGridViewModel().Update(viewModels);
     }
 
     /// <inheritdoc />
     public async Task RefreshShelvedAsync(string changeId)
     {
         // Only refresh if this change is currently selected in the pending view
-        var currentlySelectedChange = _pendingViewModel.SelectedChange?.Change;
+        PendingViewModel pendingViewModel = GetPendingViewModel();
+        var currentlySelectedChange = pendingViewModel.SelectedChange?.Change;
         if (string.IsNullOrEmpty(currentlySelectedChange) || 
             !string.Equals(currentlySelectedChange, changeId, StringComparison.OrdinalIgnoreCase))
         {
@@ -155,7 +138,7 @@ public class RefreshCoordinator : IRefreshCoordinator
         }
 
         var shelvedFiles = await _perforceService.FilesShelvedInChangeAsync(changeId);
-        _shelvedFilesGridViewModel.Update(shelvedFiles.Select(sf => new PendingFileViewModel(sf)).ToList());
+        GetShelvedFilesGridViewModel().Update(shelvedFiles.Select(sf => new PendingFileViewModel(sf)).ToList());
     }
 
     /// <inheritdoc />
@@ -174,7 +157,28 @@ public class RefreshCoordinator : IRefreshCoordinator
         {
             tasks.Add(RefreshPendingStatusesAsync(plan.PendingStatusChanges));
         }
+        if (plan.NavDepotFiles.Count > 0)
+        {
+            tasks.Add(RefreshNavFileStatusesAsync(plan.NavDepotFiles.ToList()));
+        }
         if (tasks.Count > 0) await Task.WhenAll(tasks);
+    }
+
+    /// <summary>
+    /// Refreshes Nav tool file statuses for the specified depot files.
+    /// </summary>
+    private async Task RefreshNavFileStatusesAsync(IReadOnlyList<string> depotFiles)
+    {
+        try
+        {
+            NavToolViewModel navToolViewModel = GetNavToolViewModel();
+            await navToolViewModel.RefreshFileStatusesAsync(depotFiles);
+            await navToolViewModel.RefreshWorkspaceFileStatusesAsync(depotFiles);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to refresh Nav file statuses");
+        }
     }
 
     /// <inheritdoc />
@@ -189,7 +193,7 @@ public class RefreshCoordinator : IRefreshCoordinator
         {
             Dictionary<string, PendingChangeStatusInfo> statuses =
                 await _perforceService.GetPendingChangeStatusBatchAsync(changeIds.ToList()).ConfigureAwait(false);
-            _pendingViewModel.ApplyPendingStatuses(statuses);
+            GetPendingViewModel().ApplyPendingStatuses(statuses);
         }
         catch (Exception ex)
         {
@@ -206,34 +210,45 @@ public class RefreshCoordinator : IRefreshCoordinator
             return;
         }
 
+        Stopwatch totalSw = Stopwatch.StartNew();
         try
         {
-            List<Task> refreshTasks =
+            PendingViewModel pendingViewModel = GetPendingViewModel();
+            NavToolViewModel navToolViewModel = GetNavToolViewModel();
+            HistoryToolViewModel historyToolViewModel = GetHistoryToolViewModel();
+            UsersToolViewModel usersToolViewModel = GetUsersToolViewModel();
+            WorkspacesToolViewModel workspacesToolViewModel = GetWorkspacesToolViewModel();
+
+            List<(string Name, Task Task)> refreshTasks =
             [
-                _pendingViewModel.RefreshPendingListCommand.Execute().ToTask()
+                ("Pending", TimedRefreshAsync("Pending", () => pendingViewModel.RefreshPendingListCommand.Execute().ToTask()))
             ];
 
-            if (IsVisible(_navToolViewModel))
+            if (IsVisible(navToolViewModel))
             {
-                refreshTasks.Add(_navToolViewModel.RefreshCommand.Execute().ToTask());
+                refreshTasks.Add(("Nav", TimedRefreshAsync("Nav", () => navToolViewModel.RefreshCommand.Execute().ToTask())));
             }
 
-            if (IsVisible(_historyToolViewModel))
+            if (IsVisible(historyToolViewModel))
             {
-                refreshTasks.Add(_historyToolViewModel.RefreshCommand.Execute().ToTask());
+                refreshTasks.Add(("History", TimedRefreshAsync("History", () => historyToolViewModel.RefreshCommand.Execute().ToTask())));
             }
 
-            if (IsVisible(_usersToolViewModel))
+            if (IsVisible(usersToolViewModel))
             {
-                refreshTasks.Add(_usersToolViewModel.RefreshCommand.Execute().ToTask());
+                refreshTasks.Add(("Users", TimedRefreshAsync("Users", () => usersToolViewModel.RefreshCommand.Execute().ToTask())));
             }
 
-            if (IsVisible(_workspacesToolViewModel))
+            if (IsVisible(workspacesToolViewModel))
             {
-                refreshTasks.Add(_workspacesToolViewModel.RefreshCommand.Execute().ToTask());
+                refreshTasks.Add(("Workspaces", TimedRefreshAsync("Workspaces", () => workspacesToolViewModel.RefreshCommand.Execute().ToTask())));
             }
 
-            await Task.WhenAll(refreshTasks).ConfigureAwait(false);
+            await Task.WhenAll(refreshTasks.Select(t => t.Task)).ConfigureAwait(false);
+
+            totalSw.Stop();
+            _logger.Information("[Perf] RefreshVisibleTools completed in {ElapsedMs}ms ({ToolCount} tools)",
+                totalSw.ElapsedMilliseconds, refreshTasks.Count);
         }
         catch (Exception ex)
         {
@@ -245,8 +260,43 @@ public class RefreshCoordinator : IRefreshCoordinator
         }
     }
 
+    private async Task TimedRefreshAsync(string toolName, Func<Task> refreshAction)
+    {
+        Stopwatch sw = Stopwatch.StartNew();
+        try
+        {
+            await refreshAction().ConfigureAwait(false);
+        }
+        finally
+        {
+            sw.Stop();
+            _logger.Information("[Perf] {Tool} refresh completed in {ElapsedMs}ms", toolName, sw.ElapsedMilliseconds);
+        }
+    }
+
     private static bool IsVisible(ToolViewModelBase toolViewModel)
     {
         return toolViewModel.IsActive || toolViewModel.IsSelected;
     }
+
+    private static PendingViewModel GetPendingViewModel() =>
+        Locator.Current.GetService<PendingViewModel>() ?? throw new InvalidOperationException("Unable to resolve Pending tool.");
+
+    private static OpenedFilesGridViewModel GetOpenedFilesGridViewModel() =>
+        Locator.Current.GetService<OpenedFilesGridViewModel>() ?? throw new InvalidOperationException("Unable to resolve Opened Files grid.");
+
+    private static ShelvedFilesGridViewModel GetShelvedFilesGridViewModel() =>
+        Locator.Current.GetService<ShelvedFilesGridViewModel>() ?? throw new InvalidOperationException("Unable to resolve Shelved Files grid.");
+
+    private static NavToolViewModel GetNavToolViewModel() =>
+        Locator.Current.GetService<NavToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Navigator tool.");
+
+    private static HistoryToolViewModel GetHistoryToolViewModel() =>
+        Locator.Current.GetService<HistoryToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve History tool.");
+
+    private static UsersToolViewModel GetUsersToolViewModel() =>
+        Locator.Current.GetService<UsersToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Users tool.");
+
+    private static WorkspacesToolViewModel GetWorkspacesToolViewModel() =>
+        Locator.Current.GetService<WorkspacesToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Workspaces tool.");
 }

@@ -1,8 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
+using Avalonia.Threading;
 using B4U.Common;
-using Icon = Projektanker.Icons.Avalonia.Icon;
+using Icon = Optris.Icons.Avalonia.Icon;
 
 namespace B4U.Services.ContextMenus;
 
@@ -30,7 +31,7 @@ internal static class ContextMenuVisualFactory
         try
         {
             string resolvedKey = ResolveIconKey(key);
-            Icon icon = new() { FontSize = 16 };
+            Icon icon = new() { FontSize = ThemeResourceResolver.ResolveDouble(AppVarKeys.FontSizeH5, 16) };
             icon.Value = resolvedKey;
             ApplyForegroundResource(icon, foregroundResourceKey);
             return icon;
@@ -52,7 +53,9 @@ internal static class ContextMenuVisualFactory
 
         if (Avalonia.Application.Current?.TryGetResource(
                 key,
-                Avalonia.Application.Current.ActualThemeVariant,
+                Dispatcher.UIThread.CheckAccess()
+                    ? Avalonia.Application.Current.ActualThemeVariant
+                    : Avalonia.Application.Current.RequestedThemeVariant,
                 out object? resource) == true
             && resource is string resolvedIconKey
             && !string.IsNullOrWhiteSpace(resolvedIconKey))

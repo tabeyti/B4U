@@ -224,6 +224,9 @@ public partial class App : Application
         SplatRegistrations.RegisterLazySingleton<ICommandLogService, CommandLogService>();
         SplatRegistrations.RegisterLazySingleton<ConnectionManager>();
         SplatRegistrations.RegisterLazySingleton<PerforceService>();
+        SplatRegistrations.RegisterLazySingleton<ISearchQueryParser, SearchQueryParser>();
+        SplatRegistrations.RegisterLazySingleton<ISearchQueryPlanner, SearchQueryPlanner>();
+        SplatRegistrations.RegisterLazySingleton<ISearchService, SearchService>();
         SplatRegistrations.RegisterLazySingleton<IUserCacheService, UserCacheService>();
         SplatRegistrations.RegisterLazySingleton<IUserAvatarService, UserAvatarService>();
         SplatRegistrations.RegisterLazySingleton<PerforceAuthenticationService>();

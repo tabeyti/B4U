@@ -4,13 +4,15 @@ using System.Reactive.Threading.Tasks;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls.Notifications;
+using Avalonia.Headless.XUnit;
 using B4U.Perforce;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
 using B4U.State;
+using B4U.Tests.Stubs;
+using Avalonia.Threading;
 using B4U.ViewModels.Tools;
 using ReactiveUI;
-using Serilog;
 
 namespace B4U.Tests;
 
@@ -24,7 +26,7 @@ public sealed class NavToolViewModelTests : IDisposable
         Directory.CreateDirectory(_tempRoot);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task BecomingVisible_InDepotMode_RefreshesAndRestoresSelectedDepotPath()
     {
         var appState = new AppState
@@ -52,7 +54,7 @@ public sealed class NavToolViewModelTests : IDisposable
         Assert.Equal("//depot/main/file.txt", restoredPath);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task BecomingVisible_InWorkspaceMode_RefreshesAndRestoresSelectedLocalPath()
     {
         string filePath = Path.Combine(_tempRoot, "folder", "file.txt");
@@ -90,7 +92,7 @@ public sealed class NavToolViewModelTests : IDisposable
         Assert.Equal(filePath, restoredPath);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task RefreshCommand_UsesCurrentModeRefreshPath()
     {
         var appState = new AppState
@@ -112,7 +114,7 @@ public sealed class NavToolViewModelTests : IDisposable
         Assert.Equal(1, refreshCount);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task RefreshFileStatusesAsync_StartsMultipleFstatRequestsInParallel()
     {
         var appState = new AppState();
@@ -132,7 +134,7 @@ public sealed class NavToolViewModelTests : IDisposable
                 DepotFile = depotFile,
                 HaveRev = 1,
                 HeadRev = 1
-            }, new PerforceService(new LoggerConfiguration().CreateLogger())));
+            }, new StubPerforceService()));
         }
 
         int startedCount = 0;
@@ -169,7 +171,7 @@ public sealed class NavToolViewModelTests : IDisposable
     [Fact]
     public async Task RefreshLoadedChildrenAsync_StartsExpandedChildDirectoryRefreshesInParallel()
     {
-        var perforceService = new PerforceService(new LoggerConfiguration().CreateLogger());
+        var perforceService = new StubPerforceService();
         var root = new NavTreeItemViewModel(new FStatRecord
         {
             Dir = "//depot/main"
@@ -213,13 +215,16 @@ public sealed class NavToolViewModelTests : IDisposable
     private static NavToolViewModel CreateViewModel(AppState appState)
     {
         return new NavToolViewModel(
-            new LoggerConfiguration().CreateLogger(),
-            new PerforceService(new LoggerConfiguration().CreateLogger()),
+            Serilog.Log.Logger,
+            new StubPerforceService(),
             new StubNotificationService(),
-            appState);
+            appState)
+        {
+            DeferredDispatchPriority = DispatcherPriority.Default
+        };
     }
 
-    private static NavTreeItemViewModel CreateExpandedDirectory(string depotPath, PerforceService perforceService)
+    private static NavTreeItemViewModel CreateExpandedDirectory(string depotPath, StubPerforceService perforceService)
     {
         var item = new NavTreeItemViewModel(new FStatRecord
         {
