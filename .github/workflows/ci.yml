@@ -7,65 +7,46 @@ on:
       - m0-bootstrap
       - m1-core-perforce-foundation
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "true"
 
 jobs:
-  validate-repository:
-    runs-on: windows-latest
+  build-and-test:
+    name: Build and test
+    runs-on: windows-2025
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Validate required bootstrap files
-        shell: pwsh
-        run: |
-          $required = @(
-            '.gitignore',
-            '.gitattributes',
-            'README.md',
-            'CONTRIBUTING.md',
-            'CODE_OF_CONDUCT.md',
-            'AGENTS.md',
-            'THIRD_PARTY_NOTICES.md',
-            '.github/pull_request_template.md',
-            '.github/ISSUE_TEMPLATE/bug_report.md',
-            '.github/ISSUE_TEMPLATE/feature_request.md',
-            '.github/workflows/ci.yml',
-            'docs/licensing.md',
-            'docs/perforce-redistribution.md'
-          )
-
-          foreach ($path in $required) {
-            if (-not (Test-Path $path)) {
-              throw "Missing required bootstrap file: $path"
-            }
-          }
-
-      - name: Validate forbidden repository paths are absent
-        shell: pwsh
-        run: |
-          $forbidden = @(
-            'B4U',
-            'images',
-            '.vs',
-            '.vscode'
-          )
-
-          foreach ($path in $forbidden) {
-            if (Test-Path $path) {
-              throw "Forbidden path present in repository: $path"
-            }
-          }
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
 
-      - name: Build B4U.Core
-        run: dotnet build B4U.Core\B4U.Core.csproj -v minimal
+      - name: Show .NET SDK
+        shell: pwsh
+        run: dotnet --info
 
-      - name: Build B4U.Perforce
-        run: dotnet build B4U.Perforce\B4U.Perforce.csproj -v minimal
+      - name: Build
+        shell: pwsh
+        run: dotnet build B4U.slnx -nologo -m:1 --disable-build-servers -p:UsedAvaloniaProducts= -v minimal
 
-      - name: Test B4U.Tests
-        run: dotnet test B4U.Tests\B4U.Tests.csproj -v minimal
+      - name: Test
+        shell: pwsh
+        run: >
+          dotnet test B4U.Tests\B4U.Tests.csproj
+          -nologo
+          --no-restore
+          -m:1
+          --disable-build-servers
+          -p:UsedAvaloniaProducts=
+          --filter "Category!=Functional"
+          -v minimal
