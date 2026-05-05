@@ -16,6 +16,7 @@ public static class AppIconKeys
     public const string SettingsPageAppearance = "AppIcon.SettingsPage.Appearance";
     public const string SettingsPagePerformance = "AppIcon.SettingsPage.Performance";
     public const string SettingsPageDisplay = "AppIcon.SettingsPage.Display";
+    public const string SettingsPageAnimation = "AppIcon.SettingsPage.Animation";
     public const string SettingsPageDiff = "AppIcon.SettingsPage.Diff";
     public const string SettingsPageMerge = "AppIcon.SettingsPage.Merge";
     public const string ToolNav = "AppIcon.Tool.Nav";

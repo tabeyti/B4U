@@ -7,6 +7,7 @@
              xmlns:behav="using:B4U.Behaviors"
              xmlns:common="using:B4U.Common"
              xmlns:conv="using:B4U.Converters"
+             xmlns:ctrls="using:B4U.Controls"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
@@ -275,6 +276,271 @@
                                                        VerticalAlignment="Center"/>
                                         <TextBlock Text="items per page" VerticalAlignment="Center"/>
                                     </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
+                                    CornerRadius="8"
+                                    Padding="14"
+                                    IsVisible="{Binding IsAnimationPageSelected}">
+                                <StackPanel Spacing="16">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Ribbon Background" Classes="Subtitle"/>
+                                        <TextBlock Text="Tune the animated top bar globally. Changes are previewed in real-time and are only persisted when saved."
+                                                   Classes="Tertiary"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                    </StackPanel>
+
+                                    <!-- Fixed preview height keeps the animated sample comparable to the app top bar. -->
+                                    <Border Height="72"
+                                            CornerRadius="6"
+                                            ClipToBounds="True"
+                                            BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                                            BorderThickness="1">
+                                        <ctrls:RibbonBackground IsHitTestVisible="False"/>
+                                    </Border>
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="8">
+                                        <StackPanel Grid.Row="0"
+                                                    Grid.Column="0"
+                                                    Spacing="4">
+                                            <TextBlock Text="Ribbon Count" Classes="Subtitle"/>
+                                            <TextBlock Text="Fewer ribbons lower shader loop work and visual density."
+                                                       Classes="Tertiary"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        </StackPanel>
+                                        <NumericUpDown Grid.Row="0"
+                                                       Grid.Column="1"
+                                                       Value="{Binding RibbonCount}"
+                                                       Minimum="{Binding MinRibbonCount}"
+                                                       Maximum="{Binding MaxRibbonCount}"
+                                                       Increment="1"
+                                                       FormatString="0"
+                                                       Width="80"
+                                                       VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="8">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="Animation Speed" Classes="Subtitle"/>
+                                            <TextBlock Text="Lower values reduce visible motion while keeping the same draw cost."
+                                                       Classes="Tertiary"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="0"
+                                                   Grid.Column="1"
+                                                   Text="{Binding AnimationSpeed, StringFormat='{}{0:N2}'}"
+                                                   VerticalAlignment="Center"
+                                                   FontWeight="SemiBold"/>
+                                        <Slider Grid.Row="1"
+                                                Grid.Column="0"
+                                                Grid.ColumnSpan="2"
+                                                Value="{Binding AnimationSpeed, Mode=TwoWay}"
+                                                Minimum="{Binding MinAnimationSpeed}"
+                                                Maximum="{Binding MaxAnimationSpeed}"
+                                                TickFrequency="0.01"
+                                                TickPlacement="Outside"
+                                                IsSnapToTickEnabled="True"
+                                                Margin="0,8,0,0"/>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="8">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="Wave Height" Classes="Subtitle"/>
+                                            <TextBlock Text="Controls vertical ribbon travel within the top bar."
+                                                       Classes="Tertiary"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="0"
+                                                   Grid.Column="1"
+                                                   Text="{Binding WaveAmplitude, StringFormat='{}{0:N2}'}"
+                                                   VerticalAlignment="Center"
+                                                   FontWeight="SemiBold"/>
+                                        <Slider Grid.Row="1"
+                                                Grid.Column="0"
+                                                Grid.ColumnSpan="2"
+                                                Value="{Binding WaveAmplitude, Mode=TwoWay}"
+                                                Minimum="{Binding MinWaveAmplitude}"
+                                                Maximum="{Binding MaxWaveAmplitude}"
+                                                TickFrequency="0.01"
+                                                TickPlacement="Outside"
+                                                IsSnapToTickEnabled="True"
+                                                Margin="0,8,0,0"/>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="8">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="Wave Frequency" Classes="Subtitle"/>
+                                            <TextBlock Text="Controls how often the main wave repeats horizontally."
+                                                       Classes="Tertiary"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="0"
+                                                   Grid.Column="1"
+                                                   Text="{Binding WaveFrequency, StringFormat='{}{0:N2}'}"
+                                                   VerticalAlignment="Center"
+                                                   FontWeight="SemiBold"/>
+                                        <Slider Grid.Row="1"
+                                                Grid.Column="0"
+                                                Grid.ColumnSpan="2"
+                                                Value="{Binding WaveFrequency, Mode=TwoWay}"
+                                                Minimum="{Binding MinWaveFrequency}"
+                                                Maximum="{Binding MaxWaveFrequency}"
+                                                TickFrequency="0.1"
+                                                TickPlacement="Outside"
+                                                IsSnapToTickEnabled="True"
+                                                Margin="0,8,0,0"/>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="8">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="Wave Detail" Classes="Subtitle"/>
+                                            <TextBlock Text="Adds secondary motion variation to avoid a flat sine-wave look."
+                                                       Classes="Tertiary"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="0"
+                                                   Grid.Column="1"
+                                                   Text="{Binding WaveDetail, StringFormat='{}{0:N2}'}"
+                                                   VerticalAlignment="Center"
+                                                   FontWeight="SemiBold"/>
+                                        <Slider Grid.Row="1"
+                                                Grid.Column="0"
+                                                Grid.ColumnSpan="2"
+                                                Value="{Binding WaveDetail, Mode=TwoWay}"
+                                                Minimum="{Binding MinWaveDetail}"
+                                                Maximum="{Binding MaxWaveDetail}"
+                                                TickFrequency="0.1"
+                                                TickPlacement="Outside"
+                                                IsSnapToTickEnabled="True"
+                                                Margin="0,8,0,0"/>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="8">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="Ribbon Width" Classes="Subtitle"/>
+                                            <TextBlock Text="Controls the base thickness of each ribbon band."
+                                                       Classes="Tertiary"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="0"
+                                                   Grid.Column="1"
+                                                   Text="{Binding RibbonThickness, StringFormat='{}{0:N2}'}"
+                                                   VerticalAlignment="Center"
+                                                   FontWeight="SemiBold"/>
+                                        <Slider Grid.Row="1"
+                                                Grid.Column="0"
+                                                Grid.ColumnSpan="2"
+                                                Value="{Binding RibbonThickness, Mode=TwoWay}"
+                                                Minimum="{Binding MinRibbonThickness}"
+                                                Maximum="{Binding MaxRibbonThickness}"
+                                                TickFrequency="0.05"
+                                                TickPlacement="Outside"
+                                                IsSnapToTickEnabled="True"
+                                                Margin="0,8,0,0"/>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="8">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="Layer Spacing" Classes="Subtitle"/>
+                                            <TextBlock Text="Controls separation between stacked ribbon layers."
+                                                       Classes="Tertiary"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="0"
+                                                   Grid.Column="1"
+                                                   Text="{Binding LayerSpacing, StringFormat='{}{0:N2}'}"
+                                                   VerticalAlignment="Center"
+                                                   FontWeight="SemiBold"/>
+                                        <Slider Grid.Row="1"
+                                                Grid.Column="0"
+                                                Grid.ColumnSpan="2"
+                                                Value="{Binding LayerSpacing, Mode=TwoWay}"
+                                                Minimum="{Binding MinLayerSpacing}"
+                                                Maximum="{Binding MaxLayerSpacing}"
+                                                TickFrequency="0.01"
+                                                TickPlacement="Outside"
+                                                IsSnapToTickEnabled="True"
+                                                Margin="0,8,0,0"/>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="8">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="Shadow Strength" Classes="Subtitle"/>
+                                            <TextBlock Text="Controls contrast around ribbon edges."
+                                                       Classes="Tertiary"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="0"
+                                                   Grid.Column="1"
+                                                   Text="{Binding ShadowStrength, StringFormat='{}{0:N0}'}"
+                                                   VerticalAlignment="Center"
+                                                   FontWeight="SemiBold"/>
+                                        <Slider Grid.Row="1"
+                                                Grid.Column="0"
+                                                Grid.ColumnSpan="2"
+                                                Value="{Binding ShadowStrength, Mode=TwoWay}"
+                                                Minimum="{Binding MinShadowStrength}"
+                                                Maximum="{Binding MaxShadowStrength}"
+                                                TickFrequency="1"
+                                                TickPlacement="Outside"
+                                                IsSnapToTickEnabled="True"
+                                                Margin="0,8,0,0"/>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="8">
+                                        <StackPanel Grid.Row="0"
+                                                    Grid.Column="0"
+                                                    Spacing="4">
+                                            <TextBlock Text="Edge Glow" Classes="Subtitle"/>
+                                            <TextBlock Text="Adds a subtle highlight along ribbon edges without adding another pass."
+                                                       Classes="Tertiary"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="0"
+                                                   Grid.Column="1"
+                                                   Text="{Binding EdgeGlowStrength, StringFormat='{}{0:P0}'}"
+                                                   VerticalAlignment="Center"
+                                                   FontWeight="SemiBold"/>
+                                        <Slider Grid.Row="1"
+                                                Grid.Column="0"
+                                                Grid.ColumnSpan="2"
+                                                Value="{Binding EdgeGlowStrength, Mode=TwoWay}"
+                                                Minimum="{Binding MinEdgeGlowStrength}"
+                                                Maximum="{Binding MaxEdgeGlowStrength}"
+                                                TickFrequency="0.01"
+                                                TickPlacement="Outside"
+                                                IsSnapToTickEnabled="True"
+                                                Margin="0,8,0,0"/>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 

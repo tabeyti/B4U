@@ -6,7 +6,10 @@ using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using B4U.Configuration;
+using ReactiveUI;
 using SkiaSharp;
+using Splat;
 using System;
 using System.Diagnostics;
 
@@ -27,7 +30,18 @@ public class RibbonBackground : Control
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly DispatcherTimer _timer;
     private readonly SKRuntimeEffect _effect;
+    private IDisposable? _settingsSubscription;
     private ThemeVariant? _lastThemeVariant;
+
+    private int _ribbonCount = TopBarAnimationSettings.DefaultRibbonCount;
+    private float _edgeGlowStrength = (float)TopBarAnimationSettings.DefaultEdgeGlowStrength;
+    private float _animationSpeed = (float)TopBarAnimationSettings.DefaultAnimationSpeed;
+    private float _waveAmplitude = (float)TopBarAnimationSettings.DefaultWaveAmplitude;
+    private float _waveFrequency = (float)TopBarAnimationSettings.DefaultWaveFrequency;
+    private float _waveDetail = (float)TopBarAnimationSettings.DefaultWaveDetail;
+    private float _ribbonThickness = (float)TopBarAnimationSettings.DefaultRibbonThickness;
+    private float _layerSpacing = (float)TopBarAnimationSettings.DefaultLayerSpacing;
+    private float _shadowStrength = (float)TopBarAnimationSettings.DefaultShadowStrength;
 
     private float[] _backgroundColor = [22f / 255f, 22f / 255f, 26f / 255f];
     private float[] _palette0 = [72f / 255f, 40f / 255f, 112f / 255f];
@@ -44,16 +58,18 @@ uniform vec3 u_palette_1;
 uniform vec3 u_palette_2;
 uniform vec3 u_palette_3;
 uniform vec3 u_palette_4;
+uniform float u_ribbon_count;
+uniform float u_edge_glow_strength;
+uniform float u_animation_speed;
+uniform float u_wave_amplitude;
+uniform float u_wave_frequency;
+uniform float u_wave_detail;
+uniform float u_ribbon_thickness;
+uniform float u_layer_spacing;
+uniform float u_shadow_strength;
 
-const int LINE_COUNT = 5;
+const int MAX_LINE_COUNT = 8;
 
-const float TIME_SCALE = 0.08;
-const float WAVE_AMPLITUDE = 0.22;
-const float WAVE_FREQUENCY = 1.6;
-const float WAVE_DETAIL = 2.4;
-const float RIBBON_THICKNESS = 0.78;
-const float LAYER_SPACING_STRENGTH = 0.22;
-const float SHADOW_STRENGTH = 16.0;
 const float RIBBON_COLOR_MIX = 0.72;
 
 vec3 paletteColor(float index) {
@@ -79,30 +95,37 @@ vec4 main(vec2 fragCoord) {
     float aspect = u_resolution.x / max(u_resolution.y, 0.0001);
     uv.x *= aspect;
 
-    float t = u_time * TIME_SCALE;
+    float t = u_time * u_animation_speed;
     vec3 color = u_background_color;
+    float ribbonCount = clamp(floor(u_ribbon_count + 0.5), 1.0, float(MAX_LINE_COUNT));
 
-    for (int lineIndex = 0; lineIndex < LINE_COUNT; ++lineIndex) {
+    for (int lineIndex = 0; lineIndex < MAX_LINE_COUNT; ++lineIndex) {
         float i = float(lineIndex);
-        float layerRatio = (float(LINE_COUNT) - i) / float(LINE_COUNT);
+        if (i >= ribbonCount) {
+            continue;
+        }
+
+        float layerRatio = (ribbonCount - i) / ribbonCount;
 
         float line = 0.5
-            + WAVE_AMPLITUDE
-            * sin(3.0 * t + WAVE_FREQUENCY * uv.x + 0.3 * i)
-            * sin(WAVE_DETAIL * t + uv.x);
+            + u_wave_amplitude
+            * sin(3.0 * t + u_wave_frequency * uv.x + 0.3 * i)
+            * sin(u_wave_detail * t + uv.x);
 
-        float width = RIBBON_THICKNESS
+        float width = u_ribbon_thickness
             * (0.14 + 0.12 * sin(1.5 * t + sin(0.5 * t) * 1.5 * uv.x + i) * sin(0.5 * t + 0.5 * uv.x));
 
-        float spacing = LAYER_SPACING_STRENGTH * sin(1.0 * t + WAVE_FREQUENCY * uv.x) * layerRatio;
+        float spacing = u_layer_spacing * sin(1.0 * t + u_wave_frequency * uv.x) * layerRatio;
         float dist = abs(uv.y - line + spacing) - width * layerRatio * 0.5;
-        float shadowDrop = SHADOW_STRENGTH / (abs(spacing) + 0.1);
+        float shadowDrop = u_shadow_strength / (abs(spacing) + 0.1);
 
         if (dist > 0.0) {
             float shadowMix = mix(0.75, 1.0, 1.0 - exp(-shadowDrop * dist));
             color *= vec3(shadowMix);
         } else {
             color = paletteColor(i);
+            float edgeGlow = 1.0 - smoothstep(0.0, width * 0.35, -dist);
+            color = mix(color, u_palette_4, edgeGlow * u_edge_glow_strength);
         }
     }
 
@@ -124,6 +147,7 @@ vec4 main(vec2 fragCoord) {
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        SubscribeToSettings();
         if (!_timer.IsEnabled)
         {
             _timer.Start();
@@ -137,6 +161,9 @@ vec4 main(vec2 fragCoord) {
         {
             _timer.Stop();
         }
+
+        _settingsSubscription?.Dispose();
+        _settingsSubscription = null;
     }
 
     public override void Render(DrawingContext context)
@@ -153,7 +180,59 @@ vec4 main(vec2 fragCoord) {
             _palette1,
             _palette2,
             _palette3,
-            _palette4));
+            _palette4,
+            _ribbonCount,
+            _edgeGlowStrength,
+            _animationSpeed,
+            _waveAmplitude,
+            _waveFrequency,
+            _waveDetail,
+            _ribbonThickness,
+            _layerSpacing,
+            _shadowStrength));
+    }
+
+    private void SubscribeToSettings()
+    {
+        if (_settingsSubscription != null)
+        {
+            return;
+        }
+
+        UserSettings? userSettings = Locator.Current.GetService<UserSettings>();
+        TopBarAnimationSettings? settings = userSettings?.TopBarAnimation;
+        if (settings == null)
+        {
+            return;
+        }
+
+        ApplyAnimationSettings(settings);
+        _settingsSubscription = settings
+            .Changed
+            .Subscribe(_ =>
+            {
+                ApplyAnimationSettings(settings);
+                InvalidateVisual();
+            });
+    }
+
+    private void ApplyAnimationSettings(TopBarAnimationSettings settings)
+    {
+        _ribbonCount = Math.Clamp(
+            settings.RibbonCount,
+            TopBarAnimationSettings.MinRibbonCount,
+            TopBarAnimationSettings.MaxRibbonCount);
+        _edgeGlowStrength = (float)Math.Clamp(
+            settings.EdgeGlowStrength,
+            TopBarAnimationSettings.MinEdgeGlowStrength,
+            TopBarAnimationSettings.MaxEdgeGlowStrength);
+        _animationSpeed = (float)Math.Clamp(settings.AnimationSpeed, TopBarAnimationSettings.MinAnimationSpeed, TopBarAnimationSettings.MaxAnimationSpeed);
+        _waveAmplitude = (float)Math.Clamp(settings.WaveAmplitude, TopBarAnimationSettings.MinWaveAmplitude, TopBarAnimationSettings.MaxWaveAmplitude);
+        _waveFrequency = (float)Math.Clamp(settings.WaveFrequency, TopBarAnimationSettings.MinWaveFrequency, TopBarAnimationSettings.MaxWaveFrequency);
+        _waveDetail = (float)Math.Clamp(settings.WaveDetail, TopBarAnimationSettings.MinWaveDetail, TopBarAnimationSettings.MaxWaveDetail);
+        _ribbonThickness = (float)Math.Clamp(settings.RibbonThickness, TopBarAnimationSettings.MinRibbonThickness, TopBarAnimationSettings.MaxRibbonThickness);
+        _layerSpacing = (float)Math.Clamp(settings.LayerSpacing, TopBarAnimationSettings.MinLayerSpacing, TopBarAnimationSettings.MaxLayerSpacing);
+        _shadowStrength = (float)Math.Clamp(settings.ShadowStrength, TopBarAnimationSettings.MinShadowStrength, TopBarAnimationSettings.MaxShadowStrength);
     }
 
     private void UpdateThemeColorsIfNeeded()
@@ -227,6 +306,15 @@ vec4 main(vec2 fragCoord) {
         private readonly float[] _palette2;
         private readonly float[] _palette3;
         private readonly float[] _palette4;
+        private readonly int _ribbonCount;
+        private readonly float _edgeGlowStrength;
+        private readonly float _animationSpeed;
+        private readonly float _waveAmplitude;
+        private readonly float _waveFrequency;
+        private readonly float _waveDetail;
+        private readonly float _ribbonThickness;
+        private readonly float _layerSpacing;
+        private readonly float _shadowStrength;
 
         public RibbonOp(
             Rect rect,
@@ -237,7 +325,16 @@ vec4 main(vec2 fragCoord) {
             float[] palette1,
             float[] palette2,
             float[] palette3,
-            float[] palette4)
+            float[] palette4,
+            int ribbonCount,
+            float edgeGlowStrength,
+            float animationSpeed,
+            float waveAmplitude,
+            float waveFrequency,
+            float waveDetail,
+            float ribbonThickness,
+            float layerSpacing,
+            float shadowStrength)
         {
             _rect = rect;
             _effect = effect;
@@ -248,6 +345,15 @@ vec4 main(vec2 fragCoord) {
             _palette2 = palette2;
             _palette3 = palette3;
             _palette4 = palette4;
+            _ribbonCount = ribbonCount;
+            _edgeGlowStrength = edgeGlowStrength;
+            _animationSpeed = animationSpeed;
+            _waveAmplitude = waveAmplitude;
+            _waveFrequency = waveFrequency;
+            _waveDetail = waveDetail;
+            _ribbonThickness = ribbonThickness;
+            _layerSpacing = layerSpacing;
+            _shadowStrength = shadowStrength;
         }
 
         public Rect Bounds => _rect;
@@ -283,6 +389,15 @@ vec4 main(vec2 fragCoord) {
             uniforms["u_palette_2"] = _palette2;
             uniforms["u_palette_3"] = _palette3;
             uniforms["u_palette_4"] = _palette4;
+            uniforms["u_ribbon_count"] = (float)_ribbonCount;
+            uniforms["u_edge_glow_strength"] = _edgeGlowStrength;
+            uniforms["u_animation_speed"] = _animationSpeed;
+            uniforms["u_wave_amplitude"] = _waveAmplitude;
+            uniforms["u_wave_frequency"] = _waveFrequency;
+            uniforms["u_wave_detail"] = _waveDetail;
+            uniforms["u_ribbon_thickness"] = _ribbonThickness;
+            uniforms["u_layer_spacing"] = _layerSpacing;
+            uniforms["u_shadow_strength"] = _shadowStrength;
 
             using var shader = _effect.ToShader(uniforms);
             using var paint = new SKPaint { Shader = shader };

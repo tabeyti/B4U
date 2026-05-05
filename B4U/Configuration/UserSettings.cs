@@ -97,6 +97,11 @@ namespace B4U.Configuration
         public UiCustomizationSettings UiCustomization { get; set; } = new();
 
         /// <summary>
+        /// Global settings for animated top-bar backgrounds.
+        /// </summary>
+        public TopBarAnimationSettings TopBarAnimation { get; set; } = new();
+
+        /// <summary>
         /// Whether the application is in normal or compact mode.
         /// </summary>
         [Reactive] private bool _isCompactMode = false;
@@ -186,6 +191,7 @@ namespace B4U.Configuration
             {
                 Icons = new Dictionary<string, string>(userSettings.UiCustomization?.Icons ?? new Dictionary<string, string>())
             };
+            TopBarAnimation = userSettings.TopBarAnimation?.Clone() ?? new TopBarAnimationSettings();
         }
 
         /// <summary>

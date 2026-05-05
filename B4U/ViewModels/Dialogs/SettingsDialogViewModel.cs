@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -25,6 +26,7 @@ public enum SettingsPageId
     Appearance,
     Performance,
     Display,
+    Animation,
     Diff,
     Merge
 }
@@ -78,6 +80,15 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private int _originalAutoRefreshInterval;
     private int _originalDefaultPageSize;
     private double _originalFontScale;
+    private int _originalRibbonCount;
+    private double _originalEdgeGlowStrength;
+    private double _originalAnimationSpeed;
+    private double _originalWaveAmplitude;
+    private double _originalWaveFrequency;
+    private double _originalWaveDetail;
+    private double _originalRibbonThickness;
+    private double _originalLayerSpacing;
+    private double _originalShadowStrength;
 
     /// <summary>
     /// Available settings pages displayed in the left sidebar.
@@ -87,6 +98,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         new SettingsPageOption(SettingsPageId.Appearance, "Appearance", "Theme, compact mode, typography scale", AppIconKeys.SettingsPageAppearance),
         new SettingsPageOption(SettingsPageId.Performance, "Performance", "Auto-refresh and polling behavior", AppIconKeys.SettingsPagePerformance),
         new SettingsPageOption(SettingsPageId.Display, "Display", "Default list density and pagination", AppIconKeys.SettingsPageDisplay),
+        new SettingsPageOption(SettingsPageId.Animation, "Animation", "Top bar animation tuning", AppIconKeys.SettingsPageAnimation),
         new SettingsPageOption(SettingsPageId.Diff, "Diff", "External diff application settings", AppIconKeys.SettingsPageDiff),
         new SettingsPageOption(SettingsPageId.Merge, "Merge", "External merge application settings", AppIconKeys.SettingsPageMerge),
     ];
@@ -110,6 +122,11 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// True when the display page is selected.
     /// </summary>
     public bool IsDisplayPageSelected => SelectedPage?.Id == SettingsPageId.Display;
+
+    /// <summary>
+    /// True when the animation page is selected.
+    /// </summary>
+    public bool IsAnimationPageSelected => SelectedPage?.Id == SettingsPageId.Animation;
 
     /// <summary>
     /// True when the diff page is selected.
@@ -193,6 +210,141 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// Maximum global font scale.
     /// </summary>
     public double MaxFontScale => UserSettings.MaxFontScale;
+
+    /// <summary>
+    /// Number of ribbons rendered in the top-bar ribbon animation.
+    /// </summary>
+    [Reactive] private int _ribbonCount = TopBarAnimationSettings.DefaultRibbonCount;
+
+    /// <summary>
+    /// Minimum number of ribbons rendered by the ribbon animation.
+    /// </summary>
+    public int MinRibbonCount => TopBarAnimationSettings.MinRibbonCount;
+
+    /// <summary>
+    /// Maximum number of ribbons rendered by the ribbon animation.
+    /// </summary>
+    public int MaxRibbonCount => TopBarAnimationSettings.MaxRibbonCount;
+
+    /// <summary>
+    /// Strength of the ribbon edge highlight effect.
+    /// </summary>
+    [Reactive] private double _edgeGlowStrength = TopBarAnimationSettings.DefaultEdgeGlowStrength;
+
+    /// <summary>
+    /// Minimum ribbon edge highlight strength.
+    /// </summary>
+    public double MinEdgeGlowStrength => TopBarAnimationSettings.MinEdgeGlowStrength;
+
+    /// <summary>
+    /// Maximum ribbon edge highlight strength.
+    /// </summary>
+    public double MaxEdgeGlowStrength => TopBarAnimationSettings.MaxEdgeGlowStrength;
+
+    /// <summary>
+    /// Speed multiplier for the ribbon animation.
+    /// </summary>
+    [Reactive] private double _animationSpeed = TopBarAnimationSettings.DefaultAnimationSpeed;
+
+    /// <summary>
+    /// Minimum animation speed.
+    /// </summary>
+    public double MinAnimationSpeed => TopBarAnimationSettings.MinAnimationSpeed;
+
+    /// <summary>
+    /// Maximum animation speed.
+    /// </summary>
+    public double MaxAnimationSpeed => TopBarAnimationSettings.MaxAnimationSpeed;
+
+    /// <summary>
+    /// Vertical travel range for the ribbon waves.
+    /// </summary>
+    [Reactive] private double _waveAmplitude = TopBarAnimationSettings.DefaultWaveAmplitude;
+
+    /// <summary>
+    /// Minimum vertical wave height.
+    /// </summary>
+    public double MinWaveAmplitude => TopBarAnimationSettings.MinWaveAmplitude;
+
+    /// <summary>
+    /// Maximum vertical wave height.
+    /// </summary>
+    public double MaxWaveAmplitude => TopBarAnimationSettings.MaxWaveAmplitude;
+
+    /// <summary>
+    /// Horizontal wave repetition across the top bar.
+    /// </summary>
+    [Reactive] private double _waveFrequency = TopBarAnimationSettings.DefaultWaveFrequency;
+
+    /// <summary>
+    /// Minimum horizontal wave frequency.
+    /// </summary>
+    public double MinWaveFrequency => TopBarAnimationSettings.MinWaveFrequency;
+
+    /// <summary>
+    /// Maximum horizontal wave frequency.
+    /// </summary>
+    public double MaxWaveFrequency => TopBarAnimationSettings.MaxWaveFrequency;
+
+    /// <summary>
+    /// Secondary wave detail used to break up the ribbon motion.
+    /// </summary>
+    [Reactive] private double _waveDetail = TopBarAnimationSettings.DefaultWaveDetail;
+
+    /// <summary>
+    /// Minimum secondary wave detail.
+    /// </summary>
+    public double MinWaveDetail => TopBarAnimationSettings.MinWaveDetail;
+
+    /// <summary>
+    /// Maximum secondary wave detail.
+    /// </summary>
+    public double MaxWaveDetail => TopBarAnimationSettings.MaxWaveDetail;
+
+    /// <summary>
+    /// Base thickness for each ribbon band.
+    /// </summary>
+    [Reactive] private double _ribbonThickness = TopBarAnimationSettings.DefaultRibbonThickness;
+
+    /// <summary>
+    /// Minimum base ribbon width.
+    /// </summary>
+    public double MinRibbonThickness => TopBarAnimationSettings.MinRibbonThickness;
+
+    /// <summary>
+    /// Maximum base ribbon width.
+    /// </summary>
+    public double MaxRibbonThickness => TopBarAnimationSettings.MaxRibbonThickness;
+
+    /// <summary>
+    /// Separation strength between ribbon layers.
+    /// </summary>
+    [Reactive] private double _layerSpacing = TopBarAnimationSettings.DefaultLayerSpacing;
+
+    /// <summary>
+    /// Minimum spacing between ribbon layers.
+    /// </summary>
+    public double MinLayerSpacing => TopBarAnimationSettings.MinLayerSpacing;
+
+    /// <summary>
+    /// Maximum spacing between ribbon layers.
+    /// </summary>
+    public double MaxLayerSpacing => TopBarAnimationSettings.MaxLayerSpacing;
+
+    /// <summary>
+    /// Strength of the shadowing around ribbon edges.
+    /// </summary>
+    [Reactive] private double _shadowStrength = TopBarAnimationSettings.DefaultShadowStrength;
+
+    /// <summary>
+    /// Minimum shadow strength around ribbon edges.
+    /// </summary>
+    public double MinShadowStrength => TopBarAnimationSettings.MinShadowStrength;
+
+    /// <summary>
+    /// Maximum shadow strength around ribbon edges.
+    /// </summary>
+    public double MaxShadowStrength => TopBarAnimationSettings.MaxShadowStrength;
 
     /// <summary>
     /// Whether there are unsaved changes.
@@ -342,6 +494,15 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalDefaultPageSize = userSettings.DefaultPageSize;
         _originalIsCompactMode = userSettings.IsCompactMode;
         _originalFontScale = userSettings.FontScale;
+        _originalRibbonCount = userSettings.TopBarAnimation.RibbonCount;
+        _originalEdgeGlowStrength = userSettings.TopBarAnimation.EdgeGlowStrength;
+        _originalAnimationSpeed = userSettings.TopBarAnimation.AnimationSpeed;
+        _originalWaveAmplitude = userSettings.TopBarAnimation.WaveAmplitude;
+        _originalWaveFrequency = userSettings.TopBarAnimation.WaveFrequency;
+        _originalWaveDetail = userSettings.TopBarAnimation.WaveDetail;
+        _originalRibbonThickness = userSettings.TopBarAnimation.RibbonThickness;
+        _originalLayerSpacing = userSettings.TopBarAnimation.LayerSpacing;
+        _originalShadowStrength = userSettings.TopBarAnimation.ShadowStrength;
         _originalUseExternalDiff = userSettings.ExternalDiff.UseExternalDiff;
         _originalExternalDiffApplication = userSettings.ExternalDiff.Application;
         _originalExternalDiffArguments = userSettings.ExternalDiff.Arguments;
@@ -358,6 +519,15 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         AutoRefreshIntervalMinutes = autoRefreshService.IntervalMinutes;
         DefaultPageSize = userSettings.DefaultPageSize;
         FontScale = userSettings.FontScale;
+        RibbonCount = userSettings.TopBarAnimation.RibbonCount;
+        EdgeGlowStrength = userSettings.TopBarAnimation.EdgeGlowStrength;
+        AnimationSpeed = userSettings.TopBarAnimation.AnimationSpeed;
+        WaveAmplitude = userSettings.TopBarAnimation.WaveAmplitude;
+        WaveFrequency = userSettings.TopBarAnimation.WaveFrequency;
+        WaveDetail = userSettings.TopBarAnimation.WaveDetail;
+        RibbonThickness = userSettings.TopBarAnimation.RibbonThickness;
+        LayerSpacing = userSettings.TopBarAnimation.LayerSpacing;
+        ShadowStrength = userSettings.TopBarAnimation.ShadowStrength;
         UseExternalDiff = userSettings.ExternalDiff.UseExternalDiff;
         ExternalDiffApplication = userSettings.ExternalDiff.Application;
         ExternalDiffArguments = userSettings.ExternalDiff.Arguments;
@@ -372,6 +542,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                 this.RaisePropertyChanged(nameof(IsAppearancePageSelected));
                 this.RaisePropertyChanged(nameof(IsPerformancePageSelected));
                 this.RaisePropertyChanged(nameof(IsDisplayPageSelected));
+                this.RaisePropertyChanged(nameof(IsAnimationPageSelected));
                 this.RaisePropertyChanged(nameof(IsDiffPageSelected));
                 this.RaisePropertyChanged(nameof(IsMergePageSelected));
             });
@@ -406,6 +577,22 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
 
+        Observable.Merge(
+                this.WhenAnyValue(x => x.RibbonCount).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.EdgeGlowStrength).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.AnimationSpeed).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.WaveAmplitude).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.WaveFrequency).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.WaveDetail).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.RibbonThickness).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.LayerSpacing).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.ShadowStrength).Select(_ => Unit.Default))
+            .Subscribe(_ =>
+            {
+                ApplyTopBarAnimation();
+                UpdateHasChanges();
+            });
+
         // Track external diff changes
         this.WhenAnyValue(x => x.UseExternalDiff, x => x.ExternalDiffApplication, x => x.ExternalDiffArguments)
             .Skip(1)
@@ -425,6 +612,15 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      (AutoRefreshIntervalMinutes != _originalAutoRefreshInterval) ||
                      (DefaultPageSize != _originalDefaultPageSize) ||
                      Math.Abs(FontScale - _originalFontScale) > 0.0001 ||
+                     (RibbonCount != _originalRibbonCount) ||
+                     Math.Abs(EdgeGlowStrength - _originalEdgeGlowStrength) > 0.0001 ||
+                     Math.Abs(AnimationSpeed - _originalAnimationSpeed) > 0.0001 ||
+                     Math.Abs(WaveAmplitude - _originalWaveAmplitude) > 0.0001 ||
+                     Math.Abs(WaveFrequency - _originalWaveFrequency) > 0.0001 ||
+                     Math.Abs(WaveDetail - _originalWaveDetail) > 0.0001 ||
+                     Math.Abs(RibbonThickness - _originalRibbonThickness) > 0.0001 ||
+                     Math.Abs(LayerSpacing - _originalLayerSpacing) > 0.0001 ||
+                     Math.Abs(ShadowStrength - _originalShadowStrength) > 0.0001 ||
                      (UseExternalDiff != _originalUseExternalDiff) ||
                      (ExternalDiffApplication != _originalExternalDiffApplication) ||
                      (ExternalDiffArguments != _originalExternalDiffArguments) ||
@@ -465,6 +661,48 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         }
     }
 
+    private void ApplyTopBarAnimation()
+    {
+        _userSettings.TopBarAnimation.RibbonCount = Math.Clamp(
+            RibbonCount,
+            TopBarAnimationSettings.MinRibbonCount,
+            TopBarAnimationSettings.MaxRibbonCount);
+        _userSettings.TopBarAnimation.EdgeGlowStrength = Math.Clamp(
+            EdgeGlowStrength,
+            TopBarAnimationSettings.MinEdgeGlowStrength,
+            TopBarAnimationSettings.MaxEdgeGlowStrength);
+        _userSettings.TopBarAnimation.AnimationSpeed = Math.Clamp(AnimationSpeed, TopBarAnimationSettings.MinAnimationSpeed, TopBarAnimationSettings.MaxAnimationSpeed);
+        _userSettings.TopBarAnimation.WaveAmplitude = Math.Clamp(WaveAmplitude, TopBarAnimationSettings.MinWaveAmplitude, TopBarAnimationSettings.MaxWaveAmplitude);
+        _userSettings.TopBarAnimation.WaveFrequency = Math.Clamp(WaveFrequency, TopBarAnimationSettings.MinWaveFrequency, TopBarAnimationSettings.MaxWaveFrequency);
+        _userSettings.TopBarAnimation.WaveDetail = Math.Clamp(WaveDetail, TopBarAnimationSettings.MinWaveDetail, TopBarAnimationSettings.MaxWaveDetail);
+        _userSettings.TopBarAnimation.RibbonThickness = Math.Clamp(RibbonThickness, TopBarAnimationSettings.MinRibbonThickness, TopBarAnimationSettings.MaxRibbonThickness);
+        _userSettings.TopBarAnimation.LayerSpacing = Math.Clamp(LayerSpacing, TopBarAnimationSettings.MinLayerSpacing, TopBarAnimationSettings.MaxLayerSpacing);
+        _userSettings.TopBarAnimation.ShadowStrength = Math.Clamp(ShadowStrength, TopBarAnimationSettings.MinShadowStrength, TopBarAnimationSettings.MaxShadowStrength);
+    }
+
+    private void ApplyTopBarAnimation(
+        int ribbonCount,
+        double edgeGlowStrength,
+        double animationSpeed,
+        double waveAmplitude,
+        double waveFrequency,
+        double waveDetail,
+        double ribbonThickness,
+        double layerSpacing,
+        double shadowStrength)
+    {
+        RibbonCount = ribbonCount;
+        EdgeGlowStrength = edgeGlowStrength;
+        AnimationSpeed = animationSpeed;
+        WaveAmplitude = waveAmplitude;
+        WaveFrequency = waveFrequency;
+        WaveDetail = waveDetail;
+        RibbonThickness = ribbonThickness;
+        LayerSpacing = layerSpacing;
+        ShadowStrength = shadowStrength;
+        ApplyTopBarAnimation();
+    }
+
     /// <summary>
     /// Override to save settings before closing.
     /// </summary>
@@ -495,6 +733,17 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
 
         _userSettings.FontScale = FontScale;
         _originalFontScale = FontScale;
+
+        ApplyTopBarAnimation();
+        _originalRibbonCount = RibbonCount;
+        _originalEdgeGlowStrength = EdgeGlowStrength;
+        _originalAnimationSpeed = AnimationSpeed;
+        _originalWaveAmplitude = WaveAmplitude;
+        _originalWaveFrequency = WaveFrequency;
+        _originalWaveDetail = WaveDetail;
+        _originalRibbonThickness = RibbonThickness;
+        _originalLayerSpacing = LayerSpacing;
+        _originalShadowStrength = ShadowStrength;
 
         // Save external diff settings
         _userSettings.ExternalDiff.UseExternalDiff = UseExternalDiff;
@@ -528,6 +777,16 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         // Revert to original theme
         ApplyTheme(_originalTheme);
         ApplyFontScale(_originalFontScale);
+        ApplyTopBarAnimation(
+            _originalRibbonCount,
+            _originalEdgeGlowStrength,
+            _originalAnimationSpeed,
+            _originalWaveAmplitude,
+            _originalWaveFrequency,
+            _originalWaveDetail,
+            _originalRibbonThickness,
+            _originalLayerSpacing,
+            _originalShadowStrength);
         _logger.Debug("Settings cancelled, reverted to original theme: {Theme}", _originalTheme);
         return base.OnCancelAsync();
     }

@@ -14,6 +14,7 @@
     <x:String x:Key="AppIcon.SettingsPage.Appearance">mdi-palette</x:String>
     <x:String x:Key="AppIcon.SettingsPage.Performance">mdi-speedometer</x:String>
     <x:String x:Key="AppIcon.SettingsPage.Display">mdi-view-grid</x:String>
+    <x:String x:Key="AppIcon.SettingsPage.Animation">mdi-wave</x:String>
     <x:String x:Key="AppIcon.SettingsPage.Diff">mdi-file-compare</x:String>
     <x:String x:Key="AppIcon.SettingsPage.Merge">mdi-source-merge</x:String>
     <x:String x:Key="AppIcon.Tool.Nav">mdi-file-tree</x:String>

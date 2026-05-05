@@ -5,18 +5,19 @@ precision mediump int;
 
 uniform vec2 u_resolution;
 uniform float u_time;
+uniform float u_ribbon_count;
+uniform float u_edge_glow_strength;
+uniform float u_animation_speed;
+uniform float u_wave_amplitude;
+uniform float u_wave_frequency;
+uniform float u_wave_detail;
+uniform float u_ribbon_thickness;
+uniform float u_layer_spacing;
+uniform float u_shadow_strength;
 
 #define iResolution vec3(u_resolution, 1.0)
 #define iTime u_time
 
-// Global tuning knobs.
-const float TIME_SCALE = 0.08;
-const float WAVE_AMPLITUDE = 0.22;
-const float WAVE_FREQUENCY = 1.6;
-const float WAVE_DETAIL = 2.4;
-const float RIBBON_THICKNESS = 0.78;
-const float LAYER_SPACING_STRENGTH = 0.22;
-const float SHADOW_STRENGTH = 16.0;
 const vec3 BACKGROUND_COLOR = vec3(22.0, 22.0, 26.0) / 255.0; // SemiBackground0Color
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord);
@@ -38,7 +39,7 @@ vec3 paletteColor(float index)
     return vec3(79.0, 81.0, 89.0) / 255.0;                   // SemiBackground4Color
 }
 
-const int LINE_COUNT = 5;
+const int MAX_LINE_COUNT = 8;
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord)
 {
@@ -46,24 +47,30 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     float aspect = iResolution.x / iResolution.y;
     uv.x *= aspect;
 
-    float t = iTime * TIME_SCALE;
+    float t = iTime * u_animation_speed;
     vec3 color = BACKGROUND_COLOR;
+    float ribbonCount = clamp(floor(u_ribbon_count + 0.5), 1.0, float(MAX_LINE_COUNT));
 
-    for (int lineIndex = 0; lineIndex < LINE_COUNT; lineIndex++)
+    for (int lineIndex = 0; lineIndex < MAX_LINE_COUNT; lineIndex++)
     {
         float i = float(lineIndex);
-        float line = 0.5
-            + WAVE_AMPLITUDE
-            * sin(3.0 * t + WAVE_FREQUENCY * uv.x + 0.3 * i)
-            * sin(WAVE_DETAIL * t + uv.x);
+        if (i >= ribbonCount)
+        {
+            continue;
+        }
 
-        float width = RIBBON_THICKNESS
+        float line = 0.5
+            + u_wave_amplitude
+            * sin(3.0 * t + u_wave_frequency * uv.x + 0.3 * i)
+            * sin(u_wave_detail * t + uv.x);
+
+        float width = u_ribbon_thickness
             * (0.14 + (0.12 * sin(1.5 * t + sin(0.5 * t) * 1.5 * uv.x + i) * sin(0.5 * t + 0.5 * uv.x)));
 
-        float layerRatio = (float(LINE_COUNT) - i) / float(LINE_COUNT);
-        float space = LAYER_SPACING_STRENGTH * sin(1.0 * t + WAVE_FREQUENCY * uv.x) * layerRatio;
+        float layerRatio = (ribbonCount - i) / ribbonCount;
+        float space = u_layer_spacing * sin(1.0 * t + u_wave_frequency * uv.x) * layerRatio;
         float dist = abs(uv.y - line + space) - width * layerRatio * 0.5;
-        float shadowDrop = SHADOW_STRENGTH / (abs(space) + 0.1);
+        float shadowDrop = u_shadow_strength / (abs(space) + 0.1);
 
         if (dist > 0.0)
         {
@@ -72,6 +79,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
         else
         {
             color = paletteColor(i);
+            float edgeGlow = 1.0 - smoothstep(0.0, width * 0.35, -dist);
+            color = mix(color, paletteColor(4.0), edgeGlow * u_edge_glow_strength);
         }
     }
 
