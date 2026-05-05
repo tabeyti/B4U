@@ -220,6 +220,36 @@ public static partial class PerforceServiceExtensions
         return await SaveSpecAsync(svc, "user", updatedSpec).ConfigureAwait(false);
     }
 
+    public static async Task<bool> SetUserPasswordAsync(
+        this PerforceService svc,
+        string userName,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrEmpty(password))
+        {
+            return false;
+        }
+
+        try
+        {
+            string? response = await svc.RunCliTextWithInputAsync(
+                "passwd",
+                [userName],
+                () => $"{password}{Environment.NewLine}{password}{Environment.NewLine}").ConfigureAwait(false);
+
+            return !string.IsNullOrWhiteSpace(response)
+                && !response.Contains("error", StringComparison.OrdinalIgnoreCase)
+                && !response.Contains("can't", StringComparison.OrdinalIgnoreCase)
+                && !response.Contains("failed", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex)
+        {
+            svc.Logger.Error(ex, "Failed to set password for user {User}", userName);
+            return false;
+        }
+    }
+
     public static Task<string?> SyncAsync(this PerforceService svc, string pathSpec, bool force = false, CancellationToken cancellationToken = default)
     {
         var args = new List<string>();
@@ -417,12 +447,20 @@ public static partial class PerforceServiceExtensions
         var result = new SpecSaveResult();
         try
         {
-            IReadOnlyList<JsonElement> response = await svc.RunWithInputAsync(command, ["-i"], () => updatedSpec).ConfigureAwait(false);
-            string message = string.Join(
-                Environment.NewLine,
-                response.Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()).Where(x => !string.IsNullOrWhiteSpace(x)));
+            string? response = await svc.RunCliTextWithInputAsync(
+                command,
+                ["-i"],
+                () => updatedSpec.EndsWith('\n') ? updatedSpec : $"{updatedSpec}\n").ConfigureAwait(false);
+            string message = response ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                result.Message = $"No response returned while saving {command} spec.";
+                return result;
+            }
 
-            result.Success = true;
+            result.Success = !message.Contains("error", StringComparison.OrdinalIgnoreCase)
+                && !message.Contains("can't", StringComparison.OrdinalIgnoreCase)
+                && !message.Contains("failed", StringComparison.OrdinalIgnoreCase);
             result.Message = message;
             return result;
         }

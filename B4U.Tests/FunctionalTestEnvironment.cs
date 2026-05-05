@@ -54,6 +54,14 @@ internal sealed class FunctionalTestEnvironment
         {
             _ = await service.LoginAsync(Password).ConfigureAwait(false);
         }
+        else
+        {
+            string? ticket = await service.GetLoginTicketAsync().ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(ticket))
+            {
+                service.Password = ticket;
+            }
+        }
 
         return service;
     }

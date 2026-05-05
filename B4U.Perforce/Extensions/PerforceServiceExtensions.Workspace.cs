@@ -113,19 +113,22 @@ public static partial class PerforceServiceExtensions
         string updatedSpec = UpdateWorkspaceSpecText(template, spec);
         try
         {
-            IReadOnlyList<JsonElement> response = await svc.RunWithInputAsync(
+            string? response = await svc.RunCliTextWithInputAsync(
                 "client",
                 ["-i"],
-                () => updatedSpec).ConfigureAwait(false);
+                () => updatedSpec.EndsWith('\n') ? updatedSpec : $"{updatedSpec}\n").ConfigureAwait(false);
 
-            string message = string.Join(
-                Environment.NewLine,
-                response.Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()).Where(x => !string.IsNullOrWhiteSpace(x)));
+            string message = response ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                result.Message = $"No response returned while saving workspace '{spec.Client}'.";
+                return result;
+            }
 
-            result.Success = true;
-            result.Message = string.IsNullOrWhiteSpace(message)
-                ? $"Workspace '{spec.Client}' saved."
-                : message;
+            result.Success = !message.Contains("error", StringComparison.OrdinalIgnoreCase)
+                && !message.Contains("can't", StringComparison.OrdinalIgnoreCase)
+                && !message.Contains("failed", StringComparison.OrdinalIgnoreCase);
+            result.Message = message;
             return result;
         }
         catch (Exception ex)

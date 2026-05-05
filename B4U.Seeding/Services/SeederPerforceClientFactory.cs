@@ -33,6 +33,14 @@ internal sealed class SeederPerforceClientFactory
         {
             _ = await service.LoginAsync(_settings.Connection.Password).ConfigureAwait(false);
         }
+        else
+        {
+            string? ticket = await service.GetLoginTicketAsync().ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(ticket))
+            {
+                service.Password = ticket;
+            }
+        }
 
         return service;
     }

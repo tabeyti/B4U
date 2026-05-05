@@ -4,7 +4,8 @@ public enum SeedVerb
 {
     Seed,
     Verify,
-    Cleanup
+    Cleanup,
+    ResolveFixture
 }
 
 public enum SeedProfile
@@ -33,12 +34,21 @@ public sealed class SeedSettings
 {
     public SeedProfile Profile { get; set; } = SeedProfile.Full;
     public SeedConnectionSettings Connection { get; set; } = new();
+    public SeedFunctionalAccountSettings FunctionalAccount { get; set; } = new();
     public SeedNamespaceSettings Namespace { get; set; } = new();
     public SeedGitSourceSettings GitSource { get; set; } = new();
     public SeedTopologySettings Topology { get; set; } = new();
     public SeedReplaySettings Replay { get; set; } = new();
     public SeedVerificationSettings Verification { get; set; } = new();
     public SeedOutputSettings Output { get; set; } = new();
+}
+
+public sealed class SeedFunctionalAccountSettings
+{
+    public string User { get; set; } = string.Empty;
+    public string Client { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+    public string PasswordEnvVar { get; set; } = string.Empty;
 }
 
 public sealed class SeedConnectionSettings

@@ -11,7 +11,8 @@ internal static class SeedCommandLine
             throw new InvalidOperationException(BuildUsage());
         }
 
-        if (!Enum.TryParse<SeedVerb>(args[0], ignoreCase: true, out SeedVerb verb))
+        string verbValue = args[0].Replace("-", string.Empty, StringComparison.Ordinal);
+        if (!Enum.TryParse<SeedVerb>(verbValue, ignoreCase: true, out SeedVerb verb))
         {
             throw new InvalidOperationException(BuildUsage());
         }
@@ -111,6 +112,7 @@ internal static class SeedCommandLine
           b4u-seed seed --config seedsettings.json [--profile smoke|full] [--namespace value] [--git-repo path] [--lower-tag value] [--upper-tag value] [--history-mode SampledReplay|FullReplay] [--max-replay-commits value] [--port value] [--admin-user value] [--admin-client value] [--dry-run]
           b4u-seed verify --config seedsettings.json [--dry-run]
           b4u-seed cleanup --config seedsettings.json [--dry-run]
+          b4u-seed resolve-fixture --config seedsettings.json [--namespace value] [--port value] [--admin-user value] [--admin-client value] [--dry-run]
         """;
 }
 

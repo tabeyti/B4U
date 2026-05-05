@@ -194,6 +194,12 @@ internal static class SeedSettingsLoader
         {
             settings.Connection.Password = Environment.GetEnvironmentVariable(settings.Connection.PasswordEnvVar) ?? string.Empty;
         }
+
+        if (string.IsNullOrWhiteSpace(settings.FunctionalAccount.Password)
+            && !string.IsNullOrWhiteSpace(settings.FunctionalAccount.PasswordEnvVar))
+        {
+            settings.FunctionalAccount.Password = Environment.GetEnvironmentVariable(settings.FunctionalAccount.PasswordEnvVar) ?? string.Empty;
+        }
     }
 
     private static void ResolvePaths(SeedSettings settings, string configDirectory)

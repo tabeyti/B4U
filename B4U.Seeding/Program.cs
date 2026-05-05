@@ -2,6 +2,7 @@ using B4U.Seeding.Cli;
 using B4U.Seeding.Configuration;
 using B4U.Seeding.Models;
 using B4U.Seeding.Services;
+using B4U.Perforce.Native;
 using Serilog;
 
 namespace B4U.Seeding;
@@ -16,6 +17,7 @@ internal static class Program
 
         try
         {
+            PerforceNativeLibraryResolver.Register();
             SeedCommandLineOptions options = SeedCommandLine.Parse(args);
             SeedSettings settings = SeedSettingsLoader.Load(options.ConfigPath, options);
 
@@ -24,6 +26,7 @@ internal static class Program
                 SeedVerb.Seed => await new SeedRunner(settings, logger).RunAsync(options.DryRun).ConfigureAwait(false),
                 SeedVerb.Verify => await new VerifyRunner(settings, logger).RunAsync(options.DryRun).ConfigureAwait(false),
                 SeedVerb.Cleanup => await new CleanupRunner(settings, logger).RunAsync(options.DryRun).ConfigureAwait(false),
+                SeedVerb.ResolveFixture => await new ResolveFixtureRunner(settings, logger).RunAsync(options.DryRun).ConfigureAwait(false),
                 _ => throw new InvalidOperationException($"Unsupported verb: {options.Verb}")
             };
 

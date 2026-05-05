@@ -73,6 +73,7 @@ internal sealed class CliPerforceCommandExecutor : IPerforceCommandExecutor
                     FileName = "p4",
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
+                    RedirectStandardInput = request.InputProvider is not null,
                     UseShellExecute = false,
                     CreateNoWindow = true
                 }
@@ -84,6 +85,11 @@ internal sealed class CliPerforceCommandExecutor : IPerforceCommandExecutor
             process.StartInfo.ArgumentList.Add(request.Connection.Port);
             process.StartInfo.ArgumentList.Add("-u");
             process.StartInfo.ArgumentList.Add(request.Connection.User);
+            if (!string.IsNullOrWhiteSpace(request.Connection.Password))
+            {
+                process.StartInfo.ArgumentList.Add("-P");
+                process.StartInfo.ArgumentList.Add(request.Connection.Password);
+            }
 
             if (jsonOutput)
             {
@@ -100,6 +106,12 @@ internal sealed class CliPerforceCommandExecutor : IPerforceCommandExecutor
             _activeCommands[request.CommandId] = (linkedCts, process);
 
             process.Start();
+            if (request.InputProvider is not null)
+            {
+                await process.StandardInput.WriteAsync(request.InputProvider()).ConfigureAwait(false);
+                await process.StandardInput.FlushAsync(linkedCts.Token).ConfigureAwait(false);
+                process.StandardInput.Close();
+            }
 
             string output = await process.StandardOutput.ReadToEndAsync(linkedCts.Token).ConfigureAwait(false);
             string error = await process.StandardError.ReadToEndAsync(linkedCts.Token).ConfigureAwait(false);

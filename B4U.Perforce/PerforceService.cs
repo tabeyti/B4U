@@ -143,6 +143,19 @@ public class PerforceService
         RunCliAsync(command, jsonOutput: false, args);
 
     /// <summary>
+    /// Runs a command explicitly through the CLI transport with text input.
+    /// </summary>
+    /// <param name="command">Perforce command verb.</param>
+    /// <param name="args">Arguments passed to the command verb.</param>
+    /// <param name="inputProvider">Callback that supplies standard input.</param>
+    /// <returns>CLI text output when successful; otherwise <see langword="null"/>.</returns>
+    public virtual Task<string?> RunCliTextWithInputAsync(
+        string command,
+        string[] args,
+        Func<string> inputProvider) =>
+        RunCliAsync(command, jsonOutput: false, args, inputProvider);
+
+    /// <summary>
     /// Runs a native command that requires interactive input from the caller.
     /// This is primarily used by login/spec flows where p4 prompts for data during execution.
     /// </summary>
@@ -330,7 +343,11 @@ public class PerforceService
     public virtual Task<string?> RunCliAsync(string command, params string[] args) =>
         RunCliAsync(command, jsonOutput: true, args);
 
-    private async Task<string?> RunCliAsync(string command, bool jsonOutput, params string[] args)
+    private async Task<string?> RunCliAsync(
+        string command,
+        bool jsonOutput,
+        string[] args,
+        Func<string>? inputProvider = null)
     {
         var request = new PerforceCommandRequest
         {
@@ -346,6 +363,7 @@ public class PerforceService
             CommandId = Guid.NewGuid(),
             Transport = jsonOutput ? PerforceCommandTransport.CliJson : PerforceCommandTransport.CliText,
             OutputMode = jsonOutput ? PerforceCommandOutputMode.TaggedJson : PerforceCommandOutputMode.RawText,
+            InputProvider = inputProvider,
             IsCancellable = true
         };
 

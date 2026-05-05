@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Headless;
+using B4U.Perforce.Native;
 using ReactiveUI.Avalonia;
 using ReactiveUI.Builder;
 using System.Runtime.CompilerServices;
@@ -34,6 +35,8 @@ internal static class ReactiveUIInitializer
     [ModuleInitializer]
     internal static void Initialize()
     {
+        PerforceNativeLibraryResolver.Register();
+
         // Initialize ReactiveUI using the builder pattern
         RxAppBuilder.CreateReactiveUIBuilder()
             .WithCoreServices()
