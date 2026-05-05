@@ -65,13 +65,13 @@ Additional rules:
 
 ## Local build environment
 
-- Respect `global.json`; the repo is pinned to .NET SDK `9.0.312`.
+- Respect `global.json`; the repo is pinned to .NET SDK `10.0.203`.
 - On WSL/Linux, if distro packages do not provide the required SDK cleanly, use this proven bootstrap path:
 
 ```bash
 curl -sSL https://dot.net/v1/dotnet-install.sh -O
 chmod +x ./dotnet-install.sh
-./dotnet-install.sh --channel 9.0
+./dotnet-install.sh --channel 10.0
 export PATH="$PATH:$HOME/.dotnet"
 ```
 
@@ -111,7 +111,7 @@ Run builds serially and disable shared build servers:
 -m:1 --disable-build-servers
 ```
 
-Reason: parallel builds in this repo can lock `obj\Debug\net9.0\*.cache`, `Resources.Inputs.cache`, or Roslyn outputs in `B4U.Tests`.
+Reason: parallel builds in this repo can lock `obj\Debug\net10.0\*.cache`, `Resources.Inputs.cache`, or Roslyn outputs in `B4U.Tests`.
 
 Linux native bridge builds require:
 

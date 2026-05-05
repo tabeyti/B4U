@@ -4,7 +4,7 @@
 [![Avalonia](https://img.shields.io/badge/Avalonia-12.0-8B44AC)](https://avaloniaui.net/)
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 
-**B4U** is a modern, cross-platform desktop client for [Perforce](https://www.perforce.com/) Ã¢â‚¬â€ an alternative to P4V built with Avalonia and a modular MVVM architecture.
+**B4U** is a modern, cross-platform desktop client for [Perforce](https://www.perforce.com/), an alternative to P4V, built with Avalonia and a modular MVVM architecture.
 
 ## Features
 
@@ -81,7 +81,7 @@ sudo apt-get install -y curl unzip pkg-config g++ libssl-dev libcurl4-openssl-de
 # Install dotnet in WSL and ensure it is on PATH
 curl -sSL https://dot.net/v1/dotnet-install.sh -O
 chmod +x ./dotnet-install.sh
-./dotnet-install.sh --channel 9.0
+./dotnet-install.sh --channel 10.0
 export PATH="$PATH:$HOME/.dotnet"
 
 # Keep dotnet first-run state inside the repo
@@ -188,14 +188,6 @@ graph TD
 - **[Semi.Avalonia](https://github.com/irihitech/Semi.Avalonia)** - Modern theme
 - **[Ursa](https://github.com/irihitech/Ursa.Avalonia)** - UI component library
 
-## Contributing
-
-Contributions are welcome! Please read:
-
-1. **[CONTRIBUTING.md](CONTRIBUTING.md)** - How to contribute
-2. **[AGENTS.md](AGENTS.md)** - Architectural rules and coding standards (required reading)
-3. **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** - Community guidelines
-
 ## Documentation
 
 B4U uses [DocFX](https://dotnet.github.io/docfx/) for documentation, providing both conceptual articles and API reference.
@@ -229,4 +221,3 @@ This project is proprietary and confidential. See the [LICENSE](LICENSE) file fo
 - :cn: [irihitech](https://github.com/irihitech/) for Semi theme and Ursa UI lib. Beautiful.
 - :estonia: [Avalonia](https://avaloniaui.net/) team for the cross-platform UI framework.
 - [ReactiveUI](https://www.reactiveui.net/) team for the reactive MVVM framework.
-
