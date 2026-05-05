@@ -27,7 +27,7 @@ Reconcile now uses two progress surfaces with different responsibilities:
 
 The preview scan is required to render the dialog contents at all, so local in-dialog progress is the right fit there.
 
-The apply step is a long-running cross-tool command after the user has already confirmed intent. That work now belongs to `CommandRelayManager` and the shared progress queue rather than staying owned by the dialog view model.
+The apply step is a long-running cross-tool command after the user has already confirmed intent. That work now belongs to `ReconcileWorkflowService` and the shared progress queue rather than staying owned by the dialog view model.
 
 ### Preview Progress
 
@@ -44,7 +44,7 @@ Native `ClientProgress` callbacks are sampled on a timer before being marshalled
 
 Apply progress is driven by:
 
-- `CommandRelayManager.RunReconcileWithProgressAsync(...)`
+- `ReconcileWorkflowService.RunReconcileWithProgressAsync(...)`
 - `PerforceServiceExtensions.ReconcileWithAccumulatorAsync(...)`
 - `ProgressQueueViewModel`
 
@@ -69,7 +69,7 @@ It no longer executes the actual reconcile mutation directly.
 
 ### Command Coordination
 
-`CommandRelayManager` now owns:
+`ReconcileWorkflowService` owns:
 
 - executing the confirmed reconcile request
 - publishing progress to the shared queue
@@ -90,7 +90,7 @@ When totals are reported in file or item units, reconcile progress becomes deter
 
 - `B4U/Views/Dialogs/ReconcileDialogView.axaml`
 - `B4U/ViewModels/Dialogs/ReconcileDialogViewModel.cs`
-- `B4U/Services/CommandRelayManager.cs`
+- `B4U/Services/Workflows/ReconcileWorkflowService.cs`
 - `B4U.Perforce/Extensions/PerforceServiceExtensions.Admin.cs`
 
 ## TODO

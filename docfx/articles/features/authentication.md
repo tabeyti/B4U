@@ -25,24 +25,24 @@ The callback signature is: `(user, client) => Task<password?>`
 
 ```
 Extension Method (e.g., GetChanges)
-    â†“
+    v
 calls svc.RunAsync("changes", [...])
-    â†“
+    v
 calls RunNativeAsync("changes", [...])
-    â†“
+    v
 [Password Error Detected?]
-    â†“ Yes
+    v Yes
 calls PasswordRequestCallback(user, client)
-    â†“
+    v
 PerforceAuthenticationService shows dialog
-    â†“
+    v
 User enters password
-    â†“
+    v
 Update connection password
-    â†“
+    v
 RunNativeAsync retries with new password
-    â†“
-Success â†’ return to extension method
+    v
+Success -> return to extension method
 ```
 
 ---
@@ -110,6 +110,8 @@ var openedFiles = await _perforceService.OpenedAsync(changeId);
 - **Retry Logic**: Up to 3 retry attempts after successful authentication
 - **Single Prompt**: Only one password prompt shown for concurrent failures
 - **Connection Update**: Updates active connection password on success
+- **Startup Preflight**: Restored connections must pass `p4 login -s` before any tool startup queries run
+- **Ticket Retry**: Commands retried after login drop stale password values and use the newly-created ticket
 
 ---
 

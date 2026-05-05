@@ -58,7 +58,7 @@ Create a dockable `Resolve` workspace that handles one or more unresolved files 
 - `PerforceServiceExtensions.Resolve.cs` - Unresolved lookup, preview, apply
 
 ### Coordinator Flow
-- `CommandRelayManager` owns cross-tool launch flow
+- `ResolveWorkflowService` owns cross-tool launch flow
 - `ShowResolveToolForFilesAsync()` and `ShowResolveToolForChangesAsync()`
 
 ---

@@ -23,7 +23,7 @@ Submit is blocked when:
 - the changelist has unresolved files
 - the changelist has out-of-date files
 
-The command relay repeats the important Perforce-backed checks immediately before submit. This keeps the context-menu state useful for UX without trusting stale UI state for the destructive operation.
+`SubmitWorkflowService` repeats the important Perforce-backed checks immediately before submit. This keeps the context-menu state useful for UX without trusting stale UI state for the destructive operation.
 
 ## Confirmation
 
@@ -39,7 +39,7 @@ Canceling the dialog does not run any Perforce command.
 
 ## Execution
 
-`CommandRelayManager.SubmitPendingChangeAsync(...)` owns submit orchestration.
+`SubmitWorkflowService.SubmitPendingChangeAsync(...)` owns submit orchestration.
 
 The Perforce layer runs:
 

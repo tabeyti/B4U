@@ -82,7 +82,7 @@ public class ExternalToolDefinition
 - **Tools Menu**: Top-level menu items
 - **Right-Hand Tool Bar**: Sidebar launcher entries for tools with `AddToToolsMenu` enabled
 - **FileContextMenuService**: Context menu items
-- **CommandRelayManager**: Execution coordination
+- **IExternalToolService**: Execution coordination
 
 ### Sidebar Launcher Behavior
 
@@ -108,8 +108,8 @@ External tool definitions with `AddToToolsMenu = true` are also shown in the rig
 8. Add refresh-after-execution support
 
 ### Future Enhancements
-- New Submit action ovverride
-  - This is effectively replacing the submission flow and UI elements with an external tool call. The idea is that users have the option for overriding this if they wanted to gate submission behind, let's say, a validation tool, leaving it in the hands of that tool to manage the submission. My first instinct is to say we should add a secondary option, to only gate on the submission we will actually do ourselves based on tool result, but that opens a whole can of worms. The first should be MVP, that way we offload responsibility for the submission to the user's tool.
+- ~~New Submit action override~~ **Implemented**
+  - See [Submit Override](#submit-override) section below.
 - New locations for external tools:
   - Changelist details header panel in the Pending tool
 - Import/export our tool definitions
@@ -118,3 +118,90 @@ External tool definitions with `AddToToolsMenu = true` are also shown in the rig
 - Tool categories/groups
 - Conditional visibility
 - Output capture and display
+
+---
+
+## Submit Override
+
+**Status**: Implemented
+
+The Submit Override feature allows users to replace B4U's native submit workflow with an external tool. This is useful for gating submissions behind validation tools, custom pre-submit checks, or alternative submission pipelines.
+
+### How It Works
+
+When a submit override tool is configured:
+
+1. User triggers submit on a changelist (via button, context menu, or keyboard shortcut)
+2. B4U validates the changelist is numbered (not default)
+3. Instead of showing the native submit confirmation dialog and running `p4 submit`, B4U invokes the configured external tool
+4. The external tool receives the changelist number and connection context via variable substitution
+5. The external tool is **fully responsible** for performing the actual submission
+6. B4U refreshes the pending view after the tool completes
+
+### Configuration
+
+The submit override is configured via `ExternalToolSettings.SubmitOverrideToolId`, which references an existing external tool definition by ID.
+
+```json
+{
+  "Tools": [
+    {
+      "Id": "my-submit-validator",
+      "Name": "Submit with Validation",
+      "Application": "C:\\tools\\validate-and-submit.exe",
+      "Arguments": "--changelist %c --port $p --client $c --user $u",
+      "IsEnabled": true
+    }
+  ],
+  "SubmitOverrideToolId": "my-submit-validator"
+}
+```
+
+### Available Variables
+
+The submit override tool can use standard external tool variables:
+
+| Variable | Description |
+|----------|-------------|
+| `%c` | Changelist number being submitted |
+| `$p` | Current Perforce port |
+| `$c` | Current workspace/client name |
+| `$u` | Current Perforce user |
+
+### Tool Requirements
+
+The external tool should:
+
+- Accept the changelist number and perform any validation/submission logic
+- Return exit code 0 on success, non-zero on failure
+- Handle the actual `p4 submit` command if submission is desired
+- Output any errors to stderr for display in B4U notifications
+
+### API
+
+```csharp
+// Check if override is configured
+bool hasOverride = externalToolService.HasSubmitOverride;
+
+// Get the configured tool
+ExternalToolDefinition? tool = externalToolService.GetSubmitOverrideTool();
+
+// Set or clear the override
+externalToolService.SetSubmitOverrideTool("tool-id");  // Set
+externalToolService.SetSubmitOverrideTool(null);       // Clear
+
+// Execute (called internally by SubmitWorkflowService)
+ExternalToolResult result = await externalToolService.ExecuteSubmitOverrideAsync(
+    changelistNumber, context);
+```
+
+### Architecture
+
+| Component | Role |
+|-----------|------|
+| `ExternalToolSettings.SubmitOverrideToolId` | Stores the ID of the override tool |
+| `IExternalToolService.HasSubmitOverride` | Checks if an enabled override is configured |
+| `IExternalToolService.GetSubmitOverrideTool()` | Returns the override tool definition |
+| `IExternalToolService.SetSubmitOverrideTool()` | Sets or clears the override |
+| `IExternalToolService.ExecuteSubmitOverrideAsync()` | Executes the override tool |
+| `SubmitWorkflowService.SubmitPendingChangeAsync()` | Checks for override before native submit |

@@ -104,13 +104,13 @@ The tool automatically switches between modes based on whether a file or directo
 
 | Direction | Target | Description |
 |-----------|--------|-------------|
-| â† | AppState | Subscribes to `ActiveFileRecord` for path |
-| â†’ | AppState | Updates `ActiveChangeRecord` on selection |
-| â† | Search / CommandRelayManager | Accepts explicit changelist result sets for external history flows |
-| â†’ | Change Details | Can bind to file selection |
-| â†’ | Diff | Can trigger diff between revisions |
-| â†’ | UserSettings | Settings persistence |
-| â†’ | CommandRelayManager | File history actions (sync, diff) |
+| <- | AppState | Subscribes to `ActiveFileRecord` for path |
+| -> | AppState | Updates `ActiveChangeRecord` on selection |
+| <- | Search / ToolNavigationService | Accepts explicit changelist result sets for external history flows |
+| -> | Change Details | Can bind to file selection |
+| -> | Diff | Can trigger diff between revisions |
+| -> | UserSettings | Settings persistence |
+| -> | Workflow services | File history actions (sync, diff) |
 
 ---
 
@@ -119,23 +119,23 @@ The tool automatically switches between modes based on whether a file or directo
 ### Changelist Mode (Directory Selected)
 ```
 AppState.ActiveFileRecord changes (IsDirectory = true)
-    â†’ LoadChangelistHistoryAsync(record)
-    â†’ ViewMode = Changelist
-    â†’ p4 changes -l path/... (limited by MaxResults)
-    â†’ History-owned changelist records reconciled
-    â†’ UpdateView() builds HistoryItems
-    â†’ ApplyFilters() applies description/user filters
+    -> LoadChangelistHistoryAsync(record)
+    -> ViewMode = Changelist
+    -> p4 changes -l path/... (limited by MaxResults)
+    -> History-owned changelist records reconciled
+    -> UpdateView() builds HistoryItems
+    -> ApplyFilters() applies description/user filters
 ```
 
 ### File History Mode (File Selected)
 ```
 AppState.ActiveFileRecord changes (IsDirectory = false)
-    â†’ LoadFileHistoryAsync(record)
-    â†’ ViewMode = FileHistory
-    â†’ CurrentFilePath = depotFile
-    â†’ p4 filelog -m{MaxResults} depotFile
-    â†’ AllFileHistoryItems populated from FileLogRecord
-    â†’ ApplyFileHistoryFilters() applies description/user filters
+    -> LoadFileHistoryAsync(record)
+    -> ViewMode = FileHistory
+    -> CurrentFilePath = depotFile
+    -> p4 filelog -m{MaxResults} depotFile
+    -> AllFileHistoryItems populated from FileLogRecord
+    -> ApplyFileHistoryFilters() applies description/user filters
 ```
 
 ---

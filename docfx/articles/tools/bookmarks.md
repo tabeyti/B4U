@@ -81,7 +81,7 @@ The Bookmarks tool provides quick access to frequently used depot paths and chan
 ## Creating Bookmarks
 
 Bookmarks can be created from:
-- **Navigator (DepotTree)**: Right-click file/folder â†’ "Add Bookmark"
+- **Navigator (DepotTree)**: Right-click file/folder -> "Add Bookmark"
 - **Future**: History tool, Change Details tool context menus
 
 ---
@@ -90,10 +90,10 @@ Bookmarks can be created from:
 
 | Direction | Target | Description |
 |-----------|--------|-------------|
-| â†’ | CommandRelayManager | Open file, show in navigator, open change details |
-| â†’ | IBookmarkService | CRUD operations for bookmarks |
-| â†’ | UserSettings | Persistence |
-| â† | FileContextMenuService | "Add Bookmark" context menu in Navigator |
+| -> | Workflow services | Open file, show in navigator, open change details |
+| -> | IBookmarkService | CRUD operations for bookmarks |
+| -> | UserSettings | Persistence |
+| <- | FileContextMenuService | "Add Bookmark" context menu in Navigator |
 
 ---
 

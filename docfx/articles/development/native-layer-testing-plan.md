@@ -10,7 +10,7 @@ The B4Unative layer consists of:
 
 | Component | Location | Purpose |
 | --- | --- | --- |
-| `perforce_native.dll` | `native/` | Native bridge exposing P4API to managed code |
+| `perforce_native.dll` / `libperforce_native.so` | `native/` | Native bridge exposing P4API to managed code |
 | `PerforceConnection.cs` | `B4U.Perforce/Native/` | P/Invoke declarations and managed wrappers |
 | `PerforceConnectionPool` | `B4U.Perforce/Native/` | Connection pooling with concurrent request support |
 | `PerforceService.cs` | `B4U.Perforce/` | High-level service consuming the native pool |
@@ -162,7 +162,7 @@ PerforceService extension methods parse into typed records
 | `Callback_StatCode_ExtractsData` | Receive `{"code":"stat","data":{...}}` | Data extracted to JsonElement |
 | `Callback_InfoCode_ExtractsData` | Receive `{"code":"info","data":"..."}` | Data extracted |
 | `Callback_TextCode_ExtractsData` | Receive `{"code":"text","data":"..."}` | Data extracted |
-| `Callback_ErrorSeverity3Plus_Throws` | Receive error with severity â‰¥ 3 | PerforceException thrown |
+| `Callback_ErrorSeverity3Plus_Throws` | Receive error with severity >= 3 | PerforceException thrown |
 | `Callback_ErrorSeverity1or2_TreatsAsInfo` | Receive warning (severity 1-2) | Treated as normal output |
 | `Callback_PromptCode_ThrowsOrCallsInput` | Receive prompt | Throws or invokes input callback |
 | `Callback_UnknownCode_Throws` | Receive unknown code | InvalidOperationException |
@@ -199,25 +199,25 @@ PerforceService extension methods parse into typed records
 
 ```
 B4U.Perforce.Tests/
-â”œâ”€â”€ ConnectionPoolTests.cs       # Pool lifecycle
-â”œâ”€â”€ CommandExecutionTests.cs     # Basic commands
-â”œâ”€â”€ RawOutputTests.cs            # Untagged commands
-â”œâ”€â”€ ErrorHandlingTests.cs        # Error propagation
-â”œâ”€â”€ ConcurrencyTests.cs          # Parallel execution
-â”œâ”€â”€ CancellationTests.cs         # Request cancellation
-â”œâ”€â”€ ProgressCallbackTests.cs     # Progress reporting
-â”œâ”€â”€ InputCallbackTests.cs        # Input-driven commands
-â”œâ”€â”€ TicketHandlingTests.cs       # Ticket file operations
-â”œâ”€â”€ JsonParsingTests.cs          # Callback parsing
-â”œâ”€â”€ MemoryTests.cs               # Resource management
-â”œâ”€â”€ Benchmarks/
-â”‚   â””â”€â”€ PerformanceBenchmarks.cs # BenchmarkDotNet benchmarks
-â”œâ”€â”€ Fixtures/
-â”‚   â”œâ”€â”€ PerforceTestFixture.cs   # Shared P4 connection setup
-â”‚   â””â”€â”€ TestServerFixture.cs     # Optional: local test server
-â””â”€â”€ Helpers/
-    â”œâ”€â”€ TestConnectionConfig.cs  # Connection configuration
-    â””â”€â”€ AssertionHelpers.cs      # Custom assertions
+|-- ConnectionPoolTests.cs       # Pool lifecycle
+|-- CommandExecutionTests.cs     # Basic commands
+|-- RawOutputTests.cs            # Untagged commands
+|-- ErrorHandlingTests.cs        # Error propagation
+|-- ConcurrencyTests.cs          # Parallel execution
+|-- CancellationTests.cs         # Request cancellation
+|-- ProgressCallbackTests.cs     # Progress reporting
+|-- InputCallbackTests.cs        # Input-driven commands
+|-- TicketHandlingTests.cs       # Ticket file operations
+|-- JsonParsingTests.cs          # Callback parsing
+|-- MemoryTests.cs               # Resource management
+|-- Benchmarks/
+|   `-- PerformanceBenchmarks.cs # BenchmarkDotNet benchmarks
+|-- Fixtures/
+|   |-- PerforceTestFixture.cs   # Shared P4 connection setup
+|   `-- TestServerFixture.cs     # Optional: local test server
+`-- Helpers/
+    |-- TestConnectionConfig.cs  # Connection configuration
+    `-- AssertionHelpers.cs      # Custom assertions
 ```
 
 ### Test Configuration

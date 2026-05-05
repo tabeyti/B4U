@@ -42,7 +42,7 @@ For one file revision:
 | Component | Responsibility |
 |-----------|----------------|
 | `ChangelistContextMenuService` | Adds `Undo Changes...` for single selected History changelist rows |
-| `CommandRelayManager` | Opens the dialog, queues apply work in `ProgressQueueViewModel`, refreshes affected tools |
+| `UndoWorkflowService` | Opens the dialog, queues apply work in `ProgressQueueViewModel`, refreshes affected tools |
 | `HistoryToolViewModel` | Adds `Undo Changes...` for one selected file history revision row |
 | `ChangeUndoDialogViewModel` | Loads target changelists, manages changelist or file source options, previews undo results, returns `ChangeUndoRequest` |
 | `DialogService` | Creates and shows `ChangeUndoDialogView` through the Ursa custom-dialog path |
@@ -98,7 +98,7 @@ File-scoped apply uses the same `-c <pending-change>` target option with the fil
 
 ## Refresh Behavior
 
-After a successful apply, `CommandRelayManager`:
+After a successful apply, `UndoWorkflowService`:
 
 - refreshes opened files and pending list state for the target changelist via `RefreshPlan`
 - refreshes navigator statuses for previewed depot files when available; file-scoped undo refreshes

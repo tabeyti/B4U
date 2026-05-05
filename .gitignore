@@ -146,8 +146,9 @@ tmp/
 images/tmp
 scratch/
 temp/
+images/
 
-# Conversation and personal notes
+# Conversation / personal notes / love letters
 docs/
 
 # .NET template engine cache

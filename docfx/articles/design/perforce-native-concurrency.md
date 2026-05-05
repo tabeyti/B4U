@@ -75,6 +75,41 @@ Those paths can now benefit from real native overlap instead of just asynchronou
 
 These are now follow-up improvements rather than blockers to concurrency.
 
+## Invocation Plumbing Consolidation (April 22, 2026)
+
+The managed native-pool wrapper has also been refactored to reduce repeated unmanaged invocation scaffolding in `PerforceConnectionPool`.
+
+Shared internal helpers now own common lifecycle concerns:
+
+- `NativeArgumentArray`: single argv allocation/free implementation.
+- `NativeCallbackRegistration`: callback state + `GCHandle` lifecycle.
+- `NativeRequestRegistration`: command-id to native-request-id registration/removal.
+- `InvokePooledCommand(...)`: common rc handling, cancellation mapping, and captured exception behavior.
+
+As a result, these methods are now thin wrappers around shared invocation infrastructure:
+
+- `RunDetailed(...)`
+- `RunWithProgressDetailed(...)`
+- `RunRawDetailed(...)`
+- `RunWithInputDetailed(...)`
+
+This consolidation lowers maintenance risk when adding native command variants and helps keep cancellation/callback behavior consistent (super important).
+
+## Cancellation Callback Hardening (April 22, 2026)
+
+Additional cancellation hardening was implemented after sync-cancel crash investigation:
+
+1. `DiscardConnection(...)` clears `SetBreak(nullptr)` before finalization so keepalive callbacks are not left attached during teardown.
+2. `JsonUser` now uses a `CallbackSink` that:
+   - stops accepting new output/progress/input callbacks during shutdown, and
+   - waits for in-flight callback invocations to complete before returning.
+3. Managed callback dispatch (`PerforceConnection`) now:
+   - safely ignores late/invalid callback handles, and
+   - captures callback exceptions so they do not cross the native boundary.
+4. Native pool teardown ordering now ensures `JsonUser` is destroyed before discard/finalization decisions run in `ExecuteRequest(...)`.
+
+The key reason is that `ClientUser::CanParallelProgress()` can run progress callbacks from child threads during parallel operations, so callback and progress-state lifetimes must be treated as truly concurrent.
+
 ## Validation Plan
 
 The refactor should be considered complete only after all of the following are verified:

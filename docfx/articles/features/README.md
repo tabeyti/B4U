@@ -22,6 +22,6 @@ This section contains documentation for cross-cutting features in the B4Uapplica
 
 Features are implemented through:
 - **Services**: Business logic in `B4U/Services/`
-- **CommandRelayManager**: Cross-tool coordination
+- **Workflow services**: Focused cross-tool coordination
 - **AppState**: Shared navigation/session context
 - **Configuration**: Settings persistence in `usersettings.json`, `appsettings.json`

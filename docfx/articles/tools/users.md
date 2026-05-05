@@ -61,21 +61,21 @@ The Users tool displays all Perforce users with filtering and pagination. Users 
 
 | Direction | Target | Description |
 |-----------|--------|-------------|
-| â†’ | PerforceService | Fetches user list |
-| â†’ | CommandRelayManager | Show user in history |
-| â†’ | PendingViewModel | Switch to view user's pending changes |
+| -> | PerforceService | Fetches user list |
+| -> | ToolNavigationService | Show user in history |
+| -> | PendingViewModel | Switch to view user's pending changes |
 
 ---
 
 ## Show in History Flow
 
 ```
-User right-clicks â†’ "Show in History"
-    â†’ CommandRelayManager.ShowUserInHistoryAsync(username)
-    â†’ p4 changes -u username (limited)
-    â†’ HistoryToolViewModel receives explicit changelist results
-    â†’ History tool activated
-    â†’ History tool displays user's changes
+User right-clicks -> "Show in History"
+    -> ToolNavigationService.ShowUserInHistoryAsync(username)
+    -> p4 changes -u username (limited)
+    -> HistoryToolViewModel receives explicit changelist results
+    -> History tool activated
+    -> History tool displays user's changes
 ```
 
 ---

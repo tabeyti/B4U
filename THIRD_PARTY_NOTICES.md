@@ -1,17 +1,15 @@
-# Third-Party Notices
+﻿# Third-Party Notices
 
-This repository includes or builds against third-party components that require separate review before binary distribution.
+This repository includes or builds against third-party components that require separate review before binary redistribution.
 
-Current areas requiring explicit notice handling:
+Current areas requiring notice handling:
 
 - Helix Core C/C++ API (`p4api`)
-- OpenSSL 1.1.1 runtime and build artifacts
-- any additional native libraries copied into `B4U.Perforce/Native`
+- OpenSSL runtime and build artifacts
+- Native libraries copied into application release packages
 
-The current distribution direction for `B4U` is source-first:
+B4U uses a source-first distribution model:
 
-- keep wrapper source and build scripts in the repository
-- fetch vendor SDK payloads during local setup
-- document redistribution obligations before shipping binary releases
-
-This notice will be expanded as release packaging is finalized.
+- wrapper source and build scripts stay in the repository,
+- vendor SDK payloads are fetched during local setup,
+- binary releases must include the license texts and notices required by the exact third-party artifacts distributed with that release.

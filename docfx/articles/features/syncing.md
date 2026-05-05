@@ -1,4 +1,4 @@
-# Syncing Feature
+﻿# Syncing Feature
 
 **Status**: Active
 
@@ -99,8 +99,8 @@ Current implementation:
 - Native `ClientProgress` events are bridged from `native/perforce_native.cpp`
 - `B4U.Perforce.Native.PerforceConnectionPool` exposes those events to managed code
 - `PerforceServiceExtensions.Sync` consumes live native progress during `p4 sync`
-- `CommandRelayManager` runs sync jobs through `ProgressQueueViewModel`
-- `CommandRelayManager` now runs a mandatory `p4 sync -n` preview summary before live sync for all UI sync flows (`Get Latest`, `Sync Revision`)
+- `SyncWorkflowService` runs sync jobs through `ProgressQueueViewModel`
+- `SyncWorkflowService` runs a mandatory `p4 sync -n` preview summary before live sync for all UI sync flows (`Get Latest`, `Sync Revision`)
 - Preview summary totals (files + transfer bytes) are seeded into `SyncProgressAccumulator` before the first live callback so progress starts with stable denominators
 - A zero-row preview is treated as already current and skips the real sync
 - Cancelling the active progress item aborts the native sync request
@@ -113,21 +113,21 @@ Current implementation:
 **Decoupled Accumulator Architecture**: The sync system uses a decoupled progress architecture
 to avoid UI thread flooding:
 
-1. **Worker Thread Callbacks**: Native P4 API progress callbacks invoke `Action<PerforceProgressUpdate>` 
-   directly on the worker thread via `RunNativeWithProgressCallbackAsync`, bypassing `Progress<T>` 
+1. **Worker Thread Callbacks**: Native P4 API progress callbacks invoke `Action<PerforceProgressUpdate>`
+   directly on the worker thread via `RunNativeWithProgressCallbackAsync`, bypassing `Progress<T>`
    which would capture and marshal to the UI `SynchronizationContext`.
 
-2. **Thread-Safe Accumulator**: `SyncProgressAccumulator` holds the latest progress state with 
+2. **Thread-Safe Accumulator**: `SyncProgressAccumulator` holds the latest progress state with
    lock-protected reads/writes. Native callbacks update it without any UI thread involvement.
 
-3. **UI Timer Sampling**: `CommandRelayManager` runs a `System.Timers.Timer` at 100ms intervals 
+3. **UI Timer Sampling**: `SyncWorkflowService` runs a `System.Timers.Timer` at 100ms intervals
    (10 samples/sec) that reads accumulator snapshots and posts UI updates via `Dispatcher.UIThread.Post()`.
 
-This architecture mirrors P4V's approach (observed via Process Explorer): work threads handle P4 
+This architecture mirrors P4V's approach (observed via Process Explorer): work threads handle P4
 operations while the UI thread only receives periodic sampled updates.
 
 **Deletion Phase Counting**: The P4 API sends one `ClientProgress` callback per deleted file
-with `Total=1` each time. `SyncProgressState.DeletesCompleted` tracks deletions incrementally 
+with `Total=1` each time. `SyncProgressState.DeletesCompleted` tracks deletions incrementally
 to show accurate "Deleting X of Y files" progress.
 
 **Phase Isolation**: Delete counts are tracked separately from transfer counts. When sync moves
@@ -166,7 +166,7 @@ public interface ISyncService
         SyncOptions options,
         IProgress<SyncProgress>? progress = null,
         CancellationToken ct = default);
-    
+
     Task<IReadOnlyList<SyncRecord>> PreviewSyncAsync(
         IReadOnlyList<string> paths,
         SyncOptions options,
@@ -224,12 +224,13 @@ phase changes, per-file activity, and cancellation, but it does not reliably pro
 totals during `p4 sync`.
 
 The new source of truth for `FilesTotal` and `BytesTotal` must be a mandatory `p4 sync -n` preview
+executed immediately before the real sync. This is the same pattern used in B4U and should become
 the standard behavior for all UI-initiated sync operations in B4U.
 
 ### Problem Statement
 
 Current behavior:
-- `CommandRelayManager.RunSyncWithProgressAsync(...)` starts the progress queue item and immediately
+- `SyncWorkflowService.RunSyncWithProgressAsync(...)` starts the progress queue item and immediately
   launches `SyncWithAccumulatorAsync(...)`.
 - `SyncWithAccumulatorAsync(...)` depends on native progress callbacks to populate totals.
 - `PerforceServiceExtensions.ApplyNativeUpdate(...)` only receives reliable whole-operation totals
@@ -258,14 +259,14 @@ For every UI-initiated sync:
 4. Seed the live progress state with preview totals before the first native callback arrives.
 5. Use native callbacks only to advance progress through phases and current file activity.
 6. Keep cancellation support for the real sync unchanged.
-7. Treat a zero-result preview as “already current” and do not launch the real sync.
+7. Treat a zero-result preview as "already current" and do not launch the real sync.
 
 ### Scope
 
 In scope:
 - `Get Latest`
 - `Sync Revision`
-- Any path that currently funnels through `CommandRelayManager.RunSyncWithProgressAsync(...)`
+- Any path that currently funnels through `SyncWorkflowService.RunSyncWithProgressAsync(...)`
 
 Out of scope for this change:
 - Reworking native callback bridging
@@ -380,13 +381,13 @@ The key requirement is that the very first visible progress state after preview 
 
 #### 5. Rewrite the UI sync orchestration to be preview-first
 
-Update `B4U/Services/CommandRelayManager.cs`, specifically `RunSyncWithProgressAsync(...)`.
+Update `B4U/Services/Workflows/SyncWorkflowService.cs`, specifically `RunSyncWithProgressAsync(...)`.
 
 New high-level flow:
-1. Start progress item with “Scanning for files to sync...”
+1. Start progress item with "Scanning for files to sync..."
 2. Run preview summary call
 3. If preview summary has `TotalFiles == 0`:
-   - notify “already current”
+   - notify "already current"
    - do not launch real sync
    - return success immediately
 4. Seed accumulator / progress state from preview totals
@@ -427,10 +428,10 @@ Practical rule for the implementing agent:
 
 #### 7. Make phase messaging consistent with preview-first behavior
 
-Update progress semantics in `CommandRelayManager` so the user sees:
-- Preview phase: “Scanning sync targets”
-- Delete phase: “Deleting X of Y files”
-- Transfer phase: “Copying X of Y files”
+Update progress semantics in `SyncWorkflowService` so the user sees:
+- Preview phase: "Scanning sync targets"
+- Delete phase: "Deleting X of Y files"
+- Transfer phase: "Copying X of Y files"
 
 Clarification:
 - `Y` should be the total number of files in the sync plan, not whatever the native callback stream
@@ -457,7 +458,7 @@ Tasks:
   whole-operation totals
 
 Expected result:
-- One place in the Perforce layer can answer: “How many files and bytes will this sync touch?”
+- One place in the Perforce layer can answer: "How many files and bytes will this sync touch?"
 
 #### `B4U.Perforce/Models/SyncProgressAccumulator.cs`
 
@@ -478,11 +479,11 @@ Possible tasks:
 Expected result:
 - Minimal surface-area change unless additional metadata is required
 
-#### `B4U/Services/CommandRelayManager.cs`
+#### `B4U/Services/Workflows/SyncWorkflowService.cs`
 
 Tasks:
 - Refactor `RunSyncWithProgressAsync(...)` to perform preview before real sync
-- Replace the current “fire sync immediately” orchestration
+- Replace the current "fire sync immediately" orchestration
 - Handle preview-empty and preview-failure cases explicitly
 - Seed totals into the accumulator before starting the real sync
 - Keep cancellation semantics unchanged for the actual sync request
@@ -518,7 +519,7 @@ Add or update tests in three layers:
 - Validate byte summation
 - Validate zero-result preview summary
 
-2. Command relay orchestration tests
+2. Sync workflow orchestration tests
 - Preview-empty does not launch real sync
 - Preview success seeds totals before real sync starts
 - Preview failure aborts the operation cleanly
@@ -535,7 +536,7 @@ The change is done when all of the following are true:
 - The progress queue shows a stable total file count derived from preview
 - The progress queue shows a stable total byte count derived from preview
 - Native callback streams that only emit per-file KB progress no longer cause `0/0` file counts
-- A no-op preview skips the real sync and reports “already current”
+- A no-op preview skips the real sync and reports "already current"
 - Cancellation still aborts the real sync request
 - Existing post-sync refresh behavior remains intact
 - The dialog preview and UI sync flow do not disagree about file count and total size for the same request
@@ -586,13 +587,13 @@ These logs should be removable once the behavior is verified.
   file totals even if they do not contribute to byte totals.
 - A large preview result set may add latency before sync begins. This is expected and acceptable for
   accurate progress.
-- Do not accidentally double-run preview in the Get Revision dialog plus command relay path if both
+- Do not accidentally double-run preview in the Get Revision dialog plus sync workflow path if both
   layers are invoking preview independently. The implementing agent must decide whether to:
   - reuse an existing dialog preview result, or
-  - always run a fresh preview in the command relay for correctness
+  - always run a fresh preview in the sync workflow for correctness
 
 Recommendation:
-- The first implementation should always run a fresh preview inside the command relay immediately
+- The first implementation should always run a fresh preview inside the sync workflow immediately
   before real sync. That keeps the progress plan authoritative and avoids stale dialog preview data.
 
 ### Suggested Implementation Sequence
@@ -600,7 +601,7 @@ Recommendation:
 1. Add preview summary model and helper in the Perforce layer
 2. Add tests for preview aggregation and action classification
 3. Add accumulator seeding support
-4. Refactor `CommandRelayManager.RunSyncWithProgressAsync(...)` to preview first
+4. Refactor `SyncWorkflowService.RunSyncWithProgressAsync(...)` to preview first
 5. Update or add orchestration tests
 6. Run functional validation against seeded workspace
 7. Optionally refactor `GetRevisionDialogViewModel` to reuse the same summary helper

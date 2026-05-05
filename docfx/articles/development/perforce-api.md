@@ -6,6 +6,8 @@ This guide walks through adding a new Perforce command to B4U.
 
 All P4 operations go through `PerforceService`. Commands are implemented as extension methods in `B4U.Perforce/Extensions/PerforceServiceExtensions.*.cs`.
 
+`PerforceService` is a facade over an internal executor pipeline. Extension methods should stay focused on arguments, domain mapping, and result handling, not transport internals.
+
 The native bridge source of truth lives in the repo-root `native/` folder. `B4U.Perforce` links to the native source and build artifacts from there instead of maintaining a second copy under the managed project.
 
 For the current native transport concurrency model and the remediation plan for true parallel request execution, see [Perforce Native Concurrency](../design/perforce-native-concurrency.md).
@@ -143,6 +145,66 @@ public static async Task<PerforceOperationOutcome> YourMutatingCommandAsync(...)
     }
 }
 ```
+
+### Execution Pipeline (Important)
+
+Do not duplicate command transport plumbing in extension methods.
+
+- Use existing `PerforceService` methods (`RunAsync`, `RunRawAsync`, `RunWithInputAsync`, etc.).
+- Let internal executors/decorators handle telemetry, auth retry, cancellation wiring, and transport selection.
+- If transport behavior must change, update executor layer classes under `B4U.Perforce/Execution/` instead of adding one-off logic in extension methods.
+
+### Tagged JSON Parsing Helper
+
+For tagged JSON command output, prefer the shared parser helper instead of per-method `Split('\n')` loops:
+
+```csharp
+using B4U.Perforce.Parsing;
+
+IReadOnlyList<YourRecord> records = PerforceJsonRecordParser.ParseRecords<YourRecord>(
+    output,
+    service.SerializerOptions,
+    service.Logger,
+    nameof(YourCommandAsync));
+```
+
+Use `PerforceJsonRecordParser.ParseSingle<T>(...)` for single-record commands, and `EnumerateNonEmptyLines(...)` when you need custom per-line handling.
+
+If you need selective parsing, pass a `filter` predicate that inspects `JsonElement` before deserialization.
+
+For diff and annotate-style parsing, use `PerforceDiffParser` in `B4U.Perforce/Parsing/PerforceDiffParser.cs` instead of adding parsing helpers to `PerforceService`.
+
+### Native Pool Internals (For Maintainers)
+
+If you need to add or modify low-level native pool invocation behavior:
+
+- Prefer extending shared invocation plumbing in `B4U.Perforce/Native/PerforceConnection.cs`.
+- Keep argv allocation/free, callback registration, and request-id tracking in shared helpers.
+- Avoid introducing a new unmanaged invocation skeleton in a single method.
+
+Current shared helpers:
+
+- `NativeArgumentArray`
+- `NativeCallbackRegistration`
+- `NativeRequestRegistration`
+- `InvokePooledCommand(...)`
+
+### Native Progress Mapping (Priority 6)
+
+Sync and submit native transfer accounting now shares one internal implementation in `B4U.Perforce/Progress/NativeTransferProgressMapper.cs`.
+
+- Keep phase classification operation-specific.
+- Reuse shared transfer keying and byte/file completion rollups through `NativeTransferProgressMapper`.
+
+Reconcile and status-preview APIs now live in `PerforceServiceExtensions.Reconcile.cs` (not `PerforceServiceExtensions.Admin.cs`).
+
+### Cancellation Safety Rules (Native + Managed)
+
+When working in cancellation-sensitive paths, preserve the current callback lifetime guarantees:
+
+- Native callback sink must stop accepting callbacks and wait for in-flight callbacks before teardown.
+- Managed callback resolution must tolerate late/invalid callback handles.
+- Never finalize/discard a native `ClientApi` connection before command callback objects are fully torn down.
 
 ## Existing Extension Files
 

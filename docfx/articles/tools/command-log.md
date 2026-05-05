@@ -5,13 +5,13 @@
 **Icon:** `mdi-console-line`  
 **Singleton:** Yes
 
-Displays log of all Perforce commands executed by the application, including structured native warnings surfaced by the Perforce bridge.
+Displays log of all Perforce and Swarm HTTP API commands executed by the application, including structured native warnings surfaced by the Perforce bridge.
 
 ---
 
 ## Overview
 
-The CommandLog tool provides real-time visibility into all P4 commands executed by the application. Unlike P4V's basic log, it offers enhanced filtering, multi-select, detailed command inspection, and warning rows backed by Perforce-native warning envelopes instead of keyword guessing against command output.
+The CommandLog tool provides real-time visibility into all P4 and Swarm HTTP API commands executed by the application. A segmented toggle at the top switches between Perforce and Swarm sources. Unlike P4V's basic log, it offers enhanced filtering, multi-select, detailed command inspection, and warning rows backed by Perforce-native warning envelopes instead of keyword guessing against command output.
 
 ---
 
@@ -75,14 +75,14 @@ The CommandLog tool provides real-time visibility into all P4 commands executed 
 
 ```
 Command starts
-    â†’ Entry added with Status=Running, Duration=0
-    â†’ UI shows spinning indicator
+    -> Entry added with Status=Running, Duration=0
+    -> UI shows spinning indicator
 
 Command completes
-    â†’ Status updated to Success/Error
-    â†’ Duration calculated
-    â†’ Output populated
-    â†’ UI updates in-place
+    -> Status updated to Success/Error
+    -> Duration calculated
+    -> Output populated
+    -> UI updates in-place
 ```
 
 ---
@@ -91,9 +91,9 @@ Command completes
 
 | Direction | Target | Description |
 |-----------|--------|-------------|
-| â† | ICommandLogService | Receives command log events |
-| â† | MainWindow footer | Shows active-running indicator and opens the tool on click |
-| â†’ | IClipboardService | Copy operations |
+| <- | ICommandLogService | Receives command log events |
+| <- | MainWindow footer | Shows active-running indicator and opens the tool on click |
+| -> | IClipboardService | Copy operations |
 
 ---
 
@@ -113,12 +113,22 @@ public interface ICommandLogService
 
 ---
 
+## Performance
+
+Entry add/update events from `ICommandLogService` are coalesced through a reactive
+`Subject<Unit>` with a 100 ms throttle window before `ApplyFilter()` rebuilds the
+`VisibleEntries` collection. This prevents rapid-fire P4 command events (e.g. during
+tab switching) from triggering hundreds of individual `TreeDataGrid` layout passes.
+
+The `TextFilter` subscription is also throttled at 150 ms so keystrokes don't trigger
+per-character full rebuilds.
+
+---
+
 ## TODO / Planning
 
-### Incomplete Features
-1. **Real-time duration**: Duration for active command should show real-time accruing instead of just 0 until completion
-
 ### Future Enhancements
+- ~~View for showing p4 code review (swarm) commands in the same fashion.~~ **DONE** — Swarm tab shows HTTP API commands with method, server, request path, status, and duration. Entries load immediately when switching to the Swarm tab.
 - Export log to file
 - Command replay functionality
 - Performance metrics/statistics view

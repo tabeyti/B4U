@@ -72,7 +72,7 @@ The Resolve tool provides a modern interface for resolving Perforce file conflic
 - Progress queue integration for large batches
 
 ### External Diff Integration
-- Toggle appears when external diff is configured (Settings â†’ Diff)
+- Toggle appears when external diff is configured (Settings -> Diff)
 - Compare buttons launch external diff application
 - External diff fetches depot revisions to temp files via `p4 print -o`
 - Variable substitution: `%1` (left), `%2` (right), `%t`/`%T` (labels)
@@ -99,11 +99,11 @@ The Resolve tool provides a modern interface for resolving Perforce file conflic
 
 | Direction | Target | Description |
 |-----------|--------|-------------|
-| â†’ | IResolveService | Load sessions, apply resolve actions |
-| â†’ | IDiffCoordinatorService | Internal compare actions |
-| â†’ | IExternalDiffService | External diff tool launching |
-| â†’ | IRefreshCoordinator | Refresh opened files and pending status after resolve |
-| â†’ | ProgressQueueViewModel | Batch operation progress |
+| -> | IResolveService | Load sessions, apply resolve actions |
+| -> | IDiffCoordinatorService | Internal compare actions |
+| -> | IExternalDiffService | External diff tool launching |
+| -> | IRefreshCoordinator | Refresh opened files and pending status after resolve |
+| -> | ProgressQueueViewModel | Batch operation progress |
 
 ---
 
@@ -111,13 +111,13 @@ The Resolve tool provides a modern interface for resolving Perforce file conflic
 
 ```
 User triggers resolve (from Pending or Opened Files)
-    â†’ ResolveService.LoadSessionAsync(files)
-    â†’ Items populated with unresolved files
-    â†’ User selects file(s)
-    â†’ User chooses resolve action
-    â†’ ResolveService.ApplyResolveAsync(items, action)
-    â†’ Items updated (resolved items removed)
-    â†’ RefreshCoordinator refreshes affected tools
+    -> ResolveService.LoadSessionAsync(files)
+    -> Items populated with unresolved files
+    -> User selects file(s)
+    -> User chooses resolve action
+    -> ResolveService.ApplyResolveAsync(items, action)
+    -> Items updated (resolved items removed)
+    -> RefreshCoordinator refreshes affected tools
 ```
 
 ---
@@ -125,7 +125,6 @@ User triggers resolve (from Pending or Opened Files)
 ## TODO / Planning
 
 ### Incomplete Features
-- **Base vs Merged Result comparison**: Requires generating merged result first - deferred for future implementation
 - **Extension-based diff tool selection**: Specify diff application by file extension (like P4V)
 
 ### Future Enhancements

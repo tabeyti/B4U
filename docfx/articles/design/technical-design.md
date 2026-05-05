@@ -2,7 +2,7 @@
 
 ## Purpose and Scope
 
-This document describes the architecture of the B4Udesktop client (Avalonia, .NET 8) and sets conventions for building tools and commands consistently across the app.
+This document describes the architecture of the B4U desktop client (Avalonia 12, .NET 9) and sets conventions for building tools and commands consistently across the app.
 
 ---
 
@@ -19,7 +19,7 @@ B4Uis an alternative P4 client for users to interact with Perforce besides P4V. 
 | Component | Purpose |
 |-----------|---------|
 | `AppState` | Shared navigation/session context for cross-tool selections and connection metadata |
-| `CommandRelayManager` | Centralized coordination for user-initiated mutations |
+| Workflow services | Focused coordination for user-initiated mutations and cross-tool actions |
 | `PerforceService` | Integration point for Perforce operations |
 | `DragDropService` | Centralized drag-drop routing |
 | `ConnectionManager` | Manages Perforce connections |
@@ -42,8 +42,8 @@ B4Uis an alternative P4 client for users to interact with Perforce besides P4V. 
 - Subscribe to `AppState` in coordinator services or other tools when they need shared context changes
 
 ### Commands and Mutations
-- All user-initiated mutations go through `CommandRelayManager`
-- Tools and UI entry points should call these same methods
+- User-initiated mutations go through focused workflow services such as `SyncWorkflowService`, `SubmitWorkflowService`, `ReconcileWorkflowService`, `UndoWorkflowService`, and `PendingFileWorkflowService`
+- Tools and UI entry points should call the narrow service interface that owns the user-visible workflow
 - Avoid duplicating Perforce calls in view code
 
 ### Perforce Integration
@@ -72,7 +72,7 @@ B4Uis an alternative P4 client for users to interact with Perforce besides P4V. 
 1. Create the ViewModel deriving from `ToolViewModelBase`
 2. Create the View (XAML) and bind to your ViewModel
 3. Add drag/drop behaviors if needed
-4. Surface commands through `CommandRelayManager`
+4. Surface commands through the workflow service that owns the action
 5. Use `AppState` for cross-tool selections and shared session context
 6. Keep refresh targeted
 
@@ -82,7 +82,7 @@ B4Uis an alternative P4 client for users to interact with Perforce besides P4V. 
 
 - **Naming**: Tool VMs in `B4U/ViewModels/Tools/<ToolName>/`, Views in `B4U/Views/Tools/<ToolName>/`
 - **Perforce commands**: Live in `PerforceServiceExtensions`
-- **Mutations**: Centralized in `CommandRelayManager`
+- **Mutations**: Owned by focused workflow services
 - **State propagation**: Use `AppState` for shared context and explicit request/command flows for tool-owned data
 - **Logging**: Use Serilog; wrap user-facing messages with `INotificationService`
 

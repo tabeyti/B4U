@@ -73,7 +73,7 @@ Uses P4 API ClientProgress callbacks for native progress support.
 ### MVP Tasks
 1. Create `SyncRecord` type
 2. Add `SyncAsync` to PerforceServiceExtensions
-3. Add CommandRelayManager sync methods
+3. Add `SyncWorkflowService` sync methods
 4. Context menu integration
 5. GetRevisionDialog (basic)
 6. Status refresh after sync

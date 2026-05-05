@@ -80,6 +80,8 @@
     href: development/testing.md
   - name: Native Layer Testing Plan
     href: development/native-layer-testing-plan.md
+  - name: Typography and Font Scaling
+    href: development/typography.md
   - name: UI Resource Migration Plan
     href: development/ui-resource-migration-plan.md
 - name: Technical Design
@@ -92,9 +94,25 @@
     href: design/resolve-tool-design.md
   - name: Sync Feature
     href: design/sync-feature-design.md
+  - name: Workflow Services
+    href: design/workflow-services.md
   - name: External Tools
     href: design/external-tools-design.md
   - name: Pending Changelist Picker
     href: design/pending-control-design.md
   - name: Revert Selected Lines
     href: design/revert-selected-lines-design.md
+- name: Planning
+  items:
+  - name: AI Assistant Integration
+    href: planning/ai-assistant-integration.md
+  - name: Reaction Emoji Bridging
+    href: planning/reaction-emoji-bridging.md
+  - name: UI Resource Abstraction Plan
+    href: planning/ui-resource-abstraction-plan.md
+  - name: Semi.Avalonia Page Scheme Migration
+    href: planning/semi-avalonia-page-scheme-migration.md
+  - name: Merge & Copy Tool
+    href: planning/merge-copy-tool.md
+  - name: Search Tool
+    href: planning/search-tool.md

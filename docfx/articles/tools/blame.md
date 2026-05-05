@@ -58,4 +58,10 @@ Each document includes:
 - Word wrap, font size, refresh, copy text, and open snapshot controls.
 - Minimap showing attribution clusters.
 
-Metadata hydration is best-effort. If `p4 describe -s` fails for a changelist, the document still renders annotate lines and falls back to the user/date data returned by annotate.
+Metadata hydration is best-effort. If `p4 changes` fails for a changelist, the document still renders annotate lines and falls back to the user/date data returned by annotate.
+
+## Implementation Notes
+
+### Metadata Hydration
+
+Blame tooltips display changelist metadata (user, date, description). The tool uses `p4 changes -e <id>` to fetch this metadata rather than `p4 describe`, because `p4 describe` also returns file lists which are unnecessary for tooltip display. This optimization reduces server load and response size when annotating files with many unique changelists.

@@ -96,14 +96,14 @@ The shared infrastructure provides the filter expander, pagination footer, row s
 | -> | AppState | Updates `ActiveDescribeFile` on selection |
 | -> | Diff | Explicit file actions can open diffs |
 | -> | History | Can bind history tool to file selection |
-| <- | CommandRelayManager | Loaded via `OpenSubmittedChangeAsync` |
+| <- | ToolNavigationService | Loaded via `OpenSubmittedChangeAsync` |
 
 ---
 
 ## Data Flow
 
 ```
-CommandRelayManager.OpenSubmittedChangeAsync(changeRecord)
+ToolNavigationService.OpenSubmittedChangeAsync(changeRecord)
     -> ChangeDetailsToolViewModel.OpenSnapshotAsync(changeNumber)
     -> ChangeDetailsViewModel.LoadChangeAsync(changeNumber)
     -> p4 describe -s changeNumber
@@ -116,7 +116,7 @@ CommandRelayManager.OpenSubmittedChangeAsync(changeRecord)
 For preview/bound scenarios:
 
 ```
-CommandRelayManager.OpenSubmittedChangeAsync(changeRecord, bindToSingleInstance: true)
+ToolNavigationService.OpenSubmittedChangeAsync(changeRecord, bindToSingleInstance: true)
     -> ChangeDetailsToolViewModel.ShowPreviewAsync(changeNumber)
     -> ChangeDetailsViewModel.LoadChangeAsync(changeNumber)
 ```
@@ -124,7 +124,7 @@ CommandRelayManager.OpenSubmittedChangeAsync(changeRecord, bindToSingleInstance:
 ---
 
 ## Future Enhancements
-
+- Collapse "eye" button should collapse not just the description, but also show a compacted view of the header as well (single line).
 - Show file revision in the grid
 - Add Bookmark context menu for files
 - Integration with History tool binding

@@ -40,5 +40,5 @@ See [Adding a Tool](../development/adding-a-tool.md) for step-by-step instructio
 
 Tools communicate through:
 - **AppState**: Shared navigation/session context (`B4U/State/AppState.cs`)
-- **CommandRelayManager**: Cross-tool orchestration (`B4U/Services/CommandRelayManager.cs`)
+- **Workflow services**: Focused cross-tool orchestration (`B4U/Services/Workflows/`)
 - **Services**: Business logic via DI-injected services

@@ -95,11 +95,11 @@ Workspace view now exposes the same core navigation actions as depot view, using
 
 | Direction | Target | Description |
 |-----------|--------|-------------|
-| â†’ | AppState | Updates `CurrentDepotPath` and `ActiveFileRecord` on selection |
-| â†’ | History | Triggers history view for selected file |
-| â†’ | Diff | Triggers diff view for selected file |
-| â†’ | CommandRelayManager | File operations (edit, revert, sync, etc.) |
-| â† | AppState | Subscribes to `CurrentDepotPath` for external navigation requests |
+| -> | AppState | Updates `CurrentDepotPath` and `ActiveFileRecord` on selection |
+| -> | History | Triggers history view for selected file |
+| -> | Diff | Triggers diff view for selected file |
+| -> | Workflow services | File operations (edit, revert, sync, etc.) |
+| <- | AppState | Subscribes to `CurrentDepotPath` for external navigation requests |
 
 ---
 
@@ -107,10 +107,10 @@ Workspace view now exposes the same core navigation actions as depot view, using
 
 ```
 User selects item in tree
-    â†’ OnDepotRowSelectionChanged / OnWorkspaceRowSelectionChanged
-    â†’ AppState.ActiveFileRecord = selected item's FStatRecord
-    â†’ AppState.CurrentDepotPath = selected path
-    â†’ Other tools react to shared AppState context changes
+    -> OnDepotRowSelectionChanged / OnWorkspaceRowSelectionChanged
+    -> AppState.ActiveFileRecord = selected item's FStatRecord
+    -> AppState.CurrentDepotPath = selected path
+    -> Other tools react to shared AppState context changes
 ```
 
 ---
@@ -129,20 +129,10 @@ User selects item in tree
 ## TODO / Planning
 
 ### Incomplete Features
-1. **Show in History for folders**: Context menu option Show in History should also be enabled for folders. It may seem redundant as history updates with these clicks anyways, but if the history view isn't visible, doing this action should bring it into visibility which helps with navigating.
-2. **Not in Workspace Status**: When certain files aren't in the workspace, these should be marked somehow. Or maybe we should only mark those that are in workspace? Not sure which is more performant/better.
-3. Open for folders does nothing, but it should open the user's file manager/explorer to that folder
+1. **Not in Workspace Status**: When certain files aren't in the workspace, these should be marked somehow. Or maybe we should only mark those that are in workspace? Not sure which is more performant/better.
 
 ### Issues
-- Opening file just shows a blank file. don't see any p4 print either happening in command window.
-- ~~Selecting a file in the depot view and then switching to the workspace view, we don't see that same file selected/navigated to. Folders though are selected, but not navigated/scrolled to either.~~ **DONE**
-  - `NavToolView` now hooks workspace row selection the same way it already handled depot row selection.
-  - A delayed post-mode-switch scroll pass also runs when `SelectedNavMode` changes, so selections made during workspace expansion become visible once the workspace tree is realized.
-- We are always scrolling/navigating to the selected item on any refresh. This should only occur on specific instances:
-  - Workspace View selection to Depot View switch
-  - Path bar updates
-  - User is using the Navigator (IsSelected)
-- When we submit something in pending or change the state of a file, we don't see that state updated in nav. For instance, I checkout a file in nav and it shows check mark. I go to pending and submit that file. File stills shows as checked out in nav workspace view.
+- (No current issues)
 
 ### Future Enhancements
 - Multi-select support. Considerations include context menu options for groups, etc.

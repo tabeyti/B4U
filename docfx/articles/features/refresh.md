@@ -21,7 +21,7 @@ Both paths now route through the same coordinator so they stay behaviorally alig
   - Workspaces
 - Skips overlapping runs if a previous visible-tool refresh is still in progress
 
-This keeps auto-refresh passive and close to P4Vâ€™s observed behavior: refresh what is already on-screen and avoid eagerly reloading hidden tools.
+This keeps auto-refresh passive and close to P4V's observed behavior: refresh what is already on-screen and avoid eagerly reloading hidden tools.
 
 ## Global (header) refresh
 

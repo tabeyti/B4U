@@ -79,7 +79,7 @@ The shared picker is currently used by:
 - Reconcile's `Apply To` target selection
 - command flows that need a target changelist when one was not explicitly supplied, such as shelve and unshelve actions launched from file context menus
 
-`CommandRelayManager` owns the picker orchestration when a file operation is missing a target changelist. `FileOperationService` still receives concrete changelist ids and remains UI-agnostic.
+`PendingFileWorkflowService` owns the picker orchestration when a file operation is missing a target changelist. `FileOperationService` still receives concrete changelist ids and remains UI-agnostic.
 
 ## Future Direction
 

@@ -46,11 +46,14 @@ The Diff tool is a singleton host that owns a nested `DocumentDock`. It keeps on
 
 ### Display
 - Side-by-side diff with syntax highlighting (AvaloniaEdit + TextMate)
+- Syntax highlighting survives detach/reattach cycles (TextMate reinstalled on visual tree attach)
 - Minimap navigation with change markers
+- Minimap comment indicators — blue accent markers appear on lines that have review comments, making commented regions visible when navigating large files
 - Configurable context lines (5, 20, 100, Full)
 - Word wrap toggle
 - Live preview document for selection-driven diffs
 - Snapshot documents for side-by-side tabbed diff history
+- Comment drawer using Ursa's `Drawer` control — slides in from the right, non-modal, light-dismissable, and resizable. Replaces the previous inline overlay panel. Hosted via a local `OverlayDialogHost` scoped to the diff content area.
 
 ### Diff Types
 - **Change Details**: Diff between consecutive revisions
@@ -60,7 +63,7 @@ The Diff tool is a singleton host that owns a nested `DocumentDock`. It keeps on
 - **Shelved vs Head**: Diff of shelved content against depot `#head`
 - **Latest Revision**: Diff of the current workspace file against depot `#head`
 - **Explicit**: Diff between two arbitrary specs
-- **External Diff Handoff**: When Settings â†’ Diff enables a configured external diff application, all diff requests attempt to launch externally first. If external diff is disabled or the request cannot be handed off, the built-in viewer is used instead.
+- **External Diff Handoff**: When Settings -> Diff enables a configured external diff application, all diff requests attempt to launch externally first. If external diff is disabled or the request cannot be handed off, the built-in viewer is used instead.
 
 ### Caching
 - Diffs cached by `file|change` key
@@ -134,9 +137,9 @@ public enum DiffRequestType
 
 | Direction | Target | Description |
 |-----------|--------|-------------|
-| â† | CommandRelayManager | Opens standard diff requests as snapshot tabs and routes Shift+click preview requests to the live preview document |
-| â†’ | PerforceService | Fetches diff content |
-| â† | Context Menus / Behaviors | Produce `DiffRequest` values that are routed through `CommandRelayManager` |
+| <- | DiffCoordinatorService | Opens standard diff requests as snapshot tabs and routes Shift+click preview requests to the live preview document |
+| -> | PerforceService | Fetches diff content |
+| <- | Context Menus / Behaviors | Produce `DiffRequest` values that are routed through `IDiffCoordinatorService` |
 
 ---
 
@@ -144,13 +147,19 @@ public enum DiffRequestType
 
 ### Issues
 1. We need to guard against external file updates to the diff on opened files and warn the user to refresh the diff, otherwise reverts could occur on an out of date view and have unexpected output.
-2. The Diff tool uses an embedded `DockControl`, so that nested docking surface owns pointer hit-testing across the main content region. In practice that means the outer tool can only be targeted reliably from exposed chrome/border space, not from the center of the tool.
+
+
+#### Diff Dock Problem
+
+The Diff tool uses an embedded `DockControl`, so that nested docking surface owns pointer hit-testing across the main content region. In practice that means the outer tool can only be targeted reliably from exposed chrome/border space, not from the center of the tool.
    1. Current workaround: dock against the tool chrome or the exposed outer edges.
    2. Low-risk UI workaround: leave a dedicated outer margin/drag strip around the embedded `DockControl` so the parent tool still exposes a real drop surface.
    3. Best product fix: replace the embedded `DockControl` with a plain tab/document host for diff snapshots. Nested Dock is the reason the outer tool stops advertising drop targets over the primary area.
    4. If full-surface outer docking and nested Dock must both exist, this likely needs a Dock package change so child `DockControl` hit-testing can yield or forward drag targeting to an ancestor dock.
 
 #### Analysis: Dock Package Changes for Option 4
+
+**Status**: Implemented locally in Dock package version `12.0.0.2`. B4U enables `ForwardDropToAncestorDock="True"` on the Diff tool's embedded `DockControl`.
 
 **Root Cause**: The nested `DockControl` in `DiffToolView.axaml` handles all pointer events within its bounds via `PressedHandler`, `MovedHandler`, etc. Each `DockControl` has its own `DockControlState` that processes drag/drop independently.
 
@@ -187,8 +196,8 @@ public enum DiffRequestType
 ```
 
 **Edge Cases to Handle**:
-- Drag starts inside nested dock â†’ should work normally
-- Drag starts in ancestor, moves over nested dock â†’ should target ancestor
+- Drag starts inside nested dock -> should work normally
+- Drag starts in ancestor, moves over nested dock -> should target ancestor
 - Multiple nesting levels
 - Mixed scenarios with `IsDockingEnabled=false`
 

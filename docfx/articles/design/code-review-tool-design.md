@@ -887,7 +887,7 @@ Render the selected file's diff using the shared `CodeEditorSurface`.
 
 ### Deliverables
 
-- diff rendering for the selected file using `CodeEditorSurface` from `docs/avaloniaedit-abstraction-plan.md`
+- diff rendering for the selected file using `CodeEditorSurface` from the shared editor abstraction work
 - Swarm version-pair → `DiffRequest` translation (consuming the service-layer mapping from milestone 1)
 - change hunk navigation (next/previous hunk)
 - file metadata header (filename, action, revision info)
@@ -1246,7 +1246,7 @@ Additional note:
 
 ## Execution Rules For The Agent Implementing This
 
-1. Finish the shared editor extraction milestones first through the point where a review diff surface can reuse them (`docs/avaloniaedit-abstraction-plan.md` milestones 1–5, all marked completed).
+1. Finish the shared editor extraction milestones first through the point where a review diff surface can reuse them (shared editor extraction milestones 1–5, all marked completed).
 2. Build the Swarm review foundation service layer before any major UI (milestone 1).
 3. Land the tool shell with review listing and navigation (milestone 2).
 4. Land overview tab and sidebar (milestone 3).

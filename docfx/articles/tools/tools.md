@@ -1,6 +1,6 @@
 # Tools Overview
 
-B4Uis organized around dockable singleton tools. Each major workflow lives in a tool panel that can be shown, hidden, docked, floated, and restored through saved layouts.
+B4U is organized around dockable singleton tools. Each major workflow lives in a tool panel that can be shown, hidden, docked, floated, and restored through saved layouts.
 
 This page documents the shared tool model rather than the behavior of any one tool.
 
@@ -14,6 +14,8 @@ Common characteristics:
 
 - most tools are single-instance ViewModels registered as DI singletons
 - each tool is hosted inside the Dock.Avalonia shell
+- grid-heavy tools use the open-source `TreeDataGrid.Avalonia` fork so the app stays on Avalonia 12 without paid controls
+- Avalonia 12 `TreeDataGrid` selection models are dispatcher-affine, so tool tests that construct or manipulate grid sources must run on the Avalonia UI thread
 - tools are restored as part of the current layout
 - tool activation can happen from the dock tabs, the tool switcher, command flows, or the right-hand tool bar
 - tool-specific data is owned by the tool ViewModel or an associated service, not by a global application-state bucket
@@ -77,7 +79,7 @@ This means `AppState` is shared context, not the authoritative owner of every pi
 
 When one tool needs another tool to react, the normal path is:
 
-- use `CommandRelayManager` for orchestration
+- use the focused workflow service that owns the user-visible action
 - call explicit methods on the destination tool when appropriate
 - use `AppState` only for shared shell context that multiple tools legitimately observe
 
@@ -144,7 +146,7 @@ This makes the switcher a shell-navigation feature rather than a separate source
 
 ## Right-Hand Tool Bar
 
-B4Ualso exposes a persistent right-hand tool launcher bar through `ToolSidebarViewModel`.
+B4U also exposes a persistent right-hand tool launcher bar through `ToolSidebarViewModel`.
 
 This bar provides direct single-click access to the built-in tools opted into the sidebar by `ToolCatalogService`. At the time of writing it includes:
 

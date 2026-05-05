@@ -30,7 +30,7 @@ DiffView displaying `p4 diff -duN -dl` output for an opened file.
 
 ### Interaction
 1. User selects lines in the diff surface (AvaloniaEdit)
-2. Right-click â†’ context menu â†’ "Revert Selection"
+2. Right-click -> context menu -> "Revert Selection"
 3. On success: toast notification and DiffView refreshes
 4. On failure: error notification with diagnostics
 

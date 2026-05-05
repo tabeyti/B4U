@@ -139,7 +139,7 @@ if (result != null)
 
 **CRITICAL**: Always use `ShowCustomModal` variants, not `ShowModal`:
 
-| âŒ Don't Use | âœ… Use Instead |
+| Don't Use | Use Instead |
 | --- | --- |
 | `Dialog.ShowModal` | `Dialog.ShowCustomModal` |
 | `OverlayDialog.ShowModal` | `OverlayDialog.ShowCustomModal` |
@@ -150,8 +150,8 @@ The `DialogService` methods already use the correct variants internally.
 
 `DialogViewModelBase` provides:
 
-- `OKCommand` â€” Calls `ValidateAsync()` then `OnOKAsync()`
-- `CancelCommand` â€” Calls `CanCancelAsync()` then `OnCancelAsync()`
+- `OKCommand` - Calls `ValidateAsync()` then `OnOKAsync()`
+- `CancelCommand` - Calls `CanCancelAsync()` then `OnCancelAsync()`
 - `Title` property
 - `IDialogContext` implementation for Ursa
 

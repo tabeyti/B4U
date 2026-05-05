@@ -68,7 +68,7 @@ public class ExternalToolDefinition
 ### Integration Points
 - Tools menu (dynamic items)
 - Context menus via `FileContextMenuService`
-- `CommandRelayManager` for execution coordination
+- `IExternalToolService` for process execution and refresh-after-execution coordination
 
 ---
 
@@ -96,6 +96,6 @@ Supports importing tool definitions from P4V's `customtools.xml`:
 - "Prompt before run" option not yet implemented
 - History/Pending changelist context menus not yet integrated
 
-### TODO
+## TODO
 - Action short-circuiting for workflow replacement (e.g., replace Submit)
 - Fix custom SVG icon display in context menus

@@ -1,63 +1,94 @@
-# Engineering Guide (AGENTS)
+# B4U Agent Guide
 
-This document defines the engineering rules for `B4U`. It is authoritative for all new work in this repository.
+This is the always-loaded agent guide for the B4U project. Keep this file small. Load the companion `AGENTS_*.md` files only when the task touches that area.
 
-## 1) Current Repository Phase
+## Load-on-demand companion files
 
-The repository is in an early project phase. Keep the tracked surface aligned with the active milestone.
+- `agents/AGENTS_UI.md`: Avalonia views, XAML, styling, resources, bindings, TreeDataGrid, custom controls.
+- `agents/AGENTS_REACTIVE_DI.md`: ReactiveUI, source generators, AppState, Splat DI, ViewLocator.
+- `agents/AGENTS_DOCKING_LAYOUTS.md`: Dock.Avalonia tools, dock layout creation, saved layouts.
+- `agents/AGENTS_COMMANDS_MENUS.md`: CommandRelayManager, cross-tool commands, context menus.
+- `agents/AGENTS_PERFORCE.md`: Perforce service rules, file-state operations, adding P4 API calls.
+- `agents/AGENTS_TESTING_BUILD.md`: xUnit, Avalonia Headless, functional test rules, local build commands, known environment workarounds.
+- `agents/AGENTS_DIALOGS.md`: Ursa dialog system, dialog ViewModels, custom modal API rules.
+- `agents/AGENTS_CONFIGURATION_LOGGING.md`: appsettings/usersettings/layoutsettings, notifications, Serilog.
+- `agents/AGENTS_CHECKLISTS.md`: practical implementation checklists and current Users tool notes.
 
-## 2) Engineering Rules
+## Core principles: non-negotiable
 
-- Keep commits coherent and reviewable.
-- Keep public docs and commit messages focused on product and repository changes.
-- Do not add planning scratch notes, personal logs, or internal debris to the tracked tree.
-- Major milestone commits require maintainer approval before finalization.
+### SOLID
 
-## 3) Target Project Shape
+- Single Responsibility: every class has exactly one reason to change.
+- Open/Closed: extend behavior via composition and interfaces. Avoid modifying stable code paths when adding features.
+- Liskov Substitution: derived types must be safely substitutable without changing expected behavior or contract.
+- Interface Segregation: prefer small focused interfaces. Avoid god interfaces.
+- Dependency Inversion: depend on abstractions. Wire concrete types in the composition root only.
 
-The intended repository structure is:
+### MVVM
 
-- `B4U/` - desktop application
-- `B4U.Core/` - shared core library
-- `B4U.Perforce/` - Perforce integration library
-- `B4U.Tests/` - tests
+- Views are passive. No UI logic in code-behind beyond `InitializeComponent()` and `WhenActivated` setup.
+- Route all inputs to ViewModels via bindings, commands, and behaviors.
+- ViewModels are UI-framework agnostic and unit-testable.
+- Models and services contain business logic and data access. ViewModels orchestrate them through DI.
+- Prefer composition in ViewModels, services, and code over inheritance except where framework base types are required, such as `ReactiveObject` for ViewModels or `ToolViewModelBase` for dockable tools.
 
-## 4) Architecture Principles
+### Documentation
 
-- Apply SOLID strictly.
-- Keep MVVM boundaries strict once UI code exists.
-- Prefer composition over inheritance unless framework constraints require otherwise.
-- Keep business logic out of views and code-behind.
-- Avoid reflection when a direct or generated approach is available.
-- Add tests with the milestone that introduces behavior worth testing.
+- Document feature updates, refactors, and system changes.
+- Tool-specific updates should go in the associated tool document when one exists.
+- System feature updates should go in the associated feature doc.
+- Do not commit or push documents directly under the root-level `docs/` folder.
 
-## 5) Planned Architecture Rules
+## Architecture
 
-Once the relevant code is added:
+### Layers
 
-- UI depends on presentation; presentation depends on domain and services.
-- Domain and infrastructure must not depend on Avalonia UI types.
-- All Perforce operations go through a dedicated service layer.
-- Cross-tool orchestration belongs in a coordination layer, not in individual views.
+- UI: Avalonia views and XAML. Visual composition only.
+- Presentation: ViewModels, state, commands, reactive composition.
+- Domain/Services: business logic, parsing, validation, domain rules.
+- Infrastructure: file system, persistence, external integrations such as Perforce.
 
-## 6) Documentation Rules
+### Boundaries
 
-- `README.md` must describe the current repository state truthfully.
-- Licensing and redistribution notes must stay explicit from the start.
-- Internal work logs, scratch plans, and stale private notes do not belong in this repository.
+- UI depends on Presentation.
+- Presentation depends on Domain.
+- Infrastructure is depended on by Domain or Presentation through interfaces.
+- Domain must not reference UI or Avalonia types.
 
-## 7) Validation Rules
+### Project structure
 
-Before a milestone is considered ready:
+- `B4U/`: main application: Views, ViewModels, Services, Configuration, State.
+- `B4U.Perforce/`: Perforce integration library: records, service, extensions.
+- `B4U.Core/`: shared core types and utilities.
 
-- `git status` must be clean
-- only milestone-appropriate files may be present
-- no tracked `bin/`, `obj/`, `.vs/`, temp files, logs, or vendor binaries may be present
-- CI and docs must match the current repository surface
+### Naming and file layout
 
-## 8) Naming Rules
+- Tool ViewModels: `B4U/ViewModels/Tools/`, with feature subfolders such as `Pending/`.
+- Tool Views: `B4U/Views/Tools/`, mirroring ViewModel structure.
+- Non-tool ViewModels: `B4U/ViewModels/`, such as `HeaderStatusViewModel` and `MainWindowViewModel`.
+- Services: implementations in `B4U/Services/`; interfaces in `B4U/Services/Base/`.
+- Naming: `FooViewModel` maps to `FooView`.
+- Views derive from `ReactiveUserControl<TViewModel>`.
 
-- Source and repository identity: `B4U`
-- Shipped application identity: `B4U Submit`
+## General code conventions
 
-Use `B4U` for code, namespaces, projects, and documentation unless the text is explicitly user-facing product branding.
+- No code-behind event handlers except `InitializeComponent()` and `WhenActivated` setup.
+- Avoid static state except truly immutable constants.
+- Prefer explicit types where clarity improves. Avoid `var` in public APIs.
+- All public APIs must be documented.
+- When adding new implementations, preserve the old thing if possible to make rollback easier.
+- If unsure of something, ask for input.
+
+## Performance rules
+
+- Prefer allocation-free APIs: `Span<T>`, `ReadOnlySpan<T>`, `Memory<T>`, `ValueTask`, `ArrayPool<T>`, and `System.Buffers`.
+- Avoid LINQ in hot paths. Use loops and pre-sized collections.
+- Minimize boxing and virtual dispatch in tight loops.
+- Avoid unnecessary allocations in render and update loops.
+- Profile before and after optimizations and document expected gains.
+
+## Reflection and source generation
+
+- Avoid reflection whenever possible.
+- Prefer source generators, especially incremental generators, before any reflection-based approach.
+- If reflection is the only viable option, ask the user explicitly before introducing it.

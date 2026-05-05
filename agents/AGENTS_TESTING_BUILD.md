@@ -1,0 +1,180 @@
+# B4U Agent Guide: Testing, Validation, and Build Environment
+
+Load this file when work touches tests, validation, build commands, local environment setup, CI-like validation, native bridge setup, or known agent environment workarounds.
+
+## Testing and validation
+
+References:
+
+- https://github.com/AvaloniaUI/Avalonia
+- https://docs.avaloniaui.net/docs/concepts/headless/
+
+Rules:
+
+- All production code should be covered by unit tests.
+- xUnit is required.
+- UI tests must use Avalonia Headless with xUnit integration.
+- Unit-test ViewModels and Domain services.
+- Use integration tests for parsing, IO, and docking layout persistence.
+- If overrides need to be added to a ViewModel, service, or other type to make it testable, add a comment above those additions explaining that they exist for testing.
+- Perforce progress features must be validated against a live workspace with real server callbacks. Mock-only validation is insufficient for phase/message behavior.
+- For reconcile/sync progress work, prefer capturing native callback payloads or running against a seeded workspace with offline edits, adds, deletes, and move candidates.
+
+## Test framework
+
+- Use xUnit v3.
+- Use `Avalonia.Headless.XUnit` for UI-dependent tests.
+- Use `[Fact]` for standard unit tests.
+- Use `[AvaloniaFact]` for tests requiring the Avalonia UI thread.
+- `[AvaloniaFact]` automatically runs tests on the UI thread with a running dispatcher. No helper is needed.
+- ReactiveUI is initialized through `ModuleInitializer` in `TestApp.cs` before any tests run.
+
+## Functional tests
+
+- Functional tests require explicit user permission before running.
+- Do not run functional tests automatically or as part of routine test execution.
+- Mark all functional test classes with `[Trait("Category", "Functional")]`.
+- Functional tests may require live Perforce connections, seeded workspaces, or external resources that are not available in all environments.
+
+## Running tests
+
+Default command, excluding functional tests only:
+
+```powershell
+dotnet test --filter "Category!=Functional"
+```
+
+```bash
+dotnet test --filter "Category!=Functional"
+```
+
+All tests, including functional tests, require a live Perforce workspace:
+
+```powershell
+dotnet test
+```
+
+```bash
+dotnet test
+```
+
+Additional rules:
+
+- Use `--blame-hang-timeout 60s` when investigating hanging tests.
+- Tests that create ViewModels with TreeDataGrid sources use `[AvaloniaFact]` to ensure dispatcher thread access. This is required in Avalonia 12+.
+
+## Local build environment
+
+- Respect `global.json`; the repo is pinned to .NET SDK `9.0.312`.
+- On WSL/Linux, if distro packages do not provide the required SDK cleanly, use this proven bootstrap path:
+
+```bash
+curl -sSL https://dot.net/v1/dotnet-install.sh -O
+chmod +x ./dotnet-install.sh
+./dotnet-install.sh --channel 9.0
+export PATH="$PATH:$HOME/.dotnet"
+```
+
+Use a repo-local CLI home to avoid profile/first-run conflicts:
+
+```powershell
+$env:DOTNET_CLI_HOME='D:\projects\other\B4U\.dotnet-home'
+```
+
+```bash
+export DOTNET_CLI_HOME="$PWD/.dotnet-home"
+```
+
+Opt out of Avalonia build telemetry during CLI builds:
+
+```powershell
+$env:AVALONIA_TELEMETRY_OPTOUT='1'
+```
+
+```bash
+export AVALONIA_TELEMETRY_OPTOUT=1
+```
+
+Reason: Avalonia's `AvaloniaStatsTask` may fail with `UnauthorizedAccessException` when writing `%LOCALAPPDATA%\AvaloniaUI\BuildServices\buildtasks.log`. On Linux, the same opt-out avoids writes under `~/.local/share/AvaloniaUI/BuildServices/`.
+
+If telemetry still runs or fails in this environment, disable the stats task for CLI validation by adding:
+
+```text
+-p:UsedAvaloniaProducts=
+```
+
+Reason: `Avalonia.BuildServices.targets` only runs `AvaloniaStatsTask` when `$(UsedAvaloniaProducts) != ''`.
+
+Run builds serially and disable shared build servers:
+
+```text
+-m:1 --disable-build-servers
+```
+
+Reason: parallel builds in this repo can lock `obj\Debug\net9.0\*.cache`, `Resources.Inputs.cache`, or Roslyn outputs in `B4U.Tests`.
+
+Linux native bridge builds require:
+
+- `g++`
+- `pkg-config`
+- `libssl-dev`
+- `libcurl4-openssl-dev`
+- `curl`
+- `tar`
+- `unzip`
+
+On Linux, bootstrap the native bridge before building managed projects:
+
+```bash
+./native/setup.sh --perforce-release-version r25.3
+./native/build.sh
+```
+
+Prefer `--no-restore` for normal validation when package assets are already present. In this environment, `dotnet restore` on `B4U.csproj` or `B4U.slnx` can fail during restore graph evaluation without surfacing a useful diagnostic.
+
+## Known-good build commands
+
+App:
+
+```powershell
+dotnet build B4U\B4U.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+```
+
+```bash
+dotnet build B4U/B4U.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+```
+
+Tests:
+
+```powershell
+dotnet build B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+```
+
+```bash
+dotnet build B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+```
+
+Solution:
+
+```powershell
+dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+```
+
+```bash
+dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+```
+
+Focused tests:
+
+```powershell
+dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts= --filter "FullyQualifiedName~FileContextMenuServiceTests|FullyQualifiedName~SelectionPathResolverTests"
+```
+
+```bash
+dotnet test B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts= --filter "FullyQualifiedName~FileContextMenuServiceTests|FullyQualifiedName~SelectionPathResolverTests"
+```
+
+## Git commit workaround: agent environment
+
+- If `git commit` fails with `Unable to create '.git/index.lock': Permission denied`, retry the same `git commit` command with escalated permissions immediately.
+- Do not burn extra investigation calls on this error in this environment. It is a known sandbox lock behavior.

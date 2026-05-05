@@ -76,11 +76,11 @@ Each group shows:
 
 - **Source**: Pending CL list items
 - **Target**: Change Group headers
-- **Routing**: Via `IDragDropService` â†’ `CommandRelayManager`
+- **Routing**: Via `IDragDropService` to `IChangeGroupService` and `IPendingFileWorkflowService`
 
 ---
 
-## CommandRelayManager API
+## Service API
 
 ```csharp
 Task CreateChangeGroupAsync(string title)

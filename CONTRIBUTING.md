@@ -1,35 +1,130 @@
-# Contributing to B4U
+﻿# Contributing to B4U
 
-`B4U` is in an early project phase. Keep changes disciplined, reviewable, and aligned with the current repository surface.
+Thank you for your interest in contributing to B4U! This document provides guidelines and information for contributors.
 
-## Before You Change Anything
+## Getting Started
 
-- Read [AGENTS.md](AGENTS.md).
-- Make sure your change belongs to the current milestone and repository state.
+### Prerequisites
 
-## Change Standards
+- **.NET 9 SDK** matching `global.json`
+- **Visual Studio 2022**, **Rider**, or **VS Code** with C# extensions
+- **Perforce Command-Line Client (p4)** installed and in PATH
+- Access to a Perforce server for testing
 
-- Keep changes scoped and easy to review.
-- Prefer clarity over convenience.
-- Update documentation when public-facing behavior or repository policy changes.
-- Do not add generated output, editor state, vendored SDK payloads, or personal notes.
+### Building the Project
 
-## Milestone Discipline
+```bash
+# Clone the repository
+git clone https://github.com/YOUR_USERNAME/B4U.git
+cd B4U
 
-- Only add files and systems that belong to the current project milestone.
-- Keep public docs aligned with what is actually present in the repository.
-- Major milestone commits should be reviewed and approved by the maintainer before they are finalized.
+# Restore dependencies
+dotnet restore
 
-## Pull Requests
+# Build
+dotnet build
 
-- Explain what changed and why.
-- Note any build, test, or runtime prerequisites.
-- Call out licensing or redistribution implications when native dependencies are involved.
+# Run
+dotnet run --project B4U
+```
 
-## Build and Validation
+## Development Guidelines
 
-Build and test instructions will expand as source projects are introduced. Until then, CI validates repository structure and required project files.
+Please read `AGENTS.md` thoroughly before contributing. It contains the authoritative architectural and coding rules for this project.
 
-## Licensing
+### Key Principles
 
-The final public license has not been selected yet. Contributions are subject to the repository's eventual published license and any contribution terms adopted at public launch.
+1. **SOLID principles are non-negotiable** - Every class has one responsibility, depend on abstractions, etc.
+2. **MVVM is strict** - Views are passive, ViewModels are testable, no UI logic in code-behind
+3. **ReactiveUI with Source Generators** - Use `[Reactive]` and `[ReactiveCommand]` attributes
+4. **No reflection** - Prefer source generators; ask before introducing reflection
+5. **Performance matters** - Use `Span<T>`, avoid LINQ in hot paths, minimize allocations
+
+### Code Style
+
+- Use compiled bindings with explicit `x:DataType`
+- Follow existing naming conventions (`FooViewModel` maps to `FooView`)
+- All public APIs must be documented
+- No code-behind event handlers (except `InitializeComponent()`)
+
+### Architecture
+
+```
+B4U/              # Main Avalonia application
+|-- ViewModels/   # MVVM ViewModels
+|-- Views/        # XAML Views
+|-- Services/     # Business logic and integrations
+|-- State/        # AppState for shared navigation/session context
+`-- Configuration/
+
+B4U.Core/         # Shared utilities
+B4U.Perforce/     # Perforce integration library
+B4U.Seeding/      # Repository seeding and verification tool
+B4U.Tests/        # Unit and integration tests
+```
+
+## How to Contribute
+
+### Reporting Issues
+
+- Search existing issues first to avoid duplicates
+- Use the issue templates when available
+- Include reproduction steps, expected vs actual behavior
+- Mention your OS, .NET version, and B4U version
+
+### Submitting Changes
+
+1. **Fork** the repository
+2. **Create a branch** from `main` for your feature/fix
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
+3. **Make your changes** following the guidelines in `AGENTS.md`
+4. **Write/update tests** - All production code should have test coverage
+5. **Run tests locally**
+   ```bash
+   dotnet test
+   ```
+6. **Commit** with clear, descriptive messages
+7. **Push** to your fork and open a **Pull Request**
+
+### Pull Request Guidelines
+
+- Reference any related issues
+- Describe what changes you made and why
+- Ensure CI passes (build + tests)
+- Keep PRs focused - one feature/fix per PR
+- Be responsive to review feedback
+
+### Adding New Features
+
+For significant features:
+
+1. Open an issue first to discuss the approach
+2. Follow the "Add a New Tool" or "Add a New Service" checklists in `AGENTS.md`
+3. Add appropriate tests
+4. Update documentation if needed
+
+## Testing
+
+- **Unit tests**: xUnit for ViewModels and services
+- **UI tests**: Avalonia Headless for view testing
+- **Integration tests**: For Perforce operations and persistence
+
+```bash
+# Run all tests
+dotnet test
+
+# Run specific test project
+dotnet test B4U.Tests
+```
+
+## Questions?
+
+- Open a GitHub Discussion for general questions
+- Open an Issue for bugs or feature requests
+
+## License
+
+By contributing, you agree that your contributions may be used under the terms of the repository license and any contributor agreement or assignment requested by the project owner.
+

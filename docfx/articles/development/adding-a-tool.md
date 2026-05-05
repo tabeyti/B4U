@@ -116,7 +116,7 @@ If your tool needs to communicate with others:
 
 1. Add properties to `AppState.cs` only if the value is shared navigation/session context
 2. Keep tool-specific data inside the owning ViewModel or service
-3. Add coordination methods to `CommandRelayManager.cs` when the flow crosses tool boundaries
+3. Add or extend the focused workflow service that owns the user-visible action
 4. Subscribe to `AppState` changes in your ViewModel only when the tool reacts to shared context
 
 ## Checklist

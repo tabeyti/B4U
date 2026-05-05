@@ -1,4 +1,4 @@
-﻿# Workspaces Tool
+# Workspaces Tool
 
 **ViewModel:** `WorkspacesToolViewModel`  
 **View:** `WorkspacesToolView.axaml`  
@@ -77,7 +77,7 @@ The Workspaces tool displays all Perforce workspaces accessible to the user, wit
 | -> | PerforceService | Fetches workspace list |
 | -> | IDialogService | Workspace details dialog |
 | -> | ConnectionManager | Executes workspace switch and updates active workspace context |
-| -> | CommandRelayManager | Workspace switch triggers dependent tool refresh |
+| -> | ConnectionSessionCoordinator | Workspace switch triggers dependent tool refresh |
 | <- | AppState | Reads `UserInfo.ServerId` for server validation |
 
 ---
@@ -89,7 +89,7 @@ User selects "Switch to Workspace"
   -> Validate same server (ServerId match)
   -> ConnectionManager.SwitchWorkspaceAsync(workspace)
   -> PerforceService client + AppState.UserInfo updated
-  -> CommandRelayManager.OnWorkspaceSwitchRequestedAsync()
+  -> ConnectionSessionCoordinator.HandleWorkspaceSwitchAsync()
   -> Workspace-dependent tools reset/refreshed
   -> UI reflects new workspace context
 ```

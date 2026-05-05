@@ -1,174 +1,140 @@
 # Testing Guide
 
-This guide covers testing practices in B4U.
+This guide covers the current B4U test baseline after the Avalonia 12 migration.
 
 ## Overview
 
-B4Uuses xUnit for all tests. UI tests use Avalonia Headless.
+B4U uses xUnit v3 for tests and `Avalonia.Headless.XUnit` for anything that needs the Avalonia dispatcher or visual tree.
 
-## Test Projects
+The important migration rule is simple:
+
+- use `[Fact]` for normal unit tests,
+- use `[AvaloniaFact]` for tests that touch dispatcher-bound UI objects such as `TreeDataGrid` sources, views, or selection models.
+
+## Test Project
 
 | Project | Purpose |
 | --- | --- |
-| `B4U.Tests/` | Unit and integration tests |
+| `B4U.Tests/` | Unit, integration, and Avalonia headless tests |
 
-## Unit Testing ViewModels
+## Framework Baseline
 
-```csharp
-public class SomeViewModelTests
-{
-    [Fact]
-    public void Property_WhenSet_RaisesPropertyChanged()
-    {
-        var vm = new SomeViewModel();
-        var raised = false;
-        vm.PropertyChanged += (s, e) =>
-        {
-            if (e.PropertyName == nameof(vm.SomeProperty))
-                raised = true;
-        };
-        
-        vm.SomeProperty = "new value";
-        
-        Assert.True(raised);
-    }
-    
-    [Fact]
-    public async Task Command_WhenExecuted_UpdatesState()
-    {
-        var mockService = new Mock<ISomeService>();
-        mockService.Setup(s => s.GetDataAsync())
-            .ReturnsAsync(new[] { "item1", "item2" });
-        
-        var vm = new SomeViewModel(mockService.Object);
-        
-        await vm.LoadCommand.Execute();
-        
-        Assert.Equal(2, vm.Items.Count);
-    }
-}
-```
+- `xunit.v3`
+- `Avalonia.Headless.XUnit`
+- `ReactiveUI.Avalonia`
+- `Avalonia.Themes.Fluent` for headless view setup
 
-## Testing Services
+`B4U.Tests/TestApp.cs` declares the Avalonia test application and uses a module initializer to bootstrap ReactiveUI before tests run.
+
+## Choosing `[Fact]` vs `[AvaloniaFact]`
+
+Use `[Fact]` when the test only exercises pure ViewModel or service logic and does not construct dispatcher-bound controls or sources.
+
+Use `[AvaloniaFact]` when the test:
+
+- creates a view,
+- creates or mutates a `TreeDataGrid` source,
+- relies on `Dispatcher.UIThread`,
+- exercises code that posts work back to the Avalonia dispatcher,
+- constructs a ViewModel that creates UI-thread-bound grid sources during initialization.
+
+## Example Patterns
+
+### Plain unit test
 
 ```csharp
-public class SomeServiceTests
+public sealed class SomeServiceTests
 {
     [Fact]
     public async Task DoSomething_WithValidInput_ReturnsExpectedResult()
     {
         var logger = new Mock<ILogger>();
         var service = new SomeService(logger.Object);
-        
+
         var result = await service.DoSomethingAsync("input");
-        
+
         Assert.NotNull(result);
-        Assert.Equal("expected", result.Value);
-    }
-    
-    [Fact]
-    public async Task DoSomething_WithInvalidInput_ThrowsException()
-    {
-        var logger = new Mock<ILogger>();
-        var service = new SomeService(logger.Object);
-        
-        await Assert.ThrowsAsync<ArgumentException>(
-            () => service.DoSomethingAsync(null!));
     }
 }
 ```
 
-## UI Testing with Avalonia Headless
+### Avalonia dispatcher test
 
 ```csharp
-public class SomeViewTests
+public sealed class SomeToolTests
 {
-    [Fact]
-    public void View_WhenLoaded_DisplaysCorrectContent()
+    [AvaloniaFact]
+    public async Task Refresh_WhenActivated_UpdatesGridSource()
     {
-        using var app = UnitTestApplication.Start(TestServices.StyledWindow);
-        
-        var vm = new SomeViewModel { Title = "Test" };
-        var view = new SomeView { DataContext = vm };
-        
-        var window = new Window { Content = view };
-        window.Show();
-        
-        var textBlock = view.FindControl<TextBlock>("TitleText");
-        Assert.Equal("Test", textBlock.Text);
+        var vm = new SomeToolViewModel(/* test doubles */);
+
+        await vm.RefreshCommand.Execute();
+
+        Assert.NotNull(vm.ItemsSource);
     }
 }
 ```
 
-## Test Categories
+## Test Doubles
 
-Use traits to categorize tests:
+Avoid shelling out to real Perforce binaries in routine unit tests.
+
+Preferred options:
+
+- mock an interface you own,
+- add targeted override hooks specifically for testability,
+- use `B4U.Tests/Stubs/StubPerforceService.cs` when a concrete `PerforceService` instance is required but command execution should stay inert.
+
+Functional tests that require a live Perforce workspace are a separate category and require explicit user permission before execution.
+
+## Categories
+
+Functional tests must be marked:
 
 ```csharp
-[Trait("Category", "Unit")]
-public class UnitTests { }
-
-[Trait("Category", "Integration")]
-public class IntegrationTests { }
-
-[Trait("Category", "UI")]
-public class UITests { }
+[Trait("Category", "Functional")]
 ```
+
+Use additional traits when they help target a suite, but `Functional` is the one that matters operationally because routine runs exclude it.
 
 ## Running Tests
 
+Default local command:
+
+```powershell
+dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts= --filter "Category!=Functional"
+```
+
+Linux / WSL equivalent:
+
 ```bash
-# Run all tests
-dotnet test
+dotnet test B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts= --filter "Category!=Functional"
+```
 
-# Run specific category
-dotnet test --filter "Category=Unit"
+All tests, including functional:
 
-# Run with coverage
-dotnet test --collect:"XPlat Code Coverage"
+```powershell
+dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+```
+
+```bash
+dotnet test B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+```
+
+If you are diagnosing hangs:
+
+```powershell
+dotnet test B4U.Tests\B4U.Tests.csproj --blame-hang-timeout 60s
+```
+
+```bash
+dotnet test B4U.Tests/B4U.Tests.csproj --blame-hang-timeout 60s
 ```
 
 ## Best Practices
 
-### Arrange-Act-Assert
-
-```csharp
-[Fact]
-public void Test_Scenario_ExpectedBehavior()
-{
-    // Arrange
-    var sut = new SystemUnderTest();
-    
-    // Act
-    var result = sut.DoSomething();
-    
-    // Assert
-    Assert.Equal(expected, result);
-}
-```
-
-### Mock Dependencies
-
-- Use Moq for mocking interfaces
-- Don't mock what you don't own (wrap external dependencies)
-- Verify important interactions
-
-### Test Naming
-
-Format: `MethodName_Scenario_ExpectedBehavior`
-
-```csharp
-public void LoadAsync_WhenPathIsNull_ThrowsArgumentNullException()
-public void Items_AfterLoad_ContainsExpectedCount()
-public void SaveCommand_WhenValid_CallsService()
-```
-
-## Checklist
-
-- [ ] Unit tests for ViewModels
-- [ ] Unit tests for Services
-- [ ] Integration tests for P4 operations
-- [ ] UI tests for critical views
-- [ ] Tests follow Arrange-Act-Assert
-- [ ] Dependencies are mocked
-- [ ] Tests are categorized with traits
+- Keep ViewModels UI-framework agnostic, but acknowledge that some grid-backed construction paths are dispatcher-bound in Avalonia 12.
+- Prefer focused tests over broad shell-level tests.
+- Do not use plain `[Fact]` for `TreeDataGrid`-backed tests just because it "seems to pass" on one machine.
+- When test-only hooks are added to production code, annotate them with a comment explaining the test need.
+- Keep functional/live-Perforce validation separate from routine local verification.

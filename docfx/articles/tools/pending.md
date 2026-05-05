@@ -1,8 +1,8 @@
-# Pending Tool
+﻿# Pending Tool
 
-**ViewModel:** `PendingViewModel`  
-**View:** `PendingView.axaml`  
-**Icon:** `mdi-source-branch`  
+**ViewModel:** `PendingViewModel`
+**View:** `PendingView.axaml`
+**Icon:** `mdi-source-branch`
 **Singleton:** Yes
 
 Manages pending changelists with grouping, opened files, shelved files, and Swarm integration.
@@ -158,21 +158,23 @@ The pending-specific grid view models still own their row types, columns, select
 
 | Direction | Target | Description |
 |-----------|--------|-------------|
-| â†’ | DetailsPanel | Populates grids on CL selection |
-| â†’ | Diff | File selection triggers diff display |
-| â†’ | CommandRelayManager | All file operations routed through |
-| â†’ | UserSettings | Group persistence |
-| â†’ | SwarmService | Review status and creation |
-| â† | IUserCacheService | User suggestions for autocomplete |
+| -> | DetailsPanel | Populates grids on CL selection |
+| -> | Diff | File selection triggers diff display |
+| -> | Workflow services | File operations route through focused workflow services |
+| -> | UserSettings | Group persistence |
+| -> | SwarmService | Review status and creation |
+| <- | IUserCacheService | User suggestions for autocomplete |
 
 ---
 
 ## TODO / Planning
 
+### Future Future Enhancements
+- Group ordering/pinning/color customization
+
 ### Future Enhancements
 - Add "Submit" button to the changelist details header.
-- Multi-selection for moving CLs between groups
-- Group ordering/pinning/color customization
+- Multi-selection for moving CLs between groups.
 - Context Menu:
   - Move to... - opens the pending cl control for moving cl to or creating a new one
 
@@ -181,6 +183,3 @@ The pending-specific grid view models still own their row types, columns, select
 - Pending AXAML now routes theme-sensitive icons and brush/color references through app-owned resource keys (`AppIcon.*`, `AppBrush.*`, `AppColor.*`) instead of referencing Semi palette tokens directly
 - Pending changelist status refresh now checks `HasOpened` with bounded `p4 fstat -m1 -Olhp -Rco -e <change> //<client>/...` probes instead of relying on `p4 opened -So`, which can return no rows for workspaces without stream mappings
 - Pending unresolved status parsing uses case-insensitive Perforce JSON deserialization so `HasUnresolved` is populated reliably from batched `p4 fstat` output
-
-### Issues
-- Groups can be dropped into groups. Gotta not do that.

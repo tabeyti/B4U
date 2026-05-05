@@ -9,7 +9,7 @@ B4Uuses two context-menu services:
 - `B4U/Services/FileContextMenuService.cs` for depot, workspace, opened-file, shelved-file, and submitted-file selections.
 - `B4U/Services/ChangelistContextMenuService.cs` for pending changelist rows and history changelist rows.
 
-Both services build `MenuFlyout` instances at request time, adapt to the invoking ViewModel plus current selection, and route mutations through `CommandRelayManager` or the narrower `IFileContextMenuCommandRelay` abstraction.
+Both services build `MenuFlyout` instances at request time, adapt to the invoking ViewModel plus current selection, and route mutations through workflow services. File menus use the adapter-facing `IFileContextMenuCommandRelay`; changelist menus depend directly on the narrow workflow interfaces they need.
 
 ## Architecture
 
@@ -83,10 +83,10 @@ This service is separate from `FileContextMenuService` because the selection typ
 Context-menu mutations must not perform Perforce work directly in the view layer.
 
 - File/depot menus depend on `IFileContextMenuCommandRelay`.
-- `CommandRelayManager` implements `IFileContextMenuCommandRelay`.
-- Changelist/history menus currently depend directly on `CommandRelayManager`.
+- `FileContextMenuCommandRelay` implements `IFileContextMenuCommandRelay` and delegates to workflow services.
+- Changelist/history menus depend directly on narrow workflow interfaces such as submit, resolve, undo, and tool navigation.
 
-This keeps ViewModels and behaviors thin and preserves the project rule that cross-tool mutations flow through the relay/coordinator layer.
+This keeps ViewModels and behaviors thin and preserves the project rule that cross-tool mutations flow through the owning workflow service.
 
 ### External tools
 
@@ -221,7 +221,7 @@ Undo is available for one selected submitted changelist row and opens the submit
 
 ### File and depot actions
 
-1. Add or extend the relay operation on `IFileContextMenuCommandRelay` and `CommandRelayManager` if the action is cross-tool or mutating.
+1. Add or extend the owning workflow service and, only when needed by file menus, add a pass-through on `IFileContextMenuCommandRelay` and `FileContextMenuCommandRelay`.
 2. If the action needs new path translation rules, extend `ISelectionPathResolver` and `SelectionPathResolver`.
 3. Add the menu item in the appropriate builder under `B4U/Services/ContextMenus/`.
 4. Reuse `FileContextMenuBuilderBase.AddAsyncMenuItem(...)` and `ContextMenuVisualFactory` for consistent visuals and error handling.
@@ -230,7 +230,7 @@ Undo is available for one selected submitted changelist row and opens the submit
 
 ### Pending/history changelist actions
 
-1. Add the coordinating method to `CommandRelayManager` or the owning ViewModel, depending on whether the flow is cross-tool or local to the tool.
+1. Add the coordinating method to the owning workflow service or ViewModel, depending on whether the flow is cross-tool or local to the tool.
 2. Add the action in `B4U/Services/ChangelistContextMenuService.cs`.
 3. Reuse the service's `AddAction(...)` helper and existing `SafeRun(...)` error handling.
 4. Update or add tests if coverage is affected.
