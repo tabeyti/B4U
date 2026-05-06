@@ -50,6 +50,20 @@ public sealed class AuthenticationRetryPerforceCommandExecutorTests
         Assert.Equal(["stale-password"], inner.Passwords);
     }
 
+    [Theory]
+    [InlineData("TCP send failed. write: socket: WASAECONNRESET, An existing connection was forcibly closed by the remote host.")]
+    [InlineData("read: socket: connection reset by peer")]
+    public void IsRecoverableConnectionFailure_IdentifiesNativeTransportReset(string message)
+    {
+        Assert.True(NativePerforceCommandExecutor.IsRecoverableConnectionFailure(message));
+    }
+
+    [Fact]
+    public void IsRecoverableConnectionFailure_DoesNotClassifyAuthenticationErrors()
+    {
+        Assert.False(NativePerforceCommandExecutor.IsRecoverableConnectionFailure("Your session has expired, please login again."));
+    }
+
     private static PerforceCommandRequest CreateRequest(Func<Task<bool>> authenticateAsync) =>
         new()
         {

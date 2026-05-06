@@ -18,8 +18,35 @@ internal sealed class NativePerforceCommandExecutor : IPerforceCommandExecutor
         PerforceCommandRequest request,
         CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            return await ExecuteOnceAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (PerforceException ex) when (IsRecoverableConnectionFailure(ex.Message))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return await ExecuteOnceAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+    }
 
+    internal static bool IsRecoverableConnectionFailure(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return false;
+        }
+
+        return message.Contains("TCP send failed", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("WASAECONNRESET", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("connection reset", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("forcibly closed by the remote host", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task<PerforceCommandResult> ExecuteOnceAsync(
+        PerforceCommandRequest request,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         PerforceCommandResult result;
         switch (request.Transport)
         {
