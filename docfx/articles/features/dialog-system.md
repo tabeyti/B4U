@@ -142,3 +142,16 @@ For dialogs opened through `DialogService`, the simplest way to enforce initial 
 ```
 
 This keeps `DialogService` clean while making ratio sizing opt-in per dialog and easy to tune.
+
+---
+
+## Settings Dialog Page Composition
+
+**Files:**
+
+- `B4U/Views/Dialogs/SettingsDialogView.axaml`
+- `B4U/Views/Dialogs/Settings/*SettingsPageView.axaml`
+
+The application settings dialog keeps the shared dialog chrome, sidebar navigation, selected-page header, page visibility, and Save/Cancel controls in `SettingsDialogView.axaml`. Individual settings sections live as separate passive page controls under `B4U/Views/Dialogs/Settings/`.
+
+Each page control derives from `ReactiveUserControl<SettingsDialogViewModel>` and binds directly to the shared settings dialog ViewModel. A page owns only its section layout. New settings sections should be added as a new page control, then hosted from the scroll body in `SettingsDialogView.axaml`.

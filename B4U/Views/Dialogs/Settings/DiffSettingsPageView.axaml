@@ -1,0 +1,128 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Dialogs"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:ctrls="using:B4U.Controls"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             mc:Ignorable="d"
+             x:DataType="vm:SettingsDialogViewModel"
+             x:Class="B4U.Views.Dialogs.Settings.DiffSettingsPageView"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Top">
+    <!-- Diff Settings Page -->
+    <Border Background="{DynamicResource SemiColorBackground2}"
+            CornerRadius="8"
+            Padding="14"
+            IsVisible="{Binding IsDiffPageSelected}">
+        <StackPanel Spacing="16">
+            <!-- Enable External Diff -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="Use External Diff Application" Classes="Subtitle"/>
+                    <TextBlock Text="Launch an external diff tool instead of the built-in diff viewer for file comparisons."
+                                Classes="Tertiary"
+                                TextWrapping="Wrap"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1"
+                                IsChecked="{Binding UseExternalDiff}"
+                                VerticalAlignment="Center"
+                                OnContent=""
+                                OffContent=""/>
+            </Grid>
+
+            <!-- Application Path -->
+            <StackPanel Spacing="4" IsEnabled="{Binding UseExternalDiff}">
+                <TextBlock Text="Application" Classes="Subtitle"/>
+                <TextBlock Text="Path to the external diff application executable (e.g., Araxis Merge, Beyond Compare, WinMerge)."
+                            Classes="Tertiary"
+                            TextWrapping="Wrap"
+                            FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                    <TextBox Grid.Column="0"
+                                Text="{Binding ExternalDiffApplication}"
+                                Watermark="C:\Program Files\..."/>
+                    <Button Grid.Column="1"
+                            Content="Browse..."
+                            Margin="8,0,0,0"
+                            Command="{Binding BrowseExternalDiffApplicationCommand}"/>
+                </Grid>
+            </StackPanel>
+
+            <!-- Arguments -->
+            <StackPanel Spacing="4" IsEnabled="{Binding UseExternalDiff}">
+                <TextBlock Text="Arguments" Classes="Subtitle"/>
+                <TextBlock Text="Command-line arguments passed to the diff application. Use variables below."
+                            Classes="Tertiary"
+                            TextWrapping="Wrap"
+                            FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                <TextBox Text="{Binding ExternalDiffArguments}"
+                            Watermark="%1 %2"
+                            Margin="0,8,0,0"/>
+            </StackPanel>
+
+            <!-- Variable Reference -->
+            <Border Background="{DynamicResource SemiColorBackground1}"
+                    CornerRadius="6"
+                    Padding="12"
+                    IsEnabled="{Binding UseExternalDiff}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Variable Reference" 
+                                FontWeight="SemiBold"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="%1" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Left file path (base/older version)" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="%2" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Right file path (newer version)" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="%n" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="Left file name only" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="%m" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="Right file name only" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="%t" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="Left file title/label" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="%T" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="Right file title/label" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="%%" FontFamily="Consolas" Margin="0,0,16,0"/>
+                        <TextBlock Grid.Row="6" Grid.Column="1" Text="Literal % character"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Common Examples -->
+            <Border Background="{DynamicResource SemiColorBackground1}"
+                    CornerRadius="6"
+                    Padding="12"
+                    IsEnabled="{Binding UseExternalDiff}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Common Examples" 
+                                FontWeight="SemiBold"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Araxis Merge:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                        <TextBlock Text="%1 %2" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Beyond Compare:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                        <TextBlock Text="%1 %2 /title1=%t /title2=%T" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="WinMerge:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                        <TextBlock Text="%1 %2" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="VS Code:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                        <TextBlock Text="--diff %1 %2" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>
+

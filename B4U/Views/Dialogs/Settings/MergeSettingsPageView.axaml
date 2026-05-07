@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Dialogs"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:ctrls="using:B4U.Controls"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             mc:Ignorable="d"
+             x:DataType="vm:SettingsDialogViewModel"
+             x:Class="B4U.Views.Dialogs.Settings.MergeSettingsPageView"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Top">
+    <!-- Merge Settings Page -->
+    <Border Background="{DynamicResource SemiColorBackground2}"
+            CornerRadius="8"
+            Padding="14"
+            IsVisible="{Binding IsMergePageSelected}">
+        <StackPanel Spacing="16">
+            <!-- Default Merge Application -->
+            <StackPanel Spacing="8">
+                <TextBlock Text="Default merge application" Classes="Subtitle"/>
+                <TextBlock Text="Select which application to use for three-way merges during resolve operations."
+                            Classes="Tertiary"
+                            TextWrapping="Wrap"
+                            FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                <StackPanel Spacing="8" Margin="0,8,0,0">
+                    <RadioButton IsChecked="{Binding UseP4Merge}"
+                                    Content="P4Merge"
+                                    GroupName="MergeApp"/>
+                    <RadioButton IsChecked="{Binding !UseP4Merge}"
+                                    Content="Other application"
+                                    GroupName="MergeApp"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Application Path -->
+            <StackPanel Spacing="4" IsEnabled="{Binding !UseP4Merge}">
+                <TextBlock Text="Location" Classes="Subtitle"/>
+                <TextBlock Text="Path to the external merge application executable (e.g., Araxis Merge, Beyond Compare, KDiff3)."
+                            Classes="Tertiary"
+                            TextWrapping="Wrap"
+                            FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                    <TextBox Grid.Column="0"
+                                Text="{Binding ExternalMergeApplication}"
+                                Watermark="C:\Program Files\..."/>
+                    <Button Grid.Column="1"
+                            Content="Browse..."
+                            Margin="8,0,0,0"
+                            Command="{Binding BrowseExternalMergeApplicationCommand}"/>
+                </Grid>
+            </StackPanel>
+
+            <!-- Arguments -->
+            <StackPanel Spacing="4" IsEnabled="{Binding !UseP4Merge}">
+                <TextBlock Text="Arguments" Classes="Subtitle"/>
+                <TextBlock Text="Command-line arguments passed to the merge application. Use variables below."
+                            Classes="Tertiary"
+                            TextWrapping="Wrap"
+                            FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                <TextBox Text="{Binding ExternalMergeArguments}"
+                            Watermark="%b %1 %2 %r"
+                            Margin="0,8,0,0"/>
+            </StackPanel>
+
+            <!-- Variable Reference -->
+            <Border Background="{DynamicResource SemiColorBackground1}"
+                    CornerRadius="6"
+                    Padding="12"
+                    IsEnabled="{Binding !UseP4Merge}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Variable Reference" 
+                                FontWeight="SemiBold"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="%b" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Base file (common ancestor)" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="%1" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Theirs file (source of integration)" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="%2" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="Yours file (target of integration)" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="%r" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="Result file (merged output)" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="%n" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="Base file name only" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="%m" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="Theirs file name only" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="%y" FontFamily="Consolas" Margin="0,0,16,4"/>
+                        <TextBlock Grid.Row="6" Grid.Column="1" Text="Yours file name only" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="7" Grid.Column="0" Text="%%" FontFamily="Consolas" Margin="0,0,16,0"/>
+                        <TextBlock Grid.Row="7" Grid.Column="1" Text="Literal % character"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Common Examples -->
+            <Border Background="{DynamicResource SemiColorBackground1}"
+                    CornerRadius="6"
+                    Padding="12"
+                    IsEnabled="{Binding !UseP4Merge}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Common Examples" 
+                                FontWeight="SemiBold"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Araxis Merge:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                        <TextBlock Text="%b %1 %2 %r" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Beyond Compare:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                        <TextBlock Text="%1 %2 %b %r" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="KDiff3:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                        <TextBlock Text="%b %1 %2 -o %r" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Meld:" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                        <TextBlock Text="%1 %b %2 --output=%r" FontFamily="Consolas" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>
+
