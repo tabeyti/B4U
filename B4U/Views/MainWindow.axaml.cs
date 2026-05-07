@@ -6,7 +6,9 @@ using ReactiveUI;
 using System;
 using Avalonia.Input;
 using B4U.Configurations;
+using B4U.Services.Base;
 using B4U.ViewModels;
+using Splat;
 
 namespace B4U.Views;
 
@@ -14,10 +16,12 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 {
     private WindowNotificationManager? _manager;
     private bool _isCtrlTabHeld;
+    private readonly ITrayWindowService? _trayWindowService;
 
     public MainWindow()
     {
         InitializeComponent();
+        _trayWindowService = Locator.Current.GetService<ITrayWindowService>();
 
         // If design code is using this file, ignore ViewModel usage so that previewer works
         if (Design.IsDesignMode) return;
@@ -35,6 +39,14 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         // processed before focused controls consume arrows/tab.
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
+
+        PropertyChanged += (_, args) =>
+        {
+            if (args.Property == Window.WindowStateProperty)
+            {
+                _trayWindowService?.HandleWindowStateChanged(this);
+            }
+        };
     }
     
     private void OnKeyDown(object? sender, KeyEventArgs e)
@@ -150,6 +162,11 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
     private void Window_Closing(object? sender, Avalonia.Controls.WindowClosingEventArgs e)
     {
+        if (_trayWindowService?.TryHandleClosing(this, e) == true)
+        {
+            return;
+        }
+
         // Save our layout settings
         if (WindowState != WindowState.Minimized)
             ViewModel!.LayoutSettings.WindowLayout.Position = new Position(Position);

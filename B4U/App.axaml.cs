@@ -143,6 +143,11 @@ public partial class App : Application
             {
                 DataContext = Locator.Current.GetService<MainWindowViewModel>()
             };
+
+            if (userSettings?.SystemTray?.IsEnabled == true)
+            {
+                Locator.Current.GetService<ITrayIconService>()?.Start(desktop);
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -217,6 +222,8 @@ public partial class App : Application
             Locator.Current.GetService<UserSettings>()!), typeof(IUiCustomizationService));
         SplatRegistrations.RegisterLazySingleton<IDialogService, DialogService>();
         SplatRegistrations.RegisterLazySingleton<INotificationService, NotificationService>();
+        SplatRegistrations.RegisterLazySingleton<ITrayIconService, TrayIconService>();
+        SplatRegistrations.RegisterLazySingleton<ITrayWindowService, TrayWindowService>();
         SplatRegistrations.RegisterLazySingleton<IClipboardService, ClipboardService>();
         SplatRegistrations.RegisterLazySingleton<ISwarmCommandLogService, SwarmCommandLogService>();
         SplatRegistrations.RegisterLazySingleton<ISwarmService, SwarmService>();

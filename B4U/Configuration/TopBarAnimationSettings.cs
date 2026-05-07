@@ -144,6 +144,36 @@ public partial class TopBarAnimationSettings : ViewModelBase
     public const double MaxShadowStrength = 28.0;
 
     /// <summary>
+    /// Default cumulative ribbon edge fade width.
+    /// </summary>
+    public const double DefaultEdgeFadeWidth = 0.08;
+
+    /// <summary>
+    /// Minimum cumulative ribbon edge fade width.
+    /// </summary>
+    public const double MinEdgeFadeWidth = 0.0;
+
+    /// <summary>
+    /// Maximum cumulative ribbon edge fade width.
+    /// </summary>
+    public const double MaxEdgeFadeWidth = 0.30;
+
+    /// <summary>
+    /// Default cumulative ribbon edge fade strength.
+    /// </summary>
+    public const double DefaultEdgeFadeStrength = 0.45;
+
+    /// <summary>
+    /// Minimum cumulative ribbon edge fade strength.
+    /// </summary>
+    public const double MinEdgeFadeStrength = 0.0;
+
+    /// <summary>
+    /// Maximum cumulative ribbon edge fade strength.
+    /// </summary>
+    public const double MaxEdgeFadeStrength = 1.0;
+
+    /// <summary>
     /// Number of ribbon layers rendered by the current top-bar animation.
     /// </summary>
     [Reactive] private int _ribbonCount = DefaultRibbonCount;
@@ -189,6 +219,16 @@ public partial class TopBarAnimationSettings : ViewModelBase
     [Reactive] private double _shadowStrength = DefaultShadowStrength;
 
     /// <summary>
+    /// Width of the fade band measured outward from the cumulative ribbon edges.
+    /// </summary>
+    [Reactive] private double _edgeFadeWidth = DefaultEdgeFadeWidth;
+
+    /// <summary>
+    /// Strength of the cumulative ribbon edge fade.
+    /// </summary>
+    [Reactive] private double _edgeFadeStrength = DefaultEdgeFadeStrength;
+
+    /// <summary>
     /// Creates a copy of the settings.
     /// </summary>
     public TopBarAnimationSettings Clone()
@@ -203,7 +243,9 @@ public partial class TopBarAnimationSettings : ViewModelBase
             WaveDetail = WaveDetail,
             RibbonThickness = RibbonThickness,
             LayerSpacing = LayerSpacing,
-            ShadowStrength = ShadowStrength
+            ShadowStrength = ShadowStrength,
+            EdgeFadeWidth = EdgeFadeWidth,
+            EdgeFadeStrength = EdgeFadeStrength
         };
     }
 }

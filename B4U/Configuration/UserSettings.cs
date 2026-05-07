@@ -102,6 +102,11 @@ namespace B4U.Configuration
         public TopBarAnimationSettings TopBarAnimation { get; set; } = new();
 
         /// <summary>
+        /// Settings for system tray integration.
+        /// </summary>
+        public SystemTraySettings SystemTray { get; set; } = new();
+
+        /// <summary>
         /// Whether the application is in normal or compact mode.
         /// </summary>
         [Reactive] private bool _isCompactMode = false;
@@ -192,6 +197,7 @@ namespace B4U.Configuration
                 Icons = new Dictionary<string, string>(userSettings.UiCustomization?.Icons ?? new Dictionary<string, string>())
             };
             TopBarAnimation = userSettings.TopBarAnimation?.Clone() ?? new TopBarAnimationSettings();
+            SystemTray = userSettings.SystemTray?.Clone() ?? new SystemTraySettings();
         }
 
         /// <summary>

@@ -28,7 +28,8 @@ public enum SettingsPageId
     Display,
     Animation,
     Diff,
-    Merge
+    Merge,
+    SystemTray
 }
 
 /// <summary>
@@ -89,6 +90,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private double _originalRibbonThickness;
     private double _originalLayerSpacing;
     private double _originalShadowStrength;
+    private bool _originalTrayEnabled;
+    private bool _originalStartMinimizedToTray;
+    private TrayCloseBehavior _originalTrayCloseBehavior;
+    private TrayMinimizeBehavior _originalTrayMinimizeBehavior;
 
     /// <summary>
     /// Available settings pages displayed in the left sidebar.
@@ -101,6 +106,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         new SettingsPageOption(SettingsPageId.Animation, "Animation", "Top bar animation tuning", AppIconKeys.SettingsPageAnimation),
         new SettingsPageOption(SettingsPageId.Diff, "Diff", "External diff application settings", AppIconKeys.SettingsPageDiff),
         new SettingsPageOption(SettingsPageId.Merge, "Merge", "External merge application settings", AppIconKeys.SettingsPageMerge),
+        new SettingsPageOption(SettingsPageId.SystemTray, "System Tray", "Background behavior and tray controls", AppIconKeys.SettingsPageSystemTray),
     ];
 
     /// <summary>
@@ -137,6 +143,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// True when the merge page is selected.
     /// </summary>
     public bool IsMergePageSelected => SelectedPage?.Id == SettingsPageId.Merge;
+    public bool IsSystemTrayPageSelected => SelectedPage?.Id == SettingsPageId.SystemTray;
 
     /// <summary>
     /// Available theme options.
@@ -388,10 +395,42 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// </summary>
     [Reactive] private string _externalMergeArguments = "%b %1 %2 %r";
 
+    /// <summary>
+    /// Whether tray support is enabled for next startup.
+    /// </summary>
+    [Reactive] private bool _trayEnabled;
+
+    /// <summary>
+    /// Whether the app should start hidden to tray.
+    /// </summary>
+    [Reactive] private bool _startMinimizedToTray;
+
+    /// <summary>
+    /// Close behavior when tray is enabled.
+    /// </summary>
+    [Reactive] private TrayCloseBehavior _trayCloseBehavior = TrayCloseBehavior.MinimizeToTray;
+
+    /// <summary>
+    /// Minimize behavior when tray is enabled.
+    /// </summary>
+    [Reactive] private TrayMinimizeBehavior _trayMinimizeBehavior = TrayMinimizeBehavior.MinimizeToTaskbar;
+
     // Original values for merge change tracking
     private bool _originalUseP4Merge;
     private string _originalExternalMergeApplication = string.Empty;
     private string _originalExternalMergeArguments = string.Empty;
+
+    public ObservableCollection<TrayCloseBehavior> TrayCloseBehaviorOptions { get; } =
+    [
+        TrayCloseBehavior.MinimizeToTray,
+        TrayCloseBehavior.ExitApplication
+    ];
+
+    public ObservableCollection<TrayMinimizeBehavior> TrayMinimizeBehaviorOptions { get; } =
+    [
+        TrayMinimizeBehavior.MinimizeToTaskbar,
+        TrayMinimizeBehavior.MinimizeToTray
+    ];
 
     /// <summary>
     /// Command to browse for external diff application.
@@ -503,6 +542,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalRibbonThickness = userSettings.TopBarAnimation.RibbonThickness;
         _originalLayerSpacing = userSettings.TopBarAnimation.LayerSpacing;
         _originalShadowStrength = userSettings.TopBarAnimation.ShadowStrength;
+        _originalTrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
+        _originalStartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
+        _originalTrayCloseBehavior = userSettings.SystemTray?.CloseBehavior ?? TrayCloseBehavior.MinimizeToTray;
+        _originalTrayMinimizeBehavior = userSettings.SystemTray?.MinimizeBehavior ?? TrayMinimizeBehavior.MinimizeToTaskbar;
         _originalUseExternalDiff = userSettings.ExternalDiff.UseExternalDiff;
         _originalExternalDiffApplication = userSettings.ExternalDiff.Application;
         _originalExternalDiffArguments = userSettings.ExternalDiff.Arguments;
@@ -528,6 +571,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         RibbonThickness = userSettings.TopBarAnimation.RibbonThickness;
         LayerSpacing = userSettings.TopBarAnimation.LayerSpacing;
         ShadowStrength = userSettings.TopBarAnimation.ShadowStrength;
+        TrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
+        StartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
+        TrayCloseBehavior = userSettings.SystemTray?.CloseBehavior ?? TrayCloseBehavior.MinimizeToTray;
+        TrayMinimizeBehavior = userSettings.SystemTray?.MinimizeBehavior ?? TrayMinimizeBehavior.MinimizeToTaskbar;
         UseExternalDiff = userSettings.ExternalDiff.UseExternalDiff;
         ExternalDiffApplication = userSettings.ExternalDiff.Application;
         ExternalDiffArguments = userSettings.ExternalDiff.Arguments;
@@ -545,6 +592,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                 this.RaisePropertyChanged(nameof(IsAnimationPageSelected));
                 this.RaisePropertyChanged(nameof(IsDiffPageSelected));
                 this.RaisePropertyChanged(nameof(IsMergePageSelected));
+                this.RaisePropertyChanged(nameof(IsSystemTrayPageSelected));
             });
 
         this.WhenAnyValue(x => x.SelectedTheme)
@@ -600,6 +648,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
 
         // Track external merge changes
         this.WhenAnyValue(x => x.UseP4Merge, x => x.ExternalMergeApplication, x => x.ExternalMergeArguments)
+            .Skip(1)
+            .Subscribe(_ => UpdateHasChanges());
+
+        this.WhenAnyValue(x => x.TrayEnabled, x => x.StartMinimizedToTray, x => x.TrayCloseBehavior, x => x.TrayMinimizeBehavior)
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
     }
@@ -761,6 +813,14 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalExternalMergeApplication = ExternalMergeApplication;
         _originalExternalMergeArguments = ExternalMergeArguments;
 
+        _userSettings.SystemTray.IsEnabled = TrayEnabled;
+        _userSettings.SystemTray.StartMinimizedToTray = StartMinimizedToTray;
+        _userSettings.SystemTray.CloseBehavior = TrayCloseBehavior;
+        _userSettings.SystemTray.MinimizeBehavior = TrayMinimizeBehavior;
+        _originalTrayEnabled = TrayEnabled;
+        _originalStartMinimizedToTray = StartMinimizedToTray;
+        _originalTrayCloseBehavior = TrayCloseBehavior;
+        _originalTrayMinimizeBehavior = TrayMinimizeBehavior;
         _userSettings.Save();
         HasChanges = false;
         _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}", 
