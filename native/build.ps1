@@ -18,19 +18,22 @@
     Path to P4API SDK. Defaults to $env:USERPROFILE\.ugs-native\p4api.
 
 .PARAMETER Configuration
-    Build configuration: Debug or Release. Defaults to Release.
+    Build configuration: Debug, Checked, or Release. Defaults to Release.
 
 .EXAMPLE
     .\build.ps1
 
 .EXAMPLE
     .\build.ps1 -Configuration Debug
+
+.EXAMPLE
+    .\build.ps1 -Configuration Checked
 #>
 
 param(
     [string]$VcpkgRoot = "$env:USERPROFILE\vcpkg",
     [string]$P4ApiRoot = "$env:USERPROFILE\.ugs-native\p4api",
-    [ValidateSet("Debug", "Release")]
+    [ValidateSet("Debug", "Checked", "Release")]
     [string]$Configuration = "Release"
 )
 
@@ -150,6 +153,15 @@ $clArgs += "/Zi"
 if ($Configuration -eq "Debug") {
     $clArgs += "/Od"
     $clArgs += "/D_DEBUG"
+}
+elseif ($Configuration -eq "Checked") {
+    $clArgs += "/Od"
+    $clArgs += "/Ob0"
+    $clArgs += "/Zo"
+    $clArgs += "/DNDEBUG"
+    $clArgs += "/DB4U_NATIVE_CHECKED=1"
+    $clArgs += "/D_ITERATOR_DEBUG_LEVEL=0"
+    $clArgs += "/D_HAS_ITERATOR_DEBUGGING=0"
 }
 else {
     $clArgs += "/O2"

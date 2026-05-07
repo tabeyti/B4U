@@ -1,4 +1,5 @@
-﻿# B4U
+﻿![](./B4U/Assets/icon.svg)
+# B4U
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
 [![Avalonia](https://img.shields.io/badge/Avalonia-12.0-8B44AC)](https://avaloniaui.net/)

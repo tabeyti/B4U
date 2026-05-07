@@ -37,7 +37,7 @@
 #>
 
 param(
-    [string]$PerforceReleaseVersion = "r25.3",
+    [string]$PerforceReleaseVersion = "r25.2",
     [string]$P4ApiUri = "",
     [string]$P4ApiSha256 = "",
     [string]$VcpkgRoot = "$env:USERPROFILE\vcpkg",

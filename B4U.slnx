@@ -5,8 +5,18 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/Native/">
-    <File Path="native/build.bat" />
+    <File Path="native/build.ps1" />
     <File Path="native/perforce_native.cpp" />
+    <File Path="native/perforce_native_shared.cpp" />
+    <File Path="native/perforce_native_shared.h" />
+    <File Path="native/json_user.cpp" />
+    <File Path="native/json_user.h" />
+    <File Path="native/pool.cpp" />
+    <File Path="native/pool.h" />
+    <File Path="native/single_connection.cpp" />
+    <File Path="native/single_connection.h" />
+    <File Path="native/ticket_utils.cpp" />
+    <File Path="native/ticket_utils.h" />
   </Folder>
   <Project Path="B4U.Core/B4U.Core.csproj" />
   <Project Path="B4U.Perforce/B4U.Perforce.csproj" />

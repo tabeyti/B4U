@@ -107,6 +107,21 @@ function Test-IsExcludedPath {
     return $false
 }
 
+function Test-IsPackagesPath {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path
+    )
+
+    $relativePath = Get-RelativePath -Path $Path
+    if ([string]::IsNullOrWhiteSpace($relativePath)) {
+        return $false
+    }
+
+    $normalizedRelativePath = $relativePath -replace '\\', '/'
+    return $normalizedRelativePath.StartsWith('packages/', [System.StringComparison]::OrdinalIgnoreCase)
+}
+
 function Get-RelativePath {
     param(
         [Parameter(Mandatory = $true)]
@@ -166,15 +181,18 @@ try {
             $fullName = $_.FullName
             $extension = $_.Extension
             $name = $_.Name
+            $isPackageFile = Test-IsPackagesPath -Path $fullName
             $isAllowedByName = [string]::IsNullOrEmpty($extension) -and $allowedExtensionlessNames.Contains($name)
             $isAllowedByExtension = $allowedExtensions.Contains($extension)
 
             $extension -ne '.zip' -and
             $fullName -ne $zipPath -and
             $name -notmatch $zipPattern -and
-            -not (Test-IsExcludedPath -Path $fullName) -and
-            ($isAllowedByName -or $isAllowedByExtension) -and
-            (Test-IsLikelyTextFile -Path $fullName)
+            ($isPackageFile -or (
+                -not (Test-IsExcludedPath -Path $fullName) -and
+                ($isAllowedByName -or $isAllowedByExtension) -and
+                (Test-IsLikelyTextFile -Path $fullName)
+            ))
         }
 
     if (-not $files -or $files.Count -eq 0) { throw "No files to archive." }
@@ -194,7 +212,7 @@ try {
                     throw "Duplicate zip entry name detected after rename transformation: $entryName"
                 }
 
-                if ($renameRequested) {
+                if ($renameRequested -and -not (Test-IsPackagesPath -Path $f.FullName)) {
                     $content = [System.IO.File]::ReadAllText($f.FullName)
                     $content = Get-RenamedValue -Value $content
 
