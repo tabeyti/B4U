@@ -64,6 +64,8 @@
     href: features/syncing.md
   - name: Tool Settings
     href: features/tool-settings.md
+  - name: Top-Bar Animation
+    href: features/top-bar-animation.md
 - name: Development
   items:
   - name: Engineering Guide (AGENTS.md)

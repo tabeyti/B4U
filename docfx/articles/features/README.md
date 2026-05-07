@@ -17,6 +17,7 @@ This section contains documentation for cross-cutting features in the B4Uapplica
 | [Dialog System](dialog-system.md) | Ursa-based dialog framework | Implemented |
 | [Swarm Integration](swarm.md) | Helix Swarm code review integration | Implemented |
 | [Tool Settings](tool-settings.md) | Per-tool settings framework | Implemented |
+| [Top-Bar Animation](top-bar-animation.md) | Runtime shader-backed header animation settings | Implemented |
 
 ## Architecture
 

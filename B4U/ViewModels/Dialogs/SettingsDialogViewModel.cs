@@ -90,6 +90,14 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private double _originalRibbonThickness;
     private double _originalLayerSpacing;
     private double _originalShadowStrength;
+    private double _originalEdgeFadeWidth;
+    private double _originalEdgeFadeStrength;
+    private double _originalParallaxStrength;
+    private double _originalParallaxSpeed;
+    private double _originalSheenStrength;
+    private double _originalSheenWidth;
+    private double _originalSheenSpeed;
+    private double _originalSheenFrequency;
     private bool _originalTrayEnabled;
     private bool _originalStartMinimizedToTray;
     private TrayCloseBehavior _originalTrayCloseBehavior;
@@ -354,6 +362,126 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     public double MaxShadowStrength => TopBarAnimationSettings.MaxShadowStrength;
 
     /// <summary>
+    /// Width of the cumulative ribbon edge fade band.
+    /// </summary>
+    [Reactive] private double _edgeFadeWidth = TopBarAnimationSettings.DefaultEdgeFadeWidth;
+
+    /// <summary>
+    /// Minimum cumulative ribbon edge fade width.
+    /// </summary>
+    public double MinEdgeFadeWidth => TopBarAnimationSettings.MinEdgeFadeWidth;
+
+    /// <summary>
+    /// Maximum cumulative ribbon edge fade width.
+    /// </summary>
+    public double MaxEdgeFadeWidth => TopBarAnimationSettings.MaxEdgeFadeWidth;
+
+    /// <summary>
+    /// Strength of the cumulative ribbon edge fade effect.
+    /// </summary>
+    [Reactive] private double _edgeFadeStrength = TopBarAnimationSettings.DefaultEdgeFadeStrength;
+
+    /// <summary>
+    /// Minimum cumulative ribbon edge fade strength.
+    /// </summary>
+    public double MinEdgeFadeStrength => TopBarAnimationSettings.MinEdgeFadeStrength;
+
+    /// <summary>
+    /// Maximum cumulative ribbon edge fade strength.
+    /// </summary>
+    public double MaxEdgeFadeStrength => TopBarAnimationSettings.MaxEdgeFadeStrength;
+
+    /// <summary>
+    /// Per-layer parallax offset strength.
+    /// </summary>
+    [Reactive] private double _parallaxStrength = TopBarAnimationSettings.DefaultParallaxStrength;
+
+    /// <summary>
+    /// Minimum per-layer parallax offset strength.
+    /// </summary>
+    public double MinParallaxStrength => TopBarAnimationSettings.MinParallaxStrength;
+
+    /// <summary>
+    /// Maximum per-layer parallax offset strength.
+    /// </summary>
+    public double MaxParallaxStrength => TopBarAnimationSettings.MaxParallaxStrength;
+
+    /// <summary>
+    /// Per-layer parallax drift speed.
+    /// </summary>
+    [Reactive] private double _parallaxSpeed = TopBarAnimationSettings.DefaultParallaxSpeed;
+
+    /// <summary>
+    /// Minimum per-layer parallax drift speed.
+    /// </summary>
+    public double MinParallaxSpeed => TopBarAnimationSettings.MinParallaxSpeed;
+
+    /// <summary>
+    /// Maximum per-layer parallax drift speed.
+    /// </summary>
+    public double MaxParallaxSpeed => TopBarAnimationSettings.MaxParallaxSpeed;
+
+    /// <summary>
+    /// Sweeping sheen strength.
+    /// </summary>
+    [Reactive] private double _sheenStrength = TopBarAnimationSettings.DefaultSheenStrength;
+
+    /// <summary>
+    /// Minimum sweeping sheen strength.
+    /// </summary>
+    public double MinSheenStrength => TopBarAnimationSettings.MinSheenStrength;
+
+    /// <summary>
+    /// Maximum sweeping sheen strength.
+    /// </summary>
+    public double MaxSheenStrength => TopBarAnimationSettings.MaxSheenStrength;
+
+    /// <summary>
+    /// Sweeping sheen band width.
+    /// </summary>
+    [Reactive] private double _sheenWidth = TopBarAnimationSettings.DefaultSheenWidth;
+
+    /// <summary>
+    /// Minimum sweeping sheen band width.
+    /// </summary>
+    public double MinSheenWidth => TopBarAnimationSettings.MinSheenWidth;
+
+    /// <summary>
+    /// Maximum sweeping sheen band width.
+    /// </summary>
+    public double MaxSheenWidth => TopBarAnimationSettings.MaxSheenWidth;
+
+    /// <summary>
+    /// Sweeping sheen speed.
+    /// </summary>
+    [Reactive] private double _sheenSpeed = TopBarAnimationSettings.DefaultSheenSpeed;
+
+    /// <summary>
+    /// Minimum sweeping sheen speed.
+    /// </summary>
+    public double MinSheenSpeed => TopBarAnimationSettings.MinSheenSpeed;
+
+    /// <summary>
+    /// Maximum sweeping sheen speed.
+    /// </summary>
+    public double MaxSheenSpeed => TopBarAnimationSettings.MaxSheenSpeed;
+
+    /// <summary>
+    /// Horizontal sheen repetition.
+    /// </summary>
+    [Reactive] private double _sheenFrequency = TopBarAnimationSettings.DefaultSheenFrequency;
+
+    /// <summary>
+    /// Minimum horizontal sheen repetition.
+    /// </summary>
+    public double MinSheenFrequency => TopBarAnimationSettings.MinSheenFrequency;
+
+    /// <summary>
+    /// Maximum horizontal sheen repetition.
+    /// </summary>
+    public double MaxSheenFrequency => TopBarAnimationSettings.MaxSheenFrequency;
+
+    /// <summary>
     /// Whether there are unsaved changes.
     /// </summary>
     [Reactive] private bool _hasChanges;
@@ -542,6 +670,14 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalRibbonThickness = userSettings.TopBarAnimation.RibbonThickness;
         _originalLayerSpacing = userSettings.TopBarAnimation.LayerSpacing;
         _originalShadowStrength = userSettings.TopBarAnimation.ShadowStrength;
+        _originalEdgeFadeWidth = userSettings.TopBarAnimation.EdgeFadeWidth;
+        _originalEdgeFadeStrength = userSettings.TopBarAnimation.EdgeFadeStrength;
+        _originalParallaxStrength = userSettings.TopBarAnimation.ParallaxStrength;
+        _originalParallaxSpeed = userSettings.TopBarAnimation.ParallaxSpeed;
+        _originalSheenStrength = userSettings.TopBarAnimation.SheenStrength;
+        _originalSheenWidth = userSettings.TopBarAnimation.SheenWidth;
+        _originalSheenSpeed = userSettings.TopBarAnimation.SheenSpeed;
+        _originalSheenFrequency = userSettings.TopBarAnimation.SheenFrequency;
         _originalTrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
         _originalStartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
         _originalTrayCloseBehavior = userSettings.SystemTray?.CloseBehavior ?? TrayCloseBehavior.MinimizeToTray;
@@ -571,6 +707,14 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         RibbonThickness = userSettings.TopBarAnimation.RibbonThickness;
         LayerSpacing = userSettings.TopBarAnimation.LayerSpacing;
         ShadowStrength = userSettings.TopBarAnimation.ShadowStrength;
+        EdgeFadeWidth = userSettings.TopBarAnimation.EdgeFadeWidth;
+        EdgeFadeStrength = userSettings.TopBarAnimation.EdgeFadeStrength;
+        ParallaxStrength = userSettings.TopBarAnimation.ParallaxStrength;
+        ParallaxSpeed = userSettings.TopBarAnimation.ParallaxSpeed;
+        SheenStrength = userSettings.TopBarAnimation.SheenStrength;
+        SheenWidth = userSettings.TopBarAnimation.SheenWidth;
+        SheenSpeed = userSettings.TopBarAnimation.SheenSpeed;
+        SheenFrequency = userSettings.TopBarAnimation.SheenFrequency;
         TrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
         StartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
         TrayCloseBehavior = userSettings.SystemTray?.CloseBehavior ?? TrayCloseBehavior.MinimizeToTray;
@@ -634,7 +778,15 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                 this.WhenAnyValue(x => x.WaveDetail).Select(_ => Unit.Default),
                 this.WhenAnyValue(x => x.RibbonThickness).Select(_ => Unit.Default),
                 this.WhenAnyValue(x => x.LayerSpacing).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.ShadowStrength).Select(_ => Unit.Default))
+                this.WhenAnyValue(x => x.ShadowStrength).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.EdgeFadeWidth).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.EdgeFadeStrength).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.ParallaxStrength).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.ParallaxSpeed).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.SheenStrength).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.SheenWidth).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.SheenSpeed).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.SheenFrequency).Select(_ => Unit.Default))
             .Subscribe(_ =>
             {
                 ApplyTopBarAnimation();
@@ -673,12 +825,24 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      Math.Abs(RibbonThickness - _originalRibbonThickness) > 0.0001 ||
                      Math.Abs(LayerSpacing - _originalLayerSpacing) > 0.0001 ||
                      Math.Abs(ShadowStrength - _originalShadowStrength) > 0.0001 ||
+                     Math.Abs(EdgeFadeWidth - _originalEdgeFadeWidth) > 0.0001 ||
+                     Math.Abs(EdgeFadeStrength - _originalEdgeFadeStrength) > 0.0001 ||
+                     Math.Abs(ParallaxStrength - _originalParallaxStrength) > 0.0001 ||
+                     Math.Abs(ParallaxSpeed - _originalParallaxSpeed) > 0.0001 ||
+                     Math.Abs(SheenStrength - _originalSheenStrength) > 0.0001 ||
+                     Math.Abs(SheenWidth - _originalSheenWidth) > 0.0001 ||
+                     Math.Abs(SheenSpeed - _originalSheenSpeed) > 0.0001 ||
+                     Math.Abs(SheenFrequency - _originalSheenFrequency) > 0.0001 ||
                      (UseExternalDiff != _originalUseExternalDiff) ||
                      (ExternalDiffApplication != _originalExternalDiffApplication) ||
                      (ExternalDiffArguments != _originalExternalDiffArguments) ||
                      (UseP4Merge != _originalUseP4Merge) ||
                      (ExternalMergeApplication != _originalExternalMergeApplication) ||
-                     (ExternalMergeArguments != _originalExternalMergeArguments);
+                     (ExternalMergeArguments != _originalExternalMergeArguments) ||
+                     (TrayEnabled != _originalTrayEnabled) ||
+                     (StartMinimizedToTray != _originalStartMinimizedToTray) ||
+                     (TrayCloseBehavior != _originalTrayCloseBehavior) ||
+                     (TrayMinimizeBehavior != _originalTrayMinimizeBehavior);
     }
 
     /// <summary>
@@ -730,6 +894,14 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _userSettings.TopBarAnimation.RibbonThickness = Math.Clamp(RibbonThickness, TopBarAnimationSettings.MinRibbonThickness, TopBarAnimationSettings.MaxRibbonThickness);
         _userSettings.TopBarAnimation.LayerSpacing = Math.Clamp(LayerSpacing, TopBarAnimationSettings.MinLayerSpacing, TopBarAnimationSettings.MaxLayerSpacing);
         _userSettings.TopBarAnimation.ShadowStrength = Math.Clamp(ShadowStrength, TopBarAnimationSettings.MinShadowStrength, TopBarAnimationSettings.MaxShadowStrength);
+        _userSettings.TopBarAnimation.EdgeFadeWidth = Math.Clamp(EdgeFadeWidth, TopBarAnimationSettings.MinEdgeFadeWidth, TopBarAnimationSettings.MaxEdgeFadeWidth);
+        _userSettings.TopBarAnimation.EdgeFadeStrength = Math.Clamp(EdgeFadeStrength, TopBarAnimationSettings.MinEdgeFadeStrength, TopBarAnimationSettings.MaxEdgeFadeStrength);
+        _userSettings.TopBarAnimation.ParallaxStrength = Math.Clamp(ParallaxStrength, TopBarAnimationSettings.MinParallaxStrength, TopBarAnimationSettings.MaxParallaxStrength);
+        _userSettings.TopBarAnimation.ParallaxSpeed = Math.Clamp(ParallaxSpeed, TopBarAnimationSettings.MinParallaxSpeed, TopBarAnimationSettings.MaxParallaxSpeed);
+        _userSettings.TopBarAnimation.SheenStrength = Math.Clamp(SheenStrength, TopBarAnimationSettings.MinSheenStrength, TopBarAnimationSettings.MaxSheenStrength);
+        _userSettings.TopBarAnimation.SheenWidth = Math.Clamp(SheenWidth, TopBarAnimationSettings.MinSheenWidth, TopBarAnimationSettings.MaxSheenWidth);
+        _userSettings.TopBarAnimation.SheenSpeed = Math.Clamp(SheenSpeed, TopBarAnimationSettings.MinSheenSpeed, TopBarAnimationSettings.MaxSheenSpeed);
+        _userSettings.TopBarAnimation.SheenFrequency = Math.Clamp(SheenFrequency, TopBarAnimationSettings.MinSheenFrequency, TopBarAnimationSettings.MaxSheenFrequency);
     }
 
     private void ApplyTopBarAnimation(
@@ -741,7 +913,15 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         double waveDetail,
         double ribbonThickness,
         double layerSpacing,
-        double shadowStrength)
+        double shadowStrength,
+        double edgeFadeWidth,
+        double edgeFadeStrength,
+        double parallaxStrength,
+        double parallaxSpeed,
+        double sheenStrength,
+        double sheenWidth,
+        double sheenSpeed,
+        double sheenFrequency)
     {
         RibbonCount = ribbonCount;
         EdgeGlowStrength = edgeGlowStrength;
@@ -752,6 +932,14 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         RibbonThickness = ribbonThickness;
         LayerSpacing = layerSpacing;
         ShadowStrength = shadowStrength;
+        EdgeFadeWidth = edgeFadeWidth;
+        EdgeFadeStrength = edgeFadeStrength;
+        ParallaxStrength = parallaxStrength;
+        ParallaxSpeed = parallaxSpeed;
+        SheenStrength = sheenStrength;
+        SheenWidth = sheenWidth;
+        SheenSpeed = sheenSpeed;
+        SheenFrequency = sheenFrequency;
         ApplyTopBarAnimation();
     }
 
@@ -796,6 +984,14 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalRibbonThickness = RibbonThickness;
         _originalLayerSpacing = LayerSpacing;
         _originalShadowStrength = ShadowStrength;
+        _originalEdgeFadeWidth = EdgeFadeWidth;
+        _originalEdgeFadeStrength = EdgeFadeStrength;
+        _originalParallaxStrength = ParallaxStrength;
+        _originalParallaxSpeed = ParallaxSpeed;
+        _originalSheenStrength = SheenStrength;
+        _originalSheenWidth = SheenWidth;
+        _originalSheenSpeed = SheenSpeed;
+        _originalSheenFrequency = SheenFrequency;
 
         // Save external diff settings
         _userSettings.ExternalDiff.UseExternalDiff = UseExternalDiff;
@@ -821,6 +1017,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalStartMinimizedToTray = StartMinimizedToTray;
         _originalTrayCloseBehavior = TrayCloseBehavior;
         _originalTrayMinimizeBehavior = TrayMinimizeBehavior;
+
         _userSettings.Save();
         HasChanges = false;
         _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}", 
@@ -846,7 +1043,15 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
             _originalWaveDetail,
             _originalRibbonThickness,
             _originalLayerSpacing,
-            _originalShadowStrength);
+            _originalShadowStrength,
+            _originalEdgeFadeWidth,
+            _originalEdgeFadeStrength,
+            _originalParallaxStrength,
+            _originalParallaxSpeed,
+            _originalSheenStrength,
+            _originalSheenWidth,
+            _originalSheenSpeed,
+            _originalSheenFrequency);
         _logger.Debug("Settings cancelled, reverted to original theme: {Theme}", _originalTheme);
         return base.OnCancelAsync();
     }

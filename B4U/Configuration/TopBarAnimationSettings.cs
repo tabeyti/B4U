@@ -174,6 +174,96 @@ public partial class TopBarAnimationSettings : ViewModelBase
     public const double MaxEdgeFadeStrength = 1.0;
 
     /// <summary>
+    /// Default per-layer parallax offset strength.
+    /// </summary>
+    public const double DefaultParallaxStrength = 0.02;
+
+    /// <summary>
+    /// Minimum per-layer parallax offset strength.
+    /// </summary>
+    public const double MinParallaxStrength = 0.0;
+
+    /// <summary>
+    /// Maximum per-layer parallax offset strength.
+    /// </summary>
+    public const double MaxParallaxStrength = 0.08;
+
+    /// <summary>
+    /// Default per-layer parallax drift speed.
+    /// </summary>
+    public const double DefaultParallaxSpeed = 0.2;
+
+    /// <summary>
+    /// Minimum per-layer parallax drift speed.
+    /// </summary>
+    public const double MinParallaxSpeed = 0.0;
+
+    /// <summary>
+    /// Maximum per-layer parallax drift speed.
+    /// </summary>
+    public const double MaxParallaxSpeed = 1.0;
+
+    /// <summary>
+    /// Default sweeping sheen strength.
+    /// </summary>
+    public const double DefaultSheenStrength = 0.25;
+
+    /// <summary>
+    /// Minimum sweeping sheen strength.
+    /// </summary>
+    public const double MinSheenStrength = 0.0;
+
+    /// <summary>
+    /// Maximum sweeping sheen strength.
+    /// </summary>
+    public const double MaxSheenStrength = 1.0;
+
+    /// <summary>
+    /// Default sweeping sheen band width.
+    /// </summary>
+    public const double DefaultSheenWidth = 0.04;
+
+    /// <summary>
+    /// Minimum sweeping sheen band width.
+    /// </summary>
+    public const double MinSheenWidth = 0.01;
+
+    /// <summary>
+    /// Maximum sweeping sheen band width.
+    /// </summary>
+    public const double MaxSheenWidth = 0.2;
+
+    /// <summary>
+    /// Default sweeping sheen speed.
+    /// </summary>
+    public const double DefaultSheenSpeed = 0.1;
+
+    /// <summary>
+    /// Minimum sweeping sheen speed.
+    /// </summary>
+    public const double MinSheenSpeed = 0.0;
+
+    /// <summary>
+    /// Maximum sweeping sheen speed.
+    /// </summary>
+    public const double MaxSheenSpeed = 1.0;
+
+    /// <summary>
+    /// Default horizontal sheen repetition.
+    /// </summary>
+    public const double DefaultSheenFrequency = 0.3;
+
+    /// <summary>
+    /// Minimum horizontal sheen repetition.
+    /// </summary>
+    public const double MinSheenFrequency = 0.0;
+
+    /// <summary>
+    /// Maximum horizontal sheen repetition.
+    /// </summary>
+    public const double MaxSheenFrequency = 1.0;
+
+    /// <summary>
     /// Number of ribbon layers rendered by the current top-bar animation.
     /// </summary>
     [Reactive] private int _ribbonCount = DefaultRibbonCount;
@@ -229,6 +319,36 @@ public partial class TopBarAnimationSettings : ViewModelBase
     [Reactive] private double _edgeFadeStrength = DefaultEdgeFadeStrength;
 
     /// <summary>
+    /// Per-layer parallax offset strength.
+    /// </summary>
+    [Reactive] private double _parallaxStrength = DefaultParallaxStrength;
+
+    /// <summary>
+    /// Per-layer parallax drift speed.
+    /// </summary>
+    [Reactive] private double _parallaxSpeed = DefaultParallaxSpeed;
+
+    /// <summary>
+    /// Sweeping sheen strength.
+    /// </summary>
+    [Reactive] private double _sheenStrength = DefaultSheenStrength;
+
+    /// <summary>
+    /// Sweeping sheen band width.
+    /// </summary>
+    [Reactive] private double _sheenWidth = DefaultSheenWidth;
+
+    /// <summary>
+    /// Sweeping sheen speed.
+    /// </summary>
+    [Reactive] private double _sheenSpeed = DefaultSheenSpeed;
+
+    /// <summary>
+    /// Horizontal sheen repetition.
+    /// </summary>
+    [Reactive] private double _sheenFrequency = DefaultSheenFrequency;
+
+    /// <summary>
     /// Creates a copy of the settings.
     /// </summary>
     public TopBarAnimationSettings Clone()
@@ -245,7 +365,13 @@ public partial class TopBarAnimationSettings : ViewModelBase
             LayerSpacing = LayerSpacing,
             ShadowStrength = ShadowStrength,
             EdgeFadeWidth = EdgeFadeWidth,
-            EdgeFadeStrength = EdgeFadeStrength
+            EdgeFadeStrength = EdgeFadeStrength,
+            ParallaxStrength = ParallaxStrength,
+            ParallaxSpeed = ParallaxSpeed,
+            SheenStrength = SheenStrength,
+            SheenWidth = SheenWidth,
+            SheenSpeed = SheenSpeed,
+            SheenFrequency = SheenFrequency
         };
     }
 }

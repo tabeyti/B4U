@@ -42,6 +42,14 @@ public class RibbonBackground : Control
     private float _ribbonThickness = (float)TopBarAnimationSettings.DefaultRibbonThickness;
     private float _layerSpacing = (float)TopBarAnimationSettings.DefaultLayerSpacing;
     private float _shadowStrength = (float)TopBarAnimationSettings.DefaultShadowStrength;
+    private float _edgeFadeWidth = (float)TopBarAnimationSettings.DefaultEdgeFadeWidth;
+    private float _edgeFadeStrength = (float)TopBarAnimationSettings.DefaultEdgeFadeStrength;
+    private float _parallaxStrength = (float)TopBarAnimationSettings.DefaultParallaxStrength;
+    private float _parallaxSpeed = (float)TopBarAnimationSettings.DefaultParallaxSpeed;
+    private float _sheenStrength = (float)TopBarAnimationSettings.DefaultSheenStrength;
+    private float _sheenWidth = (float)TopBarAnimationSettings.DefaultSheenWidth;
+    private float _sheenSpeed = (float)TopBarAnimationSettings.DefaultSheenSpeed;
+    private float _sheenFrequency = (float)TopBarAnimationSettings.DefaultSheenFrequency;
 
     private float[] _backgroundColor = [22f / 255f, 22f / 255f, 26f / 255f];
     private float[] _palette0 = [72f / 255f, 40f / 255f, 112f / 255f];
@@ -67,6 +75,14 @@ uniform float u_wave_detail;
 uniform float u_ribbon_thickness;
 uniform float u_layer_spacing;
 uniform float u_shadow_strength;
+uniform float u_edge_fade_width;
+uniform float u_edge_fade_strength;
+uniform float u_parallax_strength;
+uniform float u_parallax_speed;
+uniform float u_sheen_strength;
+uniform float u_sheen_width;
+uniform float u_sheen_speed;
+uniform float u_sheen_frequency;
 
 const int MAX_LINE_COUNT = 8;
 
@@ -98,6 +114,8 @@ vec4 main(vec2 fragCoord) {
     float t = u_time * u_animation_speed;
     vec3 color = u_background_color;
     float ribbonCount = clamp(floor(u_ribbon_count + 0.5), 1.0, float(MAX_LINE_COUNT));
+    float nearestEdgeDistance = 1e6;
+    float insideAnyRibbon = 0.0;
 
     for (int lineIndex = 0; lineIndex < MAX_LINE_COUNT; ++lineIndex) {
         float i = float(lineIndex);
@@ -106,28 +124,43 @@ vec4 main(vec2 fragCoord) {
         }
 
         float layerRatio = (ribbonCount - i) / ribbonCount;
+        float layerX = uv.x + u_parallax_strength * i * sin(u_time * u_parallax_speed + i);
 
         float line = 0.5
             + u_wave_amplitude
-            * sin(3.0 * t + u_wave_frequency * uv.x + 0.3 * i)
-            * sin(u_wave_detail * t + uv.x);
+            * sin(3.0 * t + u_wave_frequency * layerX + 0.3 * i)
+            * sin(u_wave_detail * t + layerX);
 
         float width = u_ribbon_thickness
-            * (0.14 + 0.12 * sin(1.5 * t + sin(0.5 * t) * 1.5 * uv.x + i) * sin(0.5 * t + 0.5 * uv.x));
+            * (0.14 + 0.12 * sin(1.5 * t + sin(0.5 * t) * 1.5 * layerX + i) * sin(0.5 * t + 0.5 * layerX));
 
-        float spacing = u_layer_spacing * sin(1.0 * t + u_wave_frequency * uv.x) * layerRatio;
+        float spacing = u_layer_spacing * sin(1.0 * t + u_wave_frequency * layerX) * layerRatio;
         float dist = abs(uv.y - line + spacing) - width * layerRatio * 0.5;
+        nearestEdgeDistance = min(nearestEdgeDistance, abs(dist));
         float shadowDrop = u_shadow_strength / (abs(spacing) + 0.1);
 
         if (dist > 0.0) {
             float shadowMix = mix(0.75, 1.0, 1.0 - exp(-shadowDrop * dist));
             color *= vec3(shadowMix);
         } else {
+            insideAnyRibbon = 1.0;
             color = paletteColor(i);
             float edgeGlow = 1.0 - smoothstep(0.0, width * 0.35, -dist);
             color = mix(color, u_palette_4, edgeGlow * u_edge_glow_strength);
+
+            float sheenPhase = fract(layerX * u_sheen_frequency - u_time * u_sheen_speed + i * 0.17);
+            float sheen = smoothstep(0.5 + u_sheen_width, 0.5, sheenPhase)
+                * smoothstep(0.5 - u_sheen_width, 0.5, sheenPhase);
+            color += u_palette_4 * sheen * u_sheen_strength;
         }
     }
+
+    if (insideAnyRibbon > 0.5) {
+        float fade = smoothstep(0.0, max(u_edge_fade_width, 0.0001), nearestEdgeDistance);
+        float keep = mix(1.0, fade, u_edge_fade_strength);
+        color = mix(u_background_color, color, keep);
+    }
+
 
     return vec4(color, 1.0);
 }";
@@ -189,7 +222,15 @@ vec4 main(vec2 fragCoord) {
             _waveDetail,
             _ribbonThickness,
             _layerSpacing,
-            _shadowStrength));
+            _shadowStrength,
+            _edgeFadeWidth,
+            _edgeFadeStrength,
+            _parallaxStrength,
+            _parallaxSpeed,
+            _sheenStrength,
+            _sheenWidth,
+            _sheenSpeed,
+            _sheenFrequency));
     }
 
     private void SubscribeToSettings()
@@ -233,6 +274,14 @@ vec4 main(vec2 fragCoord) {
         _ribbonThickness = (float)Math.Clamp(settings.RibbonThickness, TopBarAnimationSettings.MinRibbonThickness, TopBarAnimationSettings.MaxRibbonThickness);
         _layerSpacing = (float)Math.Clamp(settings.LayerSpacing, TopBarAnimationSettings.MinLayerSpacing, TopBarAnimationSettings.MaxLayerSpacing);
         _shadowStrength = (float)Math.Clamp(settings.ShadowStrength, TopBarAnimationSettings.MinShadowStrength, TopBarAnimationSettings.MaxShadowStrength);
+        _edgeFadeWidth = (float)Math.Clamp(settings.EdgeFadeWidth, TopBarAnimationSettings.MinEdgeFadeWidth, TopBarAnimationSettings.MaxEdgeFadeWidth);
+        _edgeFadeStrength = (float)Math.Clamp(settings.EdgeFadeStrength, TopBarAnimationSettings.MinEdgeFadeStrength, TopBarAnimationSettings.MaxEdgeFadeStrength);
+        _parallaxStrength = (float)Math.Clamp(settings.ParallaxStrength, TopBarAnimationSettings.MinParallaxStrength, TopBarAnimationSettings.MaxParallaxStrength);
+        _parallaxSpeed = (float)Math.Clamp(settings.ParallaxSpeed, TopBarAnimationSettings.MinParallaxSpeed, TopBarAnimationSettings.MaxParallaxSpeed);
+        _sheenStrength = (float)Math.Clamp(settings.SheenStrength, TopBarAnimationSettings.MinSheenStrength, TopBarAnimationSettings.MaxSheenStrength);
+        _sheenWidth = (float)Math.Clamp(settings.SheenWidth, TopBarAnimationSettings.MinSheenWidth, TopBarAnimationSettings.MaxSheenWidth);
+        _sheenSpeed = (float)Math.Clamp(settings.SheenSpeed, TopBarAnimationSettings.MinSheenSpeed, TopBarAnimationSettings.MaxSheenSpeed);
+        _sheenFrequency = (float)Math.Clamp(settings.SheenFrequency, TopBarAnimationSettings.MinSheenFrequency, TopBarAnimationSettings.MaxSheenFrequency);
     }
 
     private void UpdateThemeColorsIfNeeded()
@@ -315,6 +364,14 @@ vec4 main(vec2 fragCoord) {
         private readonly float _ribbonThickness;
         private readonly float _layerSpacing;
         private readonly float _shadowStrength;
+        private readonly float _edgeFadeWidth;
+        private readonly float _edgeFadeStrength;
+        private readonly float _parallaxStrength;
+        private readonly float _parallaxSpeed;
+        private readonly float _sheenStrength;
+        private readonly float _sheenWidth;
+        private readonly float _sheenSpeed;
+        private readonly float _sheenFrequency;
 
         public RibbonOp(
             Rect rect,
@@ -334,7 +391,15 @@ vec4 main(vec2 fragCoord) {
             float waveDetail,
             float ribbonThickness,
             float layerSpacing,
-            float shadowStrength)
+            float shadowStrength,
+            float edgeFadeWidth,
+            float edgeFadeStrength,
+            float parallaxStrength,
+            float parallaxSpeed,
+            float sheenStrength,
+            float sheenWidth,
+            float sheenSpeed,
+            float sheenFrequency)
         {
             _rect = rect;
             _effect = effect;
@@ -354,6 +419,14 @@ vec4 main(vec2 fragCoord) {
             _ribbonThickness = ribbonThickness;
             _layerSpacing = layerSpacing;
             _shadowStrength = shadowStrength;
+            _edgeFadeWidth = edgeFadeWidth;
+            _edgeFadeStrength = edgeFadeStrength;
+            _parallaxStrength = parallaxStrength;
+            _parallaxSpeed = parallaxSpeed;
+            _sheenStrength = sheenStrength;
+            _sheenWidth = sheenWidth;
+            _sheenSpeed = sheenSpeed;
+            _sheenFrequency = sheenFrequency;
         }
 
         public Rect Bounds => _rect;
@@ -398,6 +471,14 @@ vec4 main(vec2 fragCoord) {
             uniforms["u_ribbon_thickness"] = _ribbonThickness;
             uniforms["u_layer_spacing"] = _layerSpacing;
             uniforms["u_shadow_strength"] = _shadowStrength;
+            uniforms["u_edge_fade_width"] = _edgeFadeWidth;
+            uniforms["u_edge_fade_strength"] = _edgeFadeStrength;
+            uniforms["u_parallax_strength"] = _parallaxStrength;
+            uniforms["u_parallax_speed"] = _parallaxSpeed;
+            uniforms["u_sheen_strength"] = _sheenStrength;
+            uniforms["u_sheen_width"] = _sheenWidth;
+            uniforms["u_sheen_speed"] = _sheenSpeed;
+            uniforms["u_sheen_frequency"] = _sheenFrequency;
 
             using var shader = _effect.ToShader(uniforms);
             using var paint = new SKPaint { Shader = shader };
