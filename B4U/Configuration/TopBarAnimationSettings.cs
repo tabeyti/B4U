@@ -4,10 +4,31 @@ using ReactiveUI.SourceGenerators;
 namespace B4U.Configuration;
 
 /// <summary>
+/// Available animated top-bar background patterns.
+/// </summary>
+public enum TopBarAnimationPattern
+{
+    /// <summary>
+    /// Layered animated ribbon waves.
+    /// </summary>
+    Ribbon,
+
+    /// <summary>
+    /// Horizontal volumetric ethereal streaks.
+    /// </summary>
+    Ethereal
+}
+
+/// <summary>
 /// Global settings for animated top-bar backgrounds.
 /// </summary>
 public partial class TopBarAnimationSettings : ViewModelBase
 {
+    /// <summary>
+    /// Default animated top-bar background pattern.
+    /// </summary>
+    public const TopBarAnimationPattern DefaultPattern = TopBarAnimationPattern.Ribbon;
+
     /// <summary>
     /// Default number of ribbon layers rendered by the ribbon animation.
     /// </summary>
@@ -264,6 +285,221 @@ public partial class TopBarAnimationSettings : ViewModelBase
     public const double MaxSheenFrequency = 1.0;
 
     /// <summary>
+    /// Default speed multiplier for the ethereal animation.
+    /// </summary>
+    public const double DefaultEtherealSpeed = 0.4;
+
+    /// <summary>
+    /// Minimum speed multiplier for the ethereal animation.
+    /// </summary>
+    public const double MinEtherealSpeed = 0.0;
+
+    /// <summary>
+    /// Maximum speed multiplier for the ethereal animation.
+    /// </summary>
+    public const double MaxEtherealSpeed = 1.2;
+
+    /// <summary>
+    /// Default horizontal drift rate for ethereal streaks.
+    /// </summary>
+    public const double DefaultEtherealFlowSpeed = 0.2;
+
+    /// <summary>
+    /// Minimum horizontal drift rate for ethereal streaks.
+    /// </summary>
+    public const double MinEtherealFlowSpeed = 0.0;
+
+    /// <summary>
+    /// Maximum horizontal drift rate for ethereal streaks.
+    /// </summary>
+    public const double MaxEtherealFlowSpeed = 1.0;
+
+    /// <summary>
+    /// Default ethereal output brightness multiplier.
+    /// </summary>
+    public const double DefaultEtherealBrightness = 1.0;
+
+    /// <summary>
+    /// Minimum ethereal output brightness multiplier.
+    /// </summary>
+    public const double MinEtherealBrightness = 0.0;
+
+    /// <summary>
+    /// Maximum ethereal output brightness multiplier.
+    /// </summary>
+    public const double MaxEtherealBrightness = 3.0;
+
+    /// <summary>
+    /// Default outer marching step count for ethereal rendering.
+    /// </summary>
+    public const double DefaultEtherealIterations = 40.0;
+
+    /// <summary>
+    /// Minimum outer marching step count for ethereal rendering.
+    /// </summary>
+    public const double MinEtherealIterations = 8.0;
+
+    /// <summary>
+    /// Maximum outer marching step count for ethereal rendering.
+    /// </summary>
+    public const double MaxEtherealIterations = 80.0;
+
+    /// <summary>
+    /// Default ethereal base march step size.
+    /// </summary>
+    public const double DefaultEtherealStepBase = 0.03;
+
+    /// <summary>
+    /// Minimum ethereal base march step size.
+    /// </summary>
+    public const double MinEtherealStepBase = 0.005;
+
+    /// <summary>
+    /// Maximum ethereal base march step size.
+    /// </summary>
+    public const double MaxEtherealStepBase = 0.08;
+
+    /// <summary>
+    /// Default ethereal density-driven step growth.
+    /// </summary>
+    public const double DefaultEtherealStepGrowth = 0.13;
+
+    /// <summary>
+    /// Minimum ethereal density-driven step growth.
+    /// </summary>
+    public const double MinEtherealStepGrowth = 0.02;
+
+    /// <summary>
+    /// Maximum ethereal density-driven step growth.
+    /// </summary>
+    public const double MaxEtherealStepGrowth = 0.35;
+
+    /// <summary>
+    /// Default inner detail contribution for ethereal rendering.
+    /// </summary>
+    public const double DefaultEtherealDetailStrength = 1.0;
+
+    /// <summary>
+    /// Minimum inner detail contribution for ethereal rendering.
+    /// </summary>
+    public const double MinEtherealDetailStrength = 0.0;
+
+    /// <summary>
+    /// Maximum inner detail contribution for ethereal rendering.
+    /// </summary>
+    public const double MaxEtherealDetailStrength = 2.0;
+
+    /// <summary>
+    /// Default vertical squash for ethereal structures.
+    /// </summary>
+    public const double DefaultEtherealVerticalSquash = 1.0;
+
+    /// <summary>
+    /// Minimum vertical squash for ethereal structures.
+    /// </summary>
+    public const double MinEtherealVerticalSquash = 0.4;
+
+    /// <summary>
+    /// Maximum vertical squash for ethereal structures.
+    /// </summary>
+    public const double MaxEtherealVerticalSquash = 2.4;
+
+    /// <summary>
+    /// Default center-to-edge falloff strength for ethereal rendering.
+    /// </summary>
+    public const double DefaultEtherealFalloff = 1.0;
+
+    /// <summary>
+    /// Minimum center-to-edge falloff strength for ethereal rendering.
+    /// </summary>
+    public const double MinEtherealFalloff = 0.2;
+
+    /// <summary>
+    /// Maximum center-to-edge falloff strength for ethereal rendering.
+    /// </summary>
+    public const double MaxEtherealFalloff = 3.0;
+
+    /// <summary>
+    /// Default visible band height for ethereal rendering.
+    /// </summary>
+    public const double DefaultEtherealBandHeight = 0.6;
+
+    /// <summary>
+    /// Minimum visible band height for ethereal rendering.
+    /// </summary>
+    public const double MinEtherealBandHeight = 0.1;
+
+    /// <summary>
+    /// Maximum visible band height for ethereal rendering.
+    /// </summary>
+    public const double MaxEtherealBandHeight = 1.0;
+
+    /// <summary>
+    /// Default visible band softness for ethereal rendering.
+    /// </summary>
+    public const double DefaultEtherealBandSoftness = 0.15;
+
+    /// <summary>
+    /// Minimum visible band softness for ethereal rendering.
+    /// </summary>
+    public const double MinEtherealBandSoftness = 0.0;
+
+    /// <summary>
+    /// Maximum visible band softness for ethereal rendering.
+    /// </summary>
+    public const double MaxEtherealBandSoftness = 0.5;
+
+    /// <summary>
+    /// Default red tint weighting for ethereal color.
+    /// </summary>
+    public const double DefaultEtherealTintRed = 1.5;
+
+    /// <summary>
+    /// Minimum red tint weighting for ethereal color.
+    /// </summary>
+    public const double MinEtherealTintRed = 0.0;
+
+    /// <summary>
+    /// Maximum red tint weighting for ethereal color.
+    /// </summary>
+    public const double MaxEtherealTintRed = 4.0;
+
+    /// <summary>
+    /// Default green tint weighting for ethereal color.
+    /// </summary>
+    public const double DefaultEtherealTintGreen = 0.5;
+
+    /// <summary>
+    /// Minimum green tint weighting for ethereal color.
+    /// </summary>
+    public const double MinEtherealTintGreen = 0.0;
+
+    /// <summary>
+    /// Maximum green tint weighting for ethereal color.
+    /// </summary>
+    public const double MaxEtherealTintGreen = 4.0;
+
+    /// <summary>
+    /// Default blue tint weighting for ethereal color.
+    /// </summary>
+    public const double DefaultEtherealTintBlue = 3.0;
+
+    /// <summary>
+    /// Minimum blue tint weighting for ethereal color.
+    /// </summary>
+    public const double MinEtherealTintBlue = 0.0;
+
+    /// <summary>
+    /// Maximum blue tint weighting for ethereal color.
+    /// </summary>
+    public const double MaxEtherealTintBlue = 4.0;
+
+    /// <summary>
+    /// Selected animated top-bar background pattern.
+    /// </summary>
+    [Reactive] private TopBarAnimationPattern _pattern = DefaultPattern;
+
+    /// <summary>
     /// Number of ribbon layers rendered by the current top-bar animation.
     /// </summary>
     [Reactive] private int _ribbonCount = DefaultRibbonCount;
@@ -348,6 +584,21 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// </summary>
     [Reactive] private double _sheenFrequency = DefaultSheenFrequency;
 
+    [Reactive] private double _etherealSpeed = DefaultEtherealSpeed;
+    [Reactive] private double _etherealFlowSpeed = DefaultEtherealFlowSpeed;
+    [Reactive] private double _etherealBrightness = DefaultEtherealBrightness;
+    [Reactive] private double _etherealIterations = DefaultEtherealIterations;
+    [Reactive] private double _etherealStepBase = DefaultEtherealStepBase;
+    [Reactive] private double _etherealStepGrowth = DefaultEtherealStepGrowth;
+    [Reactive] private double _etherealDetailStrength = DefaultEtherealDetailStrength;
+    [Reactive] private double _etherealVerticalSquash = DefaultEtherealVerticalSquash;
+    [Reactive] private double _etherealFalloff = DefaultEtherealFalloff;
+    [Reactive] private double _etherealBandHeight = DefaultEtherealBandHeight;
+    [Reactive] private double _etherealBandSoftness = DefaultEtherealBandSoftness;
+    [Reactive] private double _etherealTintRed = DefaultEtherealTintRed;
+    [Reactive] private double _etherealTintGreen = DefaultEtherealTintGreen;
+    [Reactive] private double _etherealTintBlue = DefaultEtherealTintBlue;
+
     /// <summary>
     /// Creates a copy of the settings.
     /// </summary>
@@ -355,6 +606,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     {
         return new TopBarAnimationSettings
         {
+            Pattern = Pattern,
             RibbonCount = RibbonCount,
             EdgeGlowStrength = EdgeGlowStrength,
             AnimationSpeed = AnimationSpeed,
@@ -371,7 +623,21 @@ public partial class TopBarAnimationSettings : ViewModelBase
             SheenStrength = SheenStrength,
             SheenWidth = SheenWidth,
             SheenSpeed = SheenSpeed,
-            SheenFrequency = SheenFrequency
+            SheenFrequency = SheenFrequency,
+            EtherealSpeed = EtherealSpeed,
+            EtherealFlowSpeed = EtherealFlowSpeed,
+            EtherealBrightness = EtherealBrightness,
+            EtherealIterations = EtherealIterations,
+            EtherealStepBase = EtherealStepBase,
+            EtherealStepGrowth = EtherealStepGrowth,
+            EtherealDetailStrength = EtherealDetailStrength,
+            EtherealVerticalSquash = EtherealVerticalSquash,
+            EtherealFalloff = EtherealFalloff,
+            EtherealBandHeight = EtherealBandHeight,
+            EtherealBandSoftness = EtherealBandSoftness,
+            EtherealTintRed = EtherealTintRed,
+            EtherealTintGreen = EtherealTintGreen,
+            EtherealTintBlue = EtherealTintBlue
         };
     }
 }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -81,23 +80,6 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private int _originalAutoRefreshInterval;
     private int _originalDefaultPageSize;
     private double _originalFontScale;
-    private int _originalRibbonCount;
-    private double _originalEdgeGlowStrength;
-    private double _originalAnimationSpeed;
-    private double _originalWaveAmplitude;
-    private double _originalWaveFrequency;
-    private double _originalWaveDetail;
-    private double _originalRibbonThickness;
-    private double _originalLayerSpacing;
-    private double _originalShadowStrength;
-    private double _originalEdgeFadeWidth;
-    private double _originalEdgeFadeStrength;
-    private double _originalParallaxStrength;
-    private double _originalParallaxSpeed;
-    private double _originalSheenStrength;
-    private double _originalSheenWidth;
-    private double _originalSheenSpeed;
-    private double _originalSheenFrequency;
     private bool _originalTrayEnabled;
     private bool _originalStartMinimizedToTray;
     private TrayCloseBehavior _originalTrayCloseBehavior;
@@ -225,261 +207,6 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// Maximum global font scale.
     /// </summary>
     public double MaxFontScale => UserSettings.MaxFontScale;
-
-    /// <summary>
-    /// Number of ribbons rendered in the top-bar ribbon animation.
-    /// </summary>
-    [Reactive] private int _ribbonCount = TopBarAnimationSettings.DefaultRibbonCount;
-
-    /// <summary>
-    /// Minimum number of ribbons rendered by the ribbon animation.
-    /// </summary>
-    public int MinRibbonCount => TopBarAnimationSettings.MinRibbonCount;
-
-    /// <summary>
-    /// Maximum number of ribbons rendered by the ribbon animation.
-    /// </summary>
-    public int MaxRibbonCount => TopBarAnimationSettings.MaxRibbonCount;
-
-    /// <summary>
-    /// Strength of the ribbon edge highlight effect.
-    /// </summary>
-    [Reactive] private double _edgeGlowStrength = TopBarAnimationSettings.DefaultEdgeGlowStrength;
-
-    /// <summary>
-    /// Minimum ribbon edge highlight strength.
-    /// </summary>
-    public double MinEdgeGlowStrength => TopBarAnimationSettings.MinEdgeGlowStrength;
-
-    /// <summary>
-    /// Maximum ribbon edge highlight strength.
-    /// </summary>
-    public double MaxEdgeGlowStrength => TopBarAnimationSettings.MaxEdgeGlowStrength;
-
-    /// <summary>
-    /// Speed multiplier for the ribbon animation.
-    /// </summary>
-    [Reactive] private double _animationSpeed = TopBarAnimationSettings.DefaultAnimationSpeed;
-
-    /// <summary>
-    /// Minimum animation speed.
-    /// </summary>
-    public double MinAnimationSpeed => TopBarAnimationSettings.MinAnimationSpeed;
-
-    /// <summary>
-    /// Maximum animation speed.
-    /// </summary>
-    public double MaxAnimationSpeed => TopBarAnimationSettings.MaxAnimationSpeed;
-
-    /// <summary>
-    /// Vertical travel range for the ribbon waves.
-    /// </summary>
-    [Reactive] private double _waveAmplitude = TopBarAnimationSettings.DefaultWaveAmplitude;
-
-    /// <summary>
-    /// Minimum vertical wave height.
-    /// </summary>
-    public double MinWaveAmplitude => TopBarAnimationSettings.MinWaveAmplitude;
-
-    /// <summary>
-    /// Maximum vertical wave height.
-    /// </summary>
-    public double MaxWaveAmplitude => TopBarAnimationSettings.MaxWaveAmplitude;
-
-    /// <summary>
-    /// Horizontal wave repetition across the top bar.
-    /// </summary>
-    [Reactive] private double _waveFrequency = TopBarAnimationSettings.DefaultWaveFrequency;
-
-    /// <summary>
-    /// Minimum horizontal wave frequency.
-    /// </summary>
-    public double MinWaveFrequency => TopBarAnimationSettings.MinWaveFrequency;
-
-    /// <summary>
-    /// Maximum horizontal wave frequency.
-    /// </summary>
-    public double MaxWaveFrequency => TopBarAnimationSettings.MaxWaveFrequency;
-
-    /// <summary>
-    /// Secondary wave detail used to break up the ribbon motion.
-    /// </summary>
-    [Reactive] private double _waveDetail = TopBarAnimationSettings.DefaultWaveDetail;
-
-    /// <summary>
-    /// Minimum secondary wave detail.
-    /// </summary>
-    public double MinWaveDetail => TopBarAnimationSettings.MinWaveDetail;
-
-    /// <summary>
-    /// Maximum secondary wave detail.
-    /// </summary>
-    public double MaxWaveDetail => TopBarAnimationSettings.MaxWaveDetail;
-
-    /// <summary>
-    /// Base thickness for each ribbon band.
-    /// </summary>
-    [Reactive] private double _ribbonThickness = TopBarAnimationSettings.DefaultRibbonThickness;
-
-    /// <summary>
-    /// Minimum base ribbon width.
-    /// </summary>
-    public double MinRibbonThickness => TopBarAnimationSettings.MinRibbonThickness;
-
-    /// <summary>
-    /// Maximum base ribbon width.
-    /// </summary>
-    public double MaxRibbonThickness => TopBarAnimationSettings.MaxRibbonThickness;
-
-    /// <summary>
-    /// Separation strength between ribbon layers.
-    /// </summary>
-    [Reactive] private double _layerSpacing = TopBarAnimationSettings.DefaultLayerSpacing;
-
-    /// <summary>
-    /// Minimum spacing between ribbon layers.
-    /// </summary>
-    public double MinLayerSpacing => TopBarAnimationSettings.MinLayerSpacing;
-
-    /// <summary>
-    /// Maximum spacing between ribbon layers.
-    /// </summary>
-    public double MaxLayerSpacing => TopBarAnimationSettings.MaxLayerSpacing;
-
-    /// <summary>
-    /// Strength of the shadowing around ribbon edges.
-    /// </summary>
-    [Reactive] private double _shadowStrength = TopBarAnimationSettings.DefaultShadowStrength;
-
-    /// <summary>
-    /// Minimum shadow strength around ribbon edges.
-    /// </summary>
-    public double MinShadowStrength => TopBarAnimationSettings.MinShadowStrength;
-
-    /// <summary>
-    /// Maximum shadow strength around ribbon edges.
-    /// </summary>
-    public double MaxShadowStrength => TopBarAnimationSettings.MaxShadowStrength;
-
-    /// <summary>
-    /// Width of the cumulative ribbon edge fade band.
-    /// </summary>
-    [Reactive] private double _edgeFadeWidth = TopBarAnimationSettings.DefaultEdgeFadeWidth;
-
-    /// <summary>
-    /// Minimum cumulative ribbon edge fade width.
-    /// </summary>
-    public double MinEdgeFadeWidth => TopBarAnimationSettings.MinEdgeFadeWidth;
-
-    /// <summary>
-    /// Maximum cumulative ribbon edge fade width.
-    /// </summary>
-    public double MaxEdgeFadeWidth => TopBarAnimationSettings.MaxEdgeFadeWidth;
-
-    /// <summary>
-    /// Strength of the cumulative ribbon edge fade effect.
-    /// </summary>
-    [Reactive] private double _edgeFadeStrength = TopBarAnimationSettings.DefaultEdgeFadeStrength;
-
-    /// <summary>
-    /// Minimum cumulative ribbon edge fade strength.
-    /// </summary>
-    public double MinEdgeFadeStrength => TopBarAnimationSettings.MinEdgeFadeStrength;
-
-    /// <summary>
-    /// Maximum cumulative ribbon edge fade strength.
-    /// </summary>
-    public double MaxEdgeFadeStrength => TopBarAnimationSettings.MaxEdgeFadeStrength;
-
-    /// <summary>
-    /// Per-layer parallax offset strength.
-    /// </summary>
-    [Reactive] private double _parallaxStrength = TopBarAnimationSettings.DefaultParallaxStrength;
-
-    /// <summary>
-    /// Minimum per-layer parallax offset strength.
-    /// </summary>
-    public double MinParallaxStrength => TopBarAnimationSettings.MinParallaxStrength;
-
-    /// <summary>
-    /// Maximum per-layer parallax offset strength.
-    /// </summary>
-    public double MaxParallaxStrength => TopBarAnimationSettings.MaxParallaxStrength;
-
-    /// <summary>
-    /// Per-layer parallax drift speed.
-    /// </summary>
-    [Reactive] private double _parallaxSpeed = TopBarAnimationSettings.DefaultParallaxSpeed;
-
-    /// <summary>
-    /// Minimum per-layer parallax drift speed.
-    /// </summary>
-    public double MinParallaxSpeed => TopBarAnimationSettings.MinParallaxSpeed;
-
-    /// <summary>
-    /// Maximum per-layer parallax drift speed.
-    /// </summary>
-    public double MaxParallaxSpeed => TopBarAnimationSettings.MaxParallaxSpeed;
-
-    /// <summary>
-    /// Sweeping sheen strength.
-    /// </summary>
-    [Reactive] private double _sheenStrength = TopBarAnimationSettings.DefaultSheenStrength;
-
-    /// <summary>
-    /// Minimum sweeping sheen strength.
-    /// </summary>
-    public double MinSheenStrength => TopBarAnimationSettings.MinSheenStrength;
-
-    /// <summary>
-    /// Maximum sweeping sheen strength.
-    /// </summary>
-    public double MaxSheenStrength => TopBarAnimationSettings.MaxSheenStrength;
-
-    /// <summary>
-    /// Sweeping sheen band width.
-    /// </summary>
-    [Reactive] private double _sheenWidth = TopBarAnimationSettings.DefaultSheenWidth;
-
-    /// <summary>
-    /// Minimum sweeping sheen band width.
-    /// </summary>
-    public double MinSheenWidth => TopBarAnimationSettings.MinSheenWidth;
-
-    /// <summary>
-    /// Maximum sweeping sheen band width.
-    /// </summary>
-    public double MaxSheenWidth => TopBarAnimationSettings.MaxSheenWidth;
-
-    /// <summary>
-    /// Sweeping sheen speed.
-    /// </summary>
-    [Reactive] private double _sheenSpeed = TopBarAnimationSettings.DefaultSheenSpeed;
-
-    /// <summary>
-    /// Minimum sweeping sheen speed.
-    /// </summary>
-    public double MinSheenSpeed => TopBarAnimationSettings.MinSheenSpeed;
-
-    /// <summary>
-    /// Maximum sweeping sheen speed.
-    /// </summary>
-    public double MaxSheenSpeed => TopBarAnimationSettings.MaxSheenSpeed;
-
-    /// <summary>
-    /// Horizontal sheen repetition.
-    /// </summary>
-    [Reactive] private double _sheenFrequency = TopBarAnimationSettings.DefaultSheenFrequency;
-
-    /// <summary>
-    /// Minimum horizontal sheen repetition.
-    /// </summary>
-    public double MinSheenFrequency => TopBarAnimationSettings.MinSheenFrequency;
-
-    /// <summary>
-    /// Maximum horizontal sheen repetition.
-    /// </summary>
-    public double MaxSheenFrequency => TopBarAnimationSettings.MaxSheenFrequency;
 
     /// <summary>
     /// Whether there are unsaved changes.
@@ -661,23 +388,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalDefaultPageSize = userSettings.DefaultPageSize;
         _originalIsCompactMode = userSettings.IsCompactMode;
         _originalFontScale = userSettings.FontScale;
-        _originalRibbonCount = userSettings.TopBarAnimation.RibbonCount;
-        _originalEdgeGlowStrength = userSettings.TopBarAnimation.EdgeGlowStrength;
-        _originalAnimationSpeed = userSettings.TopBarAnimation.AnimationSpeed;
-        _originalWaveAmplitude = userSettings.TopBarAnimation.WaveAmplitude;
-        _originalWaveFrequency = userSettings.TopBarAnimation.WaveFrequency;
-        _originalWaveDetail = userSettings.TopBarAnimation.WaveDetail;
-        _originalRibbonThickness = userSettings.TopBarAnimation.RibbonThickness;
-        _originalLayerSpacing = userSettings.TopBarAnimation.LayerSpacing;
-        _originalShadowStrength = userSettings.TopBarAnimation.ShadowStrength;
-        _originalEdgeFadeWidth = userSettings.TopBarAnimation.EdgeFadeWidth;
-        _originalEdgeFadeStrength = userSettings.TopBarAnimation.EdgeFadeStrength;
-        _originalParallaxStrength = userSettings.TopBarAnimation.ParallaxStrength;
-        _originalParallaxSpeed = userSettings.TopBarAnimation.ParallaxSpeed;
-        _originalSheenStrength = userSettings.TopBarAnimation.SheenStrength;
-        _originalSheenWidth = userSettings.TopBarAnimation.SheenWidth;
-        _originalSheenSpeed = userSettings.TopBarAnimation.SheenSpeed;
-        _originalSheenFrequency = userSettings.TopBarAnimation.SheenFrequency;
+        CaptureOriginalAnimationSettings(userSettings.TopBarAnimation);
         _originalTrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
         _originalStartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
         _originalTrayCloseBehavior = userSettings.SystemTray?.CloseBehavior ?? TrayCloseBehavior.MinimizeToTray;
@@ -698,23 +409,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         AutoRefreshIntervalMinutes = autoRefreshService.IntervalMinutes;
         DefaultPageSize = userSettings.DefaultPageSize;
         FontScale = userSettings.FontScale;
-        RibbonCount = userSettings.TopBarAnimation.RibbonCount;
-        EdgeGlowStrength = userSettings.TopBarAnimation.EdgeGlowStrength;
-        AnimationSpeed = userSettings.TopBarAnimation.AnimationSpeed;
-        WaveAmplitude = userSettings.TopBarAnimation.WaveAmplitude;
-        WaveFrequency = userSettings.TopBarAnimation.WaveFrequency;
-        WaveDetail = userSettings.TopBarAnimation.WaveDetail;
-        RibbonThickness = userSettings.TopBarAnimation.RibbonThickness;
-        LayerSpacing = userSettings.TopBarAnimation.LayerSpacing;
-        ShadowStrength = userSettings.TopBarAnimation.ShadowStrength;
-        EdgeFadeWidth = userSettings.TopBarAnimation.EdgeFadeWidth;
-        EdgeFadeStrength = userSettings.TopBarAnimation.EdgeFadeStrength;
-        ParallaxStrength = userSettings.TopBarAnimation.ParallaxStrength;
-        ParallaxSpeed = userSettings.TopBarAnimation.ParallaxSpeed;
-        SheenStrength = userSettings.TopBarAnimation.SheenStrength;
-        SheenWidth = userSettings.TopBarAnimation.SheenWidth;
-        SheenSpeed = userSettings.TopBarAnimation.SheenSpeed;
-        SheenFrequency = userSettings.TopBarAnimation.SheenFrequency;
+        LoadAnimationSettings(userSettings.TopBarAnimation);
         TrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
         StartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
         TrayCloseBehavior = userSettings.SystemTray?.CloseBehavior ?? TrayCloseBehavior.MinimizeToTray;
@@ -738,6 +433,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                 this.RaisePropertyChanged(nameof(IsMergePageSelected));
                 this.RaisePropertyChanged(nameof(IsSystemTrayPageSelected));
             });
+
+        SubscribeAnimationSettingsChanges();
 
         this.WhenAnyValue(x => x.SelectedTheme)
             .Skip(1)
@@ -769,30 +466,6 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
 
-        Observable.Merge(
-                this.WhenAnyValue(x => x.RibbonCount).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.EdgeGlowStrength).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.AnimationSpeed).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.WaveAmplitude).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.WaveFrequency).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.WaveDetail).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.RibbonThickness).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.LayerSpacing).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.ShadowStrength).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.EdgeFadeWidth).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.EdgeFadeStrength).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.ParallaxStrength).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.ParallaxSpeed).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.SheenStrength).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.SheenWidth).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.SheenSpeed).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.SheenFrequency).Select(_ => Unit.Default))
-            .Subscribe(_ =>
-            {
-                ApplyTopBarAnimation();
-                UpdateHasChanges();
-            });
-
         // Track external diff changes
         this.WhenAnyValue(x => x.UseExternalDiff, x => x.ExternalDiffApplication, x => x.ExternalDiffArguments)
             .Skip(1)
@@ -816,23 +489,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      (AutoRefreshIntervalMinutes != _originalAutoRefreshInterval) ||
                      (DefaultPageSize != _originalDefaultPageSize) ||
                      Math.Abs(FontScale - _originalFontScale) > 0.0001 ||
-                     (RibbonCount != _originalRibbonCount) ||
-                     Math.Abs(EdgeGlowStrength - _originalEdgeGlowStrength) > 0.0001 ||
-                     Math.Abs(AnimationSpeed - _originalAnimationSpeed) > 0.0001 ||
-                     Math.Abs(WaveAmplitude - _originalWaveAmplitude) > 0.0001 ||
-                     Math.Abs(WaveFrequency - _originalWaveFrequency) > 0.0001 ||
-                     Math.Abs(WaveDetail - _originalWaveDetail) > 0.0001 ||
-                     Math.Abs(RibbonThickness - _originalRibbonThickness) > 0.0001 ||
-                     Math.Abs(LayerSpacing - _originalLayerSpacing) > 0.0001 ||
-                     Math.Abs(ShadowStrength - _originalShadowStrength) > 0.0001 ||
-                     Math.Abs(EdgeFadeWidth - _originalEdgeFadeWidth) > 0.0001 ||
-                     Math.Abs(EdgeFadeStrength - _originalEdgeFadeStrength) > 0.0001 ||
-                     Math.Abs(ParallaxStrength - _originalParallaxStrength) > 0.0001 ||
-                     Math.Abs(ParallaxSpeed - _originalParallaxSpeed) > 0.0001 ||
-                     Math.Abs(SheenStrength - _originalSheenStrength) > 0.0001 ||
-                     Math.Abs(SheenWidth - _originalSheenWidth) > 0.0001 ||
-                     Math.Abs(SheenSpeed - _originalSheenSpeed) > 0.0001 ||
-                     Math.Abs(SheenFrequency - _originalSheenFrequency) > 0.0001 ||
+                     HasAnimationChanges() ||
                      (UseExternalDiff != _originalUseExternalDiff) ||
                      (ExternalDiffApplication != _originalExternalDiffApplication) ||
                      (ExternalDiffArguments != _originalExternalDiffArguments) ||
@@ -877,72 +534,6 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         }
     }
 
-    private void ApplyTopBarAnimation()
-    {
-        _userSettings.TopBarAnimation.RibbonCount = Math.Clamp(
-            RibbonCount,
-            TopBarAnimationSettings.MinRibbonCount,
-            TopBarAnimationSettings.MaxRibbonCount);
-        _userSettings.TopBarAnimation.EdgeGlowStrength = Math.Clamp(
-            EdgeGlowStrength,
-            TopBarAnimationSettings.MinEdgeGlowStrength,
-            TopBarAnimationSettings.MaxEdgeGlowStrength);
-        _userSettings.TopBarAnimation.AnimationSpeed = Math.Clamp(AnimationSpeed, TopBarAnimationSettings.MinAnimationSpeed, TopBarAnimationSettings.MaxAnimationSpeed);
-        _userSettings.TopBarAnimation.WaveAmplitude = Math.Clamp(WaveAmplitude, TopBarAnimationSettings.MinWaveAmplitude, TopBarAnimationSettings.MaxWaveAmplitude);
-        _userSettings.TopBarAnimation.WaveFrequency = Math.Clamp(WaveFrequency, TopBarAnimationSettings.MinWaveFrequency, TopBarAnimationSettings.MaxWaveFrequency);
-        _userSettings.TopBarAnimation.WaveDetail = Math.Clamp(WaveDetail, TopBarAnimationSettings.MinWaveDetail, TopBarAnimationSettings.MaxWaveDetail);
-        _userSettings.TopBarAnimation.RibbonThickness = Math.Clamp(RibbonThickness, TopBarAnimationSettings.MinRibbonThickness, TopBarAnimationSettings.MaxRibbonThickness);
-        _userSettings.TopBarAnimation.LayerSpacing = Math.Clamp(LayerSpacing, TopBarAnimationSettings.MinLayerSpacing, TopBarAnimationSettings.MaxLayerSpacing);
-        _userSettings.TopBarAnimation.ShadowStrength = Math.Clamp(ShadowStrength, TopBarAnimationSettings.MinShadowStrength, TopBarAnimationSettings.MaxShadowStrength);
-        _userSettings.TopBarAnimation.EdgeFadeWidth = Math.Clamp(EdgeFadeWidth, TopBarAnimationSettings.MinEdgeFadeWidth, TopBarAnimationSettings.MaxEdgeFadeWidth);
-        _userSettings.TopBarAnimation.EdgeFadeStrength = Math.Clamp(EdgeFadeStrength, TopBarAnimationSettings.MinEdgeFadeStrength, TopBarAnimationSettings.MaxEdgeFadeStrength);
-        _userSettings.TopBarAnimation.ParallaxStrength = Math.Clamp(ParallaxStrength, TopBarAnimationSettings.MinParallaxStrength, TopBarAnimationSettings.MaxParallaxStrength);
-        _userSettings.TopBarAnimation.ParallaxSpeed = Math.Clamp(ParallaxSpeed, TopBarAnimationSettings.MinParallaxSpeed, TopBarAnimationSettings.MaxParallaxSpeed);
-        _userSettings.TopBarAnimation.SheenStrength = Math.Clamp(SheenStrength, TopBarAnimationSettings.MinSheenStrength, TopBarAnimationSettings.MaxSheenStrength);
-        _userSettings.TopBarAnimation.SheenWidth = Math.Clamp(SheenWidth, TopBarAnimationSettings.MinSheenWidth, TopBarAnimationSettings.MaxSheenWidth);
-        _userSettings.TopBarAnimation.SheenSpeed = Math.Clamp(SheenSpeed, TopBarAnimationSettings.MinSheenSpeed, TopBarAnimationSettings.MaxSheenSpeed);
-        _userSettings.TopBarAnimation.SheenFrequency = Math.Clamp(SheenFrequency, TopBarAnimationSettings.MinSheenFrequency, TopBarAnimationSettings.MaxSheenFrequency);
-    }
-
-    private void ApplyTopBarAnimation(
-        int ribbonCount,
-        double edgeGlowStrength,
-        double animationSpeed,
-        double waveAmplitude,
-        double waveFrequency,
-        double waveDetail,
-        double ribbonThickness,
-        double layerSpacing,
-        double shadowStrength,
-        double edgeFadeWidth,
-        double edgeFadeStrength,
-        double parallaxStrength,
-        double parallaxSpeed,
-        double sheenStrength,
-        double sheenWidth,
-        double sheenSpeed,
-        double sheenFrequency)
-    {
-        RibbonCount = ribbonCount;
-        EdgeGlowStrength = edgeGlowStrength;
-        AnimationSpeed = animationSpeed;
-        WaveAmplitude = waveAmplitude;
-        WaveFrequency = waveFrequency;
-        WaveDetail = waveDetail;
-        RibbonThickness = ribbonThickness;
-        LayerSpacing = layerSpacing;
-        ShadowStrength = shadowStrength;
-        EdgeFadeWidth = edgeFadeWidth;
-        EdgeFadeStrength = edgeFadeStrength;
-        ParallaxStrength = parallaxStrength;
-        ParallaxSpeed = parallaxSpeed;
-        SheenStrength = sheenStrength;
-        SheenWidth = sheenWidth;
-        SheenSpeed = sheenSpeed;
-        SheenFrequency = sheenFrequency;
-        ApplyTopBarAnimation();
-    }
-
     /// <summary>
     /// Override to save settings before closing.
     /// </summary>
@@ -974,24 +565,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _userSettings.FontScale = FontScale;
         _originalFontScale = FontScale;
 
-        ApplyTopBarAnimation();
-        _originalRibbonCount = RibbonCount;
-        _originalEdgeGlowStrength = EdgeGlowStrength;
-        _originalAnimationSpeed = AnimationSpeed;
-        _originalWaveAmplitude = WaveAmplitude;
-        _originalWaveFrequency = WaveFrequency;
-        _originalWaveDetail = WaveDetail;
-        _originalRibbonThickness = RibbonThickness;
-        _originalLayerSpacing = LayerSpacing;
-        _originalShadowStrength = ShadowStrength;
-        _originalEdgeFadeWidth = EdgeFadeWidth;
-        _originalEdgeFadeStrength = EdgeFadeStrength;
-        _originalParallaxStrength = ParallaxStrength;
-        _originalParallaxSpeed = ParallaxSpeed;
-        _originalSheenStrength = SheenStrength;
-        _originalSheenWidth = SheenWidth;
-        _originalSheenSpeed = SheenSpeed;
-        _originalSheenFrequency = SheenFrequency;
+        CommitOriginalAnimationSettings();
 
         // Save external diff settings
         _userSettings.ExternalDiff.UseExternalDiff = UseExternalDiff;
@@ -1034,24 +608,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         // Revert to original theme
         ApplyTheme(_originalTheme);
         ApplyFontScale(_originalFontScale);
-        ApplyTopBarAnimation(
-            _originalRibbonCount,
-            _originalEdgeGlowStrength,
-            _originalAnimationSpeed,
-            _originalWaveAmplitude,
-            _originalWaveFrequency,
-            _originalWaveDetail,
-            _originalRibbonThickness,
-            _originalLayerSpacing,
-            _originalShadowStrength,
-            _originalEdgeFadeWidth,
-            _originalEdgeFadeStrength,
-            _originalParallaxStrength,
-            _originalParallaxSpeed,
-            _originalSheenStrength,
-            _originalSheenWidth,
-            _originalSheenSpeed,
-            _originalSheenFrequency);
+        RestoreOriginalAnimationSettings();
         _logger.Debug("Settings cancelled, reverted to original theme: {Theme}", _originalTheme);
         return base.OnCancelAsync();
     }

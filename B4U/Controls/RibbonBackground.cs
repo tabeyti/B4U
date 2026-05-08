@@ -33,6 +33,7 @@ public class RibbonBackground : Control
     private IDisposable? _settingsSubscription;
     private ThemeVariant? _lastThemeVariant;
 
+    private TopBarAnimationPattern _pattern = TopBarAnimationSettings.DefaultPattern;
     private int _ribbonCount = TopBarAnimationSettings.DefaultRibbonCount;
     private float _edgeGlowStrength = (float)TopBarAnimationSettings.DefaultEdgeGlowStrength;
     private float _animationSpeed = (float)TopBarAnimationSettings.DefaultAnimationSpeed;
@@ -201,6 +202,11 @@ vec4 main(vec2 fragCoord) {
 
     public override void Render(DrawingContext context)
     {
+        if (_pattern != TopBarAnimationPattern.Ribbon)
+        {
+            return;
+        }
+
         UpdateThemeColorsIfNeeded();
 
         var rect = new Rect(Bounds.Size);
@@ -259,6 +265,7 @@ vec4 main(vec2 fragCoord) {
 
     private void ApplyAnimationSettings(TopBarAnimationSettings settings)
     {
+        _pattern = settings.Pattern;
         _ribbonCount = Math.Clamp(
             settings.RibbonCount,
             TopBarAnimationSettings.MinRibbonCount,

@@ -21,12 +21,33 @@
             IsVisible="{Binding IsAnimationPageSelected}">
         <StackPanel Spacing="16">
             <StackPanel Spacing="4">
-                <TextBlock Text="Ribbon Background" Classes="Subtitle"/>
+                <TextBlock Text="Top Bar Background" Classes="Subtitle"/>
                 <TextBlock Text="Tune the animated top bar globally. Changes are previewed in real-time and are only persisted when saved."
                             Classes="Tertiary"
                             TextWrapping="Wrap"
                             FontSize="{DynamicResource AppVar.FontSize.Small}"/>
             </StackPanel>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="Pattern" Classes="Subtitle"/>
+                    <TextBlock Text="Select which shader drives the top bar. Each pattern keeps its own tuning values."
+                               Classes="Tertiary"
+                               TextWrapping="Wrap"
+                               FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                </StackPanel>
+                <ComboBox Grid.Column="1"
+                          ItemsSource="{Binding AnimationPatternOptions}"
+                          SelectedItem="{Binding SelectedAnimationPattern, Mode=TwoWay}"
+                          Width="180"
+                          VerticalAlignment="Center">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AnimationPatternOption">
+                            <TextBlock Text="{Binding Name}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </Grid>
 
             <!-- Fixed preview height keeps the animated sample comparable to the app top bar. -->
             <Border Height="72"
@@ -34,10 +55,13 @@
                     ClipToBounds="True"
                     BorderBrush="{DynamicResource AppBrush.Border.Default}"
                     BorderThickness="1">
-                <ctrls:RibbonBackground IsHitTestVisible="False"/>
+                <Panel IsHitTestVisible="False">
+                    <ctrls:RibbonBackground/>
+                    <ctrls:EtherealBackground/>
+                </Panel>
             </Border>
 
-            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch">
+            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsRibbonPatternSelected}">
                 <Border Background="{DynamicResource SemiColorBackground1}"
                         CornerRadius="8"
                         Padding="12"
@@ -533,6 +557,123 @@
                                     TickPlacement="Outside"
                                     IsSnapToTickEnabled="True"
                                     Margin="0,8,0,0"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsEtherealPatternSelected}">
+                <Border Background="{DynamicResource SemiColorBackground1}"
+                        CornerRadius="8"
+                        Padding="12"
+                        Margin="0,0,12,12"
+                        Width="330">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Ethereal Motion" Classes="Subtitle"/>
+                            <TextBlock Text="Controls flow, brightness, and visible banding."
+                                        Classes="Tertiary"
+                                        TextWrapping="Wrap"
+                                        FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Animation Speed" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealSpeed, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealSpeed, Mode=TwoWay}" Minimum="{Binding MinEtherealSpeed}" Maximum="{Binding MaxEtherealSpeed}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Flow Speed" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealFlowSpeed, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealFlowSpeed, Mode=TwoWay}" Minimum="{Binding MinEtherealFlowSpeed}" Maximum="{Binding MaxEtherealFlowSpeed}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Brightness" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealBrightness, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealBrightness, Mode=TwoWay}" Minimum="{Binding MinEtherealBrightness}" Maximum="{Binding MaxEtherealBrightness}" TickFrequency="0.1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Band Height" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealBandHeight, StringFormat='{}{0:P0}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealBandHeight, Mode=TwoWay}" Minimum="{Binding MinEtherealBandHeight}" Maximum="{Binding MaxEtherealBandHeight}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Band Softness" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealBandSoftness, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealBandSoftness, Mode=TwoWay}" Minimum="{Binding MinEtherealBandSoftness}" Maximum="{Binding MaxEtherealBandSoftness}" TickFrequency="0.01" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Border Background="{DynamicResource SemiColorBackground1}"
+                        CornerRadius="8"
+                        Padding="12"
+                        Margin="0,0,12,12"
+                        Width="330">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Ethereal Structure" Classes="Subtitle"/>
+                            <TextBlock Text="Controls marching cost and the density shape of the streaks."
+                                        Classes="Tertiary"
+                                        TextWrapping="Wrap"
+                                        FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Iterations" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealIterations, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealIterations, Mode=TwoWay}" Minimum="{Binding MinEtherealIterations}" Maximum="{Binding MaxEtherealIterations}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Step Base" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealStepBase, StringFormat='{}{0:N3}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealStepBase, Mode=TwoWay}" Minimum="{Binding MinEtherealStepBase}" Maximum="{Binding MaxEtherealStepBase}" TickFrequency="0.005" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Step Growth" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealStepGrowth, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealStepGrowth, Mode=TwoWay}" Minimum="{Binding MinEtherealStepGrowth}" Maximum="{Binding MaxEtherealStepGrowth}" TickFrequency="0.01" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Detail Strength" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealDetailStrength, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealDetailStrength, Mode=TwoWay}" Minimum="{Binding MinEtherealDetailStrength}" Maximum="{Binding MaxEtherealDetailStrength}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Vertical Squash" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealVerticalSquash, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealVerticalSquash, Mode=TwoWay}" Minimum="{Binding MinEtherealVerticalSquash}" Maximum="{Binding MaxEtherealVerticalSquash}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Falloff" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealFalloff, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealFalloff, Mode=TwoWay}" Minimum="{Binding MinEtherealFalloff}" Maximum="{Binding MaxEtherealFalloff}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Border Background="{DynamicResource SemiColorBackground1}"
+                        CornerRadius="8"
+                        Padding="12"
+                        Margin="0,0,12,12"
+                        Width="330">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Ethereal Tint" Classes="Subtitle"/>
+                            <TextBlock Text="Controls the RGB weighting applied to the ethereal contribution."
+                                        Classes="Tertiary"
+                                        TextWrapping="Wrap"
+                                        FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Red Weight" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealTintRed, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealTintRed, Mode=TwoWay}" Minimum="{Binding MinEtherealTintRed}" Maximum="{Binding MaxEtherealTintRed}" TickFrequency="0.1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Green Weight" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealTintGreen, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealTintGreen, Mode=TwoWay}" Minimum="{Binding MinEtherealTintGreen}" Maximum="{Binding MaxEtherealTintGreen}" TickFrequency="0.1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Blue Weight" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealTintBlue, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealTintBlue, Mode=TwoWay}" Minimum="{Binding MinEtherealTintBlue}" Maximum="{Binding MaxEtherealTintBlue}" TickFrequency="0.1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
                         </Grid>
                     </StackPanel>
                 </Border>

@@ -24,7 +24,10 @@
             
 			<!--Background Animation-->
             <!--<Border Background="{DynamicResource RibbonBackgroundColor}" Grid.Row="1" IsHitTestVisible="False"/>-->
-			<ctrls:RibbonBackground IsHitTestVisible="False" Opacity="1" Grid.Row="1"/>
+            <Panel Grid.Row="1" IsHitTestVisible="False">
+			    <ctrls:RibbonBackground Opacity="1"/>
+                <ctrls:EtherealBackground Opacity="1"/>
+            </Panel>
 
             <Border Grid.Row="1"
                     Padding="10"
