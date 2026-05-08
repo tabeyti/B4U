@@ -36,6 +36,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
     private void AddNavigatorActions<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)
     {
         AddNavigatorCheckoutAction(flyout, adapter);
+        AddNavigatorCheckoutAndOpenAction(flyout, adapter);
         AddNavigatorMarkForAddAction(flyout, adapter);
         AddNavigatorMarkForDeleteAction(flyout, adapter);
         AddNavigatorRevertAction(flyout, adapter);
@@ -59,6 +60,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         return new NavigatorSelectionAdapter<NavTreeItemViewModel>(
             selectedItems,
             supportsSelectedCheckoutTarget: true,
+            supportsCheckoutAndOpen: true,
             supportsMarkForAdd: false,
             getCheckoutPathsAsync: items => Task.FromResult(_selectionPathResolver.CollectDepotNavigatorPaths(
                 items,
@@ -132,6 +134,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         return new NavigatorSelectionAdapter<WorkspacesTreeItemViewModel>(
             selectedItems,
             supportsSelectedCheckoutTarget: false,
+            supportsCheckoutAndOpen: false,
             supportsMarkForAdd: true,
             getCheckoutPathsAsync: items => _selectionPathResolver.ResolveWorkspaceDepotPathsAsync(
                 items,
@@ -236,6 +239,45 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         {
             adapter.MarkCheckedOut(adapter.SelectedItems);
         }
+    }
+
+    private void AddNavigatorCheckoutAndOpenAction<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)
+    {
+        if (!adapter.SupportsCheckoutAndOpen)
+        {
+            return;
+        }
+
+        AddAsyncMenuItem(
+            flyout,
+            "Checkout and Open",
+            ToMenuIcon("AppIcon.Action.Checkout"),
+            adapter.SelectedItems.Count == 1,
+            async () =>
+            {
+                IReadOnlyList<string> openPaths = await adapter.GetDiffPathsAsync(adapter.SelectedItems);
+                if (openPaths.Count != 1)
+                {
+                    await NotifyMissingDepotPathsAsync(adapter, singular: true);
+                    return;
+                }
+
+                string? selectedChangeId = CommandRelay.GetSelectedPendingChangeId();
+                if (string.Equals(selectedChangeId, "default", StringComparison.OrdinalIgnoreCase))
+                {
+                    selectedChangeId = null;
+                }
+
+                Models.CommandResult result = await CommandRelay.CheckoutFilesAsync(openPaths, selectedChangeId);
+                await CommandRelay.ApplyRefreshPlanAsync(result.Refresh);
+                if (!result.Success)
+                {
+                    return;
+                }
+
+                adapter.MarkCheckedOut(adapter.SelectedItems);
+                await CommandRelay.OpenFileInEditorAsync(openPaths[0], isLocal: false);
+            });
     }
 
     private void AddNavigatorMarkForAddAction<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)
@@ -611,6 +653,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         public NavigatorSelectionAdapter(
             IReadOnlyList<TItem> selectedItems,
             bool supportsSelectedCheckoutTarget,
+            bool supportsCheckoutAndOpen,
             bool supportsMarkForAdd,
             Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> getCheckoutPathsAsync,
             Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> getMarkForAddPathsAsync,
@@ -638,6 +681,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         {
             SelectedItems = selectedItems;
             SupportsSelectedCheckoutTarget = supportsSelectedCheckoutTarget;
+            SupportsCheckoutAndOpen = supportsCheckoutAndOpen;
             SupportsMarkForAdd = supportsMarkForAdd;
             GetCheckoutPathsAsync = getCheckoutPathsAsync;
             GetMarkForAddPathsAsync = getMarkForAddPathsAsync;
@@ -666,6 +710,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
 
         public IReadOnlyList<TItem> SelectedItems { get; }
         public bool SupportsSelectedCheckoutTarget { get; }
+        public bool SupportsCheckoutAndOpen { get; }
         public bool SupportsMarkForAdd { get; }
         public Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> GetCheckoutPathsAsync { get; }
         public Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> GetMarkForAddPathsAsync { get; }

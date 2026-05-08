@@ -281,6 +281,7 @@ public sealed class FileContextMenuServiceTests
             .ToList();
 
         Assert.Contains("Checkout", headers);
+        Assert.DoesNotContain("Checkout and Open", headers);
         Assert.Contains("Mark for Add", headers);
         Assert.Contains("Mark for Delete", headers);
         Assert.Contains("Revert", headers);
@@ -295,6 +296,56 @@ public sealed class FileContextMenuServiceTests
         Assert.Contains("Add Bookmark", headers);
         Assert.Contains("Copy depot path", headers);
         Assert.Contains("Copy local path", headers);
+    }
+
+    [Fact]
+    public void BuildFor_DepotNavigator_IncludesCheckoutAndOpenForSingleFile()
+    {
+        var relay = new FakeCommandRelay();
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreateDepotFile("//depot/main/a.txt")
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<NavToolViewModel>(), selected);
+        List<string?> headers = flyout.Items
+            .OfType<MenuItem>()
+            .Select(i => i.Header?.ToString())
+            .ToList();
+
+        Assert.Contains("Checkout and Open", headers);
+    }
+
+    [Fact]
+    public async Task DepotNavigatorCheckoutAndOpen_ChecksOutThenOpensFile()
+    {
+        var relay = new FakeCommandRelay
+        {
+            CheckoutResult = new CommandResult
+            {
+                Success = true,
+                Refresh = new RefreshPlan().AddOpened("12345")
+            }
+        };
+
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+        NavTreeItemViewModel selectedItem = CreateDepotFile("//depot/main/a.txt");
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<NavToolViewModel>(), [selectedItem]);
+        MenuItem item = FindMenuItem(flyout, "Checkout and Open");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal(["//depot/main/a.txt"], relay.LastCheckoutPaths);
+        Assert.Equal("12345", relay.LastCheckoutChangeId);
+        Assert.Equal("//depot/main/a.txt", relay.LastOpenedDepotPath);
+        Assert.True(selectedItem.IsCheckedOut);
+
+        RefreshPlan applied = Assert.Single(relay.AppliedRefreshPlans);
+        Assert.Contains("12345", applied.OpenedChanges);
     }
 
     [Fact]
@@ -474,6 +525,16 @@ public sealed class FileContextMenuServiceTests
         return viewModel;
     }
 
+    private static NavTreeItemViewModel CreateDepotFile(string depotPath)
+    {
+        var item = CreateUninitialized<NavTreeItemViewModel>();
+        item.Path = depotPath;
+        item.Name = Path.GetFileName(depotPath);
+        item.IsDirectory = false;
+        item.IsCheckedOut = false;
+        return item;
+    }
+
     private static WorkspacesTreeItemViewModel CreateWorkspaceFile(string localPath, string? depotPath = null)
     {
         string directoryPath = Path.GetDirectoryName(localPath)!;
@@ -528,6 +589,7 @@ public sealed class FileContextMenuServiceTests
     private sealed class FakeCommandRelay : IFileContextMenuCommandRelay, IPathResolutionService
     {
         public CommandResult ShelveResult { get; set; } = new() { Success = true, Refresh = new RefreshPlan() };
+        public CommandResult CheckoutResult { get; set; } = new() { Success = true, Refresh = new RefreshPlan() };
 
         public List<IReadOnlyList<string>> ShelveFilesCalls { get; } = [];
         public List<(IReadOnlyList<string> DepotFiles, string? ChangeId)> ResolveCalls { get; } = [];
@@ -538,8 +600,11 @@ public sealed class FileContextMenuServiceTests
         public string? LastShelvedHaveDepotFile { get; private set; }
         public string? LastShelvedHeadDepotFile { get; private set; }
         public string? LastOpenedLocalPath { get; private set; }
+        public string? LastOpenedDepotPath { get; private set; }
         public string? LastHistoryPath { get; private set; }
         public IReadOnlyList<string> LastReconcileDialogPaths { get; private set; } = [];
+        public IReadOnlyList<string> LastCheckoutPaths { get; private set; } = [];
+        public string? LastCheckoutChangeId { get; private set; }
         public IReadOnlyList<string> LastMarkForAddPaths { get; private set; } = [];
         public IReadOnlyList<string> LastMarkForDeletePaths { get; private set; } = [];
         public IReadOnlyList<string> LastRemoveFromWorkspacePaths { get; private set; } = [];
@@ -555,8 +620,12 @@ public sealed class FileContextMenuServiceTests
         public Task<CommandResult> UnshelveFilesAsync(IReadOnlyList<string> depotFiles, string? sourceChangeId = null, string? targetChangeId = null) =>
             Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan() });
 
-        public Task<CommandResult> CheckoutFilesAsync(IReadOnlyList<string> depotPaths, string? changeId = null) =>
-            Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan() });
+        public Task<CommandResult> CheckoutFilesAsync(IReadOnlyList<string> depotPaths, string? changeId = null)
+        {
+            LastCheckoutPaths = depotPaths.ToArray();
+            LastCheckoutChangeId = changeId;
+            return Task.FromResult(CheckoutResult);
+        }
 
         public Task<CommandResult> RevertFilesAsync(IReadOnlyList<string> depotFiles) =>
             Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan() });
@@ -576,7 +645,15 @@ public sealed class FileContextMenuServiceTests
 
         public string? GetSelectedPendingChangeId() => "12345";
 
-        public Task OpenFileInEditorAsync(string depotFile, bool isLocal = false) => Task.CompletedTask;
+        public Task OpenFileInEditorAsync(string depotFile, bool isLocal = false)
+        {
+            if (!isLocal)
+            {
+                LastOpenedDepotPath = depotFile;
+            }
+
+            return Task.CompletedTask;
+        }
         public Task OpenLocalPathInEditorAsync(string localPath)
         {
             LastOpenedLocalPath = localPath;

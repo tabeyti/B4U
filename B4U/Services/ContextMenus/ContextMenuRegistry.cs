@@ -114,6 +114,7 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             [ContextMenuContext.NavigatorDepot] =
             [
                 D("navigator.checkout", ContextMenuContext.NavigatorDepot, "Checkout"),
+                D("navigator.checkoutAndOpen", ContextMenuContext.NavigatorDepot, "Checkout and Open"),
                 D("navigator.markForDelete", ContextMenuContext.NavigatorDepot, "Mark for Delete"),
                 D("navigator.revert", ContextMenuContext.NavigatorDepot, "Revert"),
                 D("navigator.removeFromWorkspace", ContextMenuContext.NavigatorDepot, "Remove from Workspace"),
