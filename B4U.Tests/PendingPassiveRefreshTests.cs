@@ -366,6 +366,27 @@ public class PendingPassiveRefreshTests
         });
     }
 
+    [Fact]
+    public void PendingChangeDetails_GridCollapseState_PersistsAcrossSelectedChanges()
+    {
+        RunOnUiThread(() =>
+        {
+            var viewModel = CreateDetailsViewModel();
+            viewModel.OpenedFilesGrid.IsContentVisible = false;
+            viewModel.ShelvedFilesGrid.IsContentVisible = false;
+
+            viewModel.SetSelectedChange(CreateChangelist("2001", "first"));
+            viewModel.SetSelectedChange(CreateChangelist("2002", "second"));
+
+            Assert.False(viewModel.OpenedFilesGrid.IsContentVisible);
+            Assert.False(viewModel.ShelvedFilesGrid.IsContentVisible);
+            Assert.Equal("Auto", viewModel.OpenedFilesSectionRowHeight);
+            Assert.Equal("Auto", viewModel.ShelvedFilesSectionRowHeight);
+            Assert.Equal(0, viewModel.OpenedFilesSectionMinHeight);
+            Assert.Equal(0, viewModel.ShelvedFilesSectionMinHeight);
+        });
+    }
+
     private static void RunOnUiThread(Action action)
     {
         AvaloniaTestHelper.Run(action);

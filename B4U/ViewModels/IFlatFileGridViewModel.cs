@@ -49,6 +49,20 @@ public interface IFlatFileGridViewModel
     bool ShowResultTotals { get; }
 
     /// <summary>
+    /// Gets a value indicating whether the filter and grid body can be collapsed.
+    /// </summary>
+    bool CanCollapseContent => false;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the filter and grid body is visible.
+    /// </summary>
+    bool IsContentVisible
+    {
+        get => true;
+        set { }
+    }
+
+    /// <summary>
     /// Gets a value indicating whether users can sort columns.
     /// </summary>
     bool CanUserSortColumns { get; }
@@ -152,6 +166,11 @@ public interface IFlatFileGridViewModel
     /// Gets the command used by the action filter bar.
     /// </summary>
     ICommand ActionFilterCommand { get; }
+
+    /// <summary>
+    /// Gets the command used to collapse or expand the filter and grid body.
+    /// </summary>
+    ICommand? ToggleContentVisibilityCommand => null;
 
     /// <summary>
     /// Gets an optional command executed when a grid row is double-clicked.

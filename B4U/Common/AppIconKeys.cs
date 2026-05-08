@@ -32,6 +32,9 @@ public static class AppIconKeys
     public const string ToolPending = "AppIcon.Tool.Pending";
     public const string NavModeDepot = "AppIcon.Nav.Mode.Depot";
     public const string NavModeWorkspace = "AppIcon.Nav.Mode.Workspace";
+    public const string PendingLayoutSplit = "AppIcon.Pending.Layout.Split";
+    public const string PendingLayoutChangelists = "AppIcon.Pending.Layout.Changelists";
+    public const string PendingLayoutDetails = "AppIcon.Pending.Layout.Details";
     public const string StatusCheckedOut = "AppIcon.Status.CheckedOut";
     public const string StatusOutOfDate = "AppIcon.Status.OutOfDate";
     public const string StatusNeedsResolve = "AppIcon.Status.NeedsResolve";

@@ -23,8 +23,69 @@
         <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter" />
     </UserControl.Resources>
 
-    <Grid ColumnDefinitions="600,Auto,*">
-        <Grid RowDefinitions="Auto,1,*">
+    <Grid RowDefinitions="Auto,*">
+        <Grid Grid.Row="0"
+              ColumnDefinitions="*,Auto"
+              >
+            <u:SelectionList Grid.Column="1"
+                ItemsSource="{Binding LayoutModes}"
+                SelectedItem="{Binding LayoutMode}">
+                <u:SelectionList.Styles>
+                    <Style Selector="u|SelectionListItem">
+                        <!-- Remove Ursa's built-in item inset so the indicator can sit flush. -->
+                        <Setter Property="Padding" Value="0" />
+                    </Style>
+                    <Style Selector="u|SelectionListItem /template/ ContentPresenter#PART_ContentPresenter">
+                        <Setter Property="Padding" Value="0" />
+                    </Style>
+                </u:SelectionList.Styles>
+                <u:SelectionList.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </u:SelectionList.ItemsPanel>
+                <u:SelectionList.Indicator>
+                    <Border Background="{DynamicResource SystemAccentColor}"
+                            MaxHeight="25"
+                            Padding="0"/>
+                </u:SelectionList.Indicator>
+                <u:SelectionList.ItemTemplate>
+                    <DataTemplate x:DataType="vmp:PendingLayoutMode">
+                        <Panel Height="25"
+                               MinWidth="105">
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Spacing="6">
+                                <i:Icon Value="{Binding ., Converter={x:Static conv:PendingLayoutModeConverters.ToIcon}}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                <TextBlock Text="{Binding ., Converter={x:Static conv:PendingLayoutModeConverters.ToLabel}}"
+                                           VerticalAlignment="Center"
+                                           Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}">
+                                    <TextBlock.Styles>
+                                        <Style Selector="TextBlock.Active">
+                                            <Setter Property="FontWeight"
+                                                    Value="SemiBold" />
+                                        </Style>
+                                    </TextBlock.Styles>
+                                </TextBlock>
+                            </StackPanel>
+                        </Panel>
+                    </DataTemplate>
+                </u:SelectionList.ItemTemplate>
+            </u:SelectionList>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.36*" MinWidth="300" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+        <Grid Grid.Column="0"
+              Grid.ColumnSpan="{Binding ChangelistPaneColumnSpan}"
+              RowDefinitions="Auto,1,*"
+              IsVisible="{Binding ShowChangelistPane}">
 			<Expander Header="Options" Grid.Row="0">
 				<Grid RowDefinitions="Auto,Auto,Auto">
 					<!-- User Switching Section -->
@@ -454,8 +515,13 @@
                 </ListBox.DataTemplates>
             </ListBox>
         </Grid>
-        <GridSplitter Grid.Column="1" />
+        <GridSplitter Grid.Column="1"
+                      IsVisible="{Binding IsSplitLayoutMode}" />
         <!-- Right-hand details panel - now a separate view -->
-        <pnv:PendingChangeDetailsView Grid.Column="2" DataContext="{Binding DetailsPanel}" />
+        <pnv:PendingChangeDetailsView Grid.Column="{Binding $parent[UserControl].((vmp:PendingViewModel)DataContext).DetailsPaneColumn}"
+                                      Grid.ColumnSpan="{Binding $parent[UserControl].((vmp:PendingViewModel)DataContext).DetailsPaneColumnSpan}"
+                                      IsVisible="{Binding $parent[UserControl].((vmp:PendingViewModel)DataContext).ShowDetailsPane}"
+                                      DataContext="{Binding DetailsPanel}" />
+        </Grid>
     </Grid>
 </UserControl>

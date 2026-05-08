@@ -15,15 +15,36 @@
              x:Class="B4U.Controls.FlatFileGridControl">
 
     <Grid RowDefinitions="Auto,*">
-        <Border Background="{DynamicResource SemiColorBackground1}">
-            <TextBlock Text="{Binding HeaderText}"
-                       FontWeight="SemiBold"
-                       Margin="8,5,0,5"
-                       VerticalAlignment="Center"/>
+        <Border Background="{DynamicResource AppBrush.Surface.Subtle}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="{Binding HeaderText}"
+                           FontWeight="SemiBold"
+                           Margin="8,5,0,5"
+                           VerticalAlignment="Center"/>
+                <Button Grid.Column="1"
+                        Classes="Small"
+                        Padding="0"
+                        Margin="0,0,4,0"
+                        VerticalAlignment="Center"
+                        Theme="{DynamicResource BorderlessButton}"
+                        Command="{Binding ToggleContentVisibilityCommand}"
+                        ToolTip.Tip="Collapse or expand section"
+                        IsVisible="{Binding CanCollapseContent}">
+                    <Grid>
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Remove}"
+                                IsVisible="{Binding IsContentVisible}"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+                                IsVisible="{Binding !IsContentVisible}"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                    </Grid>
+                </Button>
+            </Grid>
         </Border>
 
 
-        <Grid RowDefinitions="Auto,*,Auto" Grid.Row="1">
+        <Grid RowDefinitions="Auto,*,Auto" Grid.Row="1" IsVisible="{Binding IsContentVisible}">
             <Expander Grid.Row="0" Header="Filter" Padding="5">
                 <StackPanel Orientation="Vertical">
                     <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">

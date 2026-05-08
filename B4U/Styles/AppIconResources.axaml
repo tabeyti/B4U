@@ -30,6 +30,9 @@
     <x:String x:Key="AppIcon.Tool.Pending">mdi-source-branch</x:String>
     <x:String x:Key="AppIcon.Nav.Mode.Depot">mdi-database</x:String>
     <x:String x:Key="AppIcon.Nav.Mode.Workspace">mdi-folder-account</x:String>
+    <x:String x:Key="AppIcon.Pending.Layout.Split">mdi-view-split-vertical</x:String>
+    <x:String x:Key="AppIcon.Pending.Layout.Changelists">mdi-view-list</x:String>
+    <x:String x:Key="AppIcon.Pending.Layout.Details">mdi-file-document-outline</x:String>
     <x:String x:Key="AppIcon.Status.CheckedOut">mdi-check</x:String>
     <x:String x:Key="AppIcon.Status.OutOfDate">mdi-alert-outline</x:String>
     <x:String x:Key="AppIcon.Status.NeedsResolve">mdi-source-merge</x:String>

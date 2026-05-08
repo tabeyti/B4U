@@ -43,6 +43,10 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
     [Reactive] private bool _showShelvedGrid = true;
     [Reactive] private bool _showOpenedFilesGrid = true;
     [Reactive] private int _openedFilesRowSpan = 1;
+    [Reactive] private string _openedFilesSectionRowHeight = "*";
+    [Reactive] private string _shelvedFilesSectionRowHeight = "*";
+    [Reactive] private double _openedFilesSectionMinHeight = 150;
+    [Reactive] private double _shelvedFilesSectionMinHeight = 150;
     [Reactive] private bool _isDetailsLoading;
 
     // Whether viewing another user's changes (affects UI visibility)
@@ -82,7 +86,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
             bool isDefault = change?.IsDefaultChangelist == true;
             ShowDescriptionPanel = change != null && !isDefault;
             ShowShelvedGrid = !isDefault;
-            OpenedFilesRowSpan = ShowShelvedGrid ? 1 : 3;
+            UpdateSectionLayout();
 
             if (change != null)
             {
@@ -105,6 +109,12 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         // Track dirty state when editable description changes
         this.WhenAnyValue(vm => vm.EditableDescription)
             .Subscribe(desc => IsDescriptionDirty = desc != OriginalDescription);
+
+        this.WhenAnyValue(vm => vm.OpenedFilesGrid.IsContentVisible, vm => vm.ShowOpenedFilesGrid)
+            .Subscribe(_ => UpdateSectionLayout());
+
+        this.WhenAnyValue(vm => vm.ShelvedFilesGrid.IsContentVisible, vm => vm.ShowShelvedGrid)
+            .Subscribe(_ => UpdateSectionLayout());
     }
 
     /// <summary>
@@ -122,7 +132,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
     {
         IsViewingOtherUser = isViewingOther;
         ShowOpenedFilesGrid = !isViewingOther;
-        OpenedFilesRowSpan = ShowShelvedGrid ? 1 : 3;
+        UpdateSectionLayout();
     }
 
     /// <summary>
@@ -140,6 +150,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         IsDescriptionEditMode = false;
         ShowDescriptionPanel = false;
         OpenedFilesRowSpan = 1;
+        UpdateSectionLayout();
     }
 
     /// <summary>
@@ -161,6 +172,19 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         ShowOpenedFilesGrid = true;
         OpenedFilesRowSpan = 1;
         IsViewingOtherUser = false;
+        UpdateSectionLayout();
+    }
+
+    private void UpdateSectionLayout()
+    {
+        bool openedBodyVisible = ShowOpenedFilesGrid && OpenedFilesGrid.IsContentVisible;
+        bool shelvedBodyVisible = ShowShelvedGrid && ShelvedFilesGrid.IsContentVisible;
+
+        OpenedFilesSectionRowHeight = openedBodyVisible ? "*" : "Auto";
+        ShelvedFilesSectionRowHeight = shelvedBodyVisible ? "*" : "Auto";
+        OpenedFilesSectionMinHeight = openedBodyVisible ? 150 : 0;
+        ShelvedFilesSectionMinHeight = shelvedBodyVisible ? 150 : 0;
+        OpenedFilesRowSpan = ShowShelvedGrid ? 1 : 3;
     }
 
     /// <summary>

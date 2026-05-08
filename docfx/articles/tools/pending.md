@@ -1,4 +1,4 @@
-﻿# Pending Tool
+# Pending Tool
 
 **ViewModel:** `PendingViewModel`
 **View:** `PendingView.axaml`
@@ -69,6 +69,12 @@ The pending-specific grid view models still own their row types, columns, select
 ---
 
 ## Features
+
+### Layout Modes
+- Split mode shows changelists and selected changelist details side by side for the existing wide drag-drop workflow.
+- Changelists mode hides the details pane and lets the changelist list use the full tool width for narrower dock layouts.
+- Details mode hides the changelist list and lets opened/shelved file details use the full tool width after a changelist is selected.
+- The mode switch is local visual state only; it does not duplicate pending data, reload Perforce state, or change changelist/file selection behavior.
 
 ### User Switching
 - View pending changes for any user via autocomplete selector

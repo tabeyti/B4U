@@ -41,6 +41,27 @@ public enum PendingSortMode
     ByDateAscending
 }
 
+/// <summary>
+/// Visual layout modes for the Pending tool.
+/// </summary>
+public enum PendingLayoutMode
+{
+    /// <summary>
+    /// Show changelists and selected changelist details side by side.
+    /// </summary>
+    Split,
+
+    /// <summary>
+    /// Show only the changelist browser.
+    /// </summary>
+    Changelists,
+
+    /// <summary>
+    /// Show only selected changelist details.
+    /// </summary>
+    Details
+}
+
 public partial class PendingViewModel : ToolViewModelBase
 {
     private sealed class PendingRefreshSnapshot
@@ -66,8 +87,23 @@ public partial class PendingViewModel : ToolViewModelBase
 
     public ChangeGroupsViewModel ChangeGroups { get; }
 
+    public IReadOnlyList<PendingLayoutMode> LayoutModes { get; } =
+    [
+        PendingLayoutMode.Split,
+        PendingLayoutMode.Changelists,
+        PendingLayoutMode.Details
+    ];
+
+    public bool ShowChangelistPane => LayoutMode != PendingLayoutMode.Details;
+    public bool ShowDetailsPane => LayoutMode != PendingLayoutMode.Changelists;
+    public bool IsSplitLayoutMode => LayoutMode == PendingLayoutMode.Split;
+    public int ChangelistPaneColumnSpan => LayoutMode == PendingLayoutMode.Changelists ? 3 : 1;
+    public int DetailsPaneColumn => LayoutMode == PendingLayoutMode.Details ? 0 : 2;
+    public int DetailsPaneColumnSpan => LayoutMode == PendingLayoutMode.Details ? 3 : 1;
+
     [Reactive] private PendingChangeViewModel? _selectedChange;
     [Reactive] private IPendingListItem? _selectedListItem;
+    [Reactive] private PendingLayoutMode _layoutMode = PendingLayoutMode.Split;
 
     [Reactive] private string _header = string.Empty;
 
@@ -183,6 +219,17 @@ public partial class PendingViewModel : ToolViewModelBase
         this.WhenAnyValue(vm => vm.FilterByCurrentWorkspace)
             .Skip(1) // Skip initial value to avoid double-load on startup
             .Subscribe(_ => RefreshUnifiedList());
+
+        this.WhenAnyValue(vm => vm.LayoutMode)
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(ShowChangelistPane));
+                this.RaisePropertyChanged(nameof(ShowDetailsPane));
+                this.RaisePropertyChanged(nameof(IsSplitLayoutMode));
+                this.RaisePropertyChanged(nameof(ChangelistPaneColumnSpan));
+                this.RaisePropertyChanged(nameof(DetailsPaneColumn));
+                this.RaisePropertyChanged(nameof(DetailsPaneColumnSpan));
+            });
     }
 
     public async Task Initialize()

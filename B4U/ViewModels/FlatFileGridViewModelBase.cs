@@ -42,6 +42,8 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
             Refresh();
         });
 
+        ToggleContentVisibilityCommand = ReactiveCommand.Create(ToggleContentVisibility);
+
         this.WhenAnyValue(vm => vm.DisplayableItems.Count, vm => vm.TotalCount,
                 (displayable, total) => $"{displayable} / {total}")
             .BindTo(this, vm => vm.ResultTotals);
@@ -103,9 +105,19 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     [Reactive] private string _resultTotals = string.Empty;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the filter and grid body is visible.
+    /// </summary>
+    [Reactive] private bool _isContentVisible = true;
+
+    /// <summary>
     /// Gets the command used to load a specific page.
     /// </summary>
     public ICommand LoadPageCommand { get; }
+
+    /// <summary>
+    /// Gets the command used to collapse or expand the filter and grid body.
+    /// </summary>
+    public ICommand ToggleContentVisibilityCommand { get; }
 
     /// <summary>
     /// Gets the bound TreeDataGrid source exposed to the shared control.
@@ -161,6 +173,11 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     /// Gets a value indicating whether result totals should be shown.
     /// </summary>
     public virtual bool ShowResultTotals => true;
+
+    /// <summary>
+    /// Gets a value indicating whether the filter and grid body can be collapsed.
+    /// </summary>
+    public virtual bool CanCollapseContent => false;
 
     /// <summary>
     /// Gets a value indicating whether column sorting should be enabled.
@@ -221,6 +238,14 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     {
         ActionFilter = action;
         Refresh();
+    }
+
+    /// <summary>
+    /// Toggles the visibility of the filter and grid body.
+    /// </summary>
+    public void ToggleContentVisibility()
+    {
+        IsContentVisible = !IsContentVisible;
     }
 
     /// <summary>

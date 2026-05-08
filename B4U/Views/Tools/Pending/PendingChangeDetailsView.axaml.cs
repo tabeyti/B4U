@@ -1,5 +1,6 @@
 using AvaloniaEdit.TextMate;
 using LiveMarkdown.Avalonia;
+using Avalonia.Controls;
 using B4U.ViewModels.Tools.Pending;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -61,6 +62,21 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
                     _markdownBuilder?.Clear();
                     _markdownBuilder?.Append(DescriptionEditor.Text ?? string.Empty);
                 }));
+
+            d(this.WhenAnyValue(x => x.ViewModel!.OpenedFilesSectionRowHeight)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .Subscribe(height => DetailsRoot.RowDefinitions[3].Height = ToGridLength(height)));
+
+            d(this.WhenAnyValue(x => x.ViewModel!.ShelvedFilesSectionRowHeight)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .Subscribe(height => DetailsRoot.RowDefinitions[5].Height = ToGridLength(height)));
         });
+    }
+
+    private static GridLength ToGridLength(string? value)
+    {
+        return string.Equals(value, "Auto", StringComparison.OrdinalIgnoreCase)
+            ? GridLength.Auto
+            : new GridLength(1, GridUnitType.Star);
     }
 }

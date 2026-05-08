@@ -66,6 +66,11 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
     public override bool ShowNameOnlyToggle => true;
 
     /// <summary>
+    /// Gets a value indicating whether the pending file section body can be collapsed.
+    /// </summary>
+    public override bool CanCollapseContent => true;
+
+    /// <summary>
     /// Gets the command invoked when a row is double-clicked.
     /// </summary>
     public override ICommand? RowDoubleTapCommand => OpenSelectedFileCommand;

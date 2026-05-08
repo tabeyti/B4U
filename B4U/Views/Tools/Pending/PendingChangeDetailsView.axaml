@@ -17,7 +17,15 @@
     <UserControl.Resources>
         <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter" />
     </UserControl.Resources>
-    <Grid RowDefinitions="Auto,1,Auto,*,Auto,*" ColumnDefinitions="*">
+    <Grid x:Name="DetailsRoot" ColumnDefinitions="*">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="1" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
         <!-- Description Editor Section -->
         <Border Grid.Row="0"
                 Background="{DynamicResource AppBrush.Border.Default}"
@@ -71,6 +79,14 @@
                                             FontSize="{DynamicResource AppVar.FontSize.H6}"
                                             Foreground="{DynamicResource AppBrush.Status.Shelved}" />
                                 </StackPanel>
+                            </Button>
+                            <Button ToolTip.Tip="Show changelist in Swarm"
+                                    Classes="Small"
+                                    Padding="0"
+                                    Command="{Binding OpenSwarmChangeCommand}"
+                                    Theme="{DynamicResource BorderlessButton}">
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.Web}"
+                                        FontSize="{DynamicResource AppVar.FontSize.H6}" />
                             </Button>
                         </StackPanel>
                         <!-- Created By -->
@@ -241,16 +257,17 @@
         <GridSplitter Grid.Row="2" IsVisible="{Binding ShowDescriptionPanel}" />
 		<Grid Grid.Row="3"
               Grid.RowSpan="{Binding OpenedFilesRowSpan}"
+              MinHeight="{Binding OpenedFilesSectionMinHeight}"
               IsVisible="{Binding ShowOpenedFilesGrid}">
 			<pnv:OpenedFilesGridView Grid.Row="3"
-									 DataContext="{Binding OpenedFilesGrid}"
-									 MinHeight="150"/>
+									 DataContext="{Binding OpenedFilesGrid}"/>
 		</Grid>
         <GridSplitter Grid.Row="4" IsVisible="{Binding ShowShelvedGrid}" />
-		<Grid Grid.Row="5" IsVisible="{Binding ShowShelvedGrid}">
+		<Grid Grid.Row="5"
+              MinHeight="{Binding ShelvedFilesSectionMinHeight}"
+              IsVisible="{Binding ShowShelvedGrid}">
 			<pnv:ShelvedFilesGridView Grid.Row="5"
-									  DataContext="{Binding ShelvedFilesGrid}"
-									  MinHeight="150"/>
+									  DataContext="{Binding ShelvedFilesGrid}"/>
 		</Grid>
     </Grid>
 </UserControl>
