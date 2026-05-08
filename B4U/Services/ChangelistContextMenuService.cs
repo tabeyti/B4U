@@ -144,6 +144,30 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
         AddAction(
             flyout,
+            "View Pending Changelist",
+            AppIconKeys.ActionViewDetails,
+            selectedItems.Count == 1,
+            () => ViewPendingChangelistAsync(pendingViewModel, selectedItems),
+            commandId: "pending.changelist.view");
+
+        AddAction(
+            flyout,
+            "Copy Pending Changelist Number",
+            AppIconKeys.ActionCopy,
+            hasAny,
+            () => CopyPendingChangeNumbersAsync(selectedItems),
+            commandId: "pending.changelist.copyNumber");
+
+        AddAction(
+            flyout,
+            "Edit Pending Changelist",
+            AppIconKeys.ActionEdit,
+            selectedItems.Count == 1 && !isViewingOtherUser,
+            () => EditPendingChangelistAsync(pendingViewModel, selectedItems),
+            commandId: "pending.changelist.edit");
+
+        AddAction(
+            flyout,
             "Shelve all files",
             AppIconKeys.ActionShelve,
             canManage,
@@ -323,10 +347,11 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
         AddAction(
             flyout,
-            "View Submitted Change",
+            "View Submitted Changelist",
             AppIconKeys.ActionViewDetails,
             hasAny,
-            () => OpenSubmittedChangesAsync(historyViewModel, selectedItems));
+            () => OpenSubmittedChangesAsync(historyViewModel, selectedItems),
+            commandId: "history.changelist.view");
 
         AddAction(
             flyout,
@@ -339,14 +364,16 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
                 {
                     await _undoWorkflowService.ShowChangeUndoDialogAsync(selectedItems[0].ChangeRecord);
                 }
-            });
+            },
+            commandId: "history.changelist.undo");
 
         AddAction(
             flyout,
-            "Copy Changelist",
+            "Copy Submitted Changelist Number",
             AppIconKeys.ActionCopy,
             hasAny,
-            () => CopyHistoryChangesAsync(selectedItems));
+            () => CopyHistoryChangesAsync(selectedItems),
+            commandId: "history.changelist.copy");
 
         // Add external tools for HistoryGrid context
         AddExternalTools(flyout, ExternalToolContext.HistoryGrid, selectedItems);
@@ -530,8 +557,50 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
     private async Task CopyHistoryChangesAsync(IReadOnlyList<HistoryTreeRowViewModel> selectedItems)
     {
-        string changelists = string.Join(" ", selectedItems.Select(r => r.ChangeRecord.Change));
+        string changelists = BuildChangelistNumberClipboardText(selectedItems.Select(r => r.ChangeRecord.Change));
         await _clipboardService.SetTextAsync(changelists);
+    }
+
+    private Task ViewPendingChangelistAsync(
+        PendingViewModel pendingViewModel,
+        IReadOnlyList<ChangelistBrowserEntry> selectedItems)
+    {
+        if (selectedItems.Count != 1)
+        {
+            return Task.CompletedTask;
+        }
+
+        pendingViewModel.LoadSelectedChange(selectedItems[0].Changelist);
+        return Task.CompletedTask;
+    }
+
+    private Task EditPendingChangelistAsync(
+        PendingViewModel pendingViewModel,
+        IReadOnlyList<ChangelistBrowserEntry> selectedItems)
+    {
+        if (selectedItems.Count != 1)
+        {
+            return Task.CompletedTask;
+        }
+
+        pendingViewModel.LoadSelectedChange(selectedItems[0].Changelist);
+        pendingViewModel.DetailsPanel.BeginDescriptionEdit();
+        return Task.CompletedTask;
+    }
+
+    private async Task CopyPendingChangeNumbersAsync(IReadOnlyList<ChangelistBrowserEntry> selectedItems)
+    {
+        string changelists = BuildChangelistNumberClipboardText(selectedItems.Select(item => item.Changelist.Change));
+        await _clipboardService.SetTextAsync(changelists);
+    }
+
+    internal static string BuildChangelistNumberClipboardText(IEnumerable<string?> changeIds)
+    {
+        return string.Join(
+            Environment.NewLine,
+            changeIds
+                .Where(changeId => !string.IsNullOrWhiteSpace(changeId))
+                .Select(changeId => changeId!.Trim()));
     }
 
     private async Task SafeRun(Func<Task> action)

@@ -1,6 +1,7 @@
 using B4U.Perforce.Records;
 using B4U.Services;
 using B4U.ViewModels.Tools.Pending;
+using System;
 
 namespace B4U.Tests;
 
@@ -85,5 +86,13 @@ public sealed class ChangelistContextMenuSubmitPolicyTests
             User = "user",
             Desc = "Test changelist"
         });
+    }
+
+    [Fact]
+    public void BuildChangelistNumberClipboardText_FiltersEmptyAndUsesNewLines()
+    {
+        string result = ChangelistContextMenuService.BuildChangelistNumberClipboardText(["123", "", "  ", "456"]);
+
+        Assert.Equal("123" + Environment.NewLine + "456", result);
     }
 }

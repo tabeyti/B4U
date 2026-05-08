@@ -193,6 +193,9 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             ],
             [ContextMenuContext.PendingChangelist] =
             [
+                D("pending.changelist.view", ContextMenuContext.PendingChangelist, "View Pending Changelist"),
+                D("pending.changelist.copyNumber", ContextMenuContext.PendingChangelist, "Copy Pending Changelist Number"),
+                D("pending.changelist.edit", ContextMenuContext.PendingChangelist, "Edit Pending Changelist"),
                 D("pending.changelist.shelveAll", ContextMenuContext.PendingChangelist, "Shelve all files"),
                 D("pending.changelist.deleteShelvedAll", ContextMenuContext.PendingChangelist, "Delete all shelved files"),
                 D("pending.changelist.revertAll", ContextMenuContext.PendingChangelist, "Revert all files"),
@@ -207,9 +210,9 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             ],
             [ContextMenuContext.HistoryChangelist] =
             [
-                D("history.changelist.view", ContextMenuContext.HistoryChangelist, "View Submitted Change"),
+                D("history.changelist.view", ContextMenuContext.HistoryChangelist, "View Submitted Changelist"),
                 D("history.changelist.undo", ContextMenuContext.HistoryChangelist, "Undo Changes..."),
-                D("history.changelist.copy", ContextMenuContext.HistoryChangelist, "Copy Changelist")
+                D("history.changelist.copy", ContextMenuContext.HistoryChangelist, "Copy Submitted Changelist Number")
             ],
             [ContextMenuContext.HistoryFileRevision] =
             [
