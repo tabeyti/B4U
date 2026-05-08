@@ -290,6 +290,7 @@ public sealed class FileContextMenuServiceTests
         Assert.Contains("Get Revision...", headers);
         Assert.Contains("Reconcile...", headers);
         Assert.Contains("Submit...", headers);
+        Assert.Contains("Refresh Selection", headers);
         Assert.Contains("Open", headers);
         Assert.Contains("Show in History", headers);
         Assert.Contains("Show in Swarm", headers);
@@ -318,6 +319,7 @@ public sealed class FileContextMenuServiceTests
 
         Assert.Contains("Checkout and Open", headers);
         Assert.Contains("Submit...", headers);
+        Assert.Contains("Refresh Selection", headers);
     }
 
     [Fact]
@@ -372,6 +374,27 @@ public sealed class FileContextMenuServiceTests
 
         Assert.Equal(["//depot/main/a.txt"], relay.LastNavigatorSubmitLookupPaths);
         Assert.Equal("12345", relay.LastSubmittedChangeId);
+    }
+
+    [Fact]
+    public async Task DepotNavigatorRefreshSelection_AppliesNavRefreshPlan()
+    {
+        var relay = new FakeCommandRelay();
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreateDepotFile("//depot/main/a.txt")
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<NavToolViewModel>(), selected);
+        MenuItem item = FindMenuItem(flyout, "Refresh Selection");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        RefreshPlan plan = Assert.Single(relay.AppliedRefreshPlans);
+        Assert.Contains("//depot/main/a.txt", plan.NavDepotFiles);
     }
 
     [Fact]

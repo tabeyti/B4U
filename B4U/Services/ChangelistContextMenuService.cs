@@ -168,6 +168,22 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
         AddAction(
             flyout,
+            "Refresh All Pending Changelists",
+            AppIconKeys.ActionSync,
+            !isViewingOtherUser,
+            () => RefreshAllPendingChangelistsAsync(pendingViewModel),
+            commandId: "pending.refreshAll");
+
+        AddAction(
+            flyout,
+            "Refresh Pending Changelist",
+            AppIconKeys.ActionSync,
+            selectedItems.Count == 1,
+            () => RefreshPendingChangelistAsync(pendingViewModel, selectedItems),
+            commandId: "pending.refreshChangelist");
+
+        AddAction(
+            flyout,
             "Shelve all files",
             AppIconKeys.ActionShelve,
             canManage,
@@ -592,6 +608,29 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
     {
         string changelists = BuildChangelistNumberClipboardText(selectedItems.Select(item => item.Changelist.Change));
         await _clipboardService.SetTextAsync(changelists);
+    }
+
+    private Task RefreshAllPendingChangelistsAsync(PendingViewModel pendingViewModel)
+    {
+        return pendingViewModel.RefreshPendingListPassiveAsync();
+    }
+
+    private Task RefreshPendingChangelistAsync(
+        PendingViewModel pendingViewModel,
+        IReadOnlyList<ChangelistBrowserEntry> selectedItems)
+    {
+        if (selectedItems.Count != 1)
+        {
+            return Task.CompletedTask;
+        }
+
+        string? changeId = selectedItems[0].Changelist.Change;
+        if (string.IsNullOrWhiteSpace(changeId))
+        {
+            return Task.CompletedTask;
+        }
+
+        return pendingViewModel.RefreshPendingListPassiveAsync([changeId]);
     }
 
     internal static string BuildChangelistNumberClipboardText(IEnumerable<string?> changeIds)

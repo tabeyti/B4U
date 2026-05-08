@@ -45,6 +45,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         AddNavigatorGetRevisionAction(flyout, adapter);
         AddNavigatorReconcileAction(flyout, adapter);
         AddNavigatorSubmitAction(flyout, adapter);
+        AddNavigatorRefreshSelectionAction(flyout, adapter);
         AddSeparator(flyout);
         AddNavigatorOpenAction(flyout, adapter);
         AddNavigatorShowInHistoryAction(flyout, adapter);
@@ -485,6 +486,26 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
                 await CommandRelay.SubmitPendingChangeAsync(changeId);
             },
             foregroundResourceKey: "AppBrush.Danger");
+    }
+
+    private void AddNavigatorRefreshSelectionAction<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            "Refresh Selection",
+            ToMenuIcon("AppIcon.Action.Sync"),
+            adapter.SelectedItems.Count > 0,
+            async () =>
+            {
+                IReadOnlyList<string> refreshPaths = await adapter.GetSyncPathsAsync(adapter.SelectedItems);
+                if (refreshPaths.Count == 0)
+                {
+                    await NotifyMissingDepotPathsAsync(adapter, singular: false);
+                    return;
+                }
+
+                await CommandRelay.ApplyRefreshPlanAsync(new Models.RefreshPlan().AddNavDepotFiles(refreshPaths));
+            });
     }
 
     private void AddNavigatorShowInHistoryAction<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)
