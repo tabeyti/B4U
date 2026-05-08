@@ -103,6 +103,10 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
         _submitWorkflowService.SubmitPendingChangeAsync(changeId);
 
     /// <inheritdoc />
+    public Task<string?> TryGetSinglePendingNumberedChangelistForDepotPathsAsync(IReadOnlyList<string> depotPaths) =>
+        _fileOperationService.TryGetSinglePendingNumberedChangelistForDepotPathsAsync(depotPaths);
+
+    /// <inheritdoc />
     public Task OpenFileInEditorAsync(string depotFile, bool isLocal = false) =>
         _fileOpenService.OpenFileInEditorAsync(depotFile, isLocal);
 

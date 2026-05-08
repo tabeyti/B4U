@@ -21,6 +21,7 @@ public interface IFileContextMenuCommandRelay
     string? GetSelectedPendingChangeId();
     Task<string?> PickPendingChangelistAsync(string title, string confirmText, string? preferredChangeId = null);
     Task<CommandResult> SubmitPendingChangeAsync(string changeId);
+    Task<string?> TryGetSinglePendingNumberedChangelistForDepotPathsAsync(IReadOnlyList<string> depotPaths);
     Task OpenFileInEditorAsync(string depotFile, bool isLocal = false);
     Task OpenLocalPathInEditorAsync(string localPath);
     Task OpenFolderInExplorerAsync(string localPath);

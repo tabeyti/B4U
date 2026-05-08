@@ -73,4 +73,10 @@ public interface IFileOperationService
     /// Returns the currently selected pending changelist id, if any.
     /// </summary>
     string? GetSelectedPendingChangeId();
+
+    /// <summary>
+    /// Resolves a single submit-eligible numbered pending changelist for the given depot paths.
+    /// Returns null when the selection maps to zero or multiple changelists.
+    /// </summary>
+    Task<string?> TryGetSinglePendingNumberedChangelistForDepotPathsAsync(IReadOnlyList<string> depotPaths);
 }

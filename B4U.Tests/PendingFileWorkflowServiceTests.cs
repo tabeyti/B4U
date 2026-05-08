@@ -161,5 +161,8 @@ public sealed class PendingFileWorkflowServiceTests
             Task.FromResult(new CommandResult { Success = true, Message = "Deleted CLs" });
 
         public string? GetSelectedPendingChangeId() => SelectedChangeId;
+
+        public Task<string?> TryGetSinglePendingNumberedChangelistForDepotPathsAsync(IReadOnlyList<string> depotPaths) =>
+            Task.FromResult<string?>(null);
     }
 }

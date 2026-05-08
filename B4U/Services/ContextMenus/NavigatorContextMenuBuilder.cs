@@ -44,6 +44,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         AddNavigatorGetLatestAction(flyout, adapter);
         AddNavigatorGetRevisionAction(flyout, adapter);
         AddNavigatorReconcileAction(flyout, adapter);
+        AddNavigatorSubmitAction(flyout, adapter);
         AddSeparator(flyout);
         AddNavigatorOpenAction(flyout, adapter);
         AddNavigatorShowInHistoryAction(flyout, adapter);
@@ -454,6 +455,36 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
                     await adapter.OpenAsync(openTargets[0]);
                 }
             });
+    }
+
+    private void AddNavigatorSubmitAction<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            "Submit...",
+            ToMenuIcon("AppIcon.Entity.Commit", "AppBrush.Danger"),
+            adapter.SelectedItems.Count > 0,
+            async () =>
+            {
+                IReadOnlyList<string> submitPaths = await adapter.GetSyncPathsAsync(adapter.SelectedItems);
+                if (submitPaths.Count == 0)
+                {
+                    await NotifyMissingDepotPathsAsync(adapter, singular: false);
+                    return;
+                }
+
+                string? changeId = await CommandRelay.TryGetSinglePendingNumberedChangelistForDepotPathsAsync(submitPaths);
+                if (string.IsNullOrWhiteSpace(changeId))
+                {
+                    await NotificationService.NotifyWarning(
+                        "Submit from Navigator requires the selection to map to exactly one numbered pending changelist.",
+                        "Submit");
+                    return;
+                }
+
+                await CommandRelay.SubmitPendingChangeAsync(changeId);
+            },
+            foregroundResourceKey: "AppBrush.Danger");
     }
 
     private void AddNavigatorShowInHistoryAction<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)

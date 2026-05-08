@@ -40,6 +40,37 @@ public class FileOperationService : IFileOperationService
         return string.IsNullOrWhiteSpace(selected) ? null : selected;
     }
 
+    public async Task<string?> TryGetSinglePendingNumberedChangelistForDepotPathsAsync(IReadOnlyList<string> depotPaths)
+    {
+        if (depotPaths == null || depotPaths.Count == 0)
+        {
+            return null;
+        }
+
+        IReadOnlyList<OpenedFileRecord> opened = await _perforceService.OpenedAsync(depotPaths);
+        if (opened.Count == 0)
+        {
+            return null;
+        }
+
+        IEnumerable<OpenedFileRecord> openedForCurrentUser = opened;
+        if (!string.IsNullOrWhiteSpace(_perforceService.User))
+        {
+            openedForCurrentUser = openedForCurrentUser.Where(record =>
+                string.Equals(record.User, _perforceService.User, StringComparison.OrdinalIgnoreCase));
+        }
+
+        List<string> changeIds = openedForCurrentUser
+            .Select(record => record.Change)
+            .Where(changeId =>
+                !string.IsNullOrWhiteSpace(changeId)
+                && !string.Equals(changeId, PendingChangeViewModel.DefaultChangeId, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        return changeIds.Count == 1 ? changeIds[0] : null;
+    }
+
     public async Task<CommandResult> ShelveFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null)
     {
         if (depotFiles == null || depotFiles.Count == 0)

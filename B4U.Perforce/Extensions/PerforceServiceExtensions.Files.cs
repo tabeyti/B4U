@@ -22,6 +22,25 @@ public static partial class PerforceServiceExtensions
     }
 
     /// <summary>
+    /// Gets opened records that intersect the specified depot paths.
+    /// </summary>
+    public static async Task<IReadOnlyList<OpenedFileRecord>> OpenedAsync(this PerforceService svc, IReadOnlyList<string> depotPaths, CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(OpenedAsync));
+        if (depotPaths == null || depotPaths.Count == 0)
+        {
+            return [];
+        }
+
+        string? output = await svc.RunAsync("opened", depotPaths.ToArray()).ConfigureAwait(false);
+        return PerforceJsonRecordParser.ParseRecords<OpenedFileRecord>(
+            output,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(OpenedAsync));
+    }
+
+    /// <summary>
     /// Opens one or more files for edit (checkout).
     /// </summary>
     public static async Task<IReadOnlyList<EditRecord>> EditAsync(

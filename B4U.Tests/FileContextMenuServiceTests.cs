@@ -289,6 +289,7 @@ public sealed class FileContextMenuServiceTests
         Assert.Contains("Get Latest", headers);
         Assert.Contains("Get Revision...", headers);
         Assert.Contains("Reconcile...", headers);
+        Assert.Contains("Submit...", headers);
         Assert.Contains("Open", headers);
         Assert.Contains("Show in History", headers);
         Assert.Contains("Show in Swarm", headers);
@@ -316,6 +317,7 @@ public sealed class FileContextMenuServiceTests
             .ToList();
 
         Assert.Contains("Checkout and Open", headers);
+        Assert.Contains("Submit...", headers);
     }
 
     [Fact]
@@ -346,6 +348,30 @@ public sealed class FileContextMenuServiceTests
 
         RefreshPlan applied = Assert.Single(relay.AppliedRefreshPlans);
         Assert.Contains("12345", applied.OpenedChanges);
+    }
+
+    [Fact]
+    public async Task DepotNavigatorSubmit_UsesResolvedSinglePendingChange()
+    {
+        var relay = new FakeCommandRelay
+        {
+            ResolvedNavigatorSubmitChangeId = "12345"
+        };
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreateDepotFile("//depot/main/a.txt")
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<NavToolViewModel>(), selected);
+        MenuItem item = FindMenuItem(flyout, "Submit...");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal(["//depot/main/a.txt"], relay.LastNavigatorSubmitLookupPaths);
+        Assert.Equal("12345", relay.LastSubmittedChangeId);
     }
 
     [Fact]
@@ -674,6 +700,8 @@ public sealed class FileContextMenuServiceTests
         public IReadOnlyList<string> LastReopenPaths { get; private set; } = [];
         public string? LastReopenTargetChangeId { get; private set; }
         public string? LastSubmittedChangeId { get; private set; }
+        public IReadOnlyList<string> LastNavigatorSubmitLookupPaths { get; private set; } = [];
+        public string? ResolvedNavigatorSubmitChangeId { get; set; }
         public string? PickedPendingChangelist { get; set; } = "12345";
         public IReadOnlyList<string> LastMarkForAddPaths { get; private set; } = [];
         public IReadOnlyList<string> LastMarkForDeletePaths { get; private set; } = [];
@@ -735,6 +763,11 @@ public sealed class FileContextMenuServiceTests
         {
             LastSubmittedChangeId = changeId;
             return Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan() });
+        }
+        public Task<string?> TryGetSinglePendingNumberedChangelistForDepotPathsAsync(IReadOnlyList<string> depotPaths)
+        {
+            LastNavigatorSubmitLookupPaths = depotPaths.ToArray();
+            return Task.FromResult(ResolvedNavigatorSubmitChangeId);
         }
 
         public Task OpenFileInEditorAsync(string depotFile, bool isLocal = false)
