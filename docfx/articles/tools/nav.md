@@ -21,6 +21,7 @@ The global path bar can be focused from anywhere with `Alt+D`, which selects the
 Typing in the path bar does not navigate immediately; the entered path is committed when the user presses `Enter`.
 Committing a path brings Nav into view, switches to the matching depot or workspace tree, expands/selects the target item, and publishes the corresponding `ActiveFileRecord` so History refreshes against the typed target instead of the previously selected file.
 Depot path-bar commits now suppress the Nav tool's `CurrentDepotPath` subscription while they update shared state, so the path bar performs a single explicit depot navigation instead of retriggering the same navigation through `AppState`.
+The path bar uses inline autocomplete for the next segment: depot paths query root depots or immediate children with existing Perforce APIs, and workspace paths enumerate the local parent directory.
 
 ---
 

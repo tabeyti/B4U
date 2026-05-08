@@ -233,6 +233,76 @@ public sealed class PathBarViewModelTests : IDisposable
         Assert.True(invoked);
     }
 
+    [AvaloniaFact]
+    public async Task PathText_DepotRootPrefix_LoadsDepotSuggestions()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+        viewModel.DepotsOverride = () => Task.FromResult<IReadOnlyList<DepotRecord>>(
+        [
+            new DepotRecord { Name = "hopper" },
+            new DepotRecord { Name = "tools" }
+        ]);
+
+        viewModel.PathText = "//ho";
+
+        await WaitForAsync(() => viewModel.PathSuggestions.Count > 0);
+
+        Assert.Equal(["//hopper"], viewModel.PathSuggestions);
+    }
+
+    [AvaloniaFact]
+    public async Task PathText_DepotChildPrefix_LoadsImmediateChildSuggestions()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+        string? queriedPath = null;
+        viewModel.PathSuggestionFstatOverride = path =>
+        {
+            queriedPath = path;
+            return Task.FromResult<IReadOnlyList<FStatRecord>>(
+            [
+                new FStatRecord { Dir = "//hopper/main/Hopper/Tools/Cadet" },
+                new FStatRecord { DepotFile = "//hopper/main/Hopper/Tools/Cad.txt" },
+                new FStatRecord { Dir = "//hopper/main/Hopper/Tools/Build" }
+            ]);
+        };
+
+        viewModel.PathText = "//hopper/main/Hopper/Tools/Cad";
+
+        await WaitForAsync(() => viewModel.PathSuggestions.Count == 2);
+
+        Assert.Equal("//hopper/main/Hopper/Tools/*", queriedPath);
+        Assert.Equal(
+        [
+            "//hopper/main/Hopper/Tools/Cadet",
+            "//hopper/main/Hopper/Tools/Cad.txt"
+        ], viewModel.PathSuggestions);
+    }
+
+    [AvaloniaFact]
+    public async Task PathText_LocalPathPrefix_LoadsImmediateChildSuggestions()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+
+        string directoryPath = Path.Combine(_tempRoot, "Cadet");
+        string filePath = Path.Combine(_tempRoot, "Cad.txt");
+        string nonMatchPath = Path.Combine(_tempRoot, "Build");
+        Directory.CreateDirectory(directoryPath);
+        Directory.CreateDirectory(nonMatchPath);
+        await File.WriteAllTextAsync(filePath, "test");
+
+        viewModel.PathText = Path.Combine(_tempRoot, "Cad");
+
+        await WaitForAsync(() => viewModel.PathSuggestions.Count == 2);
+
+        Assert.Equal([directoryPath, filePath], viewModel.PathSuggestions);
+    }
+
     private static PathBarViewModel CreateViewModel(
         AppState appState,
         NavToolViewModel navTool,

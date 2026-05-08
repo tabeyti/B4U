@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -62,19 +62,23 @@
                             Background="{DynamicResource RibbonBackgroundColor}"
                             Padding="10 0 10 10">
                         <Grid ColumnDefinitions="Auto,*">
-                            <TextBox Classes="Small"
-                                     HorizontalAlignment="Stretch"
-                                     DockPanel.Dock="Right"
-                                     Name="PathBarTextBox"
-                                     Grid.Column="1"
-                                     VerticalAlignment="Center"
-                                     Text="{Binding PathBarViewModel.PathText, Mode=TwoWay}"
-                                     Watermark="Enter depot path (//...) or local path (C:\...)">
-                                <TextBox.KeyBindings>
-                                    <KeyBinding Gesture="Enter"
-                                                Command="{Binding PathBarViewModel.CommitPathInputCommand}" />
-                                </TextBox.KeyBindings>
-                            </TextBox>
+                            <AutoCompleteBox Classes="Small"
+                                             HorizontalAlignment="Stretch"
+                                             DockPanel.Dock="Right"
+                                             Name="PathBarTextBox"
+                                             Grid.Column="1"
+                                             VerticalAlignment="Center"
+                                             Text="{Binding PathBarViewModel.PathText, Mode=TwoWay}"
+                                             ItemsSource="{Binding PathBarViewModel.PathSuggestions}"
+                                             MinimumPrefixLength="1"
+                                             MinimumPopulateDelay="0"
+                                             IsTextCompletionEnabled="True"
+                                             FilterMode="StartsWith"
+                                             PlaceholderText="Enter depot path (//...) or local path (C:\...)">
+                                <AutoCompleteBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding PathBarViewModel.CommitPathInputCommand}" />
+                                </AutoCompleteBox.KeyBindings>
+                            </AutoCompleteBox>
                             <Button Classes="Primary"
                                     Theme="{DynamicResource BorderlessButton}"
                                     VerticalAlignment="Center"

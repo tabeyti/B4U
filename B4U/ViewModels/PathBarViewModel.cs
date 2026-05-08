@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
+using System.Threading;
 using System.Threading.Tasks;
 using B4U.Perforce;
 using B4U.Perforce.Records;
@@ -23,6 +24,9 @@ namespace B4U.ViewModels;
 /// </summary>
 public partial class PathBarViewModel : ViewModelBase
 {
+    private const int MaxPathSuggestions = 50;
+    private static readonly char[] LocalPathSeparators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
+
     private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
     private readonly AppState _appState;
@@ -35,12 +39,28 @@ public partial class PathBarViewModel : ViewModelBase
     [Reactive] private string _pathText = "/";
 
     /// <summary>
+    /// Candidate full paths used by the path bar autocomplete popup and inline text completion.
+    /// </summary>
+    [Reactive] private IReadOnlyList<string> _pathSuggestions = Array.Empty<string>();
+
+    /// <summary>
     /// Indicates whether a path resolution is in progress.
     /// </summary>
     [Reactive] private bool _isResolving;
 
     private bool _suppressExternalUpdates;
+    private int _pathSuggestionVersion;
+
+    // Test override hooks keep path-bar suggestion behavior unit-testable without a live Perforce server.
+    internal Func<Task<IReadOnlyList<DepotRecord>>>? DepotsOverride { get; set; }
+
+    // Test override hooks keep path-bar suggestion behavior unit-testable without a live Perforce server.
+    internal Func<string, Task<IReadOnlyList<FStatRecord>>>? PathSuggestionFstatOverride { get; set; }
+
+    // Test override hooks keep path-bar navigation behavior unit-testable without a live Perforce server.
     internal Func<string, Task<IReadOnlyList<FStatRecord>>>? FstatOverride { get; set; }
+
+    // Test override hooks keep path-bar navigation behavior unit-testable without a live Perforce server.
     internal Func<IReadOnlyList<string>, Task<IReadOnlyList<FStatRecord>>>? DirsOverride { get; set; }
 
     public Interaction<bool, bool> FocusPathBarInteraction { get; } = new();
@@ -83,6 +103,12 @@ public partial class PathBarViewModel : ViewModelBase
             .Where(_ => !_suppressExternalUpdates && _navToolViewModel.SelectedNavMode == NavViewMode.Workspace)
             .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(path => UpdatePathTextFromExternal(path));
+
+        this.WhenAnyValue(x => x.PathText)
+            .Skip(1)
+            .Throttle(TimeSpan.FromMilliseconds(150), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .DistinctUntilChanged()
+            .Subscribe(path => _ = UpdatePathSuggestionsAsync(path));
     }
 
     [ReactiveCommand]
@@ -303,6 +329,206 @@ public partial class PathBarViewModel : ViewModelBase
         {
             _logger.Debug(ex, "Error resolving unknown path: {Path}", path);
         }
+    }
+
+    private async Task UpdatePathSuggestionsAsync(string path)
+    {
+        int version = Interlocked.Increment(ref _pathSuggestionVersion);
+
+        try
+        {
+            IReadOnlyList<string> suggestions = await GetPathSuggestionsAsync(path);
+            if (version == Volatile.Read(ref _pathSuggestionVersion))
+            {
+                PathSuggestions = suggestions;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Debug(ex, "Could not update path suggestions for: {Path}", path);
+            if (version == Volatile.Read(ref _pathSuggestionVersion))
+            {
+                PathSuggestions = Array.Empty<string>();
+            }
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> GetPathSuggestionsAsync(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return Array.Empty<string>();
+        }
+
+        string trimmed = path.Trim();
+        if (trimmed.StartsWith("/", StringComparison.Ordinal))
+        {
+            return await GetDepotPathSuggestionsAsync(trimmed);
+        }
+
+        return DetectPathType(trimmed) == PathType.Local
+            ? GetLocalPathSuggestions(trimmed)
+            : Array.Empty<string>();
+    }
+
+    private async Task<IReadOnlyList<string>> GetDepotPathSuggestionsAsync(string path)
+    {
+        if (!path.StartsWith("/", StringComparison.Ordinal))
+        {
+            return Array.Empty<string>();
+        }
+
+        if (!path.StartsWith("//", StringComparison.Ordinal))
+        {
+            path = "/" + path.TrimStart('/');
+        }
+
+        if (ShouldSuggestDepotRoots(path))
+        {
+            string depotPrefix = path.Trim('/'); 
+            IReadOnlyList<DepotRecord> depots = DepotsOverride != null
+                ? await DepotsOverride()
+                : await _perforceService.DepotsAsync();
+
+            return depots
+                .Where(depot => depot.Name.StartsWith(depotPrefix, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(depot => depot.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(depot => $"//{depot.Name}")
+                .Take(MaxPathSuggestions)
+                .ToArray();
+        }
+
+        bool hasTrailingSeparator = path.EndsWith("/", StringComparison.Ordinal);
+        string normalizedPath = hasTrailingSeparator ? path.TrimEnd('/') : path;
+        int separatorIndex = normalizedPath.LastIndexOf('/');
+        if (separatorIndex <= 1)
+        {
+            return Array.Empty<string>();
+        }
+
+        string parentPath = hasTrailingSeparator ? normalizedPath : normalizedPath[..separatorIndex];
+        string namePrefix = hasTrailingSeparator ? string.Empty : normalizedPath[(separatorIndex + 1)..];
+
+        IReadOnlyList<FStatRecord> records = PathSuggestionFstatOverride != null
+            ? await PathSuggestionFstatOverride($"{parentPath}/*")
+            : await _perforceService.FstatAsync($"{parentPath}/*");
+
+        return BuildDepotChildSuggestions(records, namePrefix);
+    }
+
+    private static bool ShouldSuggestDepotRoots(string path)
+    {
+        if (path == "/" || path == "//")
+        {
+            return true;
+        }
+
+        string withoutPrefix = path[2..];
+        return withoutPrefix.IndexOf('/') < 0;
+    }
+
+    private static IReadOnlyList<string> BuildDepotChildSuggestions(
+        IReadOnlyList<FStatRecord> records,
+        string namePrefix)
+    {
+        List<(string Path, bool IsDirectory)> matches = [];
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (FStatRecord record in records)
+        {
+            bool isDirectory = record.IsDirectory;
+            string candidatePath = isDirectory ? record.Dir : record.DepotFile;
+            if (string.IsNullOrWhiteSpace(candidatePath) || !seen.Add(candidatePath))
+            {
+                continue;
+            }
+
+            string candidateName = candidatePath.Split('/').LastOrDefault() ?? candidatePath;
+            if (candidateName.StartsWith(namePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                matches.Add((candidatePath, isDirectory));
+            }
+        }
+
+        matches.Sort((x, y) =>
+        {
+            if (x.IsDirectory != y.IsDirectory)
+            {
+                return x.IsDirectory ? -1 : 1;
+            }
+
+            return StringComparer.OrdinalIgnoreCase.Compare(x.Path, y.Path);
+        });
+
+        return matches
+            .Select(match => match.Path)
+            .Take(MaxPathSuggestions)
+            .ToArray();
+    }
+
+    private static IReadOnlyList<string> GetLocalPathSuggestions(string path)
+    {
+        (string? ParentPath, string NamePrefix) parts = GetLocalSuggestionParts(path);
+        if (string.IsNullOrWhiteSpace(parts.ParentPath) || !Directory.Exists(parts.ParentPath))
+        {
+            return Array.Empty<string>();
+        }
+
+        try
+        {
+            List<(string Path, bool IsDirectory)> matches = [];
+            foreach (string childPath in Directory.EnumerateFileSystemEntries(parts.ParentPath))
+            {
+                string childName = Path.GetFileName(childPath);
+                if (childName.StartsWith(parts.NamePrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    matches.Add((childPath, Directory.Exists(childPath)));
+                }
+            }
+
+            matches.Sort((x, y) =>
+            {
+                if (x.IsDirectory != y.IsDirectory)
+                {
+                    return x.IsDirectory ? -1 : 1;
+                }
+
+                return StringComparer.OrdinalIgnoreCase.Compare(x.Path, y.Path);
+            });
+
+            return matches
+                .Select(match => match.Path)
+                .Take(MaxPathSuggestions)
+                .ToArray();
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
+    private static (string? ParentPath, string NamePrefix) GetLocalSuggestionParts(string path)
+    {
+        if (path.Length == 2 && char.IsLetter(path[0]) && path[1] == ':')
+        {
+            return (path + Path.DirectorySeparatorChar, string.Empty);
+        }
+
+        bool hasTrailingSeparator = path.EndsWith(Path.DirectorySeparatorChar)
+            || path.EndsWith(Path.AltDirectorySeparatorChar);
+        if (hasTrailingSeparator)
+        {
+            string? root = Path.GetPathRoot(path);
+            if (!string.IsNullOrEmpty(root)
+                && path.TrimEnd(LocalPathSeparators).Equals(root.TrimEnd(LocalPathSeparators), StringComparison.OrdinalIgnoreCase))
+            {
+                return (root, string.Empty);
+            }
+
+            return (path.TrimEnd(LocalPathSeparators), string.Empty);
+        }
+
+        return (Path.GetDirectoryName(path), Path.GetFileName(path));
     }
 
     /// <summary>
