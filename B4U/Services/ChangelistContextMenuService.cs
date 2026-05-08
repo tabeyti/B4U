@@ -31,6 +31,9 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
     private readonly IResolveWorkflowService _resolveWorkflowService;
     private readonly ISubmitWorkflowService _submitWorkflowService;
     private readonly IUndoWorkflowService _undoWorkflowService;
+    private readonly ISyncWorkflowService _syncWorkflowService;
+    private readonly IDiffCoordinatorService _diffCoordinatorService;
+    private readonly IContextMenuComposer _contextMenuComposer;
 
     public ChangelistContextMenuService(
         IClipboardService clipboardService,
@@ -41,7 +44,10 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         IToolNavigationService toolNavigationService,
         IResolveWorkflowService resolveWorkflowService,
         ISubmitWorkflowService submitWorkflowService,
-        IUndoWorkflowService undoWorkflowService)
+        IUndoWorkflowService undoWorkflowService,
+        ISyncWorkflowService syncWorkflowService,
+        IDiffCoordinatorService diffCoordinatorService,
+        IContextMenuComposer contextMenuComposer)
     {
         _clipboardService = clipboardService;
         _notificationService = notificationService;
@@ -52,6 +58,9 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         _resolveWorkflowService = resolveWorkflowService;
         _submitWorkflowService = submitWorkflowService;
         _undoWorkflowService = undoWorkflowService;
+        _syncWorkflowService = syncWorkflowService;
+        _diffCoordinatorService = diffCoordinatorService;
+        _contextMenuComposer = contextMenuComposer;
     }
 
     public MenuFlyout BuildFor(object? contextDataContext, IReadOnlyList<object> selectedItems)
@@ -68,6 +77,9 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         var historyItems = selectedItems
             .OfType<HistoryTreeRowViewModel>()
             .ToList();
+        var historyFileItems = selectedItems
+            .OfType<FileHistoryRowViewModel>()
+            .ToList();
 
         switch (contextDataContext)
         {
@@ -76,7 +88,14 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
                 break;
 
             case HistoryToolViewModel historyViewModel:
-                AddHistoryActions(flyout, historyViewModel, historyItems);
+                if (historyFileItems.Count > 0)
+                {
+                    AddHistoryFileActions(flyout, historyFileItems);
+                }
+                else
+                {
+                    AddHistoryActions(flyout, historyViewModel, historyItems);
+                }
                 break;
         }
 
@@ -88,6 +107,8 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
                 IsEnabled = false
             });
         }
+
+        _contextMenuComposer.Apply(flyout, contextDataContext, selectedItems);
 
         return flyout;
     }
@@ -275,16 +296,116 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         bool isEnabled,
         Func<Task> action,
         string? iconForegroundResourceKey = null,
-        string? foregroundResourceKey = null)
+        string? foregroundResourceKey = null,
+        string? commandId = null)
     {
         MenuItem item = ContextMenuVisualFactory.CreateMenuItem(
             header,
             ContextMenuVisualFactory.ToMenuIcon(iconKey, iconForegroundResourceKey),
             isEnabled,
             foregroundResourceKey);
+        if (!string.IsNullOrWhiteSpace(commandId))
+        {
+            item.Tag = commandId;
+        }
 
         item.Click += async (_, _) => await SafeRun(action);
         flyout.Items.Add(item);
+    }
+
+    private void AddHistoryFileActions(MenuFlyout flyout, IReadOnlyList<FileHistoryRowViewModel> selectedItems)
+    {
+        bool hasOne = selectedItems.Count == 1;
+        FileHistoryRowViewModel? selected = hasOne ? selectedItems[0] : null;
+
+        AddAction(
+            flyout,
+            "Get This Revision",
+            AppIconKeys.ActionSync,
+            hasOne,
+            async () =>
+            {
+                if (selected != null)
+                {
+                    await _syncWorkflowService.SyncToRevisionAsync([selected.RevisionSpec]);
+                }
+            },
+            commandId: "history.file.getRevision");
+
+        AddAction(
+            flyout,
+            "Undo Changes...",
+            AppIconKeys.ActionRevert,
+            hasOne,
+            async () =>
+            {
+                if (selected != null)
+                {
+                    await _undoWorkflowService.ShowFileUndoDialogAsync(selected);
+                }
+            },
+            commandId: "history.file.undo");
+
+        AddAction(
+            flyout,
+            "Open Changelist Details",
+            AppIconKeys.StatusInfoOutline,
+            hasOne,
+            async () =>
+            {
+                if (selected != null)
+                {
+                    await _toolNavigationService.OpenSubmittedChangeByIdAsync(selected.Change);
+                }
+            },
+            commandId: "history.file.openChangeDetails");
+
+        flyout.Items.Add(new Separator());
+
+        AddAction(
+            flyout,
+            "Diff Against Previous",
+            AppIconKeys.ActionDiff,
+            hasOne && selected != null && selected.Revision > 1,
+            async () =>
+            {
+                if (selected == null || selected.Revision <= 1)
+                {
+                    return;
+                }
+
+                string leftSpec = $"{selected.DepotFile}#{selected.Revision - 1}";
+                await _diffCoordinatorService.ShowExplicitDiffAsync(leftSpec, selected.RevisionSpec);
+            },
+            commandId: "history.file.diffPrevious");
+
+        AddAction(
+            flyout,
+            "Diff Against Workspace",
+            AppIconKeys.ActionDiffWorkspace,
+            hasOne,
+            async () =>
+            {
+                if (selected != null)
+                {
+                    await _diffCoordinatorService.ShowWorkspaceDiffAgainstSpecAsync(selected.RevisionSpec);
+                }
+            },
+            commandId: "history.file.diffWorkspace");
+
+        AddAction(
+            flyout,
+            "Blame This Revision",
+            AppIconKeys.EntityBlameDocument,
+            hasOne,
+            async () =>
+            {
+                if (selected != null)
+                {
+                    await _toolNavigationService.ShowBlameAsync(B4U.Perforce.Models.BlameRequest.ForFileSpec(selected.RevisionSpec));
+                }
+            },
+            commandId: "history.file.blameRevision");
     }
 
     private async Task ForEachSelectedPendingAsync(

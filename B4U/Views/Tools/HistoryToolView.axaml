@@ -129,42 +129,8 @@
                         IsVisible="{Binding ViewMode, Converter={x:Static conv:EnumConverters.IsFileHistoryMode}}">
             <Interaction.Behaviors>
                 <behav:TreeDataGridSmoothScrollBehavior/>
+                <behav:TreeDataGridChangelistContextMenuBehavior/>
             </Interaction.Behaviors>
-            <TreeDataGrid.ContextMenu>
-                <ContextMenu>
-                    <MenuItem Header="Get This Revision" Command="{Binding GetRevisionCommand}">
-                        <MenuItem.Icon>
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Sync}"/>
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="Undo Changes..." Command="{Binding UndoFileRevisionCommand}">
-                        <MenuItem.Icon>
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Revert}"/>
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="Open Changelist Details" Command="{Binding OpenChangeDetailsCommand}">
-                        <MenuItem.Icon>
-                            <i:Icon Value="{DynamicResource AppIcon.Status.InfoOutline}"/>
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <Separator/>
-                    <MenuItem Header="Diff Against Previous" Command="{Binding DiffAgainstPreviousCommand}">
-                        <MenuItem.Icon>
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Diff}"/>
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="Diff Against Workspace" Command="{Binding DiffAgainstWorkspaceCommand}">
-                        <MenuItem.Icon>
-                            <i:Icon Value="{DynamicResource AppIcon.Action.DiffWorkspace}"/>
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="Blame This Revision" Command="{Binding BlameRevisionCommand}">
-                        <MenuItem.Icon>
-                            <i:Icon Value="{DynamicResource AppIcon.Entity.BlameDocument}"/>
-                        </MenuItem.Icon>
-                    </MenuItem>
-                </ContextMenu>
-            </TreeDataGrid.ContextMenu>
             <TreeDataGrid.Resources>
                 <DataTemplate x:Key="FileChangeCell" x:DataType="vm:Tools.FileHistoryRowViewModel">
                     <Label Classes="Ghost Blue"

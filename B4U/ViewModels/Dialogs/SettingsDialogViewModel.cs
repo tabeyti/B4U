@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
@@ -8,6 +9,7 @@ using Avalonia.Styling;
 using B4U;
 using B4U.Common;
 using B4U.Configuration;
+using B4U.Models.ContextMenus;
 using B4U.Services.Base;
 using B4U.ViewModels.Dialogs.Base;
 using ReactiveUI;
@@ -28,7 +30,8 @@ public enum SettingsPageId
     Animation,
     Diff,
     Merge,
-    SystemTray
+    SystemTray,
+    ContextMenus
 }
 
 /// <summary>
@@ -67,6 +70,48 @@ public class ThemeOption
     }
 }
 
+public class ContextMenuContextOption
+{
+    public ContextMenuContext Context { get; }
+    public string Name { get; }
+
+    public ContextMenuContextOption(ContextMenuContext context, string name)
+    {
+        Context = context;
+        Name = name;
+    }
+}
+
+public class ContextMenuCommandOption : ViewModelBase
+{
+    private bool _isVisible;
+
+    public string Id { get; }
+    public string Header { get; }
+    public string Description { get; }
+    public ContextMenuCommandImportance Importance { get; }
+
+    public bool IsVisible
+    {
+        get => _isVisible;
+        set => this.RaiseAndSetIfChanged(ref _isVisible, value);
+    }
+
+    public ContextMenuCommandOption(
+        string id,
+        string header,
+        string description,
+        ContextMenuCommandImportance importance,
+        bool isVisible)
+    {
+        Id = id;
+        Header = header;
+        Description = description;
+        Importance = importance;
+        _isVisible = isVisible;
+    }
+}
+
 /// <summary>
 /// ViewModel for the Settings dialog.
 /// </summary>
@@ -74,6 +119,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
 {
     private readonly UserSettings _userSettings;
     private readonly IAutoRefreshService _autoRefreshService;
+    private readonly IContextMenuRegistry _contextMenuRegistry;
+    private readonly IContextMenuSettingsService _contextMenuSettingsService;
     private ThemeMode _originalTheme;
     private bool _originalIsCompactMode;
     private bool _originalAutoRefreshEnabled;
@@ -84,6 +131,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private bool _originalStartMinimizedToTray;
     private TrayCloseBehavior _originalTrayCloseBehavior;
     private TrayMinimizeBehavior _originalTrayMinimizeBehavior;
+    private ContextMenuSettings _workingContextMenuSettings = new();
+    private string _originalContextMenuSettingsJson = "{}";
 
     /// <summary>
     /// Available settings pages displayed in the left sidebar.
@@ -97,6 +146,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         new SettingsPageOption(SettingsPageId.Diff, "Diff", "External diff application settings", AppIconKeys.SettingsPageDiff),
         new SettingsPageOption(SettingsPageId.Merge, "Merge", "External merge application settings", AppIconKeys.SettingsPageMerge),
         new SettingsPageOption(SettingsPageId.SystemTray, "System Tray", "Background behavior and tray controls", AppIconKeys.SettingsPageSystemTray),
+        new SettingsPageOption(SettingsPageId.ContextMenus, "Context Menus", "Choose commands shown in right-click menus", AppIconKeys.SettingsPageContextMenus),
     ];
 
     /// <summary>
@@ -134,6 +184,24 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// </summary>
     public bool IsMergePageSelected => SelectedPage?.Id == SettingsPageId.Merge;
     public bool IsSystemTrayPageSelected => SelectedPage?.Id == SettingsPageId.SystemTray;
+    public bool IsContextMenusPageSelected => SelectedPage?.Id == SettingsPageId.ContextMenus;
+
+    public ObservableCollection<ContextMenuContextOption> ContextMenuContexts { get; } =
+    [
+        new ContextMenuContextOption(ContextMenuContext.NavigatorDepot, "Navigator: Depot"),
+        new ContextMenuContextOption(ContextMenuContext.NavigatorWorkspace, "Navigator: Workspace"),
+        new ContextMenuContextOption(ContextMenuContext.PendingOpenedFile, "Pending: Opened Files"),
+        new ContextMenuContextOption(ContextMenuContext.PendingShelvedFile, "Pending: Shelved Files"),
+        new ContextMenuContextOption(ContextMenuContext.PendingChangelist, "Pending: Changelists"),
+        new ContextMenuContextOption(ContextMenuContext.HistoryChangelist, "History: Changelists"),
+        new ContextMenuContextOption(ContextMenuContext.HistoryFileRevision, "History: File Revisions"),
+        new ContextMenuContextOption(ContextMenuContext.SubmittedChangeFile, "Submitted Change: Files"),
+        new ContextMenuContextOption(ContextMenuContext.WorkspaceRow, "Workspaces: Row")
+    ];
+
+    public ObservableCollection<ContextMenuCommandOption> ContextMenuCommands { get; } = [];
+
+    [Reactive] private ContextMenuContextOption? _selectedContextMenuContext;
 
     /// <summary>
     /// Available theme options.
@@ -376,12 +444,16 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     public SettingsDialogViewModel(
         UserSettings userSettings, 
         IAutoRefreshService autoRefreshService,
+        IContextMenuRegistry contextMenuRegistry,
+        IContextMenuSettingsService contextMenuSettingsService,
         INotificationService notificationService, 
         ILogger logger) : 
         base(logger, notificationService)
     {
         _userSettings = userSettings;
         _autoRefreshService = autoRefreshService;
+        _contextMenuRegistry = contextMenuRegistry;
+        _contextMenuSettingsService = contextMenuSettingsService;
         _originalTheme = userSettings.Theme;
         _originalAutoRefreshEnabled = autoRefreshService.IsEnabled;
         _originalAutoRefreshInterval = autoRefreshService.IntervalMinutes;
@@ -399,6 +471,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalUseP4Merge = userSettings.ExternalMerge.UseP4Merge;
         _originalExternalMergeApplication = userSettings.ExternalMerge.Application;
         _originalExternalMergeArguments = userSettings.ExternalMerge.Arguments;
+        _workingContextMenuSettings = _contextMenuSettingsService.Snapshot();
+        _originalContextMenuSettingsJson = System.Text.Json.JsonSerializer.Serialize(_workingContextMenuSettings);
 
         // Set initial selection based on current settings
         SelectedTheme = ThemeOptions.FirstOrDefault(t => t.Mode == userSettings.Theme)
@@ -420,6 +494,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         UseP4Merge = userSettings.ExternalMerge.UseP4Merge;
         ExternalMergeApplication = userSettings.ExternalMerge.Application;
         ExternalMergeArguments = userSettings.ExternalMerge.Arguments;
+        SelectedContextMenuContext = ContextMenuContexts[0];
 
         // Track theme changes
         this.WhenAnyValue(x => x.SelectedPage)
@@ -432,6 +507,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                 this.RaisePropertyChanged(nameof(IsDiffPageSelected));
                 this.RaisePropertyChanged(nameof(IsMergePageSelected));
                 this.RaisePropertyChanged(nameof(IsSystemTrayPageSelected));
+                this.RaisePropertyChanged(nameof(IsContextMenusPageSelected));
             });
 
         SubscribeAnimationSettingsChanges();
@@ -479,10 +555,14 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         this.WhenAnyValue(x => x.TrayEnabled, x => x.StartMinimizedToTray, x => x.TrayCloseBehavior, x => x.TrayMinimizeBehavior)
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
+
+        this.WhenAnyValue(x => x.SelectedContextMenuContext)
+            .Subscribe(_ => ReloadContextMenuCommands());
     }
 
     private void UpdateHasChanges()
     {
+        string currentContextMenuSettingsJson = System.Text.Json.JsonSerializer.Serialize(_workingContextMenuSettings);
         HasChanges = (SelectedTheme?.Mode != _originalTheme) ||
                      (IsCompactMode != _originalIsCompactMode) ||
                      (AutoRefreshEnabled != _originalAutoRefreshEnabled) ||
@@ -499,7 +579,78 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      (TrayEnabled != _originalTrayEnabled) ||
                      (StartMinimizedToTray != _originalStartMinimizedToTray) ||
                      (TrayCloseBehavior != _originalTrayCloseBehavior) ||
-                     (TrayMinimizeBehavior != _originalTrayMinimizeBehavior);
+                     (TrayMinimizeBehavior != _originalTrayMinimizeBehavior) ||
+                     !string.Equals(currentContextMenuSettingsJson, _originalContextMenuSettingsJson, StringComparison.Ordinal);
+    }
+
+    private void ReloadContextMenuCommands()
+    {
+        ContextMenuCommands.Clear();
+        if (SelectedContextMenuContext == null)
+        {
+            return;
+        }
+
+        IReadOnlyList<ContextMenuCommandDescriptor> descriptors = _contextMenuRegistry.GetCommands(SelectedContextMenuContext.Context);
+        foreach (ContextMenuCommandDescriptor descriptor in descriptors)
+        {
+            bool isVisible = IsCommandVisible(descriptor);
+            ContextMenuCommandOption option = new(
+                descriptor.Id,
+                descriptor.Header,
+                descriptor.Description,
+                descriptor.Importance,
+                isVisible);
+
+            option.WhenAnyValue(x => x.IsVisible)
+                .Skip(1)
+                .Subscribe(visible =>
+                {
+                    _contextMenuSettingsService.SetVisible(
+                        _workingContextMenuSettings,
+                        descriptor.Context,
+                        descriptor.Id,
+                        visible);
+                    UpdateHasChanges();
+                });
+
+            ContextMenuCommands.Add(option);
+        }
+    }
+
+    private bool IsCommandVisible(ContextMenuCommandDescriptor descriptor)
+    {
+        if (!_workingContextMenuSettings.Contexts.TryGetValue(descriptor.Context.ToString(), out ContextMenuContextSettings? contextSettings))
+        {
+            return descriptor.DefaultVisible;
+        }
+
+        return !contextSettings.HiddenCommandIds.Any(id =>
+            string.Equals(id, descriptor.Id, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [ReactiveCommand]
+    private void ResetSelectedContextMenu()
+    {
+        if (SelectedContextMenuContext == null)
+        {
+            return;
+        }
+
+        _workingContextMenuSettings.Contexts.Remove(SelectedContextMenuContext.Context.ToString());
+        ReloadContextMenuCommands();
+        UpdateHasChanges();
+    }
+
+    [ReactiveCommand]
+    private void ResetAllContextMenus()
+    {
+        _workingContextMenuSettings = new ContextMenuSettings
+        {
+            Profile = _workingContextMenuSettings.Profile
+        };
+        ReloadContextMenuCommands();
+        UpdateHasChanges();
     }
 
     /// <summary>
@@ -591,6 +742,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalStartMinimizedToTray = StartMinimizedToTray;
         _originalTrayCloseBehavior = TrayCloseBehavior;
         _originalTrayMinimizeBehavior = TrayMinimizeBehavior;
+        _userSettings.ContextMenus = _workingContextMenuSettings.Clone();
+        _originalContextMenuSettingsJson = System.Text.Json.JsonSerializer.Serialize(_workingContextMenuSettings);
 
         _userSettings.Save();
         HasChanges = false;

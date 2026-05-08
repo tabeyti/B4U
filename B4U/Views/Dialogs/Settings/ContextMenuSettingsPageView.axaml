@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Dialogs"
+             mc:Ignorable="d"
+             x:DataType="vm:SettingsDialogViewModel"
+             x:Class="B4U.Views.Dialogs.Settings.ContextMenuSettingsPageView"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Top">
+    <Border Background="{DynamicResource SemiColorBackground2}"
+            CornerRadius="8"
+            Padding="14"
+            IsVisible="{Binding IsContextMenusPageSelected}">
+        <StackPanel Spacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ComboBox Width="280"
+                          ItemsSource="{Binding ContextMenuContexts}"
+                          SelectedItem="{Binding SelectedContextMenuContext}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ContextMenuContextOption">
+                            <TextBlock Text="{Binding Name}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Content="Reset Context"
+                        Command="{Binding ResetSelectedContextMenuCommand}"/>
+                <Button Content="Reset All"
+                        Command="{Binding ResetAllContextMenusCommand}"/>
+            </StackPanel>
+
+            <TextBlock Text="Toggle command visibility for the selected context menu."
+                       Classes="Tertiary"
+                       TextWrapping="Wrap"
+                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+
+            <ItemsControl ItemsSource="{Binding ContextMenuCommands}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ContextMenuCommandOption">
+                        <Border Background="{DynamicResource SemiColorBackground1}"
+                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10"
+                                Margin="0,0,0,6">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <CheckBox IsChecked="{Binding IsVisible}" VerticalAlignment="Top"/>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{Binding Header}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Description}"
+                                               Classes="Tertiary"
+                                               TextWrapping="Wrap"
+                                               FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                    <TextBlock Text="{Binding Id}"
+                                               Classes="Tertiary"
+                                               FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding Importance}"
+                                           VerticalAlignment="Top"
+                                           Classes="Tertiary"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </Border>
+</UserControl>

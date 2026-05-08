@@ -408,7 +408,27 @@ namespace B4U.Services
                     return false;
                 }
 
-                var viewModel = new SettingsDialogViewModel(_userSettings, autoRefreshService, _notificationService, _logger);
+                if (Locator.Current.GetService(typeof(IContextMenuRegistry)) is not IContextMenuRegistry contextMenuRegistry)
+                {
+                    _logger.Error("ContextMenuRegistry not found in DI container");
+                    await _notificationService.NotifyError("Context menu registry not available", "Configuration Error");
+                    return false;
+                }
+
+                if (Locator.Current.GetService(typeof(IContextMenuSettingsService)) is not IContextMenuSettingsService contextMenuSettingsService)
+                {
+                    _logger.Error("ContextMenuSettingsService not found in DI container");
+                    await _notificationService.NotifyError("Context menu settings service not available", "Configuration Error");
+                    return false;
+                }
+
+                var viewModel = new SettingsDialogViewModel(
+                    _userSettings,
+                    autoRefreshService,
+                    contextMenuRegistry,
+                    contextMenuSettingsService,
+                    _notificationService,
+                    _logger);
 
                 var options = new DialogOptions
                 {

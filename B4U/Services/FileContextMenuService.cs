@@ -34,6 +34,7 @@ public class FileContextMenuService : IFileContextMenuService
     private readonly ShelvedFilesContextMenuBuilder _shelvedFilesBuilder;
     private readonly SubmittedFilesContextMenuBuilder _submittedFilesBuilder;
     private readonly FileContextMenuSelectionFactory _selectionFactory;
+    private readonly IContextMenuComposer _contextMenuComposer;
 
     public FileContextMenuService(
         IFileContextMenuCommandRelay commandRelay,
@@ -41,13 +42,15 @@ public class FileContextMenuService : IFileContextMenuService
         IClipboardService clipboardService,
         INotificationService notificationService,
         IExternalToolService externalToolService,
-        ConnectionManager connectionManager)
+        ConnectionManager connectionManager,
+        IContextMenuComposer contextMenuComposer)
     {
         _commandRelay = commandRelay;
         _clipboardService = clipboardService;
         _notificationService = notificationService;
         _externalToolService = externalToolService;
         _connectionManager = connectionManager;
+        _contextMenuComposer = contextMenuComposer;
         _navigatorBuilder = new NavigatorContextMenuBuilder(commandRelay, selectionPathResolver, clipboardService, notificationService);
         _openedFilesBuilder = new OpenedFilesContextMenuBuilder(commandRelay, clipboardService, notificationService);
         _shelvedFilesBuilder = new ShelvedFilesContextMenuBuilder(commandRelay, clipboardService, notificationService);
@@ -105,6 +108,8 @@ public class FileContextMenuService : IFileContextMenuService
                 IsEnabled = false
             });
         }
+
+        _contextMenuComposer.Apply(flyout, contextDataContext, selectedItems);
 
         return flyout;
     }

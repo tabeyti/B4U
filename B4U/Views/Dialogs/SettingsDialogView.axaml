@@ -109,6 +109,7 @@
                             <settingsViews:DiffSettingsPageView IsVisible="{Binding IsDiffPageSelected}"/>
                             <settingsViews:MergeSettingsPageView IsVisible="{Binding IsMergePageSelected}"/>
                             <settingsViews:SystemTraySettingsPageView IsVisible="{Binding IsSystemTrayPageSelected}"/>
+                            <settingsViews:ContextMenuSettingsPageView IsVisible="{Binding IsContextMenusPageSelected}"/>
                         </Grid>
                     </ScrollViewer>
                 </Grid>

@@ -30,7 +30,7 @@ artifacts/
 # VS Code
 # Keep .vscode for shared settings, but ignore local files
 .vscode/*
-!.vscode/settings.json
+.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
@@ -171,3 +171,8 @@ native/p4api/
 
 # Local seeding configuration
 B4U.Seeding/seedsettings.json
+
+# TEMP
+site/
+native/perforce_native.dll
+native/perforce_native.pdb

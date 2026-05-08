@@ -48,25 +48,9 @@
                           x:Name="WorkspaceTreeDataGrid"
                           Source="{Binding WorkspacesSource}"
                           CanUserSortColumns="True">
-                <TreeDataGrid.ContextMenu>
-                    <ContextMenu>
-                        <MenuItem Header="Switch to Workspace"
-                                  Command="{Binding SwitchToWorkspaceCommand}"
-                                  CommandParameter="{Binding SelectedWorkspace}">
-                            <MenuItem.Icon>
-                                <i:Icon Value="{DynamicResource AppIcon.Action.Switch}"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <Separator/>
-                        <MenuItem Header="Workspace Details"
-                                  Command="{Binding OpenWorkspaceDetailsCommand}"
-                                  CommandParameter="{Binding SelectedWorkspace}">
-                            <MenuItem.Icon>
-                                <i:Icon Value="{DynamicResource AppIcon.Action.ViewDetails}"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                    </ContextMenu>
-                </TreeDataGrid.ContextMenu>
+                <Interaction.Behaviors>
+                    <behav:TreeDataGridWorkspaceContextMenuBehavior/>
+                </Interaction.Behaviors>
                 <TreeDataGrid.Styles>
                     <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
                         <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />

@@ -20,6 +20,7 @@ public static class AppIconKeys
     public const string SettingsPageDiff = "AppIcon.SettingsPage.Diff";
     public const string SettingsPageMerge = "AppIcon.SettingsPage.Merge";
     public const string SettingsPageSystemTray = "AppIcon.SettingsPage.SystemTray";
+    public const string SettingsPageContextMenus = "AppIcon.SettingsPage.ContextMenus";
     public const string ToolNav = "AppIcon.Tool.Nav";
     public const string ToolHistory = "AppIcon.Tool.History";
     public const string ToolBookmark = "AppIcon.Tool.Bookmark";

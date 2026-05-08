@@ -13,6 +13,7 @@ using B4U.Configurations;
 using B4U.Perforce;
 using B4U.Services;
 using B4U.Services.Base;
+using B4U.Services.ContextMenus;
 using B4U.Services.Lifecycle;
 using B4U.Services.Workflows;
 using B4U.State;
@@ -324,6 +325,9 @@ public partial class App : Application
         SplatRegistrations.RegisterLazySingleton<IReconcileWorkflowService, ReconcileWorkflowService>();
         SplatRegistrations.RegisterLazySingleton<IUndoWorkflowService, UndoWorkflowService>();
         SplatRegistrations.RegisterLazySingleton<IRefreshCoordinator, RefreshCoordinator>();
+        SplatRegistrations.RegisterLazySingleton<IContextMenuRegistry, ContextMenuRegistry>();
+        SplatRegistrations.RegisterLazySingleton<IContextMenuSettingsService, ContextMenuSettingsService>();
+        SplatRegistrations.RegisterLazySingleton<IContextMenuComposer, ContextMenuComposer>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new AutoRefreshService(
             Locator.Current.GetService<Serilog.ILogger>()!,
             Locator.Current.GetService<UserSettings>()!,
@@ -371,6 +375,7 @@ public partial class App : Application
         SplatRegistrations.RegisterLazySingleton<ISelectionPathResolver, SelectionPathResolver>();
         SplatRegistrations.RegisterLazySingleton<IFileContextMenuService, FileContextMenuService>();
         SplatRegistrations.RegisterLazySingleton<IChangelistContextMenuService, ChangelistContextMenuService>();
+        SplatRegistrations.RegisterLazySingleton<IWorkspaceContextMenuService, WorkspaceContextMenuService>();
         SplatRegistrations.RegisterLazySingleton<ChangeGroupsViewModel>();
         SplatRegistrations.RegisterLazySingleton<ToolSwitcherViewModel>();
         SplatRegistrations.RegisterLazySingleton<ILayoutService, LayoutService>();

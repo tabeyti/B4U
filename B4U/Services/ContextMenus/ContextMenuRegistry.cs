@@ -1,0 +1,248 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia.Controls;
+using B4U.Models.ContextMenus;
+using B4U.Services.Base;
+using B4U.ViewModels.Tools;
+using B4U.ViewModels.Tools.Pending;
+
+namespace B4U.Services.ContextMenus;
+
+public sealed class ContextMenuRegistry : IContextMenuRegistry
+{
+    private readonly IReadOnlyDictionary<ContextMenuContext, IReadOnlyList<ContextMenuCommandDescriptor>> _commandsByContext;
+
+    public ContextMenuRegistry()
+    {
+        _commandsByContext = BuildCommandsByContext();
+    }
+
+    public IReadOnlyList<ContextMenuCommandDescriptor> GetCommands(ContextMenuContext context)
+    {
+        return _commandsByContext.TryGetValue(context, out IReadOnlyList<ContextMenuCommandDescriptor>? commands)
+            ? commands
+            : [];
+    }
+
+    public bool TryResolveContext(object? contextDataContext, IReadOnlyList<object> selectedItems, out ContextMenuContext context)
+    {
+        if (contextDataContext is NavToolViewModel)
+        {
+            if (selectedItems.OfType<WorkspacesTreeItemViewModel>().Any())
+            {
+                context = ContextMenuContext.NavigatorWorkspace;
+                return true;
+            }
+
+            context = ContextMenuContext.NavigatorDepot;
+            return true;
+        }
+
+        if (contextDataContext is OpenedFilesGridViewModel)
+        {
+            context = ContextMenuContext.PendingOpenedFile;
+            return true;
+        }
+
+        if (contextDataContext is ShelvedFilesGridViewModel)
+        {
+            context = ContextMenuContext.PendingShelvedFile;
+            return true;
+        }
+
+        if (contextDataContext is PendingViewModel)
+        {
+            context = ContextMenuContext.PendingChangelist;
+            return true;
+        }
+
+        if (contextDataContext is ChangeDetailsViewModel)
+        {
+            context = ContextMenuContext.SubmittedChangeFile;
+            return true;
+        }
+
+        if (contextDataContext is HistoryToolViewModel)
+        {
+            if (selectedItems.OfType<FileHistoryRowViewModel>().Any())
+            {
+                context = ContextMenuContext.HistoryFileRevision;
+                return true;
+            }
+
+            context = ContextMenuContext.HistoryChangelist;
+            return true;
+        }
+
+        if (contextDataContext is WorkspacesToolViewModel)
+        {
+            context = ContextMenuContext.WorkspaceRow;
+            return true;
+        }
+
+        context = ContextMenuContext.Unknown;
+        return false;
+    }
+
+    public bool TryResolveCommandId(ContextMenuContext context, MenuItem menuItem, out string commandId)
+    {
+        if (menuItem.Tag is string tagged && !string.IsNullOrWhiteSpace(tagged))
+        {
+            commandId = tagged;
+            return true;
+        }
+
+        string header = menuItem.Header?.ToString() ?? string.Empty;
+        ContextMenuCommandDescriptor? descriptor = GetCommands(context)
+            .FirstOrDefault(d => string.Equals(d.Header, header, StringComparison.Ordinal));
+
+        if (descriptor != null)
+        {
+            commandId = descriptor.Id;
+            return true;
+        }
+
+        commandId = string.Empty;
+        return false;
+    }
+
+    private static IReadOnlyDictionary<ContextMenuContext, IReadOnlyList<ContextMenuCommandDescriptor>> BuildCommandsByContext()
+    {
+        return new Dictionary<ContextMenuContext, IReadOnlyList<ContextMenuCommandDescriptor>>
+        {
+            [ContextMenuContext.NavigatorDepot] =
+            [
+                D("navigator.checkout", ContextMenuContext.NavigatorDepot, "Checkout"),
+                D("navigator.markForDelete", ContextMenuContext.NavigatorDepot, "Mark for Delete"),
+                D("navigator.revert", ContextMenuContext.NavigatorDepot, "Revert"),
+                D("navigator.removeFromWorkspace", ContextMenuContext.NavigatorDepot, "Remove from Workspace"),
+                D("navigator.getLatest", ContextMenuContext.NavigatorDepot, "Get Latest"),
+                D("navigator.getRevision", ContextMenuContext.NavigatorDepot, "Get Revision..."),
+                D("navigator.reconcile", ContextMenuContext.NavigatorDepot, "Reconcile..."),
+                D("navigator.open", ContextMenuContext.NavigatorDepot, "Open"),
+                D("navigator.showInHistory", ContextMenuContext.NavigatorDepot, "Show in History"),
+                D("navigator.showInSwarm", ContextMenuContext.NavigatorDepot, "Show in Swarm"),
+                D("navigator.blame", ContextMenuContext.NavigatorDepot, "Blame"),
+                D("navigator.diffLatest", ContextMenuContext.NavigatorDepot, "Diff against latest revision"),
+                D("navigator.bookmark", ContextMenuContext.NavigatorDepot, "Add Bookmark"),
+                D("navigator.copyDepotPath", ContextMenuContext.NavigatorDepot, "Copy depot path"),
+                D("navigator.copyDepotPaths", ContextMenuContext.NavigatorDepot, "Copy depot paths"),
+                D("navigator.copyLocalPath", ContextMenuContext.NavigatorDepot, "Copy local path"),
+                D("navigator.copyLocalPaths", ContextMenuContext.NavigatorDepot, "Copy local paths")
+            ],
+            [ContextMenuContext.NavigatorWorkspace] =
+            [
+                D("navigator.checkout", ContextMenuContext.NavigatorWorkspace, "Checkout"),
+                D("navigator.markForAdd", ContextMenuContext.NavigatorWorkspace, "Mark for Add"),
+                D("navigator.markForDelete", ContextMenuContext.NavigatorWorkspace, "Mark for Delete"),
+                D("navigator.revert", ContextMenuContext.NavigatorWorkspace, "Revert"),
+                D("navigator.removeFromWorkspace", ContextMenuContext.NavigatorWorkspace, "Remove from Workspace"),
+                D("navigator.getLatest", ContextMenuContext.NavigatorWorkspace, "Get Latest"),
+                D("navigator.getRevision", ContextMenuContext.NavigatorWorkspace, "Get Revision..."),
+                D("navigator.reconcile", ContextMenuContext.NavigatorWorkspace, "Reconcile..."),
+                D("navigator.open", ContextMenuContext.NavigatorWorkspace, "Open"),
+                D("navigator.showInHistory", ContextMenuContext.NavigatorWorkspace, "Show in History"),
+                D("navigator.showInSwarm", ContextMenuContext.NavigatorWorkspace, "Show in Swarm"),
+                D("navigator.blame", ContextMenuContext.NavigatorWorkspace, "Blame"),
+                D("navigator.diffLatest", ContextMenuContext.NavigatorWorkspace, "Diff against latest revision"),
+                D("navigator.bookmark", ContextMenuContext.NavigatorWorkspace, "Add Bookmark"),
+                D("navigator.copyDepotPath", ContextMenuContext.NavigatorWorkspace, "Copy depot path"),
+                D("navigator.copyDepotPaths", ContextMenuContext.NavigatorWorkspace, "Copy depot paths"),
+                D("navigator.copyLocalPath", ContextMenuContext.NavigatorWorkspace, "Copy local path"),
+                D("navigator.copyLocalPaths", ContextMenuContext.NavigatorWorkspace, "Copy local paths")
+            ],
+            [ContextMenuContext.PendingOpenedFile] =
+            [
+                D("pending.opened.open", ContextMenuContext.PendingOpenedFile, "Open"),
+                D("pending.opened.showInNavigator", ContextMenuContext.PendingOpenedFile, "Show in Navigator"),
+                D("pending.opened.showInHistory", ContextMenuContext.PendingOpenedFile, "Show in History"),
+                D("pending.opened.blame", ContextMenuContext.PendingOpenedFile, "Blame"),
+                D("pending.opened.diffHave", ContextMenuContext.PendingOpenedFile, "Diff against have"),
+                D("pending.opened.diffShelved", ContextMenuContext.PendingOpenedFile, "Diff against shelved"),
+                D("pending.opened.diffLatest", ContextMenuContext.PendingOpenedFile, "Diff against latest"),
+                D("pending.opened.resolve", ContextMenuContext.PendingOpenedFile, "Resolve..."),
+                D("pending.opened.revert", ContextMenuContext.PendingOpenedFile, "Revert"),
+                D("pending.opened.shelve", ContextMenuContext.PendingOpenedFile, "Shelve"),
+                D("pending.opened.copyDepotPath", ContextMenuContext.PendingOpenedFile, "Copy depot path"),
+                D("pending.opened.copyDepotPaths", ContextMenuContext.PendingOpenedFile, "Copy depot paths"),
+                D("pending.opened.copyLocalPath", ContextMenuContext.PendingOpenedFile, "Copy local path"),
+                D("pending.opened.copyLocalPaths", ContextMenuContext.PendingOpenedFile, "Copy local paths")
+            ],
+            [ContextMenuContext.PendingShelvedFile] =
+            [
+                D("pending.shelved.open", ContextMenuContext.PendingShelvedFile, "Open"),
+                D("pending.shelved.showInNavigator", ContextMenuContext.PendingShelvedFile, "Show in Navigator"),
+                D("pending.shelved.showInHistory", ContextMenuContext.PendingShelvedFile, "Show in History"),
+                D("pending.shelved.blame", ContextMenuContext.PendingShelvedFile, "Blame head revision"),
+                D("pending.shelved.diffWorkspace", ContextMenuContext.PendingShelvedFile, "Diff against workspace"),
+                D("pending.shelved.diffHave", ContextMenuContext.PendingShelvedFile, "Diff against have"),
+                D("pending.shelved.diffLatest", ContextMenuContext.PendingShelvedFile, "Diff against latest"),
+                D("pending.shelved.unshelve", ContextMenuContext.PendingShelvedFile, "Unshelve"),
+                D("pending.shelved.delete", ContextMenuContext.PendingShelvedFile, "Delete shelved file"),
+                D("pending.shelved.copyDepotPath", ContextMenuContext.PendingShelvedFile, "Copy depot path"),
+                D("pending.shelved.copyDepotPaths", ContextMenuContext.PendingShelvedFile, "Copy depot paths"),
+                D("pending.shelved.copyLocalPath", ContextMenuContext.PendingShelvedFile, "Copy local path"),
+                D("pending.shelved.copyLocalPaths", ContextMenuContext.PendingShelvedFile, "Copy local paths")
+            ],
+            [ContextMenuContext.PendingChangelist] =
+            [
+                D("pending.changelist.shelveAll", ContextMenuContext.PendingChangelist, "Shelve all files"),
+                D("pending.changelist.deleteShelvedAll", ContextMenuContext.PendingChangelist, "Delete all shelved files"),
+                D("pending.changelist.revertAll", ContextMenuContext.PendingChangelist, "Revert all files"),
+                D("pending.changelist.revertUnchangedAll", ContextMenuContext.PendingChangelist, "Revert all unchanged files"),
+                D("pending.changelist.createReview", ContextMenuContext.PendingChangelist, "Create Review"),
+                D("pending.changelist.showCodeReview", ContextMenuContext.PendingChangelist, "Show Code Review"),
+                D("pending.changelist.resolve", ContextMenuContext.PendingChangelist, "Resolve..."),
+                D("pending.changelist.submit", ContextMenuContext.PendingChangelist, "Submit..."),
+                D("pending.changelist.delete", ContextMenuContext.PendingChangelist, "Delete changelist"),
+                D("pending.changelist.ungroup", ContextMenuContext.PendingChangelist, "Ungroup change")
+            ],
+            [ContextMenuContext.HistoryChangelist] =
+            [
+                D("history.changelist.view", ContextMenuContext.HistoryChangelist, "View Submitted Change"),
+                D("history.changelist.undo", ContextMenuContext.HistoryChangelist, "Undo Changes..."),
+                D("history.changelist.copy", ContextMenuContext.HistoryChangelist, "Copy Changelist")
+            ],
+            [ContextMenuContext.HistoryFileRevision] =
+            [
+                D("history.file.getRevision", ContextMenuContext.HistoryFileRevision, "Get This Revision"),
+                D("history.file.undo", ContextMenuContext.HistoryFileRevision, "Undo Changes..."),
+                D("history.file.openChangeDetails", ContextMenuContext.HistoryFileRevision, "Open Changelist Details"),
+                D("history.file.diffPrevious", ContextMenuContext.HistoryFileRevision, "Diff Against Previous"),
+                D("history.file.diffWorkspace", ContextMenuContext.HistoryFileRevision, "Diff Against Workspace"),
+                D("history.file.blameRevision", ContextMenuContext.HistoryFileRevision, "Blame This Revision")
+            ],
+            [ContextMenuContext.SubmittedChangeFile] =
+            [
+                D("submitted.file.open", ContextMenuContext.SubmittedChangeFile, "Open"),
+                D("submitted.file.showInNavigator", ContextMenuContext.SubmittedChangeFile, "Show in Navigator"),
+                D("submitted.file.showInHistory", ContextMenuContext.SubmittedChangeFile, "Show in History"),
+                D("submitted.file.blameAtRevision", ContextMenuContext.SubmittedChangeFile, "Blame at revision"),
+                D("submitted.file.diffPrevious", ContextMenuContext.SubmittedChangeFile, "Diff against previous"),
+                D("submitted.file.diffWorkspace", ContextMenuContext.SubmittedChangeFile, "Diff against workspace"),
+                D("submitted.file.openDiffNewTab", ContextMenuContext.SubmittedChangeFile, "Open diff in new tab"),
+                D("submitted.file.diffLatest", ContextMenuContext.SubmittedChangeFile, "Diff against latest revision"),
+                D("submitted.file.copyDepotPath", ContextMenuContext.SubmittedChangeFile, "Copy depot path"),
+                D("submitted.file.copyDepotPaths", ContextMenuContext.SubmittedChangeFile, "Copy depot paths"),
+                D("submitted.file.copyLocalPath", ContextMenuContext.SubmittedChangeFile, "Copy local path"),
+                D("submitted.file.copyLocalPaths", ContextMenuContext.SubmittedChangeFile, "Copy local paths")
+            ],
+            [ContextMenuContext.WorkspaceRow] =
+            [
+                D("workspace.switch", ContextMenuContext.WorkspaceRow, "Switch to Workspace"),
+                D("workspace.details", ContextMenuContext.WorkspaceRow, "Workspace Details")
+            ]
+        };
+    }
+
+    private static ContextMenuCommandDescriptor D(string id, ContextMenuContext context, string header)
+    {
+        return new ContextMenuCommandDescriptor
+        {
+            Id = id,
+            Context = context,
+            Header = header
+        };
+    }
+}

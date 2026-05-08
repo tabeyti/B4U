@@ -456,7 +456,8 @@ public sealed class FileContextMenuServiceTests
             clipboard,
             notifications,
             new FakeExternalToolService(),
-            CreateUninitialized<ConnectionManager>());
+            CreateUninitialized<ConnectionManager>(),
+            new PassThroughContextMenuComposer());
     }
 
     private static PendingFileViewModel CreatePendingFile(string depotFile, string changeId, bool isUnresolved)
@@ -665,6 +666,13 @@ public sealed class FileContextMenuServiceTests
         {
             LastReconcileDialogPaths = localPaths.ToArray();
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class PassThroughContextMenuComposer : IContextMenuComposer
+    {
+        public void Apply(MenuFlyout flyout, object? contextDataContext, IReadOnlyList<object> selectedItems)
+        {
         }
     }
 
