@@ -349,6 +349,71 @@ public sealed class FileContextMenuServiceTests
     }
 
     [Fact]
+    public async Task OpenedFilesMoveToAnotherChangelist_ReopensSelectedFilesToTarget()
+    {
+        var relay = new FakeCommandRelay
+        {
+            PickedPendingChangelist = "54321"
+        };
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreatePendingFile("//depot/main/a.txt", "12345", isUnresolved: false)
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<OpenedFilesGridViewModel>(), selected);
+        MenuItem item = FindMenuItem(flyout, "Move to Another Changelist...");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal(["//depot/main/a.txt"], relay.LastReopenPaths);
+        Assert.Equal("54321", relay.LastReopenTargetChangeId);
+    }
+
+    [Fact]
+    public async Task OpenedFilesRevertIfUnchanged_DelegatesToRelay()
+    {
+        var relay = new FakeCommandRelay();
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreatePendingFile("//depot/main/a.txt", "12345", isUnresolved: false)
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<OpenedFilesGridViewModel>(), selected);
+        MenuItem item = FindMenuItem(flyout, "Revert If Unchanged");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal(["//depot/main/a.txt"], relay.LastRevertUnchangedPaths);
+    }
+
+    [Fact]
+    public async Task OpenedFilesSubmit_UsesCommonPendingChange()
+    {
+        var relay = new FakeCommandRelay();
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreatePendingFile("//depot/main/a.txt", "12345", isUnresolved: false),
+            CreatePendingFile("//depot/main/b.txt", "12345", isUnresolved: false)
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<OpenedFilesGridViewModel>(), selected);
+        MenuItem item = FindMenuItem(flyout, "Submit...");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal("12345", relay.LastSubmittedChangeId);
+    }
+
+    [Fact]
     public async Task WorkspaceNavigatorReconcile_UsesSelectedLocalPath()
     {
         var relay = new FakeCommandRelay();
@@ -605,6 +670,11 @@ public sealed class FileContextMenuServiceTests
         public IReadOnlyList<string> LastReconcileDialogPaths { get; private set; } = [];
         public IReadOnlyList<string> LastCheckoutPaths { get; private set; } = [];
         public string? LastCheckoutChangeId { get; private set; }
+        public IReadOnlyList<string> LastRevertUnchangedPaths { get; private set; } = [];
+        public IReadOnlyList<string> LastReopenPaths { get; private set; } = [];
+        public string? LastReopenTargetChangeId { get; private set; }
+        public string? LastSubmittedChangeId { get; private set; }
+        public string? PickedPendingChangelist { get; set; } = "12345";
         public IReadOnlyList<string> LastMarkForAddPaths { get; private set; } = [];
         public IReadOnlyList<string> LastMarkForDeletePaths { get; private set; } = [];
         public IReadOnlyList<string> LastRemoveFromWorkspacePaths { get; private set; } = [];
@@ -630,6 +700,21 @@ public sealed class FileContextMenuServiceTests
         public Task<CommandResult> RevertFilesAsync(IReadOnlyList<string> depotFiles) =>
             Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan() });
 
+        public Task<CommandResult> RevertUnchangedFilesAsync(IReadOnlyList<string> depotFiles) =>
+            Task.FromResult(new CommandResult
+            {
+                Success = true,
+                Refresh = new RefreshPlan(),
+                AffectedCount = (LastRevertUnchangedPaths = depotFiles.ToArray()).Count
+            });
+
+        public Task<CommandResult> ReopenFilesToChangeAsync(IReadOnlyList<string> depotFiles, string targetChangeId)
+        {
+            LastReopenPaths = depotFiles.ToArray();
+            LastReopenTargetChangeId = targetChangeId;
+            return Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan() });
+        }
+
         public Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) =>
             Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan() });
 
@@ -644,6 +729,13 @@ public sealed class FileContextMenuServiceTests
         }
 
         public string? GetSelectedPendingChangeId() => "12345";
+        public Task<string?> PickPendingChangelistAsync(string title, string confirmText, string? preferredChangeId = null) =>
+            Task.FromResult(PickedPendingChangelist);
+        public Task<CommandResult> SubmitPendingChangeAsync(string changeId)
+        {
+            LastSubmittedChangeId = changeId;
+            return Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan() });
+        }
 
         public Task OpenFileInEditorAsync(string depotFile, bool isLocal = false)
         {

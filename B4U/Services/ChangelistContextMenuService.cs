@@ -2,6 +2,8 @@ using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using B4U.Common;
 using B4U.Models;
+using B4U.Perforce;
+using B4U.Perforce.Records;
 using B4U.Services.Base;
 using B4U.Services.ContextMenus;
 using B4U.State;
@@ -33,6 +35,9 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
     private readonly IUndoWorkflowService _undoWorkflowService;
     private readonly ISyncWorkflowService _syncWorkflowService;
     private readonly IDiffCoordinatorService _diffCoordinatorService;
+    private readonly PerforceService _perforceService;
+    private readonly IFileOperationService _fileOperationService;
+    private readonly IPendingChangelistPicker _pendingChangelistPicker;
     private readonly IContextMenuComposer _contextMenuComposer;
 
     public ChangelistContextMenuService(
@@ -47,6 +52,9 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         IUndoWorkflowService undoWorkflowService,
         ISyncWorkflowService syncWorkflowService,
         IDiffCoordinatorService diffCoordinatorService,
+        PerforceService perforceService,
+        IFileOperationService fileOperationService,
+        IPendingChangelistPicker pendingChangelistPicker,
         IContextMenuComposer contextMenuComposer)
     {
         _clipboardService = clipboardService;
@@ -60,6 +68,9 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         _undoWorkflowService = undoWorkflowService;
         _syncWorkflowService = syncWorkflowService;
         _diffCoordinatorService = diffCoordinatorService;
+        _perforceService = perforceService;
+        _fileOperationService = fileOperationService;
+        _pendingChangelistPicker = pendingChangelistPicker;
         _contextMenuComposer = contextMenuComposer;
     }
 
@@ -198,6 +209,15 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
                     .Select(item => item.Changelist.Change)
                     .ToList()));
 
+        AddAction(
+            flyout,
+            "Move All Files to Another Changelist...",
+            AppIconKeys.ActionSwitch,
+            selectedItems.Count == 1
+                && !isViewingOtherUser
+                && selectedItems[0].Changelist.HasOpened,
+            () => MoveAllFilesToAnotherChangelistAsync(pendingViewModel, selectedItems));
+
         AddSubmitAction(flyout, canSubmit, selectedItems);
 
         if (canManage || canDelete || canUngroup || canResolve || canSubmit)
@@ -223,6 +243,55 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
         // Add external tools for PendingChangelist context
         AddExternalTools(flyout, ExternalToolContext.PendingChangelist, selectedItems);
+    }
+
+    private async Task MoveAllFilesToAnotherChangelistAsync(
+        PendingViewModel pendingViewModel,
+        IReadOnlyList<ChangelistBrowserEntry> selectedItems)
+    {
+        if (selectedItems.Count != 1)
+        {
+            return;
+        }
+
+        string sourceChangeId = selectedItems[0].Changelist.Change;
+        if (string.IsNullOrWhiteSpace(sourceChangeId))
+        {
+            return;
+        }
+
+        string? targetChangeId = await _pendingChangelistPicker.PickAsync(
+            "Move All Files to Another Changelist",
+            "Move",
+            sourceChangeId);
+        if (string.IsNullOrWhiteSpace(targetChangeId)
+            || string.Equals(sourceChangeId, targetChangeId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        IReadOnlyList<OpenedFileRecord> openedFiles = await _perforceService.OpenedAsync(sourceChangeId);
+        IReadOnlyList<string> depotFiles = openedFiles
+            .Select(file => file.DepotFile)
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (depotFiles.Count == 0)
+        {
+            await _notificationService.NotifyInfo(
+                $"CL {sourceChangeId} has no opened files to move.",
+                "Move Files");
+            return;
+        }
+
+        CommandResult result = await _fileOperationService.ReopenFilesToChangeAsync(depotFiles, targetChangeId);
+        if (!result.Success)
+        {
+            await _notificationService.NotifyWarning(result.Message ?? "Move failed.", "Move Files");
+            return;
+        }
+
+        await pendingViewModel.RefreshPendingListPassiveAsync([sourceChangeId, targetChangeId]);
     }
 
     internal static bool CanSubmitPendingChange(PendingChangeViewModel change)

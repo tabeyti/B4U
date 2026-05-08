@@ -14,9 +14,13 @@ public interface IFileContextMenuCommandRelay
     Task<CommandResult> UnshelveFilesAsync(IReadOnlyList<string> depotFiles, string? sourceChangeId = null, string? targetChangeId = null);
     Task<CommandResult> CheckoutFilesAsync(IReadOnlyList<string> depotPaths, string? changeId = null);
     Task<CommandResult> RevertFilesAsync(IReadOnlyList<string> depotFiles);
+    Task<CommandResult> RevertUnchangedFilesAsync(IReadOnlyList<string> depotFiles);
+    Task<CommandResult> ReopenFilesToChangeAsync(IReadOnlyList<string> depotFiles, string targetChangeId);
     Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null);
     Task ApplyRefreshPlanAsync(RefreshPlan? plan);
     string? GetSelectedPendingChangeId();
+    Task<string?> PickPendingChangelistAsync(string title, string confirmText, string? preferredChangeId = null);
+    Task<CommandResult> SubmitPendingChangeAsync(string changeId);
     Task OpenFileInEditorAsync(string depotFile, bool isLocal = false);
     Task OpenLocalPathInEditorAsync(string localPath);
     Task OpenFolderInExplorerAsync(string localPath);

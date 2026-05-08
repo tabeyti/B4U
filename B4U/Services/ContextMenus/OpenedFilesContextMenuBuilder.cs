@@ -31,7 +31,10 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
         AddDiffAgainstLatestRevisionAction(flyout, depotFiles);
         AddSeparator(flyout);
         AddResolveAction(flyout, fileItems);
+        AddMoveToAnotherChangelistAction(flyout, fileItems, depotFiles);
+        AddSubmitAction(flyout, fileItems);
         AddRevertAction(flyout, depotFiles);
+        AddRevertUnchangedAction(flyout, depotFiles);
         AddShelveAction(flyout, depotFiles);
         AddCopyDepotPaths(flyout, depotFiles);
         AddCopyLocalPaths(flyout, depotFiles);
@@ -97,6 +100,83 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
             Models.CommandResult res = await CommandRelay.RevertFilesAsync(depotFiles);
             await CommandRelay.ApplyRefreshPlanAsync(res.Refresh);
         });
+    }
+
+    private void AddRevertUnchangedAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            "Revert If Unchanged",
+            ToMenuIcon("AppIcon.Action.RevertUnchanged"),
+            depotFiles.Count > 0,
+            async () =>
+            {
+                Models.CommandResult res = await CommandRelay.RevertUnchangedFilesAsync(depotFiles);
+                await CommandRelay.ApplyRefreshPlanAsync(res.Refresh);
+            });
+    }
+
+    private void AddMoveToAnotherChangelistAction(
+        MenuFlyout flyout,
+        IReadOnlyList<PendingFileViewModel> fileItems,
+        IReadOnlyList<string> depotFiles)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            "Move to Another Changelist...",
+            ToMenuIcon("AppIcon.Action.Move"),
+            depotFiles.Count > 0,
+            async () =>
+            {
+                string? sourceChangeId = fileItems
+                    .Select(item => item.Change)
+                    .FirstOrDefault(changeId => !string.IsNullOrWhiteSpace(changeId));
+                string? preferredChangeId = fileItems
+                    .Select(item => item.Change)
+                    .Where(changeId => !string.IsNullOrWhiteSpace(changeId))
+                    .Distinct(System.StringComparer.OrdinalIgnoreCase)
+                    .Count() == 1
+                        ? sourceChangeId
+                        : CommandRelay.GetSelectedPendingChangeId();
+                string? targetChangeId = await CommandRelay.PickPendingChangelistAsync(
+                    "Move to Another Changelist",
+                    "Move",
+                    preferredChangeId);
+
+                if (string.IsNullOrWhiteSpace(targetChangeId)
+                    || string.Equals(sourceChangeId, targetChangeId, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                Models.CommandResult res = await CommandRelay.ReopenFilesToChangeAsync(depotFiles, targetChangeId);
+                await CommandRelay.ApplyRefreshPlanAsync(res.Refresh);
+            });
+    }
+
+    private void AddSubmitAction(MenuFlyout flyout, IReadOnlyList<PendingFileViewModel> fileItems)
+    {
+        IReadOnlyList<string> changeIds = fileItems
+            .Select(item => item.Change)
+            .Where(changeId => !string.IsNullOrWhiteSpace(changeId))
+            .Distinct(System.StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        bool hasSingleNumberedChange = changeIds.Count == 1
+            && !string.Equals(changeIds[0], PendingChangeViewModel.DefaultChangeId, System.StringComparison.OrdinalIgnoreCase);
+
+        AddAsyncMenuItem(
+            flyout,
+            "Submit...",
+            ToMenuIcon("AppIcon.Entity.Commit", "AppBrush.Danger"),
+            hasSingleNumberedChange,
+            async () =>
+            {
+                if (hasSingleNumberedChange)
+                {
+                    await CommandRelay.SubmitPendingChangeAsync(changeIds[0]);
+                }
+            },
+            foregroundResourceKey: "AppBrush.Danger");
     }
 
     // TODO: Needs to be updated to use the helper

@@ -133,6 +133,9 @@ public sealed class PendingFileWorkflowServiceTests
         public Task<CommandResult> RevertFilesAsync(IReadOnlyList<string> depotFiles) =>
             Task.FromResult(new CommandResult { Success = true, Message = "Reverted" });
 
+        public Task<CommandResult> RevertUnchangedFilesAsync(IReadOnlyList<string> depotFiles) =>
+            Task.FromResult(new CommandResult { Success = true, Message = "Reverted unchanged" });
+
         public Task<CommandResult> CheckoutFilesAsync(IReadOnlyList<string> depotPaths, string? changeId = null) =>
             Task.FromResult(new CommandResult { Success = true, Message = "Checked out" });
 

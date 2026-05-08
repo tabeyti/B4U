@@ -25,6 +25,11 @@ public interface IFileOperationService
     Task<CommandResult> RevertFilesAsync(IReadOnlyList<string> depotFiles);
 
     /// <summary>
+    /// Revert only unchanged files from the provided set.
+    /// </summary>
+    Task<CommandResult> RevertUnchangedFilesAsync(IReadOnlyList<string> depotFiles);
+
+    /// <summary>
     /// Checkout one or more depot files/directories (p4 edit).
     /// </summary>
     Task<CommandResult> CheckoutFilesAsync(IReadOnlyList<string> depotPaths, string? changeId = null);

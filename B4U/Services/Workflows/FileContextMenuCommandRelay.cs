@@ -21,6 +21,9 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
     private readonly IBookmarkWorkflowService _bookmarkWorkflowService;
     private readonly ISyncWorkflowService _syncWorkflowService;
     private readonly IReconcileWorkflowService _reconcileWorkflowService;
+    private readonly IFileOperationService _fileOperationService;
+    private readonly IPendingChangelistPicker _pendingChangelistPicker;
+    private readonly ISubmitWorkflowService _submitWorkflowService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FileContextMenuCommandRelay"/> class.
@@ -35,7 +38,10 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
         IPathResolutionService pathResolutionService,
         IBookmarkWorkflowService bookmarkWorkflowService,
         ISyncWorkflowService syncWorkflowService,
-        IReconcileWorkflowService reconcileWorkflowService)
+        IReconcileWorkflowService reconcileWorkflowService,
+        IFileOperationService fileOperationService,
+        IPendingChangelistPicker pendingChangelistPicker,
+        ISubmitWorkflowService submitWorkflowService)
     {
         _pendingFileWorkflowService = pendingFileWorkflowService;
         _refreshCoordinator = refreshCoordinator;
@@ -47,6 +53,9 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
         _bookmarkWorkflowService = bookmarkWorkflowService;
         _syncWorkflowService = syncWorkflowService;
         _reconcileWorkflowService = reconcileWorkflowService;
+        _fileOperationService = fileOperationService;
+        _pendingChangelistPicker = pendingChangelistPicker;
+        _submitWorkflowService = submitWorkflowService;
     }
 
     /// <inheritdoc />
@@ -66,6 +75,14 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
         _pendingFileWorkflowService.RevertFilesAsync(depotFiles);
 
     /// <inheritdoc />
+    public Task<CommandResult> RevertUnchangedFilesAsync(IReadOnlyList<string> depotFiles) =>
+        _fileOperationService.RevertUnchangedFilesAsync(depotFiles);
+
+    /// <inheritdoc />
+    public Task<CommandResult> ReopenFilesToChangeAsync(IReadOnlyList<string> depotFiles, string targetChangeId) =>
+        _fileOperationService.ReopenFilesToChangeAsync(depotFiles, targetChangeId);
+
+    /// <inheritdoc />
     public Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) =>
         _pendingFileWorkflowService.DeleteShelvedFilesAsync(depotFiles, changeId);
 
@@ -76,6 +93,14 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
     /// <inheritdoc />
     public string? GetSelectedPendingChangeId() =>
         _pendingFileWorkflowService.GetSelectedPendingChangeId();
+
+    /// <inheritdoc />
+    public Task<string?> PickPendingChangelistAsync(string title, string confirmText, string? preferredChangeId = null) =>
+        _pendingChangelistPicker.PickAsync(title, confirmText, preferredChangeId);
+
+    /// <inheritdoc />
+    public Task<CommandResult> SubmitPendingChangeAsync(string changeId) =>
+        _submitWorkflowService.SubmitPendingChangeAsync(changeId);
 
     /// <inheritdoc />
     public Task OpenFileInEditorAsync(string depotFile, bool isLocal = false) =>

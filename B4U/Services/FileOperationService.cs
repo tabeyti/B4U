@@ -132,6 +132,35 @@ public class FileOperationService : IFileOperationService
         }
     }
 
+    public async Task<CommandResult> RevertUnchangedFilesAsync(IReadOnlyList<string> depotFiles)
+    {
+        if (depotFiles == null || depotFiles.Count == 0)
+            return new CommandResult { Success = false, Message = "No files provided" };
+
+        try
+        {
+            var result = await _perforceService.RevertUnchangedAsync(depotFiles);
+            string currentChange = GetSelectedPendingChangeId() ?? "default";
+            var plan = new RefreshPlan()
+                .AddOpened(currentChange)
+                .AddPendingList(currentChange);
+            var msg = result.Count == 0
+                ? "No unchanged files to revert."
+                : $"Reverted {result.Count} unchanged file(s).";
+            return new CommandResult
+            {
+                Success = result.Count > 0,
+                Message = msg,
+                AffectedCount = result.Count,
+                Refresh = plan
+            };
+        }
+        catch (Exception ex)
+        {
+            return new CommandResult { Success = false, Message = "Revert unchanged failed", Exception = ex };
+        }
+    }
+
     public async Task<CommandResult> CheckoutFilesAsync(IReadOnlyList<string> depotPaths, string? changeId = null)
     {
         if (depotPaths == null || depotPaths.Count == 0)
