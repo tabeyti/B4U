@@ -46,6 +46,22 @@ public sealed class WorkspaceContextMenuService : IWorkspaceContextMenuService
             detailsItem.Command = workspacesViewModel.OpenWorkspaceDetailsCommand;
             detailsItem.CommandParameter = selectedWorkspace;
             flyout.Items.Add(detailsItem);
+
+            flyout.Items.Add(new Separator());
+
+            MenuItem refreshAllItem = ContextMenuVisualFactory.CreateMenuItem(
+                "Refresh All Workspaces",
+                ContextMenuVisualFactory.ToMenuIcon(AppIconKeys.ActionSync),
+                workspacesViewModel.RefreshCommand != null);
+            refreshAllItem.Command = workspacesViewModel.RefreshCommand;
+            flyout.Items.Add(refreshAllItem);
+
+            MenuItem refreshWorkspaceItem = ContextMenuVisualFactory.CreateMenuItem(
+                "Refresh Workspace",
+                ContextMenuVisualFactory.ToMenuIcon(AppIconKeys.ActionSync),
+                selectedWorkspace != null && workspacesViewModel.RefreshCommand != null);
+            refreshWorkspaceItem.Command = workspacesViewModel.RefreshCommand;
+            flyout.Items.Add(refreshWorkspaceItem);
         }
 
         if (flyout.Items.Count == 0)

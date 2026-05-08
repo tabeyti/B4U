@@ -216,7 +216,8 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             [
                 D("history.changelist.view", ContextMenuContext.HistoryChangelist, "View Submitted Changelist"),
                 D("history.changelist.undo", ContextMenuContext.HistoryChangelist, "Undo Changes..."),
-                D("history.changelist.copy", ContextMenuContext.HistoryChangelist, "Copy Submitted Changelist Number")
+                D("history.changelist.copy", ContextMenuContext.HistoryChangelist, "Copy Submitted Changelist Number"),
+                D("history.refreshFolder", ContextMenuContext.HistoryChangelist, "Refresh Folder History")
             ],
             [ContextMenuContext.HistoryFileRevision] =
             [
@@ -225,7 +226,8 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
                 D("history.file.openChangeDetails", ContextMenuContext.HistoryFileRevision, "Open Changelist Details"),
                 D("history.file.diffPrevious", ContextMenuContext.HistoryFileRevision, "Diff Against Previous"),
                 D("history.file.diffWorkspace", ContextMenuContext.HistoryFileRevision, "Diff Against Workspace"),
-                D("history.file.blameRevision", ContextMenuContext.HistoryFileRevision, "Blame This Revision")
+                D("history.file.blameRevision", ContextMenuContext.HistoryFileRevision, "Blame This Revision"),
+                D("history.refreshRevision", ContextMenuContext.HistoryFileRevision, "Refresh Revision")
             ],
             [ContextMenuContext.SubmittedChangeFile] =
             [
@@ -245,7 +247,9 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             [ContextMenuContext.WorkspaceRow] =
             [
                 D("workspace.switch", ContextMenuContext.WorkspaceRow, "Switch to Workspace"),
-                D("workspace.details", ContextMenuContext.WorkspaceRow, "Workspace Details")
+                D("workspace.details", ContextMenuContext.WorkspaceRow, "Workspace Details"),
+                D("workspace.refreshAll", ContextMenuContext.WorkspaceRow, "Refresh All Workspaces"),
+                D("workspace.refreshWorkspace", ContextMenuContext.WorkspaceRow, "Refresh Workspace")
             ]
         };
     }

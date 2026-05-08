@@ -101,7 +101,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             case HistoryToolViewModel historyViewModel:
                 if (historyFileItems.Count > 0)
                 {
-                    AddHistoryFileActions(flyout, historyFileItems);
+                    AddHistoryFileActions(flyout, historyViewModel, historyFileItems);
                 }
                 else
                 {
@@ -391,6 +391,14 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             () => CopyHistoryChangesAsync(selectedItems),
             commandId: "history.changelist.copy");
 
+        AddAction(
+            flyout,
+            "Refresh Folder History",
+            AppIconKeys.ActionSync,
+            true,
+            () => RefreshHistoryAsync(historyViewModel),
+            commandId: "history.refreshFolder");
+
         // Add external tools for HistoryGrid context
         AddExternalTools(flyout, ExternalToolContext.HistoryGrid, selectedItems);
     }
@@ -425,7 +433,10 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         flyout.Items.Add(item);
     }
 
-    private void AddHistoryFileActions(MenuFlyout flyout, IReadOnlyList<FileHistoryRowViewModel> selectedItems)
+    private void AddHistoryFileActions(
+        MenuFlyout flyout,
+        HistoryToolViewModel historyViewModel,
+        IReadOnlyList<FileHistoryRowViewModel> selectedItems)
     {
         bool hasOne = selectedItems.Count == 1;
         FileHistoryRowViewModel? selected = hasOne ? selectedItems[0] : null;
@@ -518,6 +529,14 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
                 }
             },
             commandId: "history.file.blameRevision");
+
+        AddAction(
+            flyout,
+            "Refresh Revision",
+            AppIconKeys.ActionSync,
+            true,
+            () => RefreshHistoryAsync(historyViewModel),
+            commandId: "history.refreshRevision");
     }
 
     private async Task ForEachSelectedPendingAsync(
@@ -575,6 +594,16 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
     {
         string changelists = BuildChangelistNumberClipboardText(selectedItems.Select(r => r.ChangeRecord.Change));
         await _clipboardService.SetTextAsync(changelists);
+    }
+
+    private static Task RefreshHistoryAsync(HistoryToolViewModel? historyViewModel)
+    {
+        if (historyViewModel?.RefreshCommand != null)
+        {
+            historyViewModel.RefreshCommand.Execute().Subscribe();
+        }
+
+        return Task.CompletedTask;
     }
 
     private Task ViewPendingChangelistAsync(
