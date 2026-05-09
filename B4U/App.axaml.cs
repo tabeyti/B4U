@@ -235,6 +235,7 @@ public partial class App : Application
         SplatRegistrations.RegisterLazySingleton<ISearchQueryParser, SearchQueryParser>();
         SplatRegistrations.RegisterLazySingleton<ISearchQueryPlanner, SearchQueryPlanner>();
         SplatRegistrations.RegisterLazySingleton<ISearchService, SearchService>();
+        SplatRegistrations.RegisterLazySingleton<IRevisionGraphService, RevisionGraphService>();
         SplatRegistrations.RegisterLazySingleton<IUserCacheService, UserCacheService>();
         SplatRegistrations.RegisterLazySingleton<IUserAvatarService, UserAvatarService>();
         SplatRegistrations.RegisterLazySingleton<PerforceAuthenticationService>();
@@ -244,6 +245,7 @@ public partial class App : Application
         SplatRegistrations.RegisterLazySingleton<HeaderStatusViewModel>();
         SplatRegistrations.RegisterLazySingleton<SearchToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<HistoryToolViewModel>();
+        SplatRegistrations.RegisterLazySingleton<RevisionGraphToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<CommandLogViewModel>();
         SplatRegistrations.RegisterLazySingleton<UsersToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<IBookmarkService, BookmarkService>();
@@ -360,7 +362,8 @@ public partial class App : Application
             Locator.Current.GetService<BlameToolViewModel>()!,
             Locator.Current.GetService<ChangeDetailsToolViewModel>()!,
             Locator.Current.GetService<CodeReviewToolViewModel>()!,
-            Locator.Current.GetService<MergeCopyToolViewModel>()!),
+            Locator.Current.GetService<MergeCopyToolViewModel>()!,
+            Locator.Current.GetService<RevisionGraphToolViewModel>()!),
             typeof(IToolCatalogService));
         Locator.CurrentMutable.RegisterLazySingleton(() => new DockFactory(
             Locator.Current.GetService<Serilog.ILogger>()!,

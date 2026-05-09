@@ -36,6 +36,7 @@ public sealed class ToolCatalogServiceTests
             tool => Assert.Same(history, tool),
             tool => Assert.Same(resolve, tool),
             tool => Assert.Same(commandLog, tool),
+            tool => Assert.Equal("RevisionGraph", tool.Id),
             tool => Assert.Same(diff, tool),
             tool => Assert.Same(blame, tool),
             tool => Assert.Same(changeDetails, tool),
@@ -89,10 +90,12 @@ public sealed class ToolCatalogServiceTests
         ToolViewModelBase blame,
         ToolViewModelBase changeDetails,
         ToolViewModelBase? codeReview = null,
-        ToolViewModelBase? mergeCopy = null)
+        ToolViewModelBase? mergeCopy = null,
+        ToolViewModelBase? revisionGraph = null)
     {
         codeReview ??= new TestToolViewModel("CodeReview");
         mergeCopy ??= new TestToolViewModel("MergeCopy");
+        revisionGraph ??= new TestToolViewModel("RevisionGraph");
         return new ToolCatalogService(
             nav,
             bookmarks,
@@ -107,7 +110,8 @@ public sealed class ToolCatalogServiceTests
             blame,
             changeDetails,
             codeReview,
-            mergeCopy);
+            mergeCopy,
+            revisionGraph);
     }
 
     private sealed class TestToolViewModel : ToolViewModelBase

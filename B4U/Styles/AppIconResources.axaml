@@ -105,6 +105,7 @@
     <x:String x:Key="AppIcon.Tool.ChangeDetails">mdi-source-commit</x:String>
     <x:String x:Key="AppIcon.Tool.CodeReview">mdi-comment-check-outline</x:String>
     <x:String x:Key="AppIcon.Tool.MergeCopy">mdi-source-branch</x:String>
+    <x:String x:Key="AppIcon.Tool.RevisionGraph">mdi-graph-outline</x:String>
     <x:String x:Key="AppIcon.Tool.Default">mdi-tools</x:String>
     <x:String x:Key="AppIcon.Entity.FileOutline">mdi-file-outline</x:String>
     <x:String x:Key="AppIcon.Entity.FolderOutline">mdi-folder-outline</x:String>

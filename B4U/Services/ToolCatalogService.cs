@@ -38,7 +38,8 @@ public sealed class ToolCatalogService : IToolCatalogService
         BlameToolViewModel blameToolViewModel,
         ChangeDetailsToolViewModel changeDetailsToolViewModel,
         CodeReviewToolViewModel codeReviewToolViewModel,
-        MergeCopyToolViewModel mergeCopyToolViewModel)
+        MergeCopyToolViewModel mergeCopyToolViewModel,
+        RevisionGraphToolViewModel revisionGraphToolViewModel)
         : this(
             (ToolViewModelBase)navToolViewModel,
             (ToolViewModelBase)bookmarkToolViewModel,
@@ -53,7 +54,8 @@ public sealed class ToolCatalogService : IToolCatalogService
             (ToolViewModelBase)blameToolViewModel,
             (ToolViewModelBase)changeDetailsToolViewModel,
             (ToolViewModelBase)codeReviewToolViewModel,
-            (ToolViewModelBase)mergeCopyToolViewModel)
+            (ToolViewModelBase)mergeCopyToolViewModel,
+            (ToolViewModelBase)revisionGraphToolViewModel)
     {
     }
 
@@ -74,13 +76,15 @@ public sealed class ToolCatalogService : IToolCatalogService
         ToolViewModelBase blameToolViewModel,
         ToolViewModelBase changeDetailsToolViewModel,
         ToolViewModelBase codeReviewToolViewModel,
-        ToolViewModelBase mergeCopyToolViewModel)
+        ToolViewModelBase mergeCopyToolViewModel,
+        ToolViewModelBase revisionGraphToolViewModel)
     {
         diffToolViewModel.Id = "Diff";
         blameToolViewModel.Id = "Blame";
         changeDetailsToolViewModel.Id = "ChangeDetails";
         codeReviewToolViewModel.Id = "CodeReview";
         mergeCopyToolViewModel.Id = "MergeCopy";
+        revisionGraphToolViewModel.Id = "RevisionGraph";
 
         _dockableTools =
         [
@@ -93,6 +97,7 @@ public sealed class ToolCatalogService : IToolCatalogService
             new DockableToolDefinition(historyToolViewModel,    showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
             new DockableToolDefinition(resolveToolViewModel,    showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
             new DockableToolDefinition(commandLogViewModel,     showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
+            new DockableToolDefinition(revisionGraphToolViewModel, showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
             new DockableToolDefinition(diffToolViewModel,       showInSidebar: true, includeInDefaultLayout: true, SecondaryToolDockId),
             new DockableToolDefinition(blameToolViewModel,      showInSidebar: true, includeInDefaultLayout: true, SecondaryToolDockId),
             new DockableToolDefinition(changeDetailsToolViewModel, showInSidebar: true, includeInDefaultLayout: true, SecondaryToolDockId),

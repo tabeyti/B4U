@@ -1,0 +1,250 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Reactive.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using B4U.Common;
+using B4U.Models.RevisionGraph;
+using B4U.Perforce.Models;
+using B4U.Perforce.Records;
+using B4U.Services.Base;
+using B4U.State;
+using ReactiveUI.SourceGenerators;
+using Serilog;
+
+namespace B4U.ViewModels.Tools;
+
+public partial class RevisionGraphToolViewModel : ToolViewModelBase
+{
+    private readonly ILogger _logger;
+    private readonly IRevisionGraphService _revisionGraphService;
+    private readonly AppState _appState;
+    private readonly IToolNavigationService _toolNavigationService;
+    private readonly IDiffCoordinatorService _diffCoordinatorService;
+    private readonly ISyncWorkflowService _syncWorkflowService;
+    private readonly IClipboardService _clipboardService;
+    private readonly INotificationService _notificationService;
+
+    private FStatRecord? _pendingFileRecord;
+    private int _loadVersion;
+
+    [Reactive] private string _currentPath = string.Empty;
+    [Reactive] private string _statusText = "Select a file and open Revision Graph.";
+    [Reactive] private int _maxRevisions = 200;
+    [Reactive] private RevisionGraphNodeViewModel? _selectedNode;
+    [Reactive] private string _resultTotals = "0 nodes";
+    [Reactive] private bool _showOnlyRelatedToSelection;
+    [Reactive] private bool _showIntegrationLabels = true;
+
+    public ObservableCollection<RevisionGraphNodeViewModel> Nodes { get; } = [];
+    public RevisionGraph? Graph { get; private set; }
+
+    public RevisionGraphToolViewModel(
+        ILogger logger,
+        IRevisionGraphService revisionGraphService,
+        AppState appState,
+        IToolNavigationService toolNavigationService,
+        IDiffCoordinatorService diffCoordinatorService,
+        ISyncWorkflowService syncWorkflowService,
+        IClipboardService clipboardService,
+        INotificationService notificationService)
+    {
+        _logger = logger;
+        _revisionGraphService = revisionGraphService;
+        _appState = appState;
+        _toolNavigationService = toolNavigationService;
+        _diffCoordinatorService = diffCoordinatorService;
+        _syncWorkflowService = syncWorkflowService;
+        _clipboardService = clipboardService;
+        _notificationService = notificationService;
+
+        Id = Title = "Revision Graph";
+        IconKey = AppIconKeys.ToolRevisionGraph;
+
+        this.WhenAnyValue(vm => vm.MaxRevisions)
+            .Subscribe(value =>
+            {
+                int clamped = Math.Clamp(value, 10, 5000);
+                if (clamped != value)
+                {
+                    MaxRevisions = clamped;
+                }
+            });
+
+        this.WhenAnyValue(vm => vm.Nodes.Count)
+            .Select(count => $"{count} nodes")
+            .BindTo(this, vm => vm.ResultTotals);
+
+        _appState.WhenAnyValue(state => state.ActiveFileRecord)
+            .Where(record => record != null)
+            .Subscribe(record =>
+            {
+                if (record == null || record.IsDirectory)
+                {
+                    return;
+                }
+
+                if (IsActive || IsSelected)
+                {
+                    _ = LoadForRecordAsync(record);
+                }
+                else
+                {
+                    _pendingFileRecord = record;
+                }
+            });
+
+    }
+
+    [ReactiveCommand]
+    private Task Refresh()
+    {
+        return RefreshCurrentContextAsync();
+    }
+
+    [ReactiveCommand]
+    private async Task OpenChangelist()
+    {
+        if (SelectedNode == null || SelectedNode.Change <= 0)
+        {
+            return;
+        }
+
+        await _toolNavigationService.OpenSubmittedChangeByIdAsync(SelectedNode.Change);
+    }
+
+    [ReactiveCommand]
+    private async Task ShowInHistory()
+    {
+        if (SelectedNode == null)
+        {
+            return;
+        }
+
+        await _toolNavigationService.ShowInHistoryAsync(SelectedNode.DepotFile);
+    }
+
+    [ReactiveCommand]
+    private async Task DiffPrevious()
+    {
+        if (SelectedNode == null || !SelectedNode.HasPreviousRevision || string.IsNullOrWhiteSpace(SelectedNode.PreviousRevisionSpec))
+        {
+            return;
+        }
+
+        await _diffCoordinatorService.ShowExplicitDiffAsync(SelectedNode.PreviousRevisionSpec, SelectedNode.RevisionSpec);
+    }
+
+    [ReactiveCommand]
+    private async Task GetRevision()
+    {
+        if (SelectedNode == null)
+        {
+            return;
+        }
+
+        await _syncWorkflowService.SyncToRevisionAsync([SelectedNode.RevisionSpec]);
+    }
+
+    [ReactiveCommand]
+    private async Task BlameRevision()
+    {
+        if (SelectedNode == null)
+        {
+            return;
+        }
+
+        await _toolNavigationService.ShowBlameAsync(BlameRequest.ForFileSpec(SelectedNode.RevisionSpec));
+    }
+
+    [ReactiveCommand]
+    private async Task CopyRevisionSpec()
+    {
+        if (SelectedNode == null)
+        {
+            return;
+        }
+
+        bool copied = await _clipboardService.SetTextAsync(SelectedNode.RevisionSpec);
+        if (copied)
+        {
+            await _notificationService.NotifySuccess(string.Empty, "Revision spec copied");
+        }
+    }
+
+    private async Task RefreshCurrentContextAsync()
+    {
+        if (_pendingFileRecord != null)
+        {
+            FStatRecord record = _pendingFileRecord;
+            _pendingFileRecord = null;
+            await LoadForRecordAsync(record);
+            return;
+        }
+
+        if (_appState.ActiveFileRecord is { IsDirectory: false } activeFileRecord)
+        {
+            await LoadForRecordAsync(activeFileRecord);
+        }
+    }
+
+    private async Task LoadForRecordAsync(FStatRecord fileRecord)
+    {
+        int loadVersion = Interlocked.Increment(ref _loadVersion);
+        try
+        {
+            IsLoading = true;
+            CurrentPath = fileRecord.DepotFile;
+            StatusText = "Loading revision graph...";
+
+            var request = new RevisionGraphRequest(
+                fileRecord.DepotFile,
+                MaxRevisions,
+                RevisionGraphHistoryMode.Linear,
+                RevisionGraphDirection.AncestorsAndDescendants,
+                [],
+                []);
+
+            RevisionGraph graph = await _revisionGraphService.LoadAsync(request);
+            if (loadVersion != Volatile.Read(ref _loadVersion))
+            {
+                return;
+            }
+
+            Graph = graph;
+            ApplyGraph(graph);
+            StatusText = graph.Nodes.Count == 0
+                ? "No revisions returned for this file."
+                : $"Loaded {graph.Nodes.Count} revisions.";
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to load revision graph for {DepotFile}", fileRecord.DepotFile);
+            StatusText = "Failed to load revision graph.";
+            await _notificationService.NotifyError(ex, "Revision graph");
+        }
+        finally
+        {
+            if (loadVersion == Volatile.Read(ref _loadVersion))
+            {
+                IsLoading = false;
+            }
+        }
+    }
+
+    private void ApplyGraph(RevisionGraph graph)
+    {
+        Nodes.Clear();
+        for (int i = 0; i < graph.Nodes.Count; i++)
+        {
+            RevisionGraphNode node = graph.Nodes[i];
+            string? previousRevisionSpec = i + 1 < graph.Nodes.Count
+                ? $"{graph.Nodes[i + 1].DepotFile}#{graph.Nodes[i + 1].Revision}"
+                : null;
+            Nodes.Add(new RevisionGraphNodeViewModel(node, previousRevisionSpec));
+        }
+
+        SelectedNode = Nodes.FirstOrDefault();
+    }
+}

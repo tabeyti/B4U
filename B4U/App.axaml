@@ -23,6 +23,8 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://LiveMarkdown.Avalonia/Defaults.axaml"/>
+                <ResourceInclude Source="avares://Nodify/Themes/Generic.xaml" />
+                <ResourceInclude Source="avares://Nodify/Themes/Nodify.xaml" />
                 <ResourceInclude Source="avares://B4U/Styles/AppIconResources.axaml" />
                 <ResourceInclude Source="avares://B4U/Styles/AppVariableResources.axaml" />
             </ResourceDictionary.MergedDictionaries>

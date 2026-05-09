@@ -1,0 +1,182 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="1100"
+             d:DesignHeight="700"
+             x:DataType="vm:Tools.RevisionGraphToolViewModel"
+             x:Class="B4U.Views.Tools.RevisionGraphToolView">
+    <Grid RowDefinitions="Auto,1,*"
+          RowSpacing="0">
+        <Border Grid.Row="0"
+                Padding="{DynamicResource AppVar.Thickness.Tight}"
+                Background="{DynamicResource AppBrush.Surface.Subtle}"
+                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,220,140,Auto,Auto,Auto,Auto,Auto,Auto,*"
+                  ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                <TextBlock Grid.Column="0"
+                           VerticalAlignment="Center"
+                           Text="Revision Graph"
+                           FontWeight="SemiBold"/>
+                <TextBox Grid.Column="1"
+                         Classes="Small"
+                         IsReadOnly="True"
+                         Text="{Binding CurrentPath}"/>
+                <NumericUpDown Grid.Column="2"
+                               Classes="Small"
+                               Minimum="10"
+                               Maximum="5000"
+                               Increment="50"
+                               Value="{Binding MaxRevisions}"/>
+                <Button Grid.Column="3"
+                        Classes="Small"
+                        Command="{Binding RefreshCommand}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                        <i:Icon Value="{DynamicResource AppIcon.Refresh}"/>
+                        <TextBlock Text="Refresh"/>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="4"
+                        Classes="Small"
+                        Command="{Binding OpenChangelistCommand}">
+                    <TextBlock Text="Open CL"/>
+                </Button>
+                <Button Grid.Column="5"
+                        Classes="Small"
+                        Command="{Binding DiffPreviousCommand}">
+                    <TextBlock Text="Diff Prev"/>
+                </Button>
+                <Button Grid.Column="6"
+                        Classes="Small"
+                        Command="{Binding GetRevisionCommand}">
+                    <TextBlock Text="Get Rev"/>
+                </Button>
+                <Button Grid.Column="7"
+                        Classes="Small"
+                        Command="{Binding BlameRevisionCommand}">
+                    <TextBlock Text="Blame"/>
+                </Button>
+                <Button Grid.Column="8"
+                        Classes="Small"
+                        Command="{Binding CopyRevisionSpecCommand}">
+                    <TextBlock Text="Copy Spec"/>
+                </Button>
+                <TextBlock Grid.Column="9"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Text="{Binding ResultTotals}"
+                           Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+            </Grid>
+        </Border>
+
+        <ProgressBar Grid.Row="1"
+                     Height="1"
+                     IsIndeterminate="True"
+                     IsVisible="{Binding IsLoading}"
+                     HorizontalAlignment="Stretch"/>
+
+        <Grid Grid.Row="2"
+              ColumnDefinitions="2*,1,2*"
+              RowDefinitions="*,Auto">
+            <ListBox Grid.Row="0"
+                     Grid.Column="0"
+                     ItemsSource="{Binding Nodes}"
+                     SelectedItem="{Binding SelectedNode}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Tools.RevisionGraphNodeViewModel">
+                        <Border Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                Padding="{DynamicResource AppVar.Thickness.Tight}"
+                                BorderThickness="{DynamicResource AppVar.BorderThickness.Control}"
+                                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                Background="{DynamicResource AppBrush.Surface.Primary}"
+                                CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                            <Grid RowDefinitions="Auto,Auto,Auto"
+                                  ColumnDefinitions="Auto,Auto,*"
+                                  ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}"
+                                  RowSpacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <Label Grid.Row="0"
+                                       Grid.Column="0"
+                                       Classes="Ghost Blue"
+                                       Theme="{StaticResource TagLabel}"
+                                       Content="{Binding Revision}"/>
+                                <Label Grid.Row="0"
+                                       Grid.Column="1"
+                                       Classes="Ghost"
+                                       Theme="{StaticResource TagLabel}"
+                                       Content="{Binding Change}"/>
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="2"
+                                           Text="{Binding Action}"
+                                           VerticalAlignment="Center"
+                                           FontWeight="SemiBold"/>
+                                <TextBlock Grid.Row="1"
+                                           Grid.ColumnSpan="3"
+                                           Text="{Binding DescriptionFirstLine}"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Row="2"
+                                           Grid.Column="0"
+                                           Grid.ColumnSpan="2"
+                                           Text="{Binding User}"
+                                           Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                                <TextBlock Grid.Row="2"
+                                           Grid.Column="2"
+                                           Text="{Binding SubmittedAtText}"
+                                           HorizontalAlignment="Right"
+                                           Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <GridSplitter Grid.Row="0"
+                          Grid.Column="1"
+                          ShowsPreview="True"/>
+
+            <Border Grid.Row="0"
+                    Grid.Column="2"
+                    Padding="{DynamicResource AppVar.Thickness.Tight}"
+                    Background="{DynamicResource AppBrush.Surface.Base}">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*"
+                      RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock Grid.Row="0"
+                               Text="{Binding SelectedNode.RevisionSpec}"
+                               FontWeight="SemiBold"
+                               FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+                    <TextBlock Grid.Row="1"
+                               Text="{Binding SelectedNode.Action}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <TextBlock Grid.Row="2"
+                               Text="{Binding SelectedNode.User}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <TextBlock Grid.Row="3"
+                               Text="{Binding SelectedNode.SubmittedAtText}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <TextBlock Grid.Row="4"
+                               Text="{Binding SelectedNode.FileType}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <TextBox Grid.Row="5"
+                             Text="{Binding SelectedNode.Description}"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="True"/>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1"
+                    Grid.ColumnSpan="3"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                    BorderThickness="0,1,0,0"
+                    Padding="{DynamicResource AppVar.Thickness.Tight}">
+                <TextBlock Text="{Binding StatusText}"
+                           Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

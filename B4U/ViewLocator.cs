@@ -48,6 +48,7 @@ public partial class ViewLocator : IDataTemplate
         { typeof(CodeReviewDocumentViewModel), () => new CodeReviewDocumentView() },
         { typeof(CodeReviewListingViewModel), () => new CodeReviewListingView() },
         { typeof(MergeCopyToolViewModel), () => new MergeCopyToolView() },
+        { typeof(RevisionGraphToolViewModel), () => new RevisionGraphToolView() },
         { typeof(BranchDiffDocumentViewModel), () => new BranchDiffDocumentView() },
         
         // Dialog Base Views
