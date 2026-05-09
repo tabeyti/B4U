@@ -1,16 +1,35 @@
+using Avalonia;
+using System.Collections.Generic;
 using B4U.Models.RevisionGraph;
+using B4U.ViewModels;
+using ReactiveUI.SourceGenerators;
 
 namespace B4U.ViewModels.Tools;
 
-public sealed class RevisionGraphNodeViewModel
+public sealed partial class RevisionGraphNodeViewModel : ViewModelBase
 {
+    public const double NodeWidth = 220;
+    public const double NodeHeight = 96;
+
     public RevisionGraphNodeViewModel(RevisionGraphNode node, string? previousRevisionSpec)
     {
         Node = node;
         PreviousRevisionSpec = previousRevisionSpec;
+        InputConnector = new RevisionGraphConnectorViewModel(this, RevisionGraphConnectorFlow.Input);
+        OutputConnector = new RevisionGraphConnectorViewModel(this, RevisionGraphConnectorFlow.Output);
+        Inputs = [InputConnector];
+        Outputs = [OutputConnector];
     }
 
     public RevisionGraphNode Node { get; }
+
+    [Reactive] private Point _location;
+    [Reactive] private bool _isSelected;
+
+    public RevisionGraphConnectorViewModel InputConnector { get; }
+    public RevisionGraphConnectorViewModel OutputConnector { get; }
+    public IReadOnlyList<RevisionGraphConnectorViewModel> Inputs { get; }
+    public IReadOnlyList<RevisionGraphConnectorViewModel> Outputs { get; }
 
     public string DepotFile => Node.DepotFile;
 
@@ -47,4 +66,5 @@ public sealed class RevisionGraphNodeViewModel
             return newlineIndex < 0 ? Node.Description : Node.Description[..newlineIndex];
         }
     }
+
 }

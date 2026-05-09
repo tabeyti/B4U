@@ -110,8 +110,8 @@ public sealed class RevisionGraphService : IRevisionGraphService
         List<RevisionGraphEdge> edges = new(nodes.Count - 1);
         for (int i = 0; i < nodes.Count - 1; i++)
         {
-            RevisionGraphNode source = nodes[i];
-            RevisionGraphNode target = nodes[i + 1];
+            RevisionGraphNode source = nodes[i + 1];
+            RevisionGraphNode target = nodes[i];
             edges.Add(new RevisionGraphEdge(
                 source.Id,
                 target.Id,

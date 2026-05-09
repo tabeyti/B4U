@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
@@ -19,6 +20,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
 {
     private readonly ILogger _logger;
     private readonly IRevisionGraphService _revisionGraphService;
+    private readonly IRevisionGraphLayoutService _revisionGraphLayoutService;
     private readonly AppState _appState;
     private readonly IToolNavigationService _toolNavigationService;
     private readonly IDiffCoordinatorService _diffCoordinatorService;
@@ -38,11 +40,13 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     [Reactive] private bool _showIntegrationLabels = true;
 
     public ObservableCollection<RevisionGraphNodeViewModel> Nodes { get; } = [];
+    public ObservableCollection<RevisionGraphEdgeViewModel> Edges { get; } = [];
     public RevisionGraph? Graph { get; private set; }
 
     public RevisionGraphToolViewModel(
         ILogger logger,
         IRevisionGraphService revisionGraphService,
+        IRevisionGraphLayoutService revisionGraphLayoutService,
         AppState appState,
         IToolNavigationService toolNavigationService,
         IDiffCoordinatorService diffCoordinatorService,
@@ -52,6 +56,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     {
         _logger = logger;
         _revisionGraphService = revisionGraphService;
+        _revisionGraphLayoutService = revisionGraphLayoutService;
         _appState = appState;
         _toolNavigationService = toolNavigationService;
         _diffCoordinatorService = diffCoordinatorService;
@@ -106,12 +111,29 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     [ReactiveCommand]
     private async Task OpenChangelist()
     {
-        if (SelectedNode == null || SelectedNode.Change <= 0)
+        await OpenNodeChangelist(SelectedNode);
+    }
+
+    [ReactiveCommand]
+    private async Task OpenNodeChangelist(RevisionGraphNodeViewModel? node)
+    {
+        if (node == null || node.Change <= 0)
         {
             return;
         }
 
-        await _toolNavigationService.OpenSubmittedChangeByIdAsync(SelectedNode.Change);
+        await _toolNavigationService.OpenSubmittedChangeByIdAsync(node.Change);
+    }
+
+    [ReactiveCommand]
+    private void ResetLayout()
+    {
+        if (Graph == null)
+        {
+            return;
+        }
+
+        ApplyLayout(Graph);
     }
 
     [ReactiveCommand]
@@ -235,16 +257,51 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
 
     private void ApplyGraph(RevisionGraph graph)
     {
+        Edges.Clear();
         Nodes.Clear();
+        Dictionary<RevisionGraphNodeId, RevisionGraphNodeViewModel> nodesById = new(graph.Nodes.Count);
         for (int i = 0; i < graph.Nodes.Count; i++)
         {
             RevisionGraphNode node = graph.Nodes[i];
             string? previousRevisionSpec = i + 1 < graph.Nodes.Count
                 ? $"{graph.Nodes[i + 1].DepotFile}#{graph.Nodes[i + 1].Revision}"
                 : null;
-            Nodes.Add(new RevisionGraphNodeViewModel(node, previousRevisionSpec));
+            var nodeViewModel = new RevisionGraphNodeViewModel(node, previousRevisionSpec);
+            Nodes.Add(nodeViewModel);
+            nodesById[node.Id] = nodeViewModel;
+        }
+
+        ApplyLayout(graph);
+
+        for (int i = 0; i < graph.Edges.Count; i++)
+        {
+            RevisionGraphEdge edge = graph.Edges[i];
+            if (!nodesById.TryGetValue(edge.SourceId, out RevisionGraphNodeViewModel? sourceNode))
+            {
+                continue;
+            }
+
+            if (!nodesById.TryGetValue(edge.TargetId, out RevisionGraphNodeViewModel? targetNode))
+            {
+                continue;
+            }
+
+            Edges.Add(new RevisionGraphEdgeViewModel(edge, sourceNode, targetNode));
         }
 
         SelectedNode = Nodes.FirstOrDefault();
+    }
+
+    private void ApplyLayout(RevisionGraph graph)
+    {
+        var layout = _revisionGraphLayoutService.ComputeLayout(graph);
+        for (int i = 0; i < Nodes.Count; i++)
+        {
+            RevisionGraphNodeViewModel node = Nodes[i];
+            if (layout.TryGetValue(node.Node.Id, out RevisionGraphLayoutPosition position))
+            {
+                node.Location = new(position.X, position.Y);
+            }
+        }
     }
 }

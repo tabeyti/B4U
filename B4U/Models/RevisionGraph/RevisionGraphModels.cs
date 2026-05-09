@@ -39,6 +39,7 @@ public enum RevisionGraphEdgeKind
 }
 
 public readonly record struct RevisionGraphNodeId(string DepotFile, long Revision);
+public readonly record struct RevisionGraphLayoutPosition(double X, double Y);
 
 public sealed record RevisionGraphRequest(
     string DepotFile,

@@ -10,6 +10,28 @@ Build a modern revision graph tool for B4U that makes Perforce file history and 
 
 This is not a stream-management project. Streams can become one source of context later, but the graph should be useful today for normal depot files, classic branches, renamed files, and files that receive/carry integrations.
 
+## Status Update (2026-05-09)
+
+Milestone 0 and Milestone 1 are implemented in the current branch.
+
+Implemented now:
+
+- Local package consumed: `NodifyAvalonia.12.0.0-b4u.1`.
+- Tool registration is active in DI, `ViewLocator`, `ToolCatalogService`, and dock layout.
+- `IRevisionGraphService` + `RevisionGraphService` loads bounded file revisions from `p4 filelog`.
+- Revision graph canvas is backed by `NodifyEditor` with draggable nodes.
+- Connections are now attached to real Nodify node connectors (`NodeInput`/`NodeOutput`) rather than synthetic edge points.
+- Editor controls are present: `Fit`, `Focus` (bring selected into view), and `Reset Layout`.
+- Node-level changelist open is available from each node card via `OpenSubmittedChangeByIdAsync`.
+- Deterministic layout service exists and is tested.
+- Focused tests added: `RevisionGraphLayoutServiceTests` and `RevisionGraphProjectionTests`.
+
+Known current limits:
+
+- No first-degree integration edges yet (`p4 integrated` mapping is still pending).
+- No legend or relationship highlighting yet.
+- No follow-branch/content-history mode toggles yet.
+
 ## Why This Tool Matters
 
 The value is not "draw P4V again." B4U should make the revision graph an investigation surface:
@@ -79,31 +101,33 @@ Keep domain graph records independent from Avalonia and Nodify. Add UI projectio
 Suggested projection types:
 
 ```csharp
-public sealed partial class RevisionGraphNodeViewModel : ViewModelBase, IDisposable
+public sealed partial class RevisionGraphNodeViewModel : ViewModelBase
 {
-    public const double Width = 168;
-    public const double Height = 72;
+    public const double NodeWidth = 220;
+    public const double NodeHeight = 96;
 
-    public RevisionGraphNode Model { get; }
+    public RevisionGraphNode Node { get; }
 
     [Reactive] private Point _location;
     [Reactive] private bool _isSelected;
-    [Reactive] private Point _inputAnchor;
-    [Reactive] private Point _outputAnchor;
+
+    public RevisionGraphConnectorViewModel InputConnector { get; }
+    public RevisionGraphConnectorViewModel OutputConnector { get; }
+    public IReadOnlyList<RevisionGraphConnectorViewModel> Inputs { get; }
+    public IReadOnlyList<RevisionGraphConnectorViewModel> Outputs { get; }
 }
 
-public sealed partial class RevisionGraphEdgeViewModel : ViewModelBase, IDisposable
+public sealed class RevisionGraphEdgeViewModel : ViewModelBase
 {
-    public RevisionGraphEdge Model { get; }
+    public RevisionGraphEdge Edge { get; }
     public RevisionGraphNodeViewModel SourceNode { get; }
     public RevisionGraphNodeViewModel TargetNode { get; }
-
-    [Reactive] private Point _source;
-    [Reactive] private Point _target;
+    public RevisionGraphConnectorViewModel Output { get; }
+    public RevisionGraphConnectorViewModel Input { get; }
 }
 ```
 
-The projection layer should be rebuilt whenever the domain `RevisionGraph` changes. Dispose old edge/node projections before replacing collections so anchor subscriptions do not leak.
+The projection layer should be rebuilt whenever the domain `RevisionGraph` changes. In the current implementation, connectors publish anchors through Nodify control themes using `Anchor` with `Mode=OneWayToSource`, and connections bind to `Output.Anchor` and `Input.Anchor`.
 
 ## P4V Behaviors Worth Preserving
 
@@ -568,7 +592,7 @@ Acceptance:
 - `dotnet build B4U\B4U.csproj --no-restore` succeeds.
 - No raw Semi resource violations introduced in B4U feature XAML.
 
-### Milestone 1: File Revision Graph MVP
+### Milestone 1: File Revision Graph MVP (Completed)
 
 Goal: graph one selected file's own revisions.
 
@@ -593,6 +617,12 @@ Acceptance:
 - Selecting a node shows changelist, user, date, action, file type, description.
 - `Open Changelist`, `Diff Previous`, and `Get Revision` route through existing workflow services.
 - Unit tests cover graph builder ordering, node IDs, and revision edge creation.
+
+Completion notes:
+
+- Canvas moved from list-only prototype to `NodifyEditor` with node/edge projection.
+- Endpoint attachment issue fixed by using Nodify connector anchors instead of synthetic point math.
+- Toolbar now includes editor viewport/layout controls needed for investigation workflows.
 
 ### Milestone 2: First-Degree Integration Edges
 

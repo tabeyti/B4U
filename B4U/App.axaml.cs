@@ -236,6 +236,7 @@ public partial class App : Application
         SplatRegistrations.RegisterLazySingleton<ISearchQueryPlanner, SearchQueryPlanner>();
         SplatRegistrations.RegisterLazySingleton<ISearchService, SearchService>();
         SplatRegistrations.RegisterLazySingleton<IRevisionGraphService, RevisionGraphService>();
+        SplatRegistrations.RegisterLazySingleton<IRevisionGraphLayoutService, RevisionGraphLayoutService>();
         SplatRegistrations.RegisterLazySingleton<IUserCacheService, UserCacheService>();
         SplatRegistrations.RegisterLazySingleton<IUserAvatarService, UserAvatarService>();
         SplatRegistrations.RegisterLazySingleton<PerforceAuthenticationService>();
