@@ -151,4 +151,7 @@ public static class AppIconKeys
     public const string EntityTimer = "AppIcon.Entity.Timer";
     public const string EntityTriangle = "AppIcon.Entity.Triangle";
     public const string EntityWeb = "AppIcon.Entity.Web";
+    public const string GraphFit = "AppIcon.Graph.Fit";
+    public const string GraphFocus = "AppIcon.Graph.Focus";
+    public const string GraphReset = "AppIcon.Graph.Reset";
 }

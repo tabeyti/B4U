@@ -11,6 +11,30 @@
              d:DesignHeight="700"
              x:DataType="vmt:RevisionGraphToolViewModel"
              x:Class="B4U.Views.Tools.RevisionGraphToolView">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://B4U/Views/Tools/RevisionGraphTemplates.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <GeometryDrawing x:Key="RevisionGraph.SmallGridGeometry"
+                             Geometry="M0,0 L0,1 0.03,1 0.03,0.03 1,0.03 1,0 Z"
+                             Brush="{DynamicResource AppBrush.Border.Subtle}" />
+            <GeometryDrawing x:Key="RevisionGraph.LargeGridGeometry"
+                             Geometry="M0,0 L0,1 0.015,1 0.015,0.015 1,0.015 1,0 Z"
+                             Brush="{DynamicResource AppBrush.Border.Subtle}" />
+            <DrawingBrush x:Key="RevisionGraph.SmallGridLinesDrawingBrush"
+                          TileMode="Tile"
+                          DestinationRect="0,0,20,20"
+                          Transform="{Binding DpiScaledViewportTransform, ElementName=Editor}"
+                          Drawing="{StaticResource RevisionGraph.SmallGridGeometry}" />
+            <DrawingBrush x:Key="RevisionGraph.LargeGridLinesDrawingBrush"
+                          TileMode="Tile"
+                          Opacity="0.5"
+                          DestinationRect="0,0,200,200"
+                          Transform="{Binding DpiScaledViewportTransform, ElementName=Editor}"
+                          Drawing="{StaticResource RevisionGraph.LargeGridGeometry}" />
+        </ResourceDictionary>
+    </UserControl.Resources>
     <Grid RowDefinitions="Auto,1,*"
           RowSpacing="0">
         <Border Grid.Row="0"
@@ -18,79 +42,90 @@
                 Background="{DynamicResource AppBrush.Surface.Subtle}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="Auto,220,140,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
-                  ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                <TextBlock Grid.Column="0"
-                           VerticalAlignment="Center"
-                           Text="Revision Graph"
-                           FontWeight="SemiBold"/>
-                <TextBox Grid.Column="1"
+            <Grid RowDefinitions="Auto,Auto" 
+                  RowSpacing="8"
+                  HorizontalAlignment="Stretch">
+			    <TextBox Grid.Column="1"
                          Classes="Small"
                          IsReadOnly="True"
-                         Text="{Binding CurrentPath}"/>
-                <NumericUpDown Grid.Column="2"
-                               Classes="Small"
-                               Minimum="10"
-                               Maximum="5000"
-                               Increment="50"
-                               Value="{Binding MaxRevisions}"/>
-                <Button Grid.Column="3"
-                        Classes="Small"
-                        Command="{Binding RefreshCommand}">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
-                        <i:Icon Value="{DynamicResource AppIcon.Refresh}"/>
-                        <TextBlock Text="Refresh"/>
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="4"
-                        Classes="Small"
-                        Click="OnFitToScreenClick"
-                        ToolTip.Tip="Fit graph to view">
-                    <TextBlock Text="Fit"/>
-                </Button>
-                <Button Grid.Column="5"
-                        Classes="Small"
-                        Click="OnBringSelectedIntoViewClick"
-                        ToolTip.Tip="Bring selected revision into view">
-                    <TextBlock Text="Focus"/>
-                </Button>
-                <Button Grid.Column="6"
-                        Classes="Small"
-                        Command="{Binding ResetLayoutCommand}"
-                        ToolTip.Tip="Reset node positions">
-                    <TextBlock Text="Reset Layout"/>
-                </Button>
-                <Button Grid.Column="7"
-                        Classes="Small"
-                        Command="{Binding OpenChangelistCommand}">
-                    <TextBlock Text="Open CL"/>
-                </Button>
-                <Button Grid.Column="8"
-                        Classes="Small"
-                        Command="{Binding DiffPreviousCommand}">
-                    <TextBlock Text="Diff Prev"/>
-                </Button>
-                <Button Grid.Column="9"
-                        Classes="Small"
-                        Command="{Binding GetRevisionCommand}">
-                    <TextBlock Text="Get Rev"/>
-                </Button>
-                <Button Grid.Column="10"
-                        Classes="Small"
-                        Command="{Binding BlameRevisionCommand}">
-                    <TextBlock Text="Blame"/>
-                </Button>
-                <Button Grid.Column="11"
-                        Classes="Small"
-                        Command="{Binding CopyRevisionSpecCommand}">
-                    <TextBlock Text="Copy Spec"/>
-                </Button>
-                <TextBlock Grid.Column="12"
-                           HorizontalAlignment="Right"
-                           VerticalAlignment="Center"
-                           Text="{Binding ResultTotals}"
-                           Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                         Text="{Binding CurrentPath}"/>	
+                <Grid Grid.Row="1"
+                      ColumnDefinitions="Auto,220,140,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
+                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <NumericUpDown Grid.Column="2"
+                                   Classes="Small"
+                                   Minimum="10"
+                                   Maximum="5000"
+                                   Increment="50"
+                                   Value="{Binding MaxRevisions}"/>
+                    <Button Grid.Column="3"
+                            Theme="{StaticResource BorderlessButton}"
+                            Classes="Small"
+                            ToolTip.Tip="Refresh"
+                            Command="{Binding RefreshCommand}">
+                        <i:Icon Value="{DynamicResource AppIcon.Refresh}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+                    </Button>
+                    <Button Grid.Column="4"
+                            Theme="{StaticResource BorderlessButton}"
+                            Classes="Small"
+                            Click="OnFitToScreenClick"
+                            ToolTip.Tip="Fit graph to view">
+                        <i:Icon Value="{DynamicResource AppIcon.Graph.Fit}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+                    </Button>
+                    <Button Grid.Column="5"
+                            Theme="{StaticResource BorderlessButton}"
+                            Classes="Small"
+                            Click="OnBringSelectedIntoViewClick"
+                            ToolTip.Tip="Bring selected revision into view">
+                        <i:Icon Value="{DynamicResource AppIcon.Graph.Focus}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+                    </Button>
+                    <Button Grid.Column="6"
+                            Theme="{StaticResource BorderlessButton}"
+                            Classes="Small"
+                            Command="{Binding ResetLayoutCommand}"
+                            ToolTip.Tip="Reset node positions">
+                        <i:Icon Value="{DynamicResource AppIcon.Graph.Reset}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+                    </Button>
+                    <u:ToolBarSeparator/>
+                    <Button Grid.Column="7"
+                            Classes="Small"
+                            Command="{Binding OpenChangelistCommand}">
+                        <TextBlock Text="Open CL"/>
+                    </Button>
+                    <Button Grid.Column="8"
+                            Classes="Small"
+                            Command="{Binding DiffPreviousCommand}">
+                        <TextBlock Text="Diff Prev"/>
+                    </Button>
+                    <Button Grid.Column="9"
+                            Classes="Small"
+                            Command="{Binding GetRevisionCommand}">
+                        <TextBlock Text="Get Rev"/>
+                    </Button>
+                    <Button Grid.Column="10"
+                            Classes="Small"
+                            Command="{Binding BlameRevisionCommand}">
+                        <TextBlock Text="Blame"/>
+                    </Button>
+                    <Button Grid.Column="11"
+                            Classes="Small"
+                            Command="{Binding CopyRevisionSpecCommand}">
+                        <TextBlock Text="Copy Spec"/>
+                    </Button>
+                    <CheckBox Grid.Column="12"
+                              VerticalAlignment="Center"
+                              IsChecked="{Binding ShowOnlyRelatedToSelection}"
+                              Content="Related only"/>
+                    <CheckBox Grid.Column="13"
+                              VerticalAlignment="Center"
+                              IsChecked="{Binding ShowIntegrationLabels}"
+                              Content="Edge labels"/>
+                    <TextBlock Grid.Column="14"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center"
+                               Text="{Binding ResultTotals}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                </Grid>
             </Grid>
         </Border>
 
@@ -111,12 +146,20 @@
                                  SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
                                  GridCellSize="5"
                                  MinViewportZoom="0.3"
+                                 Background="Transparent"
                                  MaxViewportZoom="2.5"
                                  DisableAutoPanning="True"
                                  BringIntoViewSpeed="900"
-                                 BringIntoViewMaxDuration="0.35"
-                                 Background="{DynamicResource AppBrush.Surface.Primary}">
+                                 BringIntoViewMaxDuration="0.35">
                 <nodify:NodifyEditor.Resources>
+                    <ControlTemplate x:Key="RevisionGraph.ConnectorCircleTemplate"
+                                     TargetType="TemplatedControl">
+                        <Ellipse Width="14"
+                                 Height="14"
+                                 Stroke="{TemplateBinding BorderBrush}"
+                                 Fill="{TemplateBinding Background}"
+                                 StrokeThickness="2" />
+                    </ControlTemplate>
                     <ControlTheme TargetType="{x:Type nodify:Connector}"
                                   x:Key="{x:Type nodify:Connector}"
                                   x:DataType="vmt:RevisionGraphConnectorViewModel"
@@ -130,10 +173,14 @@
                                   BasedOn="{StaticResource {x:Type nodify:NodeInput}}">
                         <Setter Property="Anchor" Value="{Binding Anchor, Mode=OneWayToSource}" />
                         <Setter Property="IsConnected" Value="{Binding IsConnected}" />
-                        <Setter Property="Width" Value="12" />
-                        <Setter Property="Height" Value="12" />
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
-                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Strong}" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
+                        <Style Selector="^ /template/ TemplatedControl#PART_Connector">
+                            <Setter Property="Margin" Value="0" />
+                        </Style>
+                        <Style Selector="^:connected /template/ TemplatedControl#PART_Connector">
+                            <Setter Property="Background" Value="{DynamicResource NodifyEditor.BackgroundBrush}" />
+                        </Style>
                     </ControlTheme>
                     <ControlTheme TargetType="{x:Type nodify:NodeOutput}"
                                   x:Key="{x:Type nodify:NodeOutput}"
@@ -141,100 +188,56 @@
                                   BasedOn="{StaticResource {x:Type nodify:NodeOutput}}">
                         <Setter Property="Anchor" Value="{Binding Anchor, Mode=OneWayToSource}" />
                         <Setter Property="IsConnected" Value="{Binding IsConnected}" />
-                        <Setter Property="Width" Value="12" />
-                        <Setter Property="Height" Value="12" />
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
-                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Strong}" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
+                        <Style Selector="^ /template/ TemplatedControl#PART_Connector">
+                            <Setter Property="Margin" Value="0" />
+                        </Style>
+                        <Style Selector="^:connected /template/ TemplatedControl#PART_Connector">
+                            <Setter Property="Background" Value="{DynamicResource NodifyEditor.BackgroundBrush}" />
+                        </Style>
                     </ControlTheme>
                 </nodify:NodifyEditor.Resources>
 
                 <nodify:NodifyEditor.ItemContainerTheme>
-                    <ControlTheme TargetType="{x:Type nodify:ItemContainer}"
-                                  x:DataType="vmt:RevisionGraphNodeViewModel"
-                                  BasedOn="{StaticResource {x:Type nodify:ItemContainer}}">
-                        <Setter Property="Location" Value="{Binding Location, Mode=TwoWay}" />
-                        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
-                        <Setter Property="Width" Value="220" />
-                        <Setter Property="Height" Value="96" />
-                    </ControlTheme>
+                    <StaticResource ResourceKey="RevisionGraph.ItemContainerTheme" />
                 </nodify:NodifyEditor.ItemContainerTheme>
 
                 <nodify:NodifyEditor.DataTemplates>
-                    <DataTemplate x:DataType="vmt:RevisionGraphNodeViewModel">
-                        <nodify:Node Input="{Binding Inputs}"
-                                     Output="{Binding Outputs}"
-                                     Content="{Binding}">
-                            <nodify:Node.ContentTemplate>
-                                <DataTemplate x:DataType="vmt:RevisionGraphNodeViewModel">
-                                    <Border Padding="{DynamicResource AppVar.Thickness.Tight}"
-                                            BorderThickness="{DynamicResource AppVar.BorderThickness.Control}"
-                                            BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-                                            Background="{DynamicResource AppBrush.Surface.Primary}"
-                                            CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
-                                        <Grid RowDefinitions="Auto,Auto,Auto"
-                                              ColumnDefinitions="Auto,Auto,*,Auto"
-                                              ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}"
-                                              RowSpacing="{DynamicResource AppVar.Spacing.ExtraTight}">
-                                            <Label Grid.Row="0"
-                                                   Grid.Column="0"
-                                                   Classes="Ghost Blue"
-                                                   Theme="{StaticResource TagLabel}"
-                                                   Content="{Binding Revision}"/>
-                                            <Label Grid.Row="0"
-                                                   Grid.Column="1"
-                                                   Classes="Ghost"
-                                                   Theme="{StaticResource TagLabel}"
-                                                   Content="{Binding Change}"/>
-                                            <TextBlock Grid.Row="0"
-                                                       Grid.Column="2"
-                                                       Text="{Binding Action}"
-                                                       VerticalAlignment="Center"
-                                                       FontWeight="SemiBold"/>
-                                            <Button Grid.Row="0"
-                                                    Grid.Column="3"
-                                                    Classes="Small"
-                                                    Command="{Binding $parent[UserControl].((vmt:RevisionGraphToolViewModel)DataContext).OpenNodeChangelistCommand}"
-                                                    CommandParameter="{Binding}"
-                                                    ToolTip.Tip="Open changelist details">
-                                                <TextBlock Text="CL"/>
-                                            </Button>
-                                            <TextBlock Grid.Row="1"
-                                                       Grid.ColumnSpan="4"
-                                                       Text="{Binding DescriptionFirstLine}"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Grid.Row="2"
-                                                       Grid.Column="0"
-                                                       Grid.ColumnSpan="2"
-                                                       Text="{Binding User}"
-                                                       Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                                            <TextBlock Grid.Row="2"
-                                                       Grid.Column="2"
-                                                       Grid.ColumnSpan="2"
-                                                       Text="{Binding SubmittedAtText}"
-                                                       HorizontalAlignment="Right"
-                                                       Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </nodify:Node.ContentTemplate>
-                        </nodify:Node>
-                    </DataTemplate>
+                    <StaticResource ResourceKey="RevisionGraph.NodeTemplate" />
                 </nodify:NodifyEditor.DataTemplates>
 
                 <nodify:NodifyEditor.ConnectionTemplate>
-                    <DataTemplate x:DataType="vmt:RevisionGraphEdgeViewModel">
-                        <nodify:StepConnection Source="{Binding Output.Anchor}"
-                                               Target="{Binding Input.Anchor}"
-                                               SourcePosition="Right"
-                                               TargetPosition="Left"
-                                               Fill="Transparent"
-                                               Stroke="{DynamicResource AppBrush.Text.Secondary}"
-                                               SourceOffsetMode="None"
-                                               TargetOffsetMode="None"
-                                               StrokeThickness="2"/>
-                    </DataTemplate>
+                    <StaticResource ResourceKey="RevisionGraph.ConnectionTemplate" />
                 </nodify:NodifyEditor.ConnectionTemplate>
             </nodify:NodifyEditor>
+
+            <Grid Grid.Row="0"
+                  Grid.Column="0"
+                  Background="{StaticResource RevisionGraph.LargeGridLinesDrawingBrush}"
+                  Panel.ZIndex="-2" />
+            <Grid Grid.Row="0"
+                  Grid.Column="0"
+                  Background="{StaticResource RevisionGraph.SmallGridLinesDrawingBrush}"
+                  Panel.ZIndex="-1" />
+
+            <nodify:Minimap Grid.Row="0"
+                            Grid.Column="0"
+                            ItemsSource="{Binding ItemsSource, ElementName=Editor}"
+                            ViewportSize="{Binding ViewportSize, ElementName=Editor}"
+                            ViewportLocation="{Binding ViewportLocation, ElementName=Editor}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Width="260"
+                            Height="160"
+                            Margin="{DynamicResource AppVar.Thickness.Tight}">
+                <nodify:Minimap.ItemTemplate>
+                    <StaticResource ResourceKey="RevisionGraph.MinimapItemTemplate" />
+                </nodify:Minimap.ItemTemplate>
+                <nodify:Minimap.ItemContainerTheme>
+                    <StaticResource ResourceKey="RevisionGraph.MinimapItemTheme" />
+                </nodify:Minimap.ItemContainerTheme>
+            </nodify:Minimap>
 
             <GridSplitter Grid.Row="0"
                           Grid.Column="1"
@@ -244,7 +247,7 @@
                     Grid.Column="2"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
                     Background="{DynamicResource AppBrush.Surface.Base}">
-                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*"
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,*"
                       RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBlock Grid.Row="0"
                                Text="{Binding SelectedNode.RevisionSpec}"
@@ -266,7 +269,31 @@
                              Text="{Binding SelectedNode.Description}"
                              IsReadOnly="True"
                              TextWrapping="Wrap"
-                             AcceptsReturn="True"/>
+                             AcceptsReturn="True"
+                             MinHeight="92"/>
+
+                    <TextBlock Grid.Row="6"
+                               Text="Related Edges"
+                               FontWeight="SemiBold"/>
+                    <ListBox Grid.Row="7"
+                             ItemsSource="{Binding SelectedRelationships}"
+                             SelectedItem="{Binding SelectedRelationship, Mode=TwoWay}"
+                             MinHeight="84">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vmt:RevisionGraphEdgeViewModel">
+                                <TextBlock Text="{Binding DisplayText}"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Grid.Row="8"
+                               Text="Selected Edge"
+                               FontWeight="SemiBold"/>
+                    <TextBlock Grid.Row="9"
+                               Text="{Binding SelectedRelationship.DisplayText}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
                 </Grid>
             </Border>
 

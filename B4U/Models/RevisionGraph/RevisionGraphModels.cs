@@ -35,6 +35,18 @@ public enum RevisionGraphNodeKind
 public enum RevisionGraphEdgeKind
 {
     RevisionNext,
+    BranchFrom,
+    BranchInto,
+    MergeFrom,
+    MergeInto,
+    CopyFrom,
+    CopyInto,
+    Ignored,
+    DeleteFrom,
+    DeleteInto,
+    Undo,
+    UndoneBy,
+    Rename,
     Unknown
 }
 

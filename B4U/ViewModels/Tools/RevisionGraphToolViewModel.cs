@@ -35,12 +35,14 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     [Reactive] private string _statusText = "Select a file and open Revision Graph.";
     [Reactive] private int _maxRevisions = 200;
     [Reactive] private RevisionGraphNodeViewModel? _selectedNode;
+    [Reactive] private RevisionGraphEdgeViewModel? _selectedRelationship;
     [Reactive] private string _resultTotals = "0 nodes";
     [Reactive] private bool _showOnlyRelatedToSelection;
     [Reactive] private bool _showIntegrationLabels = true;
 
     public ObservableCollection<RevisionGraphNodeViewModel> Nodes { get; } = [];
     public ObservableCollection<RevisionGraphEdgeViewModel> Edges { get; } = [];
+    public ObservableCollection<RevisionGraphEdgeViewModel> SelectedRelationships { get; } = [];
     public RevisionGraph? Graph { get; private set; }
 
     public RevisionGraphToolViewModel(
@@ -80,6 +82,12 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         this.WhenAnyValue(vm => vm.Nodes.Count)
             .Select(count => $"{count} nodes")
             .BindTo(this, vm => vm.ResultTotals);
+
+        this.WhenAnyValue(vm => vm.SelectedNode, vm => vm.ShowOnlyRelatedToSelection)
+            .Subscribe(_ => RefreshRelationshipState());
+
+        this.WhenAnyValue(vm => vm.ShowIntegrationLabels)
+            .Subscribe(showLabels => ApplyIntegrationLabelVisibility(showLabels));
 
         _appState.WhenAnyValue(state => state.ActiveFileRecord)
             .Where(record => record != null)
@@ -289,6 +297,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             Edges.Add(new RevisionGraphEdgeViewModel(edge, sourceNode, targetNode));
         }
 
+        RefreshRelationshipState();
         SelectedNode = Nodes.FirstOrDefault();
     }
 
@@ -304,4 +313,61 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             }
         }
     }
+
+    private void RefreshRelationshipState()
+    {
+        SelectedRelationships.Clear();
+
+        bool hasSelection = SelectedNode != null;
+        for (int i = 0; i < Nodes.Count; i++)
+        {
+            RevisionGraphNodeViewModel node = Nodes[i];
+            bool related = !hasSelection || node == SelectedNode || IsNodeRelated(node);
+            node.IsVisible = !ShowOnlyRelatedToSelection || related;
+            node.Opacity = hasSelection && node != SelectedNode && !related ? 0.25d : 1d;
+        }
+
+        for (int i = 0; i < Edges.Count; i++)
+        {
+            RevisionGraphEdgeViewModel edge = Edges[i];
+            bool related = hasSelection && SelectedNode != null && edge.IsRelatedTo(SelectedNode);
+            edge.SetHighlightState(related, hasSelection);
+            edge.IsVisible = !ShowOnlyRelatedToSelection || !hasSelection || related;
+            if (related)
+            {
+                SelectedRelationships.Add(edge);
+            }
+        }
+
+        SelectedRelationship = SelectedRelationships.FirstOrDefault();
+    }
+
+    private void ApplyIntegrationLabelVisibility(bool showLabels)
+    {
+        for (int i = 0; i < Edges.Count; i++)
+        {
+            Edges[i].SetShowLabel(showLabels);
+        }
+    }
+
+    private bool IsNodeRelated(RevisionGraphNodeViewModel node)
+    {
+        if (SelectedNode == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < Edges.Count; i++)
+        {
+            RevisionGraphEdgeViewModel edge = Edges[i];
+            if ((edge.SourceNode == SelectedNode && edge.TargetNode == node) ||
+                (edge.TargetNode == SelectedNode && edge.SourceNode == node))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
 }

@@ -25,6 +25,8 @@ public sealed partial class RevisionGraphNodeViewModel : ViewModelBase
 
     [Reactive] private Point _location;
     [Reactive] private bool _isSelected;
+    [Reactive] private double _opacity = 1d;
+    [Reactive] private bool _isVisible = true;
 
     public RevisionGraphConnectorViewModel InputConnector { get; }
     public RevisionGraphConnectorViewModel OutputConnector { get; }

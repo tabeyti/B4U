@@ -156,4 +156,7 @@
     <x:String x:Key="AppIcon.Entity.CircleSmall">mdi-circle-small</x:String>
     <x:String x:Key="AppIcon.Status.RadioBlank">mdi-radiobox-blank</x:String>
     <x:String x:Key="AppIcon.Status.AlertCircleOutline">mdi-alert-circle-outline</x:String>
+    <x:String x:Key="AppIcon.Graph.Fit">mdi-fit-to-screen</x:String>
+    <x:String x:Key="AppIcon.Graph.Focus">mdi-image-filter-center-focus</x:String>
+    <x:String x:Key="AppIcon.Graph.Reset">mdi-restore</x:String>
 </ResourceDictionary>

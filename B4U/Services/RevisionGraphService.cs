@@ -42,15 +42,25 @@ public sealed class RevisionGraphService : IRevisionGraphService
 
         List<RevisionGraphNode> nodes = BuildNodes(fileLog);
         List<RevisionGraphEdge> edges = BuildRevisionEdges(nodes);
+        HashSet<RevisionGraphNodeId> existingNodeIds = new(nodes.Count);
+        foreach (RevisionGraphNode node in nodes)
+        {
+            existingNodeIds.Add(node.Id);
+        }
+
+        List<RevisionGraphLane> lanes = [new RevisionGraphLane(fileLog.DepotFile, 0)];
+
+        IReadOnlyList<IntegratedRecord> integratedRecords = await _perforceService.IntegratedAsync(request.DepotFile, cancellationToken).ConfigureAwait(false);
+        AppendIntegrationProjection(nodes, edges, lanes, existingNodeIds, integratedRecords);
 
         RevisionGraphNodeId? focusNodeId = nodes.Count > 0 ? nodes[0].Id : null;
         bool isTruncated = nodes.Count >= maxRevisions;
         return new RevisionGraph(
-            [new RevisionGraphLane(fileLog.DepotFile, 0)],
+            lanes,
             nodes,
             edges,
             focusNodeId,
-            new RevisionGraphSummary(nodes.Count, edges.Count, 1, isTruncated));
+            new RevisionGraphSummary(nodes.Count, edges.Count, lanes.Count, isTruncated));
     }
 
     private List<RevisionGraphNode> BuildNodes(FileLogRecord fileLog)
@@ -146,6 +156,100 @@ public sealed class RevisionGraphService : IRevisionGraphService
             "undo" => RevisionGraphNodeKind.Undo,
             _ => RevisionGraphNodeKind.Unknown
         };
+    }
+
+    private static void AppendIntegrationProjection(
+        List<RevisionGraphNode> nodes,
+        List<RevisionGraphEdge> edges,
+        List<RevisionGraphLane> lanes,
+        HashSet<RevisionGraphNodeId> existingNodeIds,
+        IReadOnlyList<IntegratedRecord> integratedRecords)
+    {
+        if (integratedRecords.Count == 0)
+        {
+            return;
+        }
+
+        Dictionary<string, int> laneByDepotFile = new(StringComparer.Ordinal);
+        for (int i = 0; i < lanes.Count; i++)
+        {
+            laneByDepotFile[lanes[i].DepotFile] = lanes[i].Index;
+        }
+
+        for (int i = 0; i < integratedRecords.Count; i++)
+        {
+            IntegratedRecord record = integratedRecords[i];
+            if (!RevisionGraphIntegrationNormalizer.TryParseRepresentativeRevision(record.FromRev, out long fromRevision))
+            {
+                continue;
+            }
+
+            if (!RevisionGraphIntegrationNormalizer.TryParseRepresentativeRevision(record.ToRev, out long toRevision))
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(record.FromFile) || string.IsNullOrWhiteSpace(record.ToFile))
+            {
+                continue;
+            }
+
+            var sourceId = new RevisionGraphNodeId(record.FromFile, fromRevision);
+            var targetId = new RevisionGraphNodeId(record.ToFile, toRevision);
+
+            EnsurePlaceholderNode(nodes, existingNodeIds, sourceId, record.How);
+            EnsurePlaceholderNode(nodes, existingNodeIds, targetId, record.How);
+            EnsureLane(lanes, laneByDepotFile, record.FromFile);
+            EnsureLane(lanes, laneByDepotFile, record.ToFile);
+
+            RevisionGraphEdgeKind edgeKind = RevisionGraphIntegrationNormalizer.ToEdgeKind(record.How);
+            edges.Add(new RevisionGraphEdge(
+                sourceId,
+                targetId,
+                edgeKind,
+                record.How,
+                string.IsNullOrWhiteSpace(record.Change) ? null : record.Change,
+                false,
+                edgeKind is RevisionGraphEdgeKind.Undo or RevisionGraphEdgeKind.UndoneBy));
+        }
+    }
+
+    private static void EnsurePlaceholderNode(
+        List<RevisionGraphNode> nodes,
+        HashSet<RevisionGraphNodeId> existingNodeIds,
+        RevisionGraphNodeId nodeId,
+        string how)
+    {
+        if (existingNodeIds.Contains(nodeId))
+        {
+            return;
+        }
+
+        var node = new RevisionGraphNode(
+            nodeId,
+            nodeId.DepotFile,
+            nodeId.Revision,
+            0,
+            how,
+            DateTimeOffset.UnixEpoch,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            RevisionGraphNodeKind.Unknown);
+        nodes.Add(node);
+        existingNodeIds.Add(nodeId);
+    }
+
+    private static void EnsureLane(List<RevisionGraphLane> lanes, Dictionary<string, int> laneByDepotFile, string depotFile)
+    {
+        if (laneByDepotFile.ContainsKey(depotFile))
+        {
+            return;
+        }
+
+        int nextIndex = lanes.Count;
+        lanes.Add(new RevisionGraphLane(depotFile, nextIndex));
+        laneByDepotFile[depotFile] = nextIndex;
     }
 
     private static int MinCount(params int[] values)

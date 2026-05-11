@@ -12,7 +12,7 @@ This is not a stream-management project. Streams can become one source of contex
 
 ## Status Update (2026-05-09)
 
-Milestone 0 and Milestone 1 are implemented in the current branch.
+Milestone 0, Milestone 1, and Milestone 2 are implemented in the current branch.
 
 Implemented now:
 
@@ -25,12 +25,16 @@ Implemented now:
 - Node-level changelist open is available from each node card via `OpenSubmittedChangeByIdAsync`.
 - Deterministic layout service exists and is tested.
 - Focused tests added: `RevisionGraphLayoutServiceTests` and `RevisionGraphProjectionTests`.
+- First-degree integration edges are loaded from `p4 integrated` and normalized into distinct edge kinds.
+- Related-file lanes and placeholder integration endpoint nodes are projected when needed.
+- Graph legend panel, selected-node relationship list, and selected-edge details are available.
+- Selection-driven relationship highlighting is implemented, plus `Related only` filtering.
+- Edge color semantics are now mapped by edge kind and exposed in the legend.
 
 Known current limits:
 
-- No first-degree integration edges yet (`p4 integrated` mapping is still pending).
-- No legend or relationship highlighting yet.
 - No follow-branch/content-history mode toggles yet.
+- Edge labels are currently shown through edge tooltips and right-pane relationship details, not inline canvas text.
 
 ## Why This Tool Matters
 
@@ -384,6 +388,8 @@ Edge kinds:
 - Rename
 - UnknownIntegration
 
+Note: current implementation uses `Unknown` for fallback edge kind.
+
 ## Service Design
 
 Add a small interface:
@@ -647,6 +653,12 @@ Acceptance:
 - Branch, merge, copy, ignored, and undo relationships display with distinct edge kinds.
 - Edge details show source/target revision specs and integration action.
 - Tests cover tagged `fromFile`/`toFile` normalization and revision range parsing.
+
+Completion notes:
+
+- `RevisionGraphIntegrationNormalizer` maps `How` strings to `RevisionGraphEdgeKind` and parses representative revisions from ranges like `#3,#5` and `#none,#1`.
+- `RevisionGraphService` now creates integration edges, adds lanes for related files, and emits placeholder nodes when integration endpoints are outside the bounded filelog set.
+- ViewModel/view now provide legend, relationship highlighting, selected-edge details, and a related-only visibility mode.
 
 ### Milestone 3: Follow Branch History And Filters
 
