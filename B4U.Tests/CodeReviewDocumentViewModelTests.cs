@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using B4U.Models.CodeReview;
 using B4U.Services.Base;
 using B4U.Tests.Stubs;
 using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.CodeReview;
+using ReactiveUI;
 
 namespace B4U.Tests;
 
@@ -357,6 +359,45 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.False(vm.IsActionBusy);
     }
 
+    [Fact]
+    public async Task NavigateToCommentLine_EnsuresDiffToolVisible()
+    {
+        var diffToolProvider = new TestDiffToolProvider();
+        var vm = new CodeReviewDocumentViewModel(
+            Serilog.Log.Logger,
+            new StubCodeReviewService(),
+            new CodeReviewStubSwarmService(),
+            new StubDiffCoordinatorService(),
+            diffToolProvider);
+
+        vm.ReviewId = 101;
+        var depotPath = "//depot/main/test.txt";
+        vm.FilesVm.Files.Add(new CodeReviewFileChange { DepotPath = depotPath, Action = "edit", RelativePath = "test.txt" });
+        vm.FilesVm.SelectedFile = vm.FilesVm.Files[0];
+
+        var thread = new CodeReviewThread
+        {
+            ThreadId = 1,
+            FilePath = depotPath,
+            RightLine = 7,
+            RootComment = new CodeReviewComment { CommentId = 1, Author = "alice", Body = "line", CreatedUtc = DateTime.UtcNow },
+            Replies = []
+        };
+
+        vm.ThreadsVm.Initialize(vm.ReviewId, [thread]);
+        vm.ThreadsVm.SetSelectedFile(depotPath);
+
+        MethodInfo? attachMethod = typeof(CodeReviewDocumentViewModel).GetMethod(
+            "AttachReviewContextToPreviewDiff",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(attachMethod);
+        attachMethod!.Invoke(vm, null);
+
+        await vm.ThreadsVm.NavigateToCommentLineAsync(thread);
+
+        Assert.True(diffToolProvider.EnsureVisibleCalled);
+    }
+
     // ──────────────────────────────────────────────────────────────
     // Helpers
     // ──────────────────────────────────────────────────────────────
@@ -468,6 +509,48 @@ public sealed class CodeReviewDocumentViewModelTests
     private sealed class StubDiffToolProvider : IDiffToolProvider
     {
         public DiffToolViewModel GetDiffTool() => throw new NotImplementedException();
+        public void EnsureDiffToolVisible() { }
         public DiffDocumentViewModel? GetPreviewDocument() => null;
+    }
+
+    private sealed class TestDiffToolProvider : IDiffToolProvider
+    {
+        public bool EnsureVisibleCalled { get; private set; }
+
+        private readonly DiffDocumentViewModel _previewDocument = new(
+            new FakeLogger(),
+            new B4U.Perforce.PerforceService(new FakeLogger()),
+            new FakeClipboardService(),
+            new FakeNotificationService());
+
+        public DiffToolViewModel GetDiffTool() => throw new NotImplementedException();
+
+        public void EnsureDiffToolVisible()
+        {
+            EnsureVisibleCalled = true;
+        }
+
+        public DiffDocumentViewModel? GetPreviewDocument() => _previewDocument;
+    }
+
+    private sealed class FakeLogger : Serilog.ILogger
+    {
+        public void Write(Serilog.Events.LogEvent logEvent) { }
+    }
+
+    private sealed class FakeClipboardService : IClipboardService
+    {
+        public Task<bool> SetTextAsync(string text) => Task.FromResult(true);
+    }
+
+    private sealed class FakeNotificationService : INotificationService
+    {
+        public string Message { get; set; } = string.Empty;
+        public Interaction<Avalonia.Controls.Notifications.Notification, bool> NotifyInteraction { get; } = new();
+        public Task NotifySuccess(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyInfo(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyWarning(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyError(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyError(Exception ex, string? message = null, string? title = null) => Task.CompletedTask;
     }
 }

@@ -169,6 +169,12 @@ public class DockFactory : Factory, IDiffToolProvider
     }
 
     /// <inheritdoc />
+    public void EnsureDiffToolVisible()
+    {
+        ShowTool(_diffToolViewModel);
+    }
+
+    /// <inheritdoc />
     public DiffDocumentViewModel? GetPreviewDocument() => 
         _diffToolViewModel.PreviewDocument;
 

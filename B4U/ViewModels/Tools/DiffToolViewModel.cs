@@ -180,6 +180,20 @@ public partial class DiffToolViewModel : ToolViewModelBase
         await OpenSnapshotAsync(CloneFileDiff(sourceDocument.FileDiff), 0, sourceDocument);
     }
 
+    /// <summary>
+    /// Activates the diff tool in its owner dock so preview interactions are visible.
+    /// </summary>
+    public void EnsureVisible()
+    {
+        if (Owner is not IDock ownerDock)
+        {
+            return;
+        }
+
+        ownerDock.ActiveDockable = this;
+        _documentFactory?.SetFocusedDockable(ownerDock, this);
+    }
+
     public void Reset()
     {
         if (DocumentDock?.VisibleDockables != null)

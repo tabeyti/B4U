@@ -521,6 +521,7 @@ public partial class CodeReviewDocumentViewModel : Document
             },
             NavigateToCommentLineAsync = async (rightLine) =>
             {
+                _diffToolProvider.EnsureDiffToolVisible();
                 DiffDocumentViewModel? doc = _diffToolProvider.GetPreviewDocument();
                 if (doc != null)
                 {

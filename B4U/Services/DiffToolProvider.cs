@@ -22,5 +22,8 @@ public sealed class DiffToolProvider : IDiffToolProvider
     public DiffToolViewModel GetDiffTool() => _diffToolViewModel;
 
     /// <inheritdoc />
+    public void EnsureDiffToolVisible() => _diffToolViewModel.EnsureVisible();
+
+    /// <inheritdoc />
     public DiffDocumentViewModel? GetPreviewDocument() => _diffToolViewModel.PreviewDocument;
 }

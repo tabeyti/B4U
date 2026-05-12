@@ -14,6 +14,11 @@ public interface IDiffToolProvider
     DiffToolViewModel GetDiffTool();
 
     /// <summary>
+    /// Ensures the diff tool is visible/active in the layout before interaction.
+    /// </summary>
+    void EnsureDiffToolVisible();
+
+    /// <summary>
     /// Gets the live preview diff document, if one exists.
     /// </summary>
     DiffDocumentViewModel? GetPreviewDocument();
