@@ -198,6 +198,72 @@ public static partial class PerforceServiceExtensions
         return null;
     }
 
+    /// <summary>
+    /// Gets a host-unlocked Perforce login ticket suitable for Swarm API authentication.
+    /// This uses <c>p4 login -ap</c> and requires an available password.
+    /// </summary>
+    public static async Task<string?> GetHostUnlockedLoginTicketAsync(
+        this PerforceService svc,
+        string? password = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(svc.Port) || string.IsNullOrEmpty(svc.User) || string.IsNullOrEmpty(svc.Client))
+        {
+            svc.Logger.Warning("Cannot get host-unlocked login ticket: Port, User, or Client not configured");
+            return null;
+        }
+
+        string? effectivePassword = string.IsNullOrWhiteSpace(password)
+            ? svc.Password
+            : password;
+        if (string.IsNullOrWhiteSpace(effectivePassword))
+        {
+            svc.Logger.Debug("Cannot get host-unlocked login ticket for user {User}: no password is available", svc.User);
+            return null;
+        }
+
+        try
+        {
+            string? previousPassword = svc.Password;
+            try
+            {
+                // Force stdin-based login so we do not rely on the default ticket path or emit -P on the CLI.
+                svc.Password = null;
+                string? response = await svc.RunCliTextWithInputAsync(
+                    "login",
+                    ["-ap"],
+                    () => $"{effectivePassword}{Environment.NewLine}").ConfigureAwait(false);
+
+                if (string.IsNullOrWhiteSpace(response))
+                {
+                    svc.Logger.Warning("p4 login -ap returned no output for user {User}", svc.User);
+                    return null;
+                }
+
+                string[] tokens = response
+                    .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                string? ticket = tokens.FirstOrDefault(token =>
+                    token.Length >= 16 && token.All(static c => Uri.IsHexDigit(c)));
+                if (!string.IsNullOrWhiteSpace(ticket))
+                {
+                    return ticket.Trim();
+                }
+
+                svc.Logger.Warning("p4 login -ap returned output but no ticket could be parsed for user {User}: {Response}", svc.User, response.Trim());
+                return null;
+            }
+            finally
+            {
+                svc.Password = previousPassword;
+            }
+        }
+        catch (Exception ex)
+        {
+            svc.Logger.Error(ex, "Failed to retrieve host-unlocked login ticket for user {User}", svc.User);
+            return null;
+        }
+    }
+
     public static async Task<InfoRecord?> GetInfo(this PerforceService svc)
     {
         var output = string.Empty;

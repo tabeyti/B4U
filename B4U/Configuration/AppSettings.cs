@@ -52,7 +52,9 @@ namespace B4U.Configuration
         public string? Username { get; set; }
         
         /// <summary>
-        /// P4 ticket or password for Swarm authentication
+        /// Explicit Swarm authentication ticket override.
+        /// When set, B4U prefers this value over the default ticket found in the local P4 ticket file.
+        /// Use a host-unlocked ticket from <c>p4 login -ap</c> when Swarm rejects the normal login ticket.
         /// </summary>
         public string? Ticket { get; set; }
         

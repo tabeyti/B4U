@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using B4U.Configuration;
 using B4U.Perforce;
 using B4U.Services.Base;
 using B4U.ViewModels.Dialogs;
@@ -20,6 +21,7 @@ namespace B4U.Services
         private readonly ConnectionManager _connectionManager;
         private readonly Serilog.ILogger _logger;
         private readonly INotificationService _notificationService;
+        private readonly AppSettings _appSettings;
         private readonly object _authSync = new();
         private Task<bool>? _authenticationTask;
         private bool _isAuthenticating = false;
@@ -29,12 +31,14 @@ namespace B4U.Services
             IDialogService dialogService,
             ConnectionManager connectionManager,
             ILogger logger,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            AppSettings appSettings)
         {
             _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
             _connectionManager = connectionManager ?? throw new ArgumentNullException(nameof(connectionManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
+            _appSettings = appSettings ?? throw new ArgumentNullException(nameof(appSettings));
         }
 
         /// <summary>
@@ -120,6 +124,19 @@ namespace B4U.Services
                     bool loginSuccess = await perforceService.LoginAsync(viewModel.Password);
                     if (loginSuccess)
                     {
+                        string? hostUnlockedTicket = await perforceService.GetHostUnlockedLoginTicketAsync(viewModel.Password).ConfigureAwait(false);
+                        if (!string.IsNullOrWhiteSpace(hostUnlockedTicket))
+                        {
+                            _appSettings.SwarmSettings ??= new SwarmSettings();
+                            _appSettings.SwarmSettings.Username ??= user;
+                            _appSettings.SwarmSettings.Ticket = hostUnlockedTicket.Trim();
+                            _logger.Information("Updated in-memory Swarm ticket override using a host-unlocked login ticket for user {User}", user);
+                        }
+                        else
+                        {
+                            _logger.Warning("Perforce login succeeded but no host-unlocked Swarm ticket could be generated for user {User}", user);
+                        }
+
                         _logger.Information("p4 login successful, clearing password (will use ticket)");
                         
                         // Clear password from memory - P4 will use ticket automatically

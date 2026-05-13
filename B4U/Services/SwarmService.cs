@@ -37,6 +37,7 @@ public class SwarmService : ISwarmService
     private string? _configuredConnectionKey;
     private string? _resolvedAuthUser;
     private string? _resolvedAuthTicket;
+    private string? _resolvedAuthTicketSource;
     
     // Cache for review statuses with expiration
     private readonly ConcurrentDictionary<string, (SwarmReviewStatus? status, DateTime expiry)> _statusCache = new(StringComparer.Ordinal);
@@ -80,6 +81,7 @@ public class SwarmService : ISwarmService
             _configuredConnectionKey = null;
             _resolvedAuthUser = null;
             _resolvedAuthTicket = null;
+            _resolvedAuthTicketSource = null;
             _statusCache.Clear();
         }
         finally
@@ -105,12 +107,43 @@ public class SwarmService : ISwarmService
             _discoveredServerUrl = null;
             _resolvedAuthUser = null;
             _resolvedAuthTicket = null;
+            _resolvedAuthTicketSource = null;
+
+            SwarmSettings? swarmSettings = _appSettings.SwarmSettings;
+            _resolvedAuthUser = !string.IsNullOrWhiteSpace(_perforceService.User)
+                ? _perforceService.User
+                : swarmSettings?.Username;
+
+            string? configuredOverrideTicket = swarmSettings?.Ticket?.Trim();
+            if (!string.IsNullOrWhiteSpace(configuredOverrideTicket))
+            {
+                _resolvedAuthTicket = configuredOverrideTicket;
+                _resolvedAuthTicketSource = "SwarmSettings.Ticket";
+            }
             
             if (!string.IsNullOrWhiteSpace(currentConnectionKey))
             {
                 _discoveredServerUrl = await _perforceService.GetSwarmUrlAsync().ConfigureAwait(false);
-                _resolvedAuthUser = _perforceService.User;
-                _resolvedAuthTicket = await _perforceService.GetLoginTicketAsync().ConfigureAwait(false);
+
+                if (string.IsNullOrWhiteSpace(_resolvedAuthTicket))
+                {
+                    string? hostUnlockedTicket = await _perforceService.GetHostUnlockedLoginTicketAsync().ConfigureAwait(false);
+                    if (!string.IsNullOrWhiteSpace(hostUnlockedTicket))
+                    {
+                        _resolvedAuthTicket = hostUnlockedTicket;
+                        _resolvedAuthTicketSource = "p4 login -ap";
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(_resolvedAuthTicket))
+                {
+                    string? loginTicket = await _perforceService.GetLoginTicketAsync().ConfigureAwait(false);
+                    if (!string.IsNullOrWhiteSpace(loginTicket))
+                    {
+                        _resolvedAuthTicket = loginTicket;
+                        _resolvedAuthTicketSource = "p4 ticket file";
+                    }
+                }
             }
             
             ConfigureRequestSettings(ServerUrl);
@@ -123,7 +156,10 @@ public class SwarmService : ISwarmService
 
             if (!string.IsNullOrWhiteSpace(_resolvedAuthUser) && !string.IsNullOrWhiteSpace(_resolvedAuthTicket))
             {
-                _logger.Debug("Configured Swarm auth using current Perforce login ticket for user {User}", _resolvedAuthUser);
+                _logger.Debug(
+                    "Configured Swarm auth for user {User} using ticket source {TicketSource}",
+                    _resolvedAuthUser,
+                    _resolvedAuthTicketSource ?? "<unknown>");
             }
         }
         finally
@@ -154,21 +190,12 @@ public class SwarmService : ISwarmService
             return;
         }
         
-        SwarmSettings? swarmSettings = _appSettings.SwarmSettings;
-        
         _apiBaseUrl = serverUrl.TrimEnd('/') + "/api/v11/";
-        
-        string? authUser = !string.IsNullOrWhiteSpace(_resolvedAuthUser)
-            ? _resolvedAuthUser
-            : swarmSettings?.Username;
-        string? authTicket = !string.IsNullOrWhiteSpace(_resolvedAuthTicket)
-            ? _resolvedAuthTicket
-            : swarmSettings?.Ticket;
-        
-        if (!string.IsNullOrWhiteSpace(authUser) && !string.IsNullOrWhiteSpace(authTicket))
+
+        if (!string.IsNullOrWhiteSpace(_resolvedAuthUser) && !string.IsNullOrWhiteSpace(_resolvedAuthTicket))
         {
             var authValue = Convert.ToBase64String(
-                Encoding.ASCII.GetBytes($"{authUser}:{authTicket}"));
+                Encoding.ASCII.GetBytes($"{_resolvedAuthUser}:{_resolvedAuthTicket}"));
             _authorizationHeader = new AuthenticationHeaderValue("Basic", authValue);
         }
     }
