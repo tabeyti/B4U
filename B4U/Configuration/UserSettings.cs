@@ -97,6 +97,11 @@ namespace B4U.Configuration
         public UiCustomizationSettings UiCustomization { get; set; } = new();
 
         /// <summary>
+        /// User-scoped Swarm settings overrides persisted across sessions.
+        /// </summary>
+        public SwarmSettings SwarmSettings { get; set; } = new();
+
+        /// <summary>
         /// Global settings for animated top-bar backgrounds.
         /// </summary>
         public TopBarAnimationSettings TopBarAnimation { get; set; } = new();
@@ -200,6 +205,14 @@ namespace B4U.Configuration
             UiCustomization = new UiCustomizationSettings
             {
                 Icons = new Dictionary<string, string>(userSettings.UiCustomization?.Icons ?? new Dictionary<string, string>())
+            };
+            SwarmSettings = new SwarmSettings
+            {
+                ServerUrl = userSettings.SwarmSettings?.ServerUrl,
+                Username = userSettings.SwarmSettings?.Username,
+                Ticket = userSettings.SwarmSettings?.Ticket,
+                AutoFetchReviewStatus = userSettings.SwarmSettings?.AutoFetchReviewStatus ?? true,
+                CacheDurationSeconds = userSettings.SwarmSettings?.CacheDurationSeconds ?? 120
             };
             TopBarAnimation = userSettings.TopBarAnimation?.Clone() ?? new TopBarAnimationSettings();
             SystemTray = userSettings.SystemTray?.Clone() ?? new SystemTraySettings();

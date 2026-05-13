@@ -119,7 +119,7 @@ public sealed class DiffHistoryLoggingFunctionalTests
             IReadOnlyList<ShelveRecord> shelved = await service.ShelveAsync(
                 changeId!,
                 [trackedFile.Value.localPath],
-                TestContext.Current.CancellationToken);
+                cancellationToken: TestContext.Current.CancellationToken);
             Assert.Contains(shelved, file => string.Equals(file.DepotFile, trackedFile.Value.depotPath, StringComparison.OrdinalIgnoreCase));
 
             IReadOnlyList<FileDiff> diffs = await service.Diff2Async(
@@ -201,7 +201,7 @@ public sealed class DiffHistoryLoggingFunctionalTests
             IReadOnlyList<ShelveRecord> shelved = await service.ShelveAsync(
                 changeId!,
                 [trackedFile.Value.localPath],
-                TestContext.Current.CancellationToken);
+                cancellationToken: TestContext.Current.CancellationToken);
             Assert.Contains(shelved, file => string.Equals(file.DepotFile, trackedFile.Value.depotPath, StringComparison.OrdinalIgnoreCase));
 
             await File.AppendAllTextAsync(

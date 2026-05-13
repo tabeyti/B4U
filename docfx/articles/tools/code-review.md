@@ -152,6 +152,11 @@ transforms raw Swarm DTOs into desktop-friendly domain models, including:
 - **Diff request building** — constructs `DiffRequest` from version pairs and file metadata
 - **Vote API** — upvote/downvote via `PATCH /reviews/{id}` with `vote[value]` parameter
 
+`SwarmService` accepts Swarm server-version differences in review detail JSON, including
+`projects` as either an object or an array and `avatar` as either a URL string or an object.
+When Perforce discovers `http://localhost` as the Swarm URL, API requests use
+`http://127.0.0.1` internally to avoid loopback DNS/IPv6 delays while leaving browser URLs unchanged.
+
 ## Status
 
 - **Milestone 1** ✅ Service layer foundation (models, DTOs, API, mapping)

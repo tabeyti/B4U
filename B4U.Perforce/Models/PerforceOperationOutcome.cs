@@ -37,3 +37,12 @@ public sealed class DeleteShelvedFilesOutcome
 
     public bool HasErrors => Issues.Any(issue => issue.Severity == PerforceIssueSeverity.Error);
 }
+
+public sealed class ShelveFilesOutcome
+{
+    public List<ShelveRecord> ShelvedFiles { get; } = [];
+
+    public List<PerforceIssue> Issues { get; } = [];
+
+    public bool HasErrors => Issues.Any(issue => issue.Severity == PerforceIssueSeverity.Error);
+}

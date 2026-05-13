@@ -156,6 +156,8 @@ This keeps layouts visually distinct without tying the feature to a broader appl
 
 This split keeps persistence/lifecycle logic in the service and the concrete dock-host application step in the shell ViewModel.
 
+Tool activation is tolerant of saved or edited layouts that removed a previous host dock. `DockFactory.ShowTool(...)` validates that a tool's recorded owner is still part of the current root before reusing it; if the owner dock is detached, the tool is re-added to a live dock using the catalog's default dock preference first and another available tool dock as fallback.
+
 ---
 
 ## Persistence Model

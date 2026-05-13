@@ -219,11 +219,13 @@ public sealed class PerforceAuthenticationFunctionalTests
         {
             var notificationService = new FakeNotificationService();
             var perforceService = environment.CreateService(user, environment.AdminClient, password);
+            var appSettings = new AppSettings(logFolder: null);
+            var userSettings = new UserSettings(settingsPath);
             var connectionManager = new ConnectionManager(
                 Serilog.Log.Logger,
                 new AppState(),
                 perforceService,
-                new UserSettings(settingsPath));
+                userSettings);
 
             bool added = await connectionManager.AddConnectionAsync("Auth functional", environment.Port, user, environment.AdminClient, password);
             Assert.True(added);
@@ -236,7 +238,9 @@ public sealed class PerforceAuthenticationFunctionalTests
                 dialogService,
                 connectionManager,
                 Serilog.Log.Logger,
-                notificationService);
+                notificationService,
+                appSettings,
+                userSettings);
             authService.Initialize(perforceService);
 
             string? loginStatus = await perforceService.RunAsync("login", "-s");

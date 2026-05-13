@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
 using Avalonia.Interactivity;
@@ -8,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using B4U.Configurations;
 using B4U.ViewModels;
+using B4U.Views.Tools;
 
 namespace B4U.Views;
 
@@ -71,6 +73,11 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         }
         else if (!switcher.IsOpen && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
+            if (IsDiffDocumentKeyboardScope(e.Source))
+            {
+                return;
+            }
+
             if (e.Key == Key.Left)
             {
                 switcher.NavigateBackward();
@@ -118,6 +125,12 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
                 e.Handled = true;
             }
         }
+    }
+
+    private static bool IsDiffDocumentKeyboardScope(object? source)
+    {
+        return source is Visual visual
+            && visual.FindAncestorOfType<DiffDocumentView>(includeSelf: true) != null;
     }
     
     private void OnKeyUp(object? sender, KeyEventArgs e)

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using AvaloniaEdit;
 using AvaloniaEdit.Rendering;
@@ -63,6 +64,27 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
         DiffEditorSurface.Editor.TextArea.TextView.ElementGenerators.Add(new DiffHeaderElementGenerator());
         DiffEditorSurface.Editor.TextArea.LeftMargins.Insert(0, _diffLineNumberMargin);
         DiffEditorSurface.Editor.TextArea.LeftMargins.Insert(0, _commentGutterMargin);
+
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        {
+            return;
+        }
+
+        if (e.Key == Key.Left)
+        {
+            Jump(-1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Right)
+        {
+            Jump(+1);
+            e.Handled = true;
+        }
     }
 
     private void DoDiffEditorsUpdate(IInteractionContext<int, bool> interaction)

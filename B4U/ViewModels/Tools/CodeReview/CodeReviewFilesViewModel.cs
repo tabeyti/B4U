@@ -45,6 +45,7 @@ public partial class CodeReviewFilesViewModel : ReactiveObject
     /// Snapshot of versions from the loaded review detail. Set by the parent document VM.
     /// </summary>
     public IReadOnlyList<CodeReviewVersion> Versions { get; private set; } = [];
+    public IReadOnlyList<CodeReviewThread> Threads { get; private set; } = [];
 
     public CodeReviewFilesViewModel(ILogger logger, ICodeReviewService codeReviewService)
     {
@@ -73,6 +74,11 @@ public partial class CodeReviewFilesViewModel : ReactiveObject
             SelectedFromOption = FromVersionOptions.FirstOrDefault();
             SelectedToOption = ToVersionOptions.LastOrDefault();
         }
+    }
+
+    public void SetThreads(IReadOnlyList<CodeReviewThread> threads)
+    {
+        Threads = threads;
     }
 
     /// <summary>
@@ -104,6 +110,7 @@ public partial class CodeReviewFilesViewModel : ReactiveObject
                     Files.Add(file);
                 }
                 IsLimited = result.Limited;
+                UpdateCommentCounts(Threads);
                 SelectedFile = null;
             });
         }
@@ -136,6 +143,7 @@ public partial class CodeReviewFilesViewModel : ReactiveObject
         FromVersionOptions.Clear();
         ToVersionOptions.Clear();
         Versions = [];
+        Threads = [];
         SelectedFromVersion = 0;
         SelectedToVersion = 0;
         ActiveVersionPair = null;

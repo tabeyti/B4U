@@ -16,6 +16,8 @@ namespace B4U.Controls;
 /// </summary>
 public partial class UserLinkControl : UserControl
 {
+    private const double DefaultEffectiveFontSize = 12d;
+
     private CancellationTokenSource? _avatarCts;
 
     public static readonly DirectProperty<UserLinkControl, string?> UsernameProperty =
@@ -59,10 +61,16 @@ public partial class UserLinkControl : UserControl
             nameof(AvatarBitmap),
             o => o.AvatarBitmap);
 
+    public static readonly DirectProperty<UserLinkControl, double> EffectiveFontSizeProperty =
+        AvaloniaProperty.RegisterDirect<UserLinkControl, double>(
+            nameof(EffectiveFontSize),
+            o => o.EffectiveFontSize);
+
     private string? _username;
     private string? _email;
     private ICommand? _command;
     private Bitmap? _avatarBitmap;
+    private double _effectiveFontSize = DefaultEffectiveFontSize;
 
     public string? Username
     {
@@ -136,9 +144,33 @@ public partial class UserLinkControl : UserControl
         private set => SetAndRaise(AvatarBitmapProperty, ref _avatarBitmap, value);
     }
 
+    public double EffectiveFontSize
+    {
+        get => _effectiveFontSize;
+        private set => SetAndRaise(EffectiveFontSizeProperty, ref _effectiveFontSize, value);
+    }
+
     public UserLinkControl()
     {
         InitializeComponent();
+        UpdateEffectiveFontSize();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == FontSizeProperty)
+        {
+            UpdateEffectiveFontSize();
+        }
+    }
+
+    private void UpdateEffectiveFontSize()
+    {
+        EffectiveFontSize = FontSize > 0 && !double.IsNaN(FontSize) && !double.IsInfinity(FontSize)
+            ? FontSize
+            : DefaultEffectiveFontSize;
     }
 
     private async void LoadAvatarAsync()

@@ -253,7 +253,9 @@
 					 IsVisible="{Binding IsDetailsLoading}"
                      HorizontalAlignment="Stretch">
         </ProgressBar>
-        <GridSplitter Grid.Row="2" IsVisible="{Binding ShowDescriptionPanel}" />
+        <GridSplitter Grid.Row="2"
+                      ResizeDirection="Rows"
+                      IsVisible="{Binding ShowDescriptionPanel}" />
 		<Grid Grid.Row="3"
               Grid.RowSpan="{Binding OpenedFilesRowSpan}"
               MinHeight="{Binding OpenedFilesSectionMinHeight}"
@@ -261,7 +263,9 @@
 			<pnv:OpenedFilesGridView Grid.Row="3"
 									 DataContext="{Binding OpenedFilesGrid}"/>
 		</Grid>
-        <GridSplitter Grid.Row="4" IsVisible="{Binding ShowShelvedGrid}" />
+        <GridSplitter Grid.Row="4"
+                      ResizeDirection="Rows"
+                      IsVisible="{Binding ShowShelvedGrid}" />
 		<Grid Grid.Row="5"
               MinHeight="{Binding ShelvedFilesSectionMinHeight}"
               IsVisible="{Binding ShowShelvedGrid}">

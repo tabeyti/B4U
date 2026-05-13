@@ -53,7 +53,7 @@ public sealed class ShelvingFunctionalTests
             IReadOnlyList<ShelveRecord> shelved = await service.ShelveAsync(
                 sourceChangeId!,
                 [localPath],
-                TestContext.Current.CancellationToken);
+                cancellationToken: TestContext.Current.CancellationToken);
             ShelveRecord shelvedFile = Assert.Single(shelved, file =>
                 string.Equals(file.Action, "add", StringComparison.OrdinalIgnoreCase));
             depotFile = shelvedFile.DepotFile;

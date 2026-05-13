@@ -1,3 +1,5 @@
+using Avalonia.Headless.XUnit;
+using B4U.Controls;
 using B4U.Models.CodeReview;
 using B4U.Models.Swarm;
 using B4U.Services;
@@ -12,6 +14,25 @@ namespace B4U.Tests;
 /// </summary>
 public sealed class CodeReviewMilestone9Tests
 {
+    [AvaloniaFact]
+    public void UserLinkControl_DefaultFontSize_UsesSafeEffectiveFontSize()
+    {
+        var control = new UserLinkControl();
+
+        Assert.True(control.EffectiveFontSize > 0);
+    }
+
+    [AvaloniaFact]
+    public void UserLinkControl_PositiveFontSize_UsesRequestedFontSize()
+    {
+        var control = new UserLinkControl
+        {
+            FontSize = 14
+        };
+
+        Assert.Equal(14d, control.EffectiveFontSize);
+    }
+
     // ──────────────────────────────────────────────────────────────
     // CodeReviewParticipant vote display properties
     // ──────────────────────────────────────────────────────────────

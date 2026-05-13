@@ -22,6 +22,7 @@ namespace B4U.Services
         private readonly Serilog.ILogger _logger;
         private readonly INotificationService _notificationService;
         private readonly AppSettings _appSettings;
+        private readonly UserSettings _userSettings;
         private readonly object _authSync = new();
         private Task<bool>? _authenticationTask;
         private bool _isAuthenticating = false;
@@ -32,13 +33,15 @@ namespace B4U.Services
             ConnectionManager connectionManager,
             ILogger logger,
             INotificationService notificationService,
-            AppSettings appSettings)
+            AppSettings appSettings,
+            UserSettings userSettings)
         {
             _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
             _connectionManager = connectionManager ?? throw new ArgumentNullException(nameof(connectionManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
             _appSettings = appSettings ?? throw new ArgumentNullException(nameof(appSettings));
+            _userSettings = userSettings ?? throw new ArgumentNullException(nameof(userSettings));
         }
 
         /// <summary>
@@ -130,6 +133,10 @@ namespace B4U.Services
                             _appSettings.SwarmSettings ??= new SwarmSettings();
                             _appSettings.SwarmSettings.Username ??= user;
                             _appSettings.SwarmSettings.Ticket = hostUnlockedTicket.Trim();
+                            _userSettings.SwarmSettings ??= new SwarmSettings();
+                            _userSettings.SwarmSettings.Username = _appSettings.SwarmSettings.Username;
+                            _userSettings.SwarmSettings.Ticket = hostUnlockedTicket.Trim();
+                            _userSettings.Save();
                             _logger.Information("Updated in-memory Swarm ticket override using a host-unlocked login ticket for user {User}", user);
                         }
                         else

@@ -12,23 +12,96 @@ namespace B4U.Perforce;
 /// </summary>
 public static partial class PerforceServiceExtensions
 {
-    public static async Task<IReadOnlyList<ShelveRecord>> ShelveAsync(this PerforceService svc, string changeId, IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
+    public static async Task<IReadOnlyList<ShelveRecord>> ShelveAsync(
+        this PerforceService svc,
+        string changeId,
+        IReadOnlyList<string> paths,
+        bool promoteShelf = false,
+        bool leaveUnchanged = false,
+        CancellationToken cancellationToken = default)
     {
-        using var _ = svc.Logger.TimeOperation(nameof(ShelveAsync));
-        var results = new List<ShelveRecord>();
+        ShelveFilesOutcome outcome = await svc.ShelveDetailedAsync(
+            changeId,
+            paths,
+            promoteShelf,
+            leaveUnchanged,
+            cancellationToken).ConfigureAwait(false);
+        return outcome.ShelvedFiles;
+    }
+
+    public static async Task<ShelveFilesOutcome> ShelveDetailedAsync(
+        this PerforceService svc,
+        string changeId,
+        IReadOnlyList<string> paths,
+        bool promoteShelf = false,
+        bool leaveUnchanged = false,
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(ShelveDetailedAsync));
+        var outcome = new ShelveFilesOutcome();
+
+        if (string.IsNullOrWhiteSpace(changeId))
+        {
+            outcome.Issues.Add(new PerforceIssue(null, "No changelist provided.", PerforceIssueSeverity.Error));
+            return outcome;
+        }
 
         if (paths == null || paths.Count == 0)
-            return results;
+        {
+            return outcome;
+        }
 
-        var args = new List<string> { "-f", "-Af", "-c", changeId };
+        var args = new List<string> { "-f", "-Af" };
+        if (promoteShelf)
+        {
+            args.Add("-p");
+        }
+
+        if (leaveUnchanged)
+        {
+            args.Add("-a");
+            args.Add("leaveunchanged");
+        }
+
+        args.Add("-c");
+        args.Add(changeId);
         args.AddRange(paths);
 
-        string? output = await svc.RunAsync("shelve", args.ToArray()).ConfigureAwait(false);
-        return PerforceJsonRecordParser.ParseRecords<ShelveRecord>(
-            output,
-            svc.SerializerOptions,
-            svc.Logger,
-            nameof(ShelveAsync));
+        try
+        {
+            string? output = await svc.RunAsync("shelve", args.ToArray()).ConfigureAwait(false);
+            if (output == null)
+            {
+                outcome.Issues.Add(new PerforceIssue(changeId, "No response from Perforce.", PerforceIssueSeverity.Error));
+                return outcome;
+            }
+
+            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (line.TryDeserialize(svc.SerializerOptions, out ShelveRecord? record) && record != null)
+                {
+                    outcome.ShelvedFiles.Add(record);
+                    continue;
+                }
+
+                if (IsLikelyShelveFailureMessage(line))
+                {
+                    outcome.Issues.Add(new PerforceIssue(changeId, line.Trim(), ClassifyShelveIssueSeverity(line)));
+                }
+            }
+        }
+        catch (PerforceException pex)
+        {
+            svc.Logger.Error(pex, "Failed to shelve files for CL {ChangeId}: {Message}", changeId, pex.Message);
+            outcome.Issues.Add(new PerforceIssue(changeId, pex.Message, ClassifyShelveIssueSeverity(pex.Message)));
+        }
+        catch (Exception ex)
+        {
+            svc.Logger.Error(ex, "Failed to shelve files for CL {ChangeId}", changeId);
+            outcome.Issues.Add(new PerforceIssue(changeId, ex.Message, PerforceIssueSeverity.Error));
+        }
+
+        return outcome;
     }
 
     public static async Task<IReadOnlyList<UnshelveRecord>> UnshelveAsync(this PerforceService svc, string sourceChangeId, string targetChangeId, IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
@@ -221,6 +294,32 @@ public static partial class PerforceServiceExtensions
         return PerforceIssueSeverity.Warning;
     }
 
+    private static PerforceIssueSeverity ClassifyShelveIssueSeverity(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return PerforceIssueSeverity.Error;
+        }
+
+        if (message.Contains("must resolve", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("already shelved", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("no file(s) to shelve", StringComparison.OrdinalIgnoreCase))
+        {
+            return PerforceIssueSeverity.Warning;
+        }
+
+        if (message.Contains("can't", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("cannot", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("failed", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("error", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("invalid", StringComparison.OrdinalIgnoreCase))
+        {
+            return PerforceIssueSeverity.Error;
+        }
+
+        return PerforceIssueSeverity.Warning;
+    }
+
     private static bool IsLikelyDeleteShelvedFailureMessage(string output)
     {
         if (string.IsNullOrWhiteSpace(output))
@@ -240,5 +339,28 @@ public static partial class PerforceServiceExtensions
             || output.Contains("error", StringComparison.OrdinalIgnoreCase)
             || output.Contains("invalid", StringComparison.OrdinalIgnoreCase)
             || output.Contains("not", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsLikelyShelveFailureMessage(string output)
+    {
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return false;
+        }
+
+        if (output.Contains("shelved", StringComparison.OrdinalIgnoreCase)
+            && !output.Contains("failed", StringComparison.OrdinalIgnoreCase)
+            && !output.Contains("validation failed", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return output.Contains("can't", StringComparison.OrdinalIgnoreCase)
+            || output.Contains("cannot", StringComparison.OrdinalIgnoreCase)
+            || output.Contains("failed", StringComparison.OrdinalIgnoreCase)
+            || output.Contains("error", StringComparison.OrdinalIgnoreCase)
+            || output.Contains("invalid", StringComparison.OrdinalIgnoreCase)
+            || output.Contains("not", StringComparison.OrdinalIgnoreCase)
+            || output.Contains("must", StringComparison.OrdinalIgnoreCase);
     }
 }

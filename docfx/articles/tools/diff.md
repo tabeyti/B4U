@@ -51,6 +51,7 @@ The Diff tool is a singleton host that owns a nested `DocumentDock`. It keeps on
 - Minimap comment indicators — blue accent markers appear on lines that have review comments, making commented regions visible when navigating large files
 - Configurable context lines (5, 20, 100, Full)
 - Word wrap toggle
+- `Alt+Left` and `Alt+Right` navigate to the previous or next changed-line indicator while focus is inside a diff document, overriding the shell-level tool navigation shortcut for that scope
 - Live preview document for selection-driven diffs
 - Snapshot documents for side-by-side tabbed diff history
 - Comment drawer using Ursa's `Drawer` control — slides in from the right, non-modal, light-dismissable, and resizable. Replaces the previous inline overlay panel. Hosted via a local `OverlayDialogHost` scoped to the diff content area.
@@ -79,6 +80,7 @@ The Diff tool is a singleton host that owns a nested `DocumentDock`. It keeps on
 - Pending requests stored when tool not visible
 - Processes the last request into the live preview document when the tool becomes active
 - Shift+click preview is dispatched after TreeDataGrid selection/focus processing so the first Shift+click on a row previews immediately
+- Diff activation re-adds the singleton tool through `DockFactory.ShowTool(...)` if its previous host dock was removed from the live layout.
 
 ### Document Hosting
 - Explicit diff opens create new diff document tabs

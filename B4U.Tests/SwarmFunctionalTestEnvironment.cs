@@ -135,7 +135,8 @@ internal sealed class SwarmFunctionalTestEnvironment
 
         var commandLog = new SwarmCommandLogService(Log.Logger);
         var notificationService = new NullNotificationService();
-        var swarmService = new SwarmService(Log.Logger, notificationService, appSettings, perforceService, commandLog);
+        var userSettings = new UserSettings(Path.Combine(CaptureDirectory, $"user-settings-{Guid.NewGuid():N}.json"));
+        var swarmService = new SwarmService(Log.Logger, notificationService, appSettings, userSettings, perforceService, commandLog);
         var codeReviewService = new CodeReviewService(Log.Logger, swarmService, perforceService);
 
         string authValue = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{user}:{ticket}"));

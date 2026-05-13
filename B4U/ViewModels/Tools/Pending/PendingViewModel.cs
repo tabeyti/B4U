@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using ILogger = Serilog.ILogger;
 
@@ -69,6 +70,12 @@ public partial class PendingViewModel : ToolViewModelBase
         public required IReadOnlyList<ChangeRecord> Changes { get; init; }
         public required IReadOnlyDictionary<string, PendingChangeStatusInfo> StatusInfos { get; init; }
         public required IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?> SwarmStatuses { get; init; }
+    }
+
+    private sealed class PendingRefreshWork
+    {
+        public required PendingRefreshSnapshot Snapshot { get; init; }
+        public required Task<IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>> SwarmStatusesTask { get; init; }
     }
 
     private const string NewChangelistInitialDescription = "<enter description here>";
@@ -136,6 +143,7 @@ public partial class PendingViewModel : ToolViewModelBase
     private readonly IToolNavigationService _toolNavigationService;
     private bool _hasInitialized;
     private bool _isVisibilityRefreshInProgress;
+    private int _pendingRefreshGeneration;
     private DateTimeOffset _lastVisibilityRefreshUtc = DateTimeOffset.MinValue;
 
     public PendingViewModel(
@@ -250,8 +258,9 @@ public partial class PendingViewModel : ToolViewModelBase
         string userToLoad = string.IsNullOrWhiteSpace(SelectedUser) 
             ? _userCacheService.CurrentUser ?? string.Empty 
             : SelectedUser;
-        PendingRefreshSnapshot snapshot = await FetchPendingSnapshotAsync(userToLoad);
-        ReplacePendingChanges(snapshot);
+        int refreshGeneration = BeginPendingRefresh();
+        PendingRefreshWork refreshWork = await FetchPendingRefreshWorkAsync(userToLoad);
+        ReplacePendingChanges(refreshWork.Snapshot);
         
         // Only reload groups when viewing current user's changes
         // Groups are user-specific and shouldn't be reset when viewing another user
@@ -265,6 +274,7 @@ public partial class PendingViewModel : ToolViewModelBase
 
         IsLoading = false;
         _hasInitialized = true;
+        ObserveSwarmStatusesAsync(refreshWork.SwarmStatusesTask, refreshGeneration);
     }
 
     public async Task RefreshPendingListPassiveAsync(IReadOnlyCollection<string>? changeIds = null)
@@ -277,8 +287,10 @@ public partial class PendingViewModel : ToolViewModelBase
                 ? _userCacheService.CurrentUser ?? string.Empty
                 : SelectedUser;
 
-            PendingRefreshSnapshot snapshot = await FetchPendingSnapshotAsync(userToLoad);
-            ReconcilePendingChanges(snapshot);
+            int refreshGeneration = BeginPendingRefresh();
+            PendingRefreshWork refreshWork = await FetchPendingRefreshWorkAsync(userToLoad);
+            ReconcilePendingChanges(refreshWork.Snapshot);
+            ObserveSwarmStatusesAsync(refreshWork.SwarmStatusesTask, refreshGeneration);
         }
         finally
         {
@@ -1015,31 +1027,91 @@ public partial class PendingViewModel : ToolViewModelBase
         return true;
     }
 
-    private async Task<PendingRefreshSnapshot> FetchPendingSnapshotAsync(string userToLoad)
+    private int BeginPendingRefresh()
     {
-        IReadOnlyList<ChangeRecord> changes = IsViewingOtherUser
-            ? await _perforceService.GetPendingChangesForUserAsync(userToLoad)
-            : await _perforceService.GetPendingChangesIncludingDefaultAsync();
+        return Interlocked.Increment(ref _pendingRefreshGeneration);
+    }
+
+    private async Task<PendingRefreshWork> FetchPendingRefreshWorkAsync(string userToLoad)
+    {
+        IReadOnlyList<ChangeRecord> changes = await FetchPendingChangesCoreAsync(userToLoad);
 
         List<string> changeIds = changes
             .Select(change => change.Change)
             .Where(changeId => !string.IsNullOrWhiteSpace(changeId))
             .ToList();
 
-        IReadOnlyDictionary<string, PendingChangeStatusInfo> statusInfos =
-            changeIds.Count > 0
-                ? await _perforceService.GetPendingChangeStatusBatchAsync(changeIds)
-                : new Dictionary<string, PendingChangeStatusInfo>(StringComparer.OrdinalIgnoreCase);
+        Task<IReadOnlyDictionary<string, PendingChangeStatusInfo>> statusInfosTask = FetchPendingStatusInfosCoreAsync(changeIds);
+        Task<IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>> swarmStatusesTask =
+            FetchSwarmStatusesAsync(changeIds);
 
-        IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?> swarmStatuses =
-            await FetchSwarmStatusesAsync(changeIds);
-
-        return new PendingRefreshSnapshot
+        return new PendingRefreshWork
         {
-            Changes = changes,
-            StatusInfos = statusInfos,
-            SwarmStatuses = swarmStatuses
+            Snapshot = new PendingRefreshSnapshot
+            {
+                Changes = changes,
+                StatusInfos = await statusInfosTask,
+                SwarmStatuses = new Dictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>(StringComparer.OrdinalIgnoreCase)
+            },
+            SwarmStatusesTask = swarmStatusesTask
         };
+    }
+
+    /// <summary>
+    /// Fetches pending changelists. Virtual for unit tests that verify async refresh ordering without live Perforce calls.
+    /// </summary>
+    protected virtual Task<IReadOnlyList<ChangeRecord>> FetchPendingChangesCoreAsync(string userToLoad)
+    {
+        return IsViewingOtherUser
+            ? _perforceService.GetPendingChangesForUserAsync(userToLoad)
+            : _perforceService.GetPendingChangesIncludingDefaultAsync();
+    }
+
+    /// <summary>
+    /// Fetches pending changelist status. Virtual for unit tests that verify async refresh ordering without live Perforce calls.
+    /// </summary>
+    protected virtual async Task<IReadOnlyDictionary<string, PendingChangeStatusInfo>> FetchPendingStatusInfosCoreAsync(
+        IReadOnlyList<string> changeIds)
+    {
+        return changeIds.Count > 0
+            ? await _perforceService.GetPendingChangeStatusBatchAsync(changeIds)
+            : new Dictionary<string, PendingChangeStatusInfo>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void ObserveSwarmStatusesAsync(
+        Task<IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>> swarmStatusesTask,
+        int refreshGeneration)
+    {
+        _ = ApplySwarmStatusesWhenReadyAsync(swarmStatusesTask, refreshGeneration);
+    }
+
+    private async Task ApplySwarmStatusesWhenReadyAsync(
+        Task<IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>> swarmStatusesTask,
+        int refreshGeneration)
+    {
+        IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?> swarmStatuses;
+        try
+        {
+            swarmStatuses = await swarmStatusesTask.ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to apply Swarm review statuses for pending view");
+            return;
+        }
+
+        if (refreshGeneration != Volatile.Read(ref _pendingRefreshGeneration))
+        {
+            return;
+        }
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (refreshGeneration == Volatile.Read(ref _pendingRefreshGeneration))
+            {
+                ApplySwarmStatuses(swarmStatuses);
+            }
+        });
     }
 
     private async Task<IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>> FetchSwarmStatusesAsync(
@@ -1134,6 +1206,15 @@ public partial class PendingViewModel : ToolViewModelBase
         RestoreSelectionByChangeId(selectedChangeId);
     }
 
+    private void ApplySwarmStatuses(IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?> swarmStatuses)
+    {
+        foreach (PendingChangeViewModel change in PendingChanges)
+        {
+            swarmStatuses.TryGetValue(change.Change, out B4U.Models.Swarm.SwarmReviewStatus? swarmStatus);
+            change.UpdateSwarmStatus(swarmStatus);
+        }
+    }
+
     private PendingChangeViewModel CreatePendingChangeViewModel(ChangeRecord record, PendingRefreshSnapshot snapshot)
     {
         PendingChangeViewModel vm = new(record);
@@ -1147,7 +1228,8 @@ public partial class PendingViewModel : ToolViewModelBase
         PendingRefreshSnapshot snapshot)
     {
         vm.UpdateFrom(record);
-        if (snapshot.StatusInfos.TryGetValue(record.Change, out PendingChangeStatusInfo statusInfo))
+        string changeId = record.Change ?? string.Empty;
+        if (snapshot.StatusInfos.TryGetValue(changeId, out PendingChangeStatusInfo? statusInfo) && statusInfo != null)
         {
             vm.ApplyStatusInfo(statusInfo);
         }
@@ -1157,7 +1239,7 @@ public partial class PendingViewModel : ToolViewModelBase
             vm.HasUnresolved = false;
         }
 
-        snapshot.SwarmStatuses.TryGetValue(record.Change, out B4U.Models.Swarm.SwarmReviewStatus? swarmStatus);
+        snapshot.SwarmStatuses.TryGetValue(changeId, out B4U.Models.Swarm.SwarmReviewStatus? swarmStatus);
         vm.UpdateSwarmStatus(swarmStatus);
     }
 

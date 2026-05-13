@@ -63,6 +63,10 @@ Swarm URL discovery:
 1. Perforce properties: `P4.Swarm.URL.<serverId>` or `P4.Swarm.URL`
 2. Fallback to `appsettings.json`
 
+When discovery returns `http://localhost`, `SwarmService` keeps that value for UI/browser
+links but sends API requests to `http://127.0.0.1` to avoid loopback resolution delays.
+Swarm JSON DTOs tolerate server-version differences for review projects and avatar payloads.
+
 ---
 
 ## SwarmService API

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace B4U.Models.Swarm;
 
 /// <summary>
@@ -25,5 +27,6 @@ public class SwarmUserInfo
     /// The avatar URL configured for this user in Swarm.
     /// May be a Gravatar URL or a custom avatar provider URL depending on Swarm configuration.
     /// </summary>
+    [JsonConverter(typeof(SwarmStringOrObjectJsonConverter))]
     public string? Avatar { get; set; }
 }

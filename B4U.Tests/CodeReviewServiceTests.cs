@@ -1045,6 +1045,67 @@ public sealed class CodeReviewServiceTests
         Assert.Empty(threads[0].RootComment.Reactions);
     }
 
+    [Fact]
+    public void ReviewDetail_ProjectsArray_DeserializesAsEmptyProjects()
+    {
+        const string json = """
+        {
+            "id": 479,
+            "projects": []
+        }
+        """;
+
+        SwarmApiReviewDetail? review = JsonSerializer.Deserialize<SwarmApiReviewDetail>(
+            json,
+            CreateSwarmJsonOptions());
+
+        Assert.NotNull(review);
+        Assert.NotNull(review.Projects);
+        Assert.Empty(review.Projects);
+    }
+
+    [Fact]
+    public void ReviewDetail_ProjectsObject_DeserializesProjectNames()
+    {
+        const string json = """
+        {
+            "id": 479,
+            "projects": {
+                "project-a": ["main", "release"]
+            }
+        }
+        """;
+
+        SwarmApiReviewDetail? review = JsonSerializer.Deserialize<SwarmApiReviewDetail>(
+            json,
+            CreateSwarmJsonOptions());
+
+        Assert.NotNull(review);
+        Assert.NotNull(review.Projects);
+        Assert.True(review.Projects.ContainsKey("project-a"));
+        Assert.Equal(["main", "release"], review.Projects["project-a"]);
+    }
+
+    [Fact]
+    public void UserInfo_AvatarObject_DeserializesUrl()
+    {
+        const string json = """
+        {
+            "User": "alice",
+            "avatar": {
+                "url": "/avatars/alice.png"
+            }
+        }
+        """;
+
+        SwarmUserInfo? userInfo = JsonSerializer.Deserialize<SwarmUserInfo>(
+            json,
+            CreateSwarmJsonOptions());
+
+        Assert.NotNull(userInfo);
+        Assert.Equal("/avatars/alice.png", userInfo.Avatar);
+    }
+
     private static CodeReviewService CreateService()
     {
         return new CodeReviewService(
@@ -1054,6 +1115,16 @@ public sealed class CodeReviewServiceTests
     }
 
     private static StubPerforceService CreateStubPerforceService() => new();
+
+    private static JsonSerializerOptions CreateSwarmJsonOptions()
+    {
+        return new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
+        };
+    }
 
     // ──────────────────────────────────────────────────────────────
     // ParticipantDetail JSON parsing (polymorphic Swarm shapes)

@@ -38,7 +38,7 @@
         <HyperlinkButton Content="{Binding #Root.Username}"
                          Command="{Binding #Root.Command}"
                          CommandParameter="{Binding #Root.Username}"
-                         FontSize="{Binding #Root.FontSize}"
+                         FontSize="{Binding #Root.EffectiveFontSize}"
                          FontWeight="{Binding #Root.FontWeight}"
                          Padding="0"
                          VerticalAlignment="Center" />

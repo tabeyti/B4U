@@ -74,7 +74,7 @@ internal sealed class SwarmReviewFixture : IAsyncDisposable
         IReadOnlyList<ShelveRecord> shelved = await authorContext.PerforceService.ShelveAsync(
             changeId,
             [localPath],
-            TestContext.Current.CancellationToken).ConfigureAwait(false);
+            cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
 
         ShelveRecord? shelvedFile = shelved.FirstOrDefault();
         if (shelvedFile == null || string.IsNullOrWhiteSpace(shelvedFile.DepotFile))

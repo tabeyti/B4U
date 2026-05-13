@@ -70,6 +70,7 @@ public sealed class SwarmApiReviewDetail
     public string? DeployStatus { get; set; }
 
     [JsonPropertyName("projects")]
+    [JsonConverter(typeof(SwarmProjectsJsonConverter))]
     public Dictionary<string, List<string>>? Projects { get; set; }
 
     [JsonPropertyName("groups")]

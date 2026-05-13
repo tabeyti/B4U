@@ -12,9 +12,13 @@ namespace B4U.Views.Tools.Pending;
 
 public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChangeDetailsViewModel>
 {
+    private static readonly GridLength DefaultDescriptionPanelHeight = new(240);
+
     private readonly RegistryOptions _registryOptions = new(ThemeName.DarkPlus);
     private TextMate.Installation? _textMateInstallation;
     private ObservableStringBuilder? _markdownBuilder;
+    private GridLength _lastDescriptionPanelHeight = DefaultDescriptionPanelHeight;
+    private bool _isDescriptionPanelVisible;
 
     public PendingChangeDetailsView()
     {
@@ -50,7 +54,6 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
             d(Observable.FromEventPattern(
                     h => DescriptionEditor.TextChanged += h,
                     h => DescriptionEditor.TextChanged -= h)
-                .Throttle(TimeSpan.FromMilliseconds(100))
                 .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ =>
                 {
@@ -70,7 +73,36 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
             d(this.WhenAnyValue(x => x.ViewModel!.ShelvedFilesSectionRowHeight)
                 .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(height => DetailsRoot.RowDefinitions[5].Height = ToGridLength(height)));
+
+            d(this.WhenAnyValue(x => x.ViewModel!.ShowDescriptionPanel)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .Subscribe(UpdateDescriptionPanelRow));
         });
+    }
+
+    private void UpdateDescriptionPanelRow(bool isVisible)
+    {
+        RowDefinition row = DetailsRoot.RowDefinitions[0];
+        if (isVisible)
+        {
+            if (!_isDescriptionPanelVisible)
+            {
+                row.Height = _lastDescriptionPanelHeight;
+            }
+
+            row.MinHeight = 96;
+            _isDescriptionPanelVisible = true;
+            return;
+        }
+
+        if (_isDescriptionPanelVisible && row.Height.Value > 0)
+        {
+            _lastDescriptionPanelHeight = row.Height;
+        }
+
+        row.MinHeight = 0;
+        row.Height = new GridLength(0);
+        _isDescriptionPanelVisible = false;
     }
 
     private static GridLength ToGridLength(string? value)

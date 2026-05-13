@@ -166,6 +166,7 @@ public partial class CodeReviewDocumentViewModel : Document
                     ReviewDetail = detail;
                     LastRefreshedUtc = DateTime.UtcNow;
                     FilesVm.Initialize(detail.ReviewId, detail.Versions);
+                    FilesVm.SetThreads(detail.Threads);
                     ThreadsVm.Initialize(detail.ReviewId, detail.Threads);
                     RebuildTaskItems(detail.Threads);
 
@@ -443,6 +444,7 @@ public partial class CodeReviewDocumentViewModel : Document
                 {
                     string? currentFile = ThreadsVm.SelectedFilePath;
                     ReviewDetail = detail;
+                    FilesVm.SetThreads(detail.Threads);
                     ThreadsVm.Initialize(detail.ReviewId, detail.Threads);
                     if (currentFile != null)
                     {
@@ -461,8 +463,8 @@ public partial class CodeReviewDocumentViewModel : Document
 
     private async Task LoadFilesTabAsync()
     {
+        await RefreshThreadsOnlyAsync();
         await FilesVm.LoadFilesAsync();
-        FilesVm.UpdateCommentCounts(ReviewDetail?.Threads ?? []);
         _isFilesLoaded = true;
     }
 

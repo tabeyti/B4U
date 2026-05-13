@@ -244,10 +244,13 @@ public class DockFactory : Factory, IDiffToolProvider
     {
         if (tool.Owner is IDock ownerDock && ownerDock.VisibleDockables != null && ownerDock.VisibleDockables.Contains(tool))
         {
-            return;
+            if (IsDockInCurrentLayout(ownerDock))
+            {
+                return;
+            }
         }
 
-        IDock? targetDock = tool.Owner as IDock ?? FindPreferredToolDock();
+        IDock? targetDock = FindPreferredToolDock(tool);
         if (targetDock == null)
         {
             _logger.Warning("Unable to re-add tool {ToolId} ({ToolTitle}); no target dock available", tool.Id, tool.Title);
@@ -257,12 +260,26 @@ public class DockFactory : Factory, IDiffToolProvider
         AddDockable(targetDock, tool);
     }
 
-    private IDock? FindPreferredToolDock()
+    private IDock? FindPreferredToolDock(ToolViewModelBase tool)
     {
-        IEnumerable<ToolDock> toolDocks = Find(d => d is ToolDock).OfType<ToolDock>();
-        if (!toolDocks.Any())
+        List<ToolDock> toolDocks = _rootDock == null
+            ? Find(d => d is ToolDock).OfType<ToolDock>().ToList()
+            : Find(_rootDock, d => d is ToolDock).OfType<ToolDock>().ToList();
+
+        DockableToolDefinition? definition = _toolCatalogService.FindById(tool.Id);
+        if (toolDocks.Count == 0)
         {
-            return null;
+            return CreateFallbackToolDock(definition);
+        }
+
+        if (!string.IsNullOrWhiteSpace(definition?.DefaultDockId))
+        {
+            ToolDock? defaultDock = toolDocks.FirstOrDefault(
+                dock => string.Equals(dock.Id, definition.DefaultDockId, StringComparison.Ordinal));
+            if (defaultDock != null)
+            {
+                return defaultDock;
+            }
         }
 
         ToolDock? pendingDock = _pendingViewModel == null
@@ -270,7 +287,47 @@ public class DockFactory : Factory, IDiffToolProvider
             : toolDocks.FirstOrDefault(
                 dock => dock.VisibleDockables != null && dock.VisibleDockables.Contains(_pendingViewModel));
 
-        return pendingDock ?? toolDocks.FirstOrDefault();
+        return pendingDock ?? toolDocks[0];
+    }
+
+    private IDock? CreateFallbackToolDock(DockableToolDefinition? definition)
+    {
+        if (_rootDock == null)
+        {
+            return null;
+        }
+
+        IDock? parentDock = Find(_rootDock, dock => dock is ProportionalDock)
+            .OfType<IDock>()
+            .FirstOrDefault(dock => dock.VisibleDockables != null)
+            ?? _rootDock;
+
+        parentDock.VisibleDockables ??= CreateList<IDockable>();
+
+        var toolDock = new ToolDock
+        {
+            Id = definition?.DefaultDockId ?? "RestoredToolDock",
+            GripMode = GripMode.Visible,
+            Proportion = .50,
+            CanDrag = true,
+            DockGroup = "Tools",
+            VisibleDockables = CreateList<IDockable>(),
+            Alignment = Alignment.Top
+        };
+
+        AddDockable(parentDock, toolDock);
+        parentDock.ActiveDockable = toolDock;
+        return toolDock;
+    }
+
+    private bool IsDockInCurrentLayout(IDock dock)
+    {
+        if (_rootDock == null)
+        {
+            return false;
+        }
+
+        return Find(_rootDock, candidate => ReferenceEquals(candidate, dock)).Any();
     }
 
     /// <summary>

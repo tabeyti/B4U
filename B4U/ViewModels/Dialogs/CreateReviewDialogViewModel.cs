@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using DynamicData;
 using B4U.Perforce;
+using B4U.Perforce.Models;
+using B4U.Perforce.Native;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
 using B4U.ViewModels;
@@ -122,6 +124,7 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
     [Reactive] private bool _removeFilesOpenedForAdd;
     [Reactive] private bool _dontShelveUnchanged;
     [Reactive] private bool _makeShelfGloballyAccessible = true;
+    [Reactive] private bool _supportsGlobalShelfPromotion;
     [Reactive] private bool _openAssociatedReview = true;
 
     #endregion
@@ -299,8 +302,29 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
         ReviewDescription = description;
         Workspace = workspace;
 
+        await LoadServerCapabilitiesAsync();
+
         await LoadFilesAsync();
         await LoadUsersAsync();
+    }
+
+    private async Task LoadServerCapabilitiesAsync()
+    {
+        try
+        {
+            InfoRecord? info = await _perforceService.GetInfo().ConfigureAwait(false);
+            SupportsGlobalShelfPromotion = SupportsPromotedShelves(info);
+            if (!SupportsGlobalShelfPromotion)
+            {
+                MakeShelfGloballyAccessible = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to determine server capabilities for review creation; disabling promoted shelves.");
+            SupportsGlobalShelfPromotion = false;
+            MakeShelfGloballyAccessible = false;
+        }
     }
 
     private async Task LoadFilesAsync()
@@ -613,6 +637,17 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
         }
     }
 
+    private static bool SupportsPromotedShelves(InfoRecord? info)
+    {
+        string serverServices = info?.ServerServices?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(serverServices))
+        {
+            return false;
+        }
+
+        return !string.Equals(serverServices, "standard", StringComparison.OrdinalIgnoreCase);
+    }
+
     #endregion
 
     protected override async Task<bool> ValidateAsync()
@@ -665,12 +700,31 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
             var selectedOpenedFiles = _allOpenedFiles.Where(f => f.IsSelected).Select(f => f.DepotFile).ToList();
             if (selectedOpenedFiles.Count > 0)
             {
-                // ShelveAsync already uses -f (force) flag by default
-                var shelveResult = await _perforceService.ShelveAsync(
+                ShelveFilesOutcome shelveOutcome = await _perforceService.ShelveDetailedAsync(
                     ChangeId,
-                    selectedOpenedFiles);
+                    selectedOpenedFiles,
+                    promoteShelf: MakeShelfGloballyAccessible,
+                    leaveUnchanged: DontShelveUnchanged);
 
-                if (shelveResult.Count == 0)
+                if (shelveOutcome.HasErrors)
+                {
+                    PerforceIssue? swarmIssue = shelveOutcome.Issues.FirstOrDefault(issue => IsServerSideSwarmShelveValidationFailure(issue.Message));
+                    if (swarmIssue != null)
+                    {
+                        _logger.Error("Perforce server-side Swarm validation failed while shelving files for review: {Message}", swarmIssue.Message);
+                        await _notificationService.NotifyError(
+                            "Perforce server-side Swarm validation failed during shelve. The server could not contact or validate against Swarm. Check the Swarm trigger/container configuration and try again.",
+                            "Swarm Validation Failed");
+                        return false;
+                    }
+
+                    string message = shelveOutcome.Issues.FirstOrDefault(issue => issue.Severity == PerforceIssueSeverity.Error)?.Message
+                        ?? "Failed to shelve files for review.";
+                    await _notificationService.NotifyError(message, "Shelve Failed");
+                    return false;
+                }
+
+                if (shelveOutcome.ShelvedFiles.Count == 0)
                 {
                     await _notificationService.NotifyError("Failed to shelve files for review.");
                     return false;
@@ -725,6 +779,18 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
         {
             IsCreatingReview = false;
         }
+    }
+
+    private static bool IsServerSideSwarmShelveValidationFailure(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return false;
+        }
+
+        return message.Contains("Shelve validation failed", StringComparison.OrdinalIgnoreCase)
+            && message.Contains("'swarm' validation failed", StringComparison.OrdinalIgnoreCase)
+            && message.Contains("Call to Swarm failed", StringComparison.OrdinalIgnoreCase);
     }
 
     // Expose RequestClose for the OnOKAsync override

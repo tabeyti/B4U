@@ -7,9 +7,9 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using Serilog;
 using B4U.Configuration;
 using B4U.Models.Swarm;
 using B4U.Perforce;
@@ -25,6 +25,7 @@ public class SwarmService : ISwarmService
     private readonly Serilog.ILogger _logger;
     private readonly INotificationService _notificationService;
     private readonly AppSettings _appSettings;
+    private readonly UserSettings _userSettings;
     private readonly PerforceService _perforceService;
     private readonly ISwarmCommandLogService _commandLog;
     private readonly HttpClient _httpClient;
@@ -33,6 +34,7 @@ public class SwarmService : ISwarmService
     
     private string? _discoveredServerUrl;
     private string? _apiBaseUrl;
+    private string? _requestServerUrl;
     private AuthenticationHeaderValue? _authorizationHeader;
     private string? _configuredConnectionKey;
     private string? _resolvedAuthUser;
@@ -52,12 +54,14 @@ public class SwarmService : ISwarmService
         Serilog.ILogger logger,
         INotificationService notificationService,
         AppSettings appSettings,
+        UserSettings userSettings,
         PerforceService perforceService,
         ISwarmCommandLogService commandLog)
     {
         _logger = logger;
         _notificationService = notificationService;
         _appSettings = appSettings;
+        _userSettings = userSettings;
         _perforceService = perforceService;
         _commandLog = commandLog;
         
@@ -77,6 +81,7 @@ public class SwarmService : ISwarmService
         {
             _discoveredServerUrl = null;
             _apiBaseUrl = null;
+            _requestServerUrl = null;
             _authorizationHeader = null;
             _configuredConnectionKey = null;
             _resolvedAuthUser = null;
@@ -109,12 +114,25 @@ public class SwarmService : ISwarmService
             _resolvedAuthTicket = null;
             _resolvedAuthTicketSource = null;
 
-            SwarmSettings? swarmSettings = _appSettings.SwarmSettings;
+            SwarmSettings? appSwarmSettings = _appSettings.SwarmSettings;
+            SwarmSettings? userSwarmSettings = _userSettings.SwarmSettings;
             _resolvedAuthUser = !string.IsNullOrWhiteSpace(_perforceService.User)
                 ? _perforceService.User
-                : swarmSettings?.Username;
+                : (!string.IsNullOrWhiteSpace(userSwarmSettings?.Username)
+                    ? userSwarmSettings.Username
+                    : appSwarmSettings?.Username);
 
-            string? configuredOverrideTicket = swarmSettings?.Ticket?.Trim();
+            string? configuredOverrideTicket = userSwarmSettings?.Ticket?.Trim();
+            if (!string.IsNullOrWhiteSpace(configuredOverrideTicket))
+            {
+                _resolvedAuthTicket = configuredOverrideTicket;
+                _resolvedAuthTicketSource = "UserSettings.SwarmSettings.Ticket";
+            }
+
+            if (string.IsNullOrWhiteSpace(_resolvedAuthTicket))
+            {
+                configuredOverrideTicket = appSwarmSettings?.Ticket?.Trim();
+            }
             if (!string.IsNullOrWhiteSpace(configuredOverrideTicket))
             {
                 _resolvedAuthTicket = configuredOverrideTicket;
@@ -183,14 +201,17 @@ public class SwarmService : ISwarmService
     private void ConfigureRequestSettings(string? serverUrl)
     {
         _apiBaseUrl = null;
+        _requestServerUrl = null;
         _authorizationHeader = null;
 
         if (string.IsNullOrWhiteSpace(serverUrl))
         {
             return;
         }
-        
-        _apiBaseUrl = serverUrl.TrimEnd('/') + "/api/v11/";
+
+        string requestServerUrl = NormalizeLoopbackServerUrl(serverUrl);
+        _requestServerUrl = requestServerUrl;
+        _apiBaseUrl = requestServerUrl.TrimEnd('/') + "/api/v11/";
 
         if (!string.IsNullOrWhiteSpace(_resolvedAuthUser) && !string.IsNullOrWhiteSpace(_resolvedAuthTicket))
         {
@@ -198,6 +219,28 @@ public class SwarmService : ISwarmService
                 Encoding.ASCII.GetBytes($"{_resolvedAuthUser}:{_resolvedAuthTicket}"));
             _authorizationHeader = new AuthenticationHeaderValue("Basic", authValue);
         }
+    }
+
+    private static string NormalizeLoopbackServerUrl(string serverUrl)
+    {
+        string trimmedServerUrl = serverUrl.Trim().TrimEnd('/');
+        if (!Uri.TryCreate(trimmedServerUrl, UriKind.Absolute, out Uri? uri))
+        {
+            return trimmedServerUrl;
+        }
+
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase))
+        {
+            return trimmedServerUrl;
+        }
+
+        var builder = new UriBuilder(uri)
+        {
+            Host = "127.0.0.1"
+        };
+
+        return builder.Uri.ToString().TrimEnd('/');
     }
 
     private HttpRequestMessage CreateRequest(HttpMethod method, string requestPath, HttpContent? content = null)
@@ -222,7 +265,7 @@ public class SwarmService : ISwarmService
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string requestPath, HttpContent? content = null)
     {
-        string serverUrl = ServerUrl ?? string.Empty;
+        string serverUrl = _requestServerUrl ?? ServerUrl ?? string.Empty;
         Guid logId = _commandLog.RecordRequestStart(method.Method, requestPath, serverUrl);
         var stopwatch = Stopwatch.StartNew();
         try
@@ -396,7 +439,7 @@ public class SwarmService : ISwarmService
     {
         // Query: /api/v11/reviews?keywords={author}&keywordsFields[]=author
         // This returns all reviews where the author matches the keyword
-        string encodedAuthor = Uri.EscapeDataString(author);
+            string encodedAuthor = Uri.EscapeDataString(author);
         string requestPath = $"reviews?keywords={encodedAuthor}&keywordsFields[]=author";
         
         // Request only fields needed for status
@@ -1808,6 +1851,7 @@ public class SwarmService : ISwarmService
         public string? TestStatus { get; set; }
         public JsonElement? TestDetails { get; set; }
         public string? DeployStatus { get; set; }
+        [JsonConverter(typeof(SwarmProjectsJsonConverter))]
         public Dictionary<string, List<string>>? Projects { get; set; }
         public List<string>? Groups { get; set; }
     }

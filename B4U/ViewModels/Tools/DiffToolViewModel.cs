@@ -34,6 +34,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
     private readonly INotificationService _notificationService;
 
     private Factory? _documentFactory;
+    private DockFactory? _dockFactory;
     private DiffRequest? _pendingRequest;
     private bool _hasPendingRequest;
     private DiffDocumentViewModel? _livePreviewDocument;
@@ -106,6 +107,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
 
     public void AttachDockFactory(DockFactory dockFactory)
     {
+        _dockFactory = dockFactory;
         EnsureDocumentDockInitialized();
     }
 
@@ -133,16 +135,12 @@ public partial class DiffToolViewModel : ToolViewModelBase
     public async Task OpenRequestAsSnapshotAsync(DiffRequest request)
     {
         EnsureDocumentDockInitialized();
+        EnsureVisible();
 
         if (DocumentDock == null || _documentFactory == null)
         {
             _logger.Warning("Diff document dock is not initialized; unable to open diff request as snapshot document.");
             return;
-        }
-
-        if (Owner is IDock ownerDock)
-        {
-            ownerDock.ActiveDockable = this;
         }
 
         if (FindMatchingSnapshot(request) is { } existingDocument)
@@ -185,6 +183,12 @@ public partial class DiffToolViewModel : ToolViewModelBase
     /// </summary>
     public void EnsureVisible()
     {
+        if (_dockFactory != null)
+        {
+            _dockFactory.ShowTool(this);
+            return;
+        }
+
         if (Owner is not IDock ownerDock)
         {
             return;
@@ -244,6 +248,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
     private async Task ShowPreviewRequestAsync(DiffRequest request)
     {
         EnsureDocumentDockInitialized();
+        EnsureVisible();
 
         if (_livePreviewDocument == null)
         {
@@ -257,6 +262,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
     private async Task OpenSnapshotAsync(FileDiff diff, int scrollToLine = 0, DiffDocumentViewModel? sourceDocument = null)
     {
         EnsureDocumentDockInitialized();
+        EnsureVisible();
 
         if (_documentFactory == null || DocumentDock == null)
         {

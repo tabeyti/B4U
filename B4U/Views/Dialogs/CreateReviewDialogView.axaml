@@ -172,7 +172,8 @@
                         <CheckBox Content="Don't shelve unchanged files" 
                                     IsChecked="{Binding DontShelveUnchanged}"/>
                         <CheckBox Content="Make shelf globally accessible" 
-                                    IsChecked="{Binding MakeShelfGloballyAccessible}"/>
+                                    IsChecked="{Binding MakeShelfGloballyAccessible}"
+                                    IsVisible="{Binding SupportsGlobalShelfPromotion}"/>
                         <CheckBox Content="Open associated P4 Code Review" 
                                     IsChecked="{Binding OpenAssociatedReview}"/>
                     </StackPanel>
@@ -362,4 +363,3 @@
         </Border>
     </Grid>
 </UserControl>
-
