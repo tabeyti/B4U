@@ -6,6 +6,7 @@
              xmlns:nodify="https://miroiu.github.io/nodify"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:local="using:B4U.Views.Tools"
              mc:Ignorable="d"
              d:DesignWidth="1100"
              d:DesignHeight="700"
@@ -45,19 +46,23 @@
             <Grid RowDefinitions="Auto,Auto" 
                   RowSpacing="8"
                   HorizontalAlignment="Stretch">
-			    <TextBox Grid.Column="1"
-                         Classes="Small"
-                         IsReadOnly="True"
-                         Text="{Binding CurrentPath}"/>	
-                <Grid Grid.Row="1"
-                      ColumnDefinitions="Auto,220,140,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
-                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+			    <TextBlock Classes="Small" Text="{Binding CurrentPath}"/>	
+                <ItemsControl Grid.Row="1">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <TextBlock Text="Max Revisions:" VerticalAlignment="Center"
+                               Padding="3"
+                               Background="{DynamicResource AppBrush.FillSubtle}"/>
                     <NumericUpDown Grid.Column="2"
                                    Classes="Small"
                                    Minimum="10"
                                    Maximum="5000"
-                                   Increment="50"
+                                   Increment="50" 
                                    Value="{Binding MaxRevisions}"/>
+                    <u:ToolBarSeparator/>
                     <Button Grid.Column="3"
                             Theme="{StaticResource BorderlessButton}"
                             Classes="Small"
@@ -125,7 +130,8 @@
                                VerticalAlignment="Center"
                                Text="{Binding ResultTotals}"
                                Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                </Grid>
+                </ItemsControl>                    
+                
             </Grid>
         </Border>
 

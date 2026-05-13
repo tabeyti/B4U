@@ -32,7 +32,7 @@
                 SelectedItem="{Binding LayoutMode}">
                 <u:SelectionList.Styles>
                     <Style Selector="u|SelectionListItem">
-                        <!-- Remove Ursa's built-in item inset so the indicator can sit flush. -->
+                        <!-- Remove Ursa's built-in item inset so the indicator can sit flush top/bottom. -->
                         <Setter Property="Padding" Value="0" />
                     </Style>
                     <Style Selector="u|SelectionListItem /template/ ContentPresenter#PART_ContentPresenter">
@@ -51,8 +51,9 @@
                 </u:SelectionList.Indicator>
                 <u:SelectionList.ItemTemplate>
                     <DataTemplate x:DataType="vmp:PendingLayoutMode">
-                        <Panel Height="25"
-                               MinWidth="105">
+                        <Border Height="25" MinWidth="105"
+                                BorderBrush="{DynamicResource SystemAccentColor}"
+                                BorderThickness="0 0 0 1">
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
@@ -64,13 +65,12 @@
                                            Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}">
                                     <TextBlock.Styles>
                                         <Style Selector="TextBlock.Active">
-                                            <Setter Property="FontWeight"
-                                                    Value="SemiBold" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
                                         </Style>
                                     </TextBlock.Styles>
                                 </TextBlock>
                             </StackPanel>
-                        </Panel>
+                        </Border>
                     </DataTemplate>
                 </u:SelectionList.ItemTemplate>
             </u:SelectionList>
@@ -110,7 +110,7 @@
 												Text="{Binding UserSearchText, Mode=TwoWay}"
 												ItemsSource="{Binding UserSuggestions}"
 												SelectedItem="{Binding SelectedUser}"
-												Watermark="Search users (blank is current user)"
+												PlaceholderText="Search users (blank is current user)"
 												FilterMode="Contains"
 												MinimumPrefixLength="1">
 								<AutoCompleteBox.KeyBindings>
@@ -196,7 +196,7 @@
 							<TextBox Grid.Column="0"
 										Classes="Bordered Small ClearButton"
 										Text="{Binding DescriptionFilter}"
-										Watermark="Filter by description or CL number..."
+										PlaceholderText="Filter by description or CL number..."
 										Margin="0,0,8,0" />
 							<StackPanel Grid.Column="1"
 										Orientation="Horizontal"

@@ -195,7 +195,7 @@
 								 Padding="5"
                                  MinHeight="100"
                                  MaxHeight="200"
-                                 Watermark="Enter a description for this review..."/>
+                                 PlaceholderText="Enter a description for this review..."/>
                     </StackPanel>
 
                     <!-- Reviewers Section -->
@@ -208,7 +208,7 @@
                                              Text="{Binding ReviewerSearchText, Mode=TwoWay}"
                                              ItemsSource="{Binding AvailableUsers}"
                                              SelectedItem="{Binding SelectedUserToAdd}"
-                                             Watermark="Search for user..."
+                                             PlaceholderText="Search for user..."
                                              FilterMode="Contains"
                                              MinimumPrefixLength="1"
                                              Margin="0,0,8,0">

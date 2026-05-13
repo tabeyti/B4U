@@ -45,7 +45,7 @@
                     <i:Icon Value="{DynamicResource AppIcon.Entity.Commit}" FontSize="{DynamicResource AppVar.FontSize.H5}" Margin="0,0,6,0"/>
                     <TextBlock Text="Changelist:" VerticalAlignment="Center"/>
                     <TextBox Text="{Binding ChangelistNumber}" Width="120" Margin="8,0,0,0"
-                             Watermark="e.g. 12345"
+                             PlaceholderText="e.g. 12345"
                              IsEnabled="{Binding SpecifierType, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Changelist}"/>
                 </StackPanel>
             </RadioButton>
@@ -57,7 +57,7 @@
                     <i:Icon Value="{DynamicResource AppIcon.Entity.Numeric}" FontSize="{DynamicResource AppVar.FontSize.H5}" Margin="0,0,6,0"/>
                     <TextBlock Text="Revision #:" VerticalAlignment="Center"/>
                     <TextBox Text="{Binding RevisionNumber}" Width="80" Margin="8,0,0,0"
-                             Watermark="e.g. 5"
+                             PlaceholderText="e.g. 5"
                              IsEnabled="{Binding SpecifierType, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Revision}"/>
                 </StackPanel>
             </RadioButton>

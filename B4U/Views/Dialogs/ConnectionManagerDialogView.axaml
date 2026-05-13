@@ -85,12 +85,12 @@
                 <u:Form LabelPosition="Top">
                     <u:FormItem Label="Name" IsRequired="True" HorizontalAlignment="Stretch">
                         <TextBox Text="{Binding ConnectionName, Mode=TwoWay}" 
-								 Watermark="Friendly connection name" 
+								 PlaceholderText="Friendly connection name" 
 								 MinWidth="400"/>
                     </u:FormItem>
 
                     <u:FormItem Label="Server" IsRequired="True">
-                        <TextBox Text="{Binding Port, Mode=TwoWay}" Watermark="ssl:server:1666"/>
+                        <TextBox Text="{Binding Port, Mode=TwoWay}" PlaceholderText="ssl:server:1666"/>
                     </u:FormItem>
 
                     <u:FormItem Label="User" IsRequired="True">

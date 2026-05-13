@@ -42,7 +42,7 @@
                 <TextBox
                     x:Name="InputTextBox"
                     Text="{Binding Value}"
-                    Watermark="{Binding Placeholder}"
+                    PlaceholderText="{Binding Placeholder}"
                     MaxLength="{Binding MaxLength}"
                     PasswordChar="{Binding IsPassword, Converter={x:Static conv:BoolToCharConverter.Instance}}"
                     u:FocusHelper.DialogFocusHint="True" />

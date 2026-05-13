@@ -159,13 +159,13 @@
 						<!-- Basic Info -->
 						<u:FormItem Label="Name" IsRequired="True">
 							<TextBox Text="{Binding SelectedTool.Name}"
-									 Watermark="Tool name..."
+									 PlaceholderText="Tool name..."
 									 u:FocusHelper.DialogFocusHint="True" />
 						</u:FormItem>
 
 						<u:FormItem Label="Description" Margin="0,12,0,0">
 							<TextBox Text="{Binding SelectedTool.Description}"
-									 Watermark="Optional description..."
+									 PlaceholderText="Optional description..."
 									 AcceptsReturn="True"
                                      VerticalContentAlignment="Top"
                                      Padding="8,5"
@@ -179,7 +179,7 @@
 							<Grid ColumnDefinitions="*, Auto">
 								<TextBox Grid.Column="0"
 										 Text="{Binding SelectedTool.Application}"
-										 Watermark="Path to executable or script..." />
+										 PlaceholderText="Path to executable or script..." />
 								<Button Grid.Column="1"
 										Content="Browse..."
 										Margin="8,0,0,0"
@@ -191,7 +191,7 @@
 						<u:FormItem Label="Arguments" Margin="0,12,0,0">
 							<StackPanel Orientation="Horizontal" Spacing="8">
 								<TextBox Text="{Binding SelectedTool.Arguments}" TextWrapping="Wrap"
-										 Watermark="%f = depot files, %F = local files, %c = changelist..." />
+										 PlaceholderText="%f = depot files, %F = local files, %c = changelist..." />
 							</StackPanel>
 						</u:FormItem>
 						 <!-- Variable Reference -->
@@ -248,7 +248,7 @@
 							<Grid ColumnDefinitions="*, Auto">
 								<TextBox Grid.Column="0"
 										 Text="{Binding SelectedTool.InitialDirectory}"
-										 Watermark="Working directory (optional)..." />
+										 PlaceholderText="Working directory (optional)..." />
 								<Button Grid.Column="1"
 										Content="Browse..."
 										Margin="8,0,0,0"
@@ -263,7 +263,7 @@
 								<StackPanel Orientation="Horizontal" Spacing="8">
 									<TextBox Text="{Binding SelectedTool.IconPath}"
 											 Width="280"
-											 Watermark="Custom icon file (optional)..." />
+											 PlaceholderText="Custom icon file (optional)..." />
 									<Button Content="Browse..."
 											Command="{Binding BrowseIconFileCommand}" />
 									<!-- Custom icon preview -->
@@ -288,7 +288,7 @@
 								<StackPanel Orientation="Horizontal" Spacing="8">
 									<TextBox Text="{Binding SelectedTool.IconKey}"
 											 Width="200"
-											 Watermark="mdi-console (fallback)" />
+											 PlaceholderText="mdi-console (fallback)" />
 									<Border Width="32" Height="32"
 											Background="{DynamicResource SystemChromeMediumLowColor}"
 											CornerRadius="4"

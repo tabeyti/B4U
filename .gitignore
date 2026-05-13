@@ -45,11 +45,13 @@ artifacts/
 project.lock.json
 project.fragment.lock.json
 
-# TODO: ALLOW LOCAL TreeDataGridView PACKAGE as it's not on nuget yet
+# TODO: ALLOW LOCAL PACKAGEs that aren't no nuget (yet)
 !packages/TreeDataGrid.*.nupkg
 !packages/TreeDataGrid.*.snupkg
 !packages/Dock*.nupkg
 !packages/Dock*.snupkg
+!packages/HotAvalonia*.nupkg
+!packages/NodifyAvalonia*.nupkg
 
 # MSBuild
 *.binlog

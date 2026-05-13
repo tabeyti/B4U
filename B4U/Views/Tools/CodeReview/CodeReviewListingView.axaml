@@ -35,7 +35,7 @@
                             Classes="Flat" Padding="10,6" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                    <TextBox Watermark="Go to review #"
+                    <TextBox PlaceholderText="Go to review #"
                              Text="{Binding GoToReviewId}"
                              Width="120"
                              VerticalContentAlignment="Center">
@@ -57,7 +57,7 @@
                 <i:Icon Value="{DynamicResource AppIcon.Action.FilterVariant}" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.6" VerticalAlignment="Center" />
 
                 <!-- User autocomplete -->
-                <AutoCompleteBox Watermark="User..."
+                <AutoCompleteBox PlaceholderText="User..."
                                  Text="{Binding FilterUserText, Mode=TwoWay}"
                                  ItemsSource="{Binding UserSuggestions}"
                                  SelectedItem="{Binding SelectedFilterUser, Mode=TwoWay}"

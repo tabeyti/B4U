@@ -38,7 +38,7 @@
             <TextBox Grid.Column="0"
                      Classes="Bordered ClearButton"
                      Text="{Binding SearchText}"
-                     Watermark="Filter by changelist number or description"
+                     PlaceholderText="Filter by changelist number or description"
                      u:FocusHelper.DialogFocusHint="True"/>
             <Button Grid.Column="1"
                     Command="{Binding CreateNewChangelistCommand}"

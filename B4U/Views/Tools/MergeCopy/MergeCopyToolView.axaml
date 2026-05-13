@@ -35,7 +35,7 @@
                                  Width="200"
                                  Text="{Binding NameFilter}"
                                  VerticalAlignment="Center"
-                                 Watermark="Filter by name..."/>
+                                 PlaceholderText="Filter by name..."/>
                         <CheckBox Content="Mine"
                                   IsChecked="{Binding ShowMyBranchesOnly}"
                                   VerticalAlignment="Center"

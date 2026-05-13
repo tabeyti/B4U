@@ -27,7 +27,7 @@
                              Width="360"
                              HorizontalAlignment="Stretch"
                              VerticalAlignment="Center"
-                             Watermark="Filter by name or path"
+                             PlaceholderText="Filter by name or path"
                              Text="{Binding TextFilter}"/>
                     <Button Classes="Small"
                                   Theme="{DynamicResource BorderlessButton}"

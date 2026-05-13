@@ -23,7 +23,7 @@
                             Step="1"
                             Minimum="1"
                             Value="{Binding EditorFontSize, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}, Mode=TwoWay}"
-                            Watermark="Font Size"/>
+                            PlaceholderText="Font Size"/>
         <u:ToolBarSeparator />
         <Button Classes="Small Ghost"
                 ToolTip.Tip="Open this document as a new tab"

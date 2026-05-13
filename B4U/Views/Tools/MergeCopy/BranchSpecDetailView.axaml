@@ -39,7 +39,7 @@
                     <TextBox Text="{Binding BranchName}"
                              IsReadOnly="{Binding !IsNewSpec}"
                              Classes="Bordered"
-                             Watermark="Branch spec name"/>
+                             PlaceholderText="Branch spec name"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal"
@@ -133,12 +133,12 @@
                                          Text="{Binding LeftPath}"
                                          IsReadOnly="{Binding !$parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).IsEditing}"
                                          Classes="Bordered Small"
-                                         Watermark="//source/path/..."/>
+                                         PlaceholderText="//source/path/..."/>
                                 <TextBox Grid.Column="3"
                                          Text="{Binding RightPath}"
                                          IsReadOnly="{Binding !$parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).IsEditing}"
                                          Classes="Bordered Small"
-                                         Watermark="//target/path/..."/>
+                                         PlaceholderText="//target/path/..."/>
                                 <Button Grid.Column="4"
                                         Command="{Binding $parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).RemoveMappingLineCommand}"
                                         CommandParameter="{Binding}"

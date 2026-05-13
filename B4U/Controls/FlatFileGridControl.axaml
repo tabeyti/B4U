@@ -53,7 +53,7 @@
                                     Text="{Binding TextFilter}"
                                     HorizontalAlignment="Stretch"
                                     VerticalAlignment="Center"
-                                    Watermark="{Binding TextFilterWatermark}"/>
+                                    PlaceholderText="{Binding TextFilterWatermark}"/>
                         <ComboBox Classes="Small"
                                     Width="160"
                                     Margin="5,0,0,0"

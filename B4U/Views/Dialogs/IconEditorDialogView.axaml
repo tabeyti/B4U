@@ -35,7 +35,7 @@
         <!-- Search -->
         <TextBox Grid.Row="1"
                  Text="{Binding IconSearchQuery}"
-                 Watermark="Search icons..."/>
+                 PlaceholderText="Search icons..."/>
 
         <!-- Icon List -->
         <ListBox Grid.Row="2"
@@ -175,7 +175,7 @@
                 <!-- Search -->
                 <TextBox Grid.Row="1"
                          Text="{Binding IconPickerSearchQuery}"
-                         Watermark="Search icons (e.g. account, folder)..."/>
+                         PlaceholderText="Search icons (e.g. account, folder)..."/>
 
                 <!-- Icon Grid -->
                 <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">

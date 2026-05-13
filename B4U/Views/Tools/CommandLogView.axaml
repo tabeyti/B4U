@@ -70,7 +70,7 @@
                              Width="360"
                              HorizontalAlignment="Stretch"
                              VerticalAlignment="Center"
-                             Watermark="Filter by command, status, or connection"
+                             PlaceholderText="Filter by command, status, or connection"
                              Text="{Binding TextFilter}"/>
                 </u:ToolBar>
                 <TextBlock Text="{Binding ResultTotals}"

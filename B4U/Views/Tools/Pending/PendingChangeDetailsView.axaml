@@ -224,7 +224,6 @@
                                    WordWrap="True"
                                    IsReadOnly="{Binding IsSavingDescription}"
                                    Background="{DynamicResource AppBrush.Surface.Base}"
-                                   Foreground="{DynamicResource SemiOrange1}"
                                    HorizontalScrollBarVisibility="Disabled"
                                    VerticalScrollBarVisibility="Auto" />
                 </Border>

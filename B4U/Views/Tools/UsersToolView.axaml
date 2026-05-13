@@ -30,7 +30,7 @@
                                  Text="{Binding TextFilter}"
                                  HorizontalAlignment="Stretch"
                                  VerticalAlignment="Center"
-                                 Watermark="Filter by user, name, email or type"/>
+                                 PlaceholderText="Filter by user, name, email or type"/>
                         <u:IconButton Classes="Small"
                                       i:Attached.Icon="{DynamicResource AppIcon.Refresh}"
                                       Command="{Binding RefreshCommand}"/>
