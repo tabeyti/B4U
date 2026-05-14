@@ -47,7 +47,7 @@ public interface ISwarmCommandLogService
     /// <summary>
     /// Records the start of a Swarm HTTP request. Returns the entry ID.
     /// </summary>
-    Guid RecordRequestStart(string httpMethod, string requestPath, string serverUrl);
+    Guid RecordRequestStart(string httpMethod, string requestPath, string serverUrl, string apiVersion);
 
     /// <summary>
     /// Records the completion of a Swarm HTTP request.

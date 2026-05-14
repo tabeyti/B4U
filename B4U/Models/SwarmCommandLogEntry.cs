@@ -14,6 +14,7 @@ public sealed record SwarmCommandLogEntry
     public string ServerUrl { get; init; } = string.Empty;
     public string HttpMethod { get; init; } = string.Empty;
     public string RequestPath { get; init; } = string.Empty;
+    public string ApiVersion { get; init; } = string.Empty;
     public int? HttpStatusCode { get; init; }
     public bool HasDetail { get; init; }
     public string DetailText { get; init; } = string.Empty;
@@ -22,6 +23,33 @@ public sealed record SwarmCommandLogEntry
     /// Combined display: "GET reviews/12345"
     /// </summary>
     public string CommandText => $"{HttpMethod} {RequestPath}";
+
+    /// <summary>
+    /// Full request URL including server and API version.
+    /// </summary>
+    public string RequestUrl
+    {
+        get
+        {
+            string server = (ServerUrl ?? string.Empty).TrimEnd('/');
+            string version = (ApiVersion ?? string.Empty).Trim('/');
+            string path = (RequestPath ?? string.Empty).TrimStart('/');
+
+            if (string.IsNullOrWhiteSpace(server))
+            {
+                return string.Empty;
+            }
+
+            if (string.IsNullOrWhiteSpace(version))
+            {
+                return string.IsNullOrWhiteSpace(path) ? server : $"{server}/{path}";
+            }
+
+            return string.IsNullOrWhiteSpace(path)
+                ? $"{server}/api/{version}"
+                : $"{server}/api/{version}/{path}";
+        }
+    }
 
     /// <summary>
     /// Returns true if this request is currently in-flight.

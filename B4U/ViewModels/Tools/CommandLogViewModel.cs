@@ -195,6 +195,10 @@ public partial class CommandLogViewModel : ToolViewModelBase
                     x => x.HttpMethod,
                     width: new GridLength(80)),
                 new TextColumn<SwarmCommandLogEntry, string>(
+                    "API",
+                    x => x.ApiVersion,
+                    width: new GridLength(70)),
+                new TextColumn<SwarmCommandLogEntry, string>(
                     "Server",
                     x => x.ServerUrl,
                     width: new GridLength(1.4, GridUnitType.Star)),
@@ -360,7 +364,7 @@ public partial class CommandLogViewModel : ToolViewModelBase
         if (IsPerforceMode)
             await CopySelectedValuesAsync(x => x.CommandText, "command text");
         else
-            await CopySelectedSwarmValuesAsync(x => x.CommandText, "command text");
+            await CopySelectedSwarmValuesAsync(x => x.RequestUrl, "request URL");
     }
 
     [ReactiveCommand]

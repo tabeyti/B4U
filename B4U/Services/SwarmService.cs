@@ -22,6 +22,7 @@ namespace B4U.Services;
 /// </summary>
 public class SwarmService : ISwarmService
 {
+    private const string SwarmApiVersion = "v11";
     private readonly Serilog.ILogger _logger;
     private readonly INotificationService _notificationService;
     private readonly AppSettings _appSettings;
@@ -211,7 +212,7 @@ public class SwarmService : ISwarmService
 
         string requestServerUrl = NormalizeLoopbackServerUrl(serverUrl);
         _requestServerUrl = requestServerUrl;
-        _apiBaseUrl = requestServerUrl.TrimEnd('/') + "/api/v11/";
+        _apiBaseUrl = requestServerUrl.TrimEnd('/') + $"/api/{SwarmApiVersion}/";
 
         if (!string.IsNullOrWhiteSpace(_resolvedAuthUser) && !string.IsNullOrWhiteSpace(_resolvedAuthTicket))
         {
@@ -266,7 +267,7 @@ public class SwarmService : ISwarmService
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string requestPath, HttpContent? content = null)
     {
         string serverUrl = _requestServerUrl ?? ServerUrl ?? string.Empty;
-        Guid logId = _commandLog.RecordRequestStart(method.Method, requestPath, serverUrl);
+        Guid logId = _commandLog.RecordRequestStart(method.Method, requestPath, serverUrl, SwarmApiVersion);
         var stopwatch = Stopwatch.StartNew();
         try
         {

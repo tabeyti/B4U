@@ -69,7 +69,7 @@ public sealed class SwarmCommandLogService : ISwarmCommandLogService
         Cleared?.Invoke(this, EventArgs.Empty);
     }
 
-    public Guid RecordRequestStart(string httpMethod, string requestPath, string serverUrl)
+    public Guid RecordRequestStart(string httpMethod, string requestPath, string serverUrl, string apiVersion)
     {
         var entry = new SwarmCommandLogEntry
         {
@@ -79,6 +79,7 @@ public sealed class SwarmCommandLogService : ISwarmCommandLogService
             ServerUrl = serverUrl,
             HttpMethod = httpMethod,
             RequestPath = requestPath,
+            ApiVersion = apiVersion,
             HasDetail = true,
             DetailText = BuildRunningDetail(httpMethod, requestPath, serverUrl)
         };
