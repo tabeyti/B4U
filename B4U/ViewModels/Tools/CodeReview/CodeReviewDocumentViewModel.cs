@@ -503,18 +503,28 @@ public partial class CodeReviewDocumentViewModel : Document
         if (string.IsNullOrEmpty(depotFile)) return;
 
         var fileThreads = ThreadsVm.FileThreads.ToList();
-        int? version = ThreadsVm.SelectedVersion;
+        CodeReviewVersionPair? versionPair = FilesVm.ActiveVersionPair;
 
         var context = new DiffReviewContext
         {
             ReviewId = ReviewId,
             DepotFile = depotFile,
-            Version = version,
+            Version = versionPair?.ToVersion ?? ThreadsVm.SelectedVersion,
             FileThreads = fileThreads,
-            PostCommentAsync = async (body, rightLine) =>
+            PostCommentAsync = async (body, anchor) =>
             {
+                int? commentVersion = anchor?.Side == CodeReviewLineSide.Left
+                    ? versionPair?.FromVersion
+                    : versionPair?.ToVersion ?? ThreadsVm.SelectedVersion;
+
                 return await _codeReviewService.PostFileCommentAsync(
-                    ReviewId, body, depotFile, rightLine, version);
+                    ReviewId,
+                    body,
+                    depotFile,
+                    anchor?.Line,
+                    commentVersion,
+                    anchor?.Side ?? CodeReviewLineSide.Right,
+                    anchor == null ? null : previewDoc.BuildSwarmCommentContextContent(anchor.Value));
             },
             RefreshAsync = async () =>
             {

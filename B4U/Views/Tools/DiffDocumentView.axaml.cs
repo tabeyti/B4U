@@ -51,6 +51,9 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
             d(viewModel.CommentOverlay.WhenAnyValue(o => o.HasReviewContext)
                 .Subscribe(_ => UpdateCommentGutter()));
 
+            d(viewModel.CommentOverlay.WhenAnyValue(o => o.ReviewContext)
+                .Subscribe(_ => UpdateCommentGutter()));
+
             d(viewModel.CommentOverlay.WhenAnyValue(o => o.ExpandedGroup)
                 .Subscribe(group => _commentGutterMargin.SetActiveLine(group?.Anchor)));
 
@@ -260,10 +263,10 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
         _minimapAdapter?.UpdateCommentedLines(commentedLines);
     }
 
-    private void OnCommentGutterLineClicked(int rightLine)
+    private void OnCommentGutterLineClicked(CodeReviewLineAnchor anchor)
     {
         if (ViewModel?.CommentOverlay == null) return;
-        ViewModel.CommentOverlay.OpenComposerAtLine(rightLine);
+        ViewModel.CommentOverlay.OpenComposerAtLine(anchor);
     }
 
     private void OnCommentIndicatorClicked(CodeReviewLineAnchor anchor)

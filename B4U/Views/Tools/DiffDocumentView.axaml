@@ -115,7 +115,7 @@
                             <TextBlock FontSize="{DynamicResource AppVar.FontSize.H6}" FontWeight="Bold"
                                        VerticalAlignment="Center"
                                        IsVisible="{Binding IsComposerOpen}"
-                                       Text="New Comment" />
+                                       Text="{Binding ComposerTargetLabel, StringFormat='New comment on {0}'}" />
                         </StackPanel>
                         <Button Grid.Column="2" Classes="Flat" Padding="4,2"
                                 Command="{Binding ClosePanelCommand}"
@@ -155,9 +155,7 @@
                                     Foreground="{DynamicResource SemiColorPrimary}" />
                             <TextBlock FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold">
                                 <TextBlock.Text>
-                                    <MultiBinding StringFormat="Comment on line {0}">
-                                        <Binding Path="ComposerLine" />
-                                    </MultiBinding>
+                                    <Binding Path="ComposerTargetLabel" StringFormat="Comment on {0}" />
                                 </TextBlock.Text>
                             </TextBlock>
                         </StackPanel>

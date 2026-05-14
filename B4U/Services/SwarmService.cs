@@ -1006,20 +1006,33 @@ public class SwarmService : ISwarmService
 
         try
         {
-            var body = new Dictionary<string, object> { ["body"] = request.Body };
-            if (request.File != null) body["context[file]"] = request.File;
-            if (request.LeftLine.HasValue) body["context[leftLine]"] = request.LeftLine.Value;
-            if (request.RightLine.HasValue) body["context[rightLine]"] = request.RightLine.Value;
-            if (request.Version.HasValue) body["context[version]"] = request.Version.Value;
-            if (request.StartLine.HasValue) body["context[startLine]"] = request.StartLine.Value;
-            if (request.EndLine.HasValue) body["context[endLine]"] = request.EndLine.Value;
-            if (request.Content != null) body["context[content]"] = request.Content;
-            if (request.TaskState != null) body["taskState"] = request.TaskState;
+            var body = new Dictionary<string, object?>
+            {
+                ["body"] = request.Body,
+                ["taskState"] = request.TaskState ?? "comment",
+                ["attachments"] = Array.Empty<object>()
+            };
+
+            var context = new Dictionary<string, object?>();
+            if (request.File != null) context["file"] = request.File;
+            if (request.File != null) context["type"] = "text";
+            if (request.Version.HasValue) context["version"] = request.Version.Value;
+            if (request.LeftLine.HasValue) context["leftLine"] = request.LeftLine.Value;
+            if (request.RightLine.HasValue) context["rightLine"] = request.RightLine.Value;
+            if (request.LeftLine.HasValue && !request.RightLine.HasValue) context["rightLine"] = null;
+            if (request.RightLine.HasValue && !request.LeftLine.HasValue) context["leftLine"] = null;
+            if (request.StartLine.HasValue) context["startLine"] = request.StartLine.Value;
+            if (request.EndLine.HasValue) context["endLine"] = request.EndLine.Value;
+            if (request.Content != null) context["content"] = request.Content;
+            if (context.Count > 0) body["context"] = context;
 
             string jsonPayload = JsonSerializer.Serialize(body, _jsonOptions);
             var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
-            HttpResponseMessage response = await SendAsync(HttpMethod.Post, $"comments/reviews/{reviewId}", content).ConfigureAwait(false);
+            string endpoint = request.Notify == null
+                ? $"comments/reviews/{reviewId}"
+                : $"comments/reviews/{reviewId}?notify={Uri.EscapeDataString(request.Notify)}";
+            HttpResponseMessage response = await SendAsync(HttpMethod.Post, endpoint, content).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 string error = await response.Content.ReadAsStringAsync().ConfigureAwait(false);

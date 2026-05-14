@@ -219,7 +219,7 @@ public sealed class CodeReviewService : ICodeReviewService
     {
         SwarmPostCommentRequest request = new()
         {
-            Body = body
+            Body = NormalizeCommentBody(body)
         };
 
         SwarmApiComment? result = await _swarmService.PostReviewCommentAsync(reviewId, request);
@@ -228,28 +228,44 @@ public sealed class CodeReviewService : ICodeReviewService
         return MapComment(result, _perforceService.User);
     }
 
-    public async Task<CodeReviewComment?> PostFileCommentAsync(int reviewId, string body, string depotFile, int? rightLine = null, int? version = null)
+    public async Task<CodeReviewComment?> PostFileCommentAsync(
+        int reviewId,
+        string body,
+        string depotFile,
+        int? rightLine = null,
+        int? version = null,
+        CodeReviewLineSide lineSide = CodeReviewLineSide.Right,
+        string? content = null)
     {
         SwarmPostCommentRequest request = new()
         {
-            Body = body,
+            Body = NormalizeCommentBody(body),
             File = depotFile,
-            LeftLine = rightLine,
-            RightLine = null,
+            LeftLine = lineSide == CodeReviewLineSide.Left ? rightLine : null,
+            RightLine = lineSide == CodeReviewLineSide.Right ? rightLine : null,
             Version = version,
             StartLine = rightLine,
-            EndLine = rightLine
+            EndLine = rightLine,
+            Content = content,
+            TaskState = "comment",
+            Notify = "delayed"
         };
 
         SwarmApiComment? result = await _swarmService.PostReviewCommentAsync(reviewId, request);
         if (result == null) return null;
 
         return MapComment(result, _perforceService.User);
+    }
+
+    private static string NormalizeCommentBody(string body)
+    {
+        return body.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n');
     }
 
     public async Task<CodeReviewComment?> ReplyToCommentAsync(int reviewId, int parentCommentId, string body)
     {
-        SwarmApiComment? result = await _swarmService.ReplyToCommentAsync(reviewId, parentCommentId, body);
+        SwarmApiComment? result = await _swarmService.ReplyToCommentAsync(reviewId, parentCommentId, NormalizeCommentBody(body));
         if (result == null) return null;
 
         return MapComment(result, _perforceService.User);
@@ -257,7 +273,7 @@ public sealed class CodeReviewService : ICodeReviewService
 
     public async Task<bool> EditCommentAsync(int commentId, string body)
     {
-        return await _swarmService.EditCommentAsync(commentId, body);
+        return await _swarmService.EditCommentAsync(commentId, NormalizeCommentBody(body));
     }
 
     public async Task<bool> DeleteCommentAsync(int commentId)

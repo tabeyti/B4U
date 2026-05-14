@@ -93,8 +93,8 @@ public sealed class CodeReviewMilestone9Tests
 
         Assert.NotNull(capturingSwarm.LastCommentRequest);
         Assert.Equal("//depot/main/foo.cs", capturingSwarm.LastCommentRequest!.File);
-        Assert.Equal(10, capturingSwarm.LastCommentRequest.LeftLine);
-        Assert.Null(capturingSwarm.LastCommentRequest.RightLine);
+        Assert.Null(capturingSwarm.LastCommentRequest.LeftLine);
+        Assert.Equal(10, capturingSwarm.LastCommentRequest.RightLine);
         Assert.Equal(10, capturingSwarm.LastCommentRequest.StartLine);
         Assert.Equal(10, capturingSwarm.LastCommentRequest.EndLine);
         Assert.Equal(2, capturingSwarm.LastCommentRequest.Version);

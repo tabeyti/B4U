@@ -56,7 +56,14 @@ public interface ICodeReviewService
     /// <summary>
     /// Posts a file-level comment anchored to a depot path and optionally a line number + version.
     /// </summary>
-    Task<CodeReviewComment?> PostFileCommentAsync(int reviewId, string body, string depotFile, int? rightLine = null, int? version = null);
+    Task<CodeReviewComment?> PostFileCommentAsync(
+        int reviewId,
+        string body,
+        string depotFile,
+        int? rightLine = null,
+        int? version = null,
+        CodeReviewLineSide lineSide = CodeReviewLineSide.Right,
+        string? content = null);
 
     /// <summary>
     /// Replies to an existing comment thread.

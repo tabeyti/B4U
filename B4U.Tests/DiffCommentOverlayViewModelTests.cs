@@ -39,6 +39,7 @@ public sealed class DiffCommentOverlayViewModelTests
         Assert.False(vm.HasReviewContext);
         Assert.False(vm.IsComposerOpen);
         Assert.Null(vm.ComposerLine);
+        Assert.Null(vm.ComposerAnchor);
     }
 
     [Fact]
@@ -51,7 +52,23 @@ public sealed class DiffCommentOverlayViewModelTests
 
         Assert.True(vm.IsComposerOpen);
         Assert.Equal(42, vm.ComposerLine);
+        Assert.Equal(new CodeReviewLineAnchor(CodeReviewLineSide.Right, 42), vm.ComposerAnchor);
+        Assert.Equal("added/right line 42", vm.ComposerTargetLabel);
         Assert.Equal(string.Empty, vm.ComposerBody);
+    }
+
+    [Fact]
+    public void OpenComposerAtLine_WithLeftAnchor_SetsComposerTargetLabel()
+    {
+        var vm = CreateViewModel();
+        vm.SetReviewContext(CreateContext());
+
+        vm.OpenComposerAtLine(new CodeReviewLineAnchor(CodeReviewLineSide.Left, 39));
+
+        Assert.True(vm.IsComposerOpen);
+        Assert.Equal(39, vm.ComposerLine);
+        Assert.Equal(new CodeReviewLineAnchor(CodeReviewLineSide.Left, 39), vm.ComposerAnchor);
+        Assert.Equal("removed/left line 39", vm.ComposerTargetLabel);
     }
 
     [Fact]
@@ -65,7 +82,7 @@ public sealed class DiffCommentOverlayViewModelTests
     }
 
     [Fact]
-    public void GetCommentedRightLines_ReturnsCorrectSet()
+    public void GetCommentedLineAnchors_ReturnsCorrectSet()
     {
         var vm = CreateViewModel();
         var threads = new List<CodeReviewThread>
@@ -73,16 +90,18 @@ public sealed class DiffCommentOverlayViewModelTests
             CreateThread(rightLine: 5),
             CreateThread(rightLine: 15),
             CreateThread(rightLine: 5),  // duplicate line
+            CreateThread(leftLine: 39),
             CreateThread(rightLine: null) // no line anchor
         };
 
         vm.SetReviewContext(CreateContext(threads));
 
-        HashSet<int> lines = vm.GetCommentedRightLines();
+        HashSet<CodeReviewLineAnchor> lines = vm.GetCommentedLineAnchors();
 
-        Assert.Equal(2, lines.Count);
-        Assert.Contains(5, lines);
-        Assert.Contains(15, lines);
+        Assert.Equal(3, lines.Count);
+        Assert.Contains(new CodeReviewLineAnchor(CodeReviewLineSide.Right, 5), lines);
+        Assert.Contains(new CodeReviewLineAnchor(CodeReviewLineSide.Right, 15), lines);
+        Assert.Contains(new CodeReviewLineAnchor(CodeReviewLineSide.Left, 39), lines);
     }
 
     [Fact]
@@ -159,16 +178,17 @@ public sealed class DiffCommentOverlayViewModelTests
         };
     }
 
-    private static CodeReviewThread CreateThread(int? rightLine, string body = "test comment")
+    private static CodeReviewThread CreateThread(int? rightLine = null, int? leftLine = null, string body = "test comment")
     {
         return new CodeReviewThread
         {
-            ThreadId = rightLine ?? 0,
+            ThreadId = rightLine ?? leftLine ?? 0,
+            LeftLine = leftLine,
             RightLine = rightLine,
             FilePath = "//depot/main/foo.cs",
             RootComment = new CodeReviewComment
             {
-                CommentId = rightLine ?? 0,
+                CommentId = rightLine ?? leftLine ?? 0,
                 Body = body,
                 Author = "reviewer"
             }

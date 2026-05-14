@@ -16,6 +16,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace B4U.ViewModels.Tools;
@@ -163,6 +164,48 @@ public partial class DiffDocumentViewModel : Document
         }
 
         CommentOverlay.ToggleLineComments(anchor);
+    }
+
+    /// <summary>
+    /// Builds Swarm's base64-encoded JSON line context for a comment anchor.
+    /// </summary>
+    public string? BuildSwarmCommentContextContent(CodeReviewLineAnchor anchor)
+    {
+        string diffText = FileDiff.IsDiff2
+            ? FileDiff.Text
+            : FileDiff.TextWithoutFileHeaders;
+
+        List<DiffLineMapper.MappedLine> lineMap = DiffLineMapper.BuildMap(diffText);
+        string[] lines = SplitLines(diffText);
+
+        int matchIndex = -1;
+        for (int i = 0; i < lineMap.Count; i++)
+        {
+            bool isMatch = anchor.Side == CodeReviewLineSide.Right
+                ? lineMap[i].NewLine == anchor.Line
+                : lineMap[i].OldLine == anchor.Line;
+            if (isMatch)
+            {
+                matchIndex = i;
+                break;
+            }
+        }
+
+        if (matchIndex < 0 || lines.Length == 0)
+        {
+            return null;
+        }
+
+        int start = Math.Max(0, matchIndex - 2);
+        int end = Math.Min(lines.Length - 1, matchIndex + 2);
+        List<string> contextLines = new(end - start + 1);
+        for (int i = start; i <= end; i++)
+        {
+            contextLines.Add(lines[i]);
+        }
+
+        string json = JsonSerializer.Serialize(contextLines);
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
     }
 
     public void SetOpenSnapshotAction(Func<DiffDocumentViewModel, Task> openSnapshotAsync)
@@ -776,7 +819,9 @@ public partial class DiffDocumentViewModel : Document
 
     private static string DetectEol(string text) => text.Contains("\r\n") ? "\r\n" : "\n";
 
-    private static string[] SplitLines(string text) => text.Replace("\r\n", "\n").Split('\n');
+    private static string[] SplitLines(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n')
+            .Split('\n', StringSplitOptions.None);
 
     private static (string Text, Encoding Encoding) ReadAllTextWithEncoding(string path)
     {

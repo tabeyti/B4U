@@ -21,6 +21,7 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     [Reactive] private DiffReviewContext? _reviewContext;
     [Reactive] private bool _isComposerOpen;
     [Reactive] private int? _composerLine;
+    [Reactive] private CodeReviewLineAnchor? _composerAnchor;
     [Reactive] private string _composerBody = string.Empty;
     [Reactive] private bool _isBusy;
     [Reactive] private bool _hasReviewContext;
@@ -54,6 +55,9 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
         this.WhenAnyValue(vm => vm.ExpandedGroup, vm => vm.IsComposerOpen,
                 (group, composer) => group != null || composer)
             .Subscribe(open => IsPanelOpen = open);
+
+        this.WhenAnyValue(vm => vm.ComposerAnchor)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(ComposerTargetLabel)));
     }
 
     /// <summary>
@@ -85,16 +89,35 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     }
 
     /// <summary>
-    /// Opens the line comment composer for a specific right-side line number.
+    /// Opens the line comment composer for a specific side-aware line anchor.
     /// </summary>
-    public void OpenComposerAtLine(int rightLine)
+    public void OpenComposerAtLine(CodeReviewLineAnchor anchor)
     {
         if (ReviewContext == null) return;
-        ComposerLine = rightLine;
+        ComposerAnchor = anchor;
+        ComposerLine = anchor.Line;
         ComposerBody = string.Empty;
         IsComposerOpen = true;
         ExpandedGroup = null;
     }
+
+    /// <summary>
+    /// Opens the line comment composer for a specific right-side line number.
+    /// </summary>
+    public void OpenComposerAtLine(int rightLine)
+    {
+        OpenComposerAtLine(new CodeReviewLineAnchor(CodeReviewLineSide.Right, rightLine));
+    }
+
+    /// <summary>
+    /// Human-readable target for the open composer.
+    /// </summary>
+    public string ComposerTargetLabel => ComposerAnchor switch
+    {
+        { Side: CodeReviewLineSide.Left, Line: int line } => $"removed/left line {line}",
+        { Side: CodeReviewLineSide.Right, Line: int line } => $"added/right line {line}",
+        _ => "line"
+    };
 
     /// <summary>
     /// Toggles expansion of comments at a specific side-aware line anchor.
@@ -125,17 +148,17 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     [ReactiveCommand]
     private async Task SubmitLineCommentAsync()
     {
-        if (string.IsNullOrWhiteSpace(ComposerBody) || ComposerLine == null || IsBusy) return;
+        if (string.IsNullOrWhiteSpace(ComposerBody) || ComposerAnchor == null || IsBusy) return;
         if (ReviewContext?.PostCommentAsync == null) return;
 
         IsBusy = true;
         try
         {
             CodeReviewComment? comment = await ReviewContext.PostCommentAsync(
-                ComposerBody.Trim(), ComposerLine);
+                ComposerBody.Trim(), ComposerAnchor);
             if (comment == null)
             {
-                _logger.Warning("Failed to post line comment at line {Line}", ComposerLine);
+                _logger.Warning("Failed to post line comment at {Side} line {Line}", ComposerAnchor.Value.Side, ComposerAnchor.Value.Line);
                 return;
             }
 
@@ -148,7 +171,7 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, "Error posting line comment at line {Line}", ComposerLine);
+            _logger.Error(ex, "Error posting line comment at {Side} line {Line}", ComposerAnchor.Value.Side, ComposerAnchor.Value.Line);
         }
         finally
         {
@@ -161,6 +184,7 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     {
         IsComposerOpen = false;
         ComposerBody = string.Empty;
+        ComposerAnchor = null;
         ComposerLine = null;
     }
 

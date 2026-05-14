@@ -31,10 +31,10 @@ public sealed class DiffReviewContext
     public IReadOnlyList<CodeReviewThread> FileThreads { get; init; } = [];
 
     /// <summary>
-    /// Callback to post a new line-anchored comment. Parameters: (body, rightLine).
+    /// Callback to post a new line-anchored comment. Parameters: (body, side-aware anchor).
     /// Returns the created comment or null on failure.
     /// </summary>
-    public Func<string, int?, Task<CodeReviewComment?>>? PostCommentAsync { get; init; }
+    public Func<string, CodeReviewLineAnchor?, Task<CodeReviewComment?>>? PostCommentAsync { get; init; }
 
     /// <summary>
     /// Callback invoked after a comment mutation to refresh threads.

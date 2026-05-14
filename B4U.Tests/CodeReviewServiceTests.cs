@@ -1229,11 +1229,26 @@ public sealed class CodeReviewServiceTests
         Assert.NotNull(capturingStub.LastCommentRequest);
         Assert.Equal("Nice change", capturingStub.LastCommentRequest!.Body);
         Assert.Equal("//depot/main/foo.cpp", capturingStub.LastCommentRequest.File);
-        Assert.Equal(10, capturingStub.LastCommentRequest.LeftLine);
-        Assert.Null(capturingStub.LastCommentRequest.RightLine);
+        Assert.Null(capturingStub.LastCommentRequest.LeftLine);
+        Assert.Equal(10, capturingStub.LastCommentRequest.RightLine);
         Assert.Equal(10, capturingStub.LastCommentRequest.StartLine);
         Assert.Equal(10, capturingStub.LastCommentRequest.EndLine);
         Assert.Equal(3, capturingStub.LastCommentRequest.Version);
+    }
+
+    [Fact]
+    public async Task PostFileCommentAsync_WithLeftLine_PassesLeftContextToSwarm()
+    {
+        var capturingStub = new CapturingSwarmService();
+        var service = new CodeReviewService(Serilog.Log.Logger, capturingStub, CreateStubPerforceService());
+
+        await service.PostFileCommentAsync(42, "Removed line", "//depot/main/foo.cpp", rightLine: 39, version: 3, lineSide: CodeReviewLineSide.Left);
+
+        Assert.NotNull(capturingStub.LastCommentRequest);
+        Assert.Equal(39, capturingStub.LastCommentRequest!.LeftLine);
+        Assert.Null(capturingStub.LastCommentRequest.RightLine);
+        Assert.Equal(39, capturingStub.LastCommentRequest.StartLine);
+        Assert.Equal(39, capturingStub.LastCommentRequest.EndLine);
     }
 
     [Fact]

@@ -51,4 +51,9 @@ public sealed class SwarmPostCommentRequest
     /// Task state for the comment (null = regular comment, "open" = task).
     /// </summary>
     public string? TaskState { get; init; }
+
+    /// <summary>
+    /// Optional delayed/immediate notification mode query value.
+    /// </summary>
+    public string? Notify { get; init; }
 }

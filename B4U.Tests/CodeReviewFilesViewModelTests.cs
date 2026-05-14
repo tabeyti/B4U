@@ -175,7 +175,7 @@ public sealed class CodeReviewFilesViewModelTests
         public Task<CodeReviewComment?> PostReviewCommentAsync(int reviewId, string body) =>
             Task.FromResult<CodeReviewComment?>(null);
 
-        public Task<CodeReviewComment?> PostFileCommentAsync(int reviewId, string body, string depotFile, int? rightLine = null, int? version = null) =>
+        public Task<CodeReviewComment?> PostFileCommentAsync(int reviewId, string body, string depotFile, int? rightLine = null, int? version = null, CodeReviewLineSide lineSide = CodeReviewLineSide.Right, string? content = null) =>
             Task.FromResult<CodeReviewComment?>(null);
 
         public Task<CodeReviewComment?> ReplyToCommentAsync(int reviewId, int parentCommentId, string body) =>

@@ -50,9 +50,9 @@ public sealed class CommentGutterMargin : AbstractMargin
 
     /// <summary>
     /// Raised when the user clicks a line in the comment gutter.
-    /// The int parameter is the right-side source line number.
+    /// The anchor identifies the side and source line for the new comment.
     /// </summary>
-    public event Action<int>? LineClicked;
+    public event Action<CodeReviewLineAnchor>? LineClicked;
 
     /// <summary>
     /// Raised when the user clicks a line that already has comments (to expand them).
@@ -241,9 +241,9 @@ public sealed class CommentGutterMargin : AbstractMargin
         }
         else
         {
-            int? rightLine = mappedLine.Value.NewLine;
-            if (rightLine == null) return;
-            LineClicked?.Invoke(rightLine.Value);
+            CodeReviewLineAnchor? newCommentAnchor = GetNewCommentAnchor(mappedLine.Value);
+            if (newCommentAnchor == null) return;
+            LineClicked?.Invoke(newCommentAnchor.Value);
         }
 
         e.Handled = true;
@@ -283,6 +283,21 @@ public sealed class CommentGutterMargin : AbstractMargin
             {
                 return leftAnchor;
             }
+        }
+
+        return null;
+    }
+
+    private static CodeReviewLineAnchor? GetNewCommentAnchor(DiffLineMapper.MappedLine mapped)
+    {
+        if (mapped.NewLine.HasValue)
+        {
+            return new CodeReviewLineAnchor(CodeReviewLineSide.Right, mapped.NewLine.Value);
+        }
+
+        if (mapped.OldLine.HasValue)
+        {
+            return new CodeReviewLineAnchor(CodeReviewLineSide.Left, mapped.OldLine.Value);
         }
 
         return null;
