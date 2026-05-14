@@ -65,6 +65,7 @@
     <StaticResource x:Key="AppBrush.Status.Shelved" ResourceKey="SemiTeal4" />
     <StaticResource x:Key="AppBrush.Status.OutOfDate" ResourceKey="SemiColorWarning" />
     <StaticResource x:Key="AppBrush.Status.NeedsResolve" ResourceKey="SemiColorDanger" />
+    <StaticResource x:Key="AppBrush.Review.FileRead" ResourceKey="SemiColorFill0" />
 
     <!-- Fill brushes -->
     <StaticResource x:Key="AppBrush.Fill.Subtle" ResourceKey="SemiColorFill0" />

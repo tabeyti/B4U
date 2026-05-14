@@ -52,6 +52,7 @@ public static class AppBrushKeys
     public const string StatusShelved = "AppBrush.Status.Shelved";
     public const string StatusOutOfDate = "AppBrush.Status.OutOfDate";
     public const string StatusNeedsResolve = "AppBrush.Status.NeedsResolve";
+    public const string ReviewFileRead = "AppBrush.Review.FileRead";
 
     // ── Fill ─────────────────────────────────────────────────────────
     public const string FillSubtle = "AppBrush.Fill.Subtle";

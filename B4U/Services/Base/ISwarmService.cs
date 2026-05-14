@@ -145,6 +145,21 @@ public interface ISwarmService
     Task<List<string>> GetReviewFileReadByAsync(int reviewId);
 
     /// <summary>
+    /// Gets detailed per-file read state for a review.
+    /// </summary>
+    Task<IReadOnlyList<SwarmFileReadState>> GetReviewFileReadStatesAsync(int reviewId);
+
+    /// <summary>
+    /// Marks a review file as read for the authenticated user.
+    /// </summary>
+    Task<bool> MarkReviewFileReadAsync(int reviewId, string depotFile, int version, string digest);
+
+    /// <summary>
+    /// Marks a review file as unread for the authenticated user.
+    /// </summary>
+    Task<bool> MarkReviewFileUnreadAsync(int reviewId, string depotFile, int version, string digest);
+
+    /// <summary>
     /// Gets the activity feed for a review.
     /// </summary>
     Task<List<SwarmApiActivity>> GetReviewActivityAsync(int reviewId);

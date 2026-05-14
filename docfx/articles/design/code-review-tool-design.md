@@ -410,10 +410,20 @@ This returns file lists between review versions, including:
 Verified:
 
 - `GET /api/v11/reviews/{id}/files/readby`
+- `POST /api/v11/reviews/{id}/files/read`
+- `POST /api/v11/reviews/{id}/files/unread`
 
-This is enough to display per-file read state.
+The read/unread write payload uses the review file version, depot path, and digest:
 
-I did not verify a documented write endpoint for file read/unread in the 2024.1 docs I reviewed, so phase 1 should treat file read state as display-only unless you confirm server support another way.
+```json
+{
+  "version": 1,
+  "depotFile": "//depot/main/file.cs",
+  "digest": "4EFA0A07D6AA3EB68C047D7AB6CB4901"
+}
+```
+
+B4U represents this in the Files Changed grid with a row action button, read-row styling, and an unread-only filter.
 
 ### Comments and threads
 

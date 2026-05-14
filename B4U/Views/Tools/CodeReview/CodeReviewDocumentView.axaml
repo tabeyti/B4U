@@ -105,25 +105,25 @@
             <!-- Left: TabbedPage with Overview / Activity / Files Changed -->
             <TabbedPage Grid.Column="0"
                         TabPlacement="Top"
-                        SelectedIndex="{Binding ActiveTabIndex}">
+                        SelectedIndex="{Binding ActiveTabIndex, Mode=TwoWay}">
 
                 <!-- ═══ Overview tab ═══ -->
                 <TabbedPage.Styles>
                     <Style Selector="TabItem">
                         <Setter Property="MinHeight" Value="{DynamicResource AppVar.ControlHeight.Small}" />
-                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Padding" Value="4" />
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
                         <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
                         <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
                     </Style>
                     <Style Selector="TabItem:selected">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}" />
-                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Padding" Value="4" />
                         <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Emphasis}" />
                     </Style>
                     <Style Selector="TabItem:not(:selected)">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
-                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Padding" Value="4" />
                         <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Default}" />
                     </Style>
                 </TabbedPage.Styles>
@@ -489,6 +489,30 @@
                                                      DataContext="{Binding FilesVm}"
                                                      x:DataType="cr:CodeReviewFilesViewModel">
                                 <ctl:FlatFileGridControl.Resources>
+                                    <DataTemplate x:Key="ActionsCell" x:DataType="crm:CodeReviewFileChange">
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="2"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Center">
+                                            <Button Command="{Binding $parent[ctl:FlatFileGridControl].((cr:CodeReviewFilesViewModel)DataContext).ToggleFileReadCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsEnabled="{Binding !IsReadToggleBusy}"
+                                                    ToolTip.Tip="Mark read or unread"
+                                                    Padding="4"
+                                                    Theme="{DynamicResource BorderlessButton}">
+                                                <Grid>
+                                                    <i:Icon Value="{DynamicResource AppIcon.Action.MarkRead}"
+                                                            IsVisible="{Binding !IsRead}"
+                                                            FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                                            Opacity="0.72" />
+                                                    <i:Icon Value="{DynamicResource AppIcon.Action.MarkReadDone}"
+                                                            IsVisible="{Binding IsRead}"
+                                                            FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                                            Foreground="{DynamicResource AppBrush.Success}" />
+                                                </Grid>
+                                            </Button>
+                                        </StackPanel>
+                                    </DataTemplate>
                                     <DataTemplate x:Key="ActionCell" x:DataType="crm:CodeReviewFileChange">
                                         <Border CornerRadius="4" Padding="4,1" Margin="0,0,8,0"
                                                 VerticalAlignment="Center"
@@ -557,9 +581,8 @@
                             <Border Grid.Row="1"
                                     DataContext="{Binding ThreadsVm}"
                                     x:DataType="cr:CodeReviewThreadsViewModel"
-                                    BorderBrush="{DynamicResource SemiColorBorder}"
-                                    Background="{DynamicResource AppBrush.Fill.Subtle}"
-                                    BorderThickness="0,1,0,0"
+                                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Margin="10,0"
                                     Padding="12,8"

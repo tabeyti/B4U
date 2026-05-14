@@ -129,6 +129,8 @@
     <x:String x:Key="AppIcon.Action.DeleteOutline">mdi-delete-outline</x:String>
     <x:String x:Key="AppIcon.Action.More">mdi-dots-horizontal</x:String>
     <x:String x:Key="AppIcon.Action.View">mdi-eye</x:String>
+    <x:String x:Key="AppIcon.Action.MarkRead">mdi-eye</x:String>
+    <x:String x:Key="AppIcon.Action.MarkReadDone">mdi-eye-check</x:String>
     <x:String x:Key="AppIcon.Action.ViewRefresh">mdi-eye-refresh-outline</x:String>
     <x:String x:Key="AppIcon.Action.FileAdd">mdi-file-plus-outline</x:String>
     <x:String x:Key="AppIcon.Action.FileRemove">mdi-file-remove-outline</x:String>

@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using B4U.Models.CodeReview;
+using ReactiveUI;
 
 namespace B4U.Controls;
 
@@ -173,19 +174,108 @@ public partial class CommentThreadControl : UserControl
     /// </summary>
     public event EventHandler<CommentEventArgs>? DeleteRequested;
 
+    public static readonly DirectProperty<CommentThreadControl, string> ReactionPickerSearchQueryProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, string>(
+            nameof(ReactionPickerSearchQuery),
+            o => o.ReactionPickerSearchQuery,
+            (o, v) => o.ReactionPickerSearchQuery = v);
+
+    private string _reactionPickerSearchQuery = string.Empty;
+
+    public string ReactionPickerSearchQuery
+    {
+        get => _reactionPickerSearchQuery;
+        set
+        {
+            SetAndRaise(ReactionPickerSearchQueryProperty, ref _reactionPickerSearchQuery, value);
+            ReactionPickerCurrentPage = 1;
+            UpdateReactionPickerFilter();
+        }
+    }
+
+    public static readonly DirectProperty<CommentThreadControl, int> ReactionPickerCurrentPageProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, int>(
+            nameof(ReactionPickerCurrentPage),
+            o => o.ReactionPickerCurrentPage,
+            (o, v) => o.ReactionPickerCurrentPage = v);
+
+    private int _reactionPickerCurrentPage = 1;
+
+    public int ReactionPickerCurrentPage
+    {
+        get => _reactionPickerCurrentPage;
+        set
+        {
+            SetAndRaise(ReactionPickerCurrentPageProperty, ref _reactionPickerCurrentPage, Math.Max(1, value));
+            UpdatePagedReactionPickerEmojis();
+        }
+    }
+
+    public static readonly DirectProperty<CommentThreadControl, int> ReactionPickerPageSizeProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, int>(
+            nameof(ReactionPickerPageSize),
+            o => o.ReactionPickerPageSize,
+            (o, v) => o.ReactionPickerPageSize = v);
+
+    private int _reactionPickerPageSize = 48;
+
+    public int ReactionPickerPageSize
+    {
+        get => _reactionPickerPageSize;
+        set
+        {
+            SetAndRaise(ReactionPickerPageSizeProperty, ref _reactionPickerPageSize, Math.Max(1, value));
+            ReactionPickerCurrentPage = 1;
+            UpdatePagedReactionPickerEmojis();
+        }
+    }
+
+    public static readonly DirectProperty<CommentThreadControl, int> ReactionPickerTotalCountProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, int>(
+            nameof(ReactionPickerTotalCount),
+            o => o.ReactionPickerTotalCount);
+
+    private int _reactionPickerTotalCount;
+
+    public int ReactionPickerTotalCount
+    {
+        get => _reactionPickerTotalCount;
+        private set => SetAndRaise(ReactionPickerTotalCountProperty, ref _reactionPickerTotalCount, value);
+    }
+
+    public static readonly DirectProperty<CommentThreadControl, bool> IsReactionPickerLoadingProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, bool>(
+            nameof(IsReactionPickerLoading),
+            o => o.IsReactionPickerLoading);
+
+    private bool _isReactionPickerLoading;
+
+    public bool IsReactionPickerLoading
+    {
+        get => _isReactionPickerLoading;
+        private set => SetAndRaise(IsReactionPickerLoadingProperty, ref _isReactionPickerLoading, value);
+    }
+
     /// <summary>
-    /// Emoji picker entries loaded from the same emoji-datasource registry Swarm uses.
+    /// Visible page of emoji picker entries.
     /// </summary>
-    public ObservableCollection<ReactionPickerEmoji> ReactionPickerEmojis { get; } = new();
+    public ObservableCollection<ReactionPickerEmoji> PagedReactionPickerEmojis { get; } = new();
+
+    public ICommand LoadReactionPickerPageCommand { get; }
+
+    private readonly List<ReactionPickerEmoji> _allReactionPickerEmojis = [];
+    private readonly List<ReactionPickerEmoji> _filteredReactionPickerEmojis = [];
+    private bool _hasLoadedReactionPickerEmojis;
 
     public CommentThreadControl()
     {
+        LoadReactionPickerPageCommand = ReactiveCommand.Create<int>(LoadReactionPickerPage);
         InitializeComponent();
         foreach (ReactionPickerEmoji emoji in ReactionEmojis.FallbackPickerEmojis)
         {
-            ReactionPickerEmojis.Add(emoji);
+            _allReactionPickerEmojis.Add(emoji);
         }
-        _ = LoadReactionPickerEmojisAsync();
+        UpdateReactionPickerFilter();
     }
 
     private void OnReactionBadgeClicked(object? sender, RoutedEventArgs e)
@@ -211,6 +301,28 @@ public partial class CommentThreadControl : UserControl
         e.Handled = true;
     }
 
+    private async void OnReactionPickerOpened(object? sender, EventArgs e)
+    {
+        if (_hasLoadedReactionPickerEmojis || IsReactionPickerLoading)
+        {
+            return;
+        }
+
+        IsReactionPickerLoading = true;
+        try
+        {
+            IReadOnlyList<ReactionPickerEmoji> emojis = await ReactionEmojiRegistry.GetPickerEmojisAsync().ConfigureAwait(true);
+            _allReactionPickerEmojis.Clear();
+            _allReactionPickerEmojis.AddRange(emojis);
+            _hasLoadedReactionPickerEmojis = true;
+            UpdateReactionPickerFilter();
+        }
+        finally
+        {
+            IsReactionPickerLoading = false;
+        }
+    }
+
     private void OnEditCommentClicked(object? sender, RoutedEventArgs e)
     {
         if (sender is not Control control) return;
@@ -233,13 +345,47 @@ public partial class CommentThreadControl : UserControl
         e.Handled = true;
     }
 
-    private async Task LoadReactionPickerEmojisAsync()
+    private void LoadReactionPickerPage(int pageNumber)
     {
-        IReadOnlyList<ReactionPickerEmoji> emojis = await ReactionEmojiRegistry.GetPickerEmojisAsync().ConfigureAwait(true);
-        ReactionPickerEmojis.Clear();
-        foreach (ReactionPickerEmoji emoji in emojis)
+        ReactionPickerCurrentPage = pageNumber;
+    }
+
+    private void UpdateReactionPickerFilter()
+    {
+        _filteredReactionPickerEmojis.Clear();
+        string query = ReactionPickerSearchQuery.Trim();
+
+        foreach (ReactionPickerEmoji emoji in _allReactionPickerEmojis)
         {
-            ReactionPickerEmojis.Add(emoji);
+            if (string.IsNullOrWhiteSpace(query) ||
+                emoji.Label.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                emoji.Emoji.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                emoji.ImageCode.Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                _filteredReactionPickerEmojis.Add(emoji);
+            }
+        }
+
+        ReactionPickerTotalCount = _filteredReactionPickerEmojis.Count;
+        UpdatePagedReactionPickerEmojis();
+    }
+
+    private void UpdatePagedReactionPickerEmojis()
+    {
+        PagedReactionPickerEmojis.Clear();
+
+        int totalPages = Math.Max(1, (int)Math.Ceiling((double)Math.Max(ReactionPickerTotalCount, 1) / ReactionPickerPageSize));
+        if (ReactionPickerCurrentPage > totalPages)
+        {
+            ReactionPickerCurrentPage = totalPages;
+            return;
+        }
+
+        int startIndex = (ReactionPickerCurrentPage - 1) * ReactionPickerPageSize;
+        int endExclusive = Math.Min(startIndex + ReactionPickerPageSize, _filteredReactionPickerEmojis.Count);
+        for (int i = startIndex; i < endExclusive; i++)
+        {
+            PagedReactionPickerEmojis.Add(_filteredReactionPickerEmojis[i]);
         }
     }
 

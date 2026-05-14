@@ -51,6 +51,7 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
     [Reactive] private string _resultTotals = string.Empty;
     [Reactive] private bool _isContentVisible = true;
     [Reactive] private string _actionFilter = "all";
+    [Reactive] private bool _hideReadFiles;
 
     public ObservableCollection<CodeReviewFileChange> Files { get; } = new();
     public ObservableCollection<CodeReviewFileChange> DisplayableFiles { get; } = new();
@@ -76,7 +77,7 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
         this.WhenAnyValue(vm => vm.SelectedFile)
             .Subscribe(OnSelectedFileChanged);
 
-        this.WhenAnyValue(vm => vm.TextFilter, vm => vm.ActionFilter, vm => vm.TypeFilter, vm => vm.PageSize)
+        this.WhenAnyValue(vm => vm.TextFilter, vm => vm.ActionFilter, vm => vm.TypeFilter, vm => vm.PageSize, vm => vm.HideReadFiles)
             .Subscribe(_ =>
             {
                 CurrentPage = 1;
@@ -193,6 +194,7 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
         ErrorMessage = null;
         TextFilter = string.Empty;
         ActionFilter = "all";
+        HideReadFiles = false;
         TypeFilter = "All";
         ShowFileNameOnly = false;
         CurrentPage = 1;
@@ -234,6 +236,7 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
     public bool ShowTypeFilter => true;
     public bool ShowActionFilter => true;
     public bool ShowNameOnlyToggle => true;
+    public bool ShowReadFilter => true;
     public bool ShowResultTotals => true;
     public bool CanCollapseContent => false;
     public bool CanUserSortColumns => true;
@@ -250,6 +253,7 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
     ICommand IFlatFileGridViewModel.LoadPageCommand => LoadPageCommand;
     ICommand IFlatFileGridViewModel.ActionFilterCommand => ApplyActionFilterCommand;
     ICommand IFlatFileGridViewModel.ToggleContentVisibilityCommand => ToggleContentVisibilityCommand;
+    ICommand? IFlatFileGridViewModel.RowAltClickCommand => ToggleFileReadCommand;
     ICommand? IFlatFileGridViewModel.RowDoubleTapCommand => null;
 
     [ReactiveCommand]
@@ -270,6 +274,48 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
     private void ToggleContentVisibility()
     {
         IsContentVisible = !IsContentVisible;
+    }
+
+    [ReactiveCommand]
+    private async Task ToggleFileReadAsync(CodeReviewFileChange? file)
+    {
+        if (file == null || ReviewId <= 0 || file.IsReadToggleBusy)
+        {
+            return;
+        }
+
+        int version = ActiveVersionPair?.ToVersion ?? SelectedToVersion;
+        if (version <= 0)
+        {
+            ErrorMessage = "Select a review version before marking files read.";
+            return;
+        }
+
+        bool originalState = file.IsRead;
+        bool targetState = !originalState;
+        SetFileReadState(file, targetState, isBusy: true);
+
+        try
+        {
+            bool success = await _codeReviewService.SetReviewFileReadAsync(ReviewId, file, targetState, version);
+            if (!success)
+            {
+                SetFileReadState(file, originalState, isBusy: false);
+                ErrorMessage = targetState
+                    ? "Failed to mark file as read."
+                    : "Failed to mark file as unread.";
+                return;
+            }
+
+            SetFileReadState(file, targetState, isBusy: false);
+            ErrorMessage = null;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Error toggling read state for {DepotPath} in review {ReviewId}", file.DepotPath, ReviewId);
+            SetFileReadState(file, originalState, isBusy: false);
+            ErrorMessage = $"Failed to update read state: {ex.Message}";
+        }
     }
 
     private void OnSelectedFileChanged(CodeReviewFileChange? file)
@@ -332,6 +378,15 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
         {
             Columns =
             {
+                new TemplateColumn<CodeReviewFileChange>(
+                    "",
+                    "ActionsCell",
+                    width: new GridLength(58),
+                    options: new TemplateColumnOptions<CodeReviewFileChange>
+                    {
+                        CanUserResizeColumn = false,
+                        CanUserSortColumn = false
+                    }),
                 new TemplateColumn<CodeReviewFileChange>(
                     "Action",
                     "ActionCell",
@@ -450,7 +505,35 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
             return false;
         }
 
+        if (HideReadFiles && file.IsRead)
+        {
+            return false;
+        }
+
         return true;
+    }
+
+    private void SetFileReadState(CodeReviewFileChange file, bool isRead, bool isBusy)
+    {
+        file.IsRead = isRead;
+        file.IsReadToggleBusy = isBusy;
+        ReplaceFileInstance(file);
+        RefreshGrid();
+    }
+
+    private void ReplaceFileInstance(CodeReviewFileChange file)
+    {
+        int fileIndex = Files.IndexOf(file);
+        if (fileIndex >= 0)
+        {
+            Files[fileIndex] = file;
+        }
+
+        int displayIndex = DisplayableFiles.IndexOf(file);
+        if (displayIndex >= 0)
+        {
+            DisplayableFiles[displayIndex] = file;
+        }
     }
 
     private static Task RunOnUiThreadAsync(Action action)

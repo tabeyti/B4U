@@ -33,6 +33,11 @@ public interface ICodeReviewService
     Task<CodeReviewFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null);
 
     /// <summary>
+    /// Sets the authenticated user's read marker for a review file.
+    /// </summary>
+    Task<bool> SetReviewFileReadAsync(int reviewId, CodeReviewFileChange file, bool isRead, int version);
+
+    /// <summary>
     /// Gets the activity feed for a review.
     /// </summary>
     Task<IReadOnlyList<CodeReviewActivity>> GetReviewActivityAsync(int reviewId);

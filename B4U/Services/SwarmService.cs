@@ -923,8 +923,25 @@ public class SwarmService : ISwarmService
 
     public async Task<List<string>> GetReviewFileReadByAsync(int reviewId)
     {
+        IReadOnlyList<SwarmFileReadState> states = await GetReviewFileReadStatesAsync(reviewId).ConfigureAwait(false);
+        string? user = _perforceService.User;
+        if (string.IsNullOrWhiteSpace(user))
+        {
+            return new List<string>();
+        }
+
+        return states
+            .Where(state => state.ReadBy?.ContainsKey(user) == true)
+            .Select(state => state.DepotFile)
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Cast<string>()
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<SwarmFileReadState>> GetReviewFileReadStatesAsync(int reviewId)
+    {
         await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return new List<string>();
+        if (!IsConfigured) return [];
 
         try
         {
@@ -932,17 +949,66 @@ public class SwarmService : ISwarmService
             if (!response.IsSuccessStatusCode)
             {
                 _logger.Warning("Failed to get Swarm review file readby {ReviewId}: {StatusCode}", reviewId, response.StatusCode);
-                return new List<string>();
+                return [];
             }
 
             string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             var readByResponse = JsonSerializer.Deserialize<SwarmFileReadByResponse>(json, _jsonOptions);
-            return readByResponse?.ReadBy?.ToList() ?? new List<string>();
+            return readByResponse?.Data?.FilesInfo ?? readByResponse?.FilesInfo ?? [];
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "Error getting Swarm review file readby {ReviewId}", reviewId);
-            return new List<string>();
+            return [];
+        }
+    }
+
+    public Task<bool> MarkReviewFileReadAsync(int reviewId, string depotFile, int version, string digest) =>
+        SetReviewFileReadStateAsync(reviewId, "read", depotFile, version, digest);
+    
+
+    public Task<bool> MarkReviewFileUnreadAsync(int reviewId, string depotFile, int version, string digest) =>    
+        SetReviewFileReadStateAsync(reviewId, "unread", depotFile, version, digest);
+    
+
+    private async Task<bool> SetReviewFileReadStateAsync(
+        int reviewId,
+        string state,
+        string depotFile,
+        int version,
+        string digest)
+    {
+        await RefreshConfigurationAsync().ConfigureAwait(false);
+        if (!IsConfigured) return false;
+
+        try
+        {
+            var body = new
+            {
+                version,
+                depotFile,
+                digest
+            };
+            string jsonPayload = JsonSerializer.Serialize(body, _jsonOptions);
+            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+            HttpResponseMessage response = await SendAsync(HttpMethod.Post, $"reviews/{reviewId}/files/{state}", content).ConfigureAwait(false);
+            if (response.IsSuccessStatusCode)
+            {
+                return true;
+            }
+
+            _logger.Warning(
+                "Failed to mark Swarm review file {State} {ReviewId} {DepotFile}: {StatusCode}",
+                state,
+                reviewId,
+                depotFile,
+                response.StatusCode);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Error marking Swarm review file {State} {ReviewId} {DepotFile}", state, reviewId, depotFile);
+            return false;
         }
     }
 
@@ -1500,6 +1566,13 @@ public class SwarmService : ISwarmService
     private class SwarmFileReadByResponse
     {
         public string[]? ReadBy { get; set; }
+        public SwarmFileReadByDataEnvelope? Data { get; set; }
+        public IReadOnlyList<SwarmFileReadState>? FilesInfo { get; set; }
+    }
+
+    private class SwarmFileReadByDataEnvelope
+    {
+        public IReadOnlyList<SwarmFileReadState>? FilesInfo { get; set; }
     }
 
     private async Task<SwarmReviewStatus?> GetReviewStatusForChangeInternalAsync(string changeId)

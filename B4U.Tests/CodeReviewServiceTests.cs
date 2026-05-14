@@ -1219,6 +1219,39 @@ public sealed class CodeReviewServiceTests
     // ──────────────────────────────────────────────────────────────
 
     [Fact]
+    public async Task GetReviewFilesAsync_AppliesCurrentUserReadState()
+    {
+        var swarm = new ReadStateSwarmService();
+        var perforce = CreateStubPerforceService();
+        perforce.User = "testuser";
+        var service = new CodeReviewService(Serilog.Log.Logger, swarm, perforce);
+
+        CodeReviewFilesResult result = await service.GetReviewFilesAsync(42, null, 1);
+
+        CodeReviewFileChange file = Assert.Single(result.Files);
+        Assert.True(file.IsRead);
+    }
+
+    [Fact]
+    public async Task SetReviewFileReadAsync_DelegatesReadAndUnread()
+    {
+        var swarm = new ReadStateSwarmService();
+        var service = new CodeReviewService(Serilog.Log.Logger, swarm, CreateStubPerforceService());
+        var file = new CodeReviewFileChange
+        {
+            DepotPath = "//depot/main/foo.cpp",
+            Revision = 1,
+            Digest = "ABC123"
+        };
+
+        await service.SetReviewFileReadAsync(42, file, true, 3);
+        await service.SetReviewFileReadAsync(42, file, false, 3);
+
+        Assert.Equal((42, "//depot/main/foo.cpp", 3, "ABC123"), swarm.LastReadRequest);
+        Assert.Equal((42, "//depot/main/foo.cpp", 3, "ABC123"), swarm.LastUnreadRequest);
+    }
+
+    [Fact]
     public async Task PostFileCommentAsync_PassesFileContextToSwarm()
     {
         var capturingStub = new CapturingSwarmService();
@@ -1390,6 +1423,58 @@ internal sealed class CapturingSwarmService : CodeReviewStubSwarmService
     }
 }
 
+internal sealed class ReadStateSwarmService : CodeReviewStubSwarmService
+{
+    public (int ReviewId, string DepotFile, int Version, string Digest)? LastReadRequest { get; private set; }
+    public (int ReviewId, string DepotFile, int Version, string Digest)? LastUnreadRequest { get; private set; }
+
+    public override Task<SwarmFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null)
+    {
+        return Task.FromResult(new SwarmFilesResult
+        {
+            Files =
+            [
+                new SwarmApiFileEntry
+                {
+                    DepotFile = "//depot/main/foo.cpp",
+                    Action = "edit",
+                    Type = "text",
+                    Rev = 1,
+                    Digest = "ABC123"
+                }
+            ]
+        });
+    }
+
+    public override Task<IReadOnlyList<SwarmFileReadState>> GetReviewFileReadStatesAsync(int reviewId)
+    {
+        return Task.FromResult<IReadOnlyList<SwarmFileReadState>>(
+        [
+            new SwarmFileReadState
+            {
+                Review = reviewId,
+                DepotFile = "//depot/main/foo.cpp",
+                ReadBy = new Dictionary<string, SwarmFileReadByEntry>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["testuser"] = new() { Version = 1, Digest = "ABC123" }
+                }
+            }
+        ]);
+    }
+
+    public override Task<bool> MarkReviewFileReadAsync(int reviewId, string depotFile, int version, string digest)
+    {
+        LastReadRequest = (reviewId, depotFile, version, digest);
+        return Task.FromResult(true);
+    }
+
+    public override Task<bool> MarkReviewFileUnreadAsync(int reviewId, string depotFile, int version, string digest)
+    {
+        LastUnreadRequest = (reviewId, depotFile, version, digest);
+        return Task.FromResult(true);
+    }
+}
+
 internal class CodeReviewStubSwarmService : ISwarmService
 {
     public bool IsConfigured => false;
@@ -1414,8 +1499,11 @@ internal class CodeReviewStubSwarmService : ISwarmService
     public Task<List<string>> GetGroupsAsync() => Task.FromResult(new List<string>());
     public Task<SwarmReviewListResult> ListReviewsAsync(SwarmReviewListQuery query) => Task.FromResult(new SwarmReviewListResult());
     public Task<SwarmApiReviewDetail?> GetReviewDetailAsync(int reviewId) => Task.FromResult<SwarmApiReviewDetail?>(null);
-    public Task<SwarmFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) => Task.FromResult(new SwarmFilesResult());
+    public virtual Task<SwarmFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) => Task.FromResult(new SwarmFilesResult());
     public Task<List<string>> GetReviewFileReadByAsync(int reviewId) => Task.FromResult(new List<string>());
+    public virtual Task<IReadOnlyList<SwarmFileReadState>> GetReviewFileReadStatesAsync(int reviewId) => Task.FromResult<IReadOnlyList<SwarmFileReadState>>([]);
+    public virtual Task<bool> MarkReviewFileReadAsync(int reviewId, string depotFile, int version, string digest) => Task.FromResult(false);
+    public virtual Task<bool> MarkReviewFileUnreadAsync(int reviewId, string depotFile, int version, string digest) => Task.FromResult(false);
     public Task<List<SwarmApiActivity>> GetReviewActivityAsync(int reviewId) => Task.FromResult(new List<SwarmApiActivity>());
     public Task<List<SwarmApiComment>> GetReviewCommentsAsync(int reviewId) => Task.FromResult(new List<SwarmApiComment>());
     public virtual Task<SwarmApiComment?> PostReviewCommentAsync(int reviewId, SwarmPostCommentRequest request) => Task.FromResult<SwarmApiComment?>(null);

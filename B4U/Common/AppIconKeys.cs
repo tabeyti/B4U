@@ -134,6 +134,8 @@ public static class AppIconKeys
     public const string ActionDeleteOutline = "AppIcon.Action.DeleteOutline";
     public const string ActionMore = "AppIcon.Action.More";
     public const string ActionView = "AppIcon.Action.View";
+    public const string ActionMarkRead = "AppIcon.Action.MarkRead";
+    public const string ActionMarkReadDone = "AppIcon.Action.MarkReadDone";
     public const string ActionViewRefresh = "AppIcon.Action.ViewRefresh";
     public const string ActionFileAdd = "AppIcon.Action.FileAdd";
     public const string ActionFileRemove = "AppIcon.Action.FileRemove";

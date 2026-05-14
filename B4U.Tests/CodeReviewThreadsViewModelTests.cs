@@ -367,6 +367,9 @@ public class CodeReviewThreadsViewModelTests
         public Task<CodeReviewFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) =>
             Task.FromResult(new CodeReviewFilesResult());
 
+        public Task<bool> SetReviewFileReadAsync(int reviewId, CodeReviewFileChange file, bool isRead, int version) =>
+            Task.FromResult(false);
+
         public Task<IReadOnlyList<CodeReviewActivity>> GetReviewActivityAsync(int reviewId) =>
             Task.FromResult<IReadOnlyList<CodeReviewActivity>>([]);
 

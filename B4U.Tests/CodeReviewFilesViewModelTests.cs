@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reactive.Threading.Tasks;
 using System.Threading.Tasks;
 using B4U.Models.CodeReview;
 using B4U.Services.Base;
@@ -114,6 +115,44 @@ public sealed class CodeReviewFilesViewModelTests
     }
 
     [Fact]
+    public async Task ToggleFileReadCommand_MarksUnreadFileRead()
+    {
+        var service = new StubCodeReviewService();
+        var vm = CreateViewModel(service);
+        var file = new CodeReviewFileChange
+        {
+            DepotPath = "//depot/main/foo.cs",
+            Revision = 1,
+            Digest = "ABC123"
+        };
+        vm.Initialize(99, [new() { VersionNumber = 1, Change = 500 }]);
+        vm.Files.Add(file);
+        vm.DisplayableFiles.Add(file);
+
+        await vm.ToggleFileReadCommand.Execute(file).ToTask();
+
+        Assert.True(file.IsRead);
+        Assert.False(file.IsReadToggleBusy);
+        Assert.Equal(99, service.LastReadReviewId);
+        Assert.Same(file, service.LastReadFile);
+        Assert.True(service.LastReadState);
+        Assert.Equal(1, service.LastReadVersion);
+    }
+
+    [Fact]
+    public void HideReadFiles_RemovesReadRowsFromDisplay()
+    {
+        var vm = CreateViewModel();
+        vm.Files.Add(new CodeReviewFileChange { DepotPath = "//depot/main/read.cs", RelativePath = "read.cs", IsRead = true });
+        vm.Files.Add(new CodeReviewFileChange { DepotPath = "//depot/main/unread.cs", RelativePath = "unread.cs" });
+
+        vm.HideReadFiles = true;
+
+        Assert.Single(vm.DisplayableFiles);
+        Assert.Equal("//depot/main/unread.cs", vm.DisplayableFiles[0].DepotPath);
+    }
+
+    [Fact]
     public void Initialize_SetsReviewId()
     {
         var vm = CreateViewModel();
@@ -142,13 +181,24 @@ public sealed class CodeReviewFilesViewModelTests
 
     private static CodeReviewFilesViewModel CreateViewModel()
     {
+        return CreateViewModel(new StubCodeReviewService());
+    }
+
+    private static CodeReviewFilesViewModel CreateViewModel(StubCodeReviewService service)
+    {
         return new CodeReviewFilesViewModel(
             Serilog.Log.Logger,
-            new StubCodeReviewService());
+            service);
     }
 
     private sealed class StubCodeReviewService : ICodeReviewService
     {
+        public int? LastReadReviewId { get; private set; }
+        public CodeReviewFileChange? LastReadFile { get; private set; }
+        public bool? LastReadState { get; private set; }
+        public int? LastReadVersion { get; private set; }
+        public bool SetReadResult { get; init; } = true;
+
         public string? CurrentUser => "testuser";
 
         public Task<IReadOnlyList<CodeReviewSummary>> ListReviewsAsync(CodeReviewListFilter filter) =>
@@ -162,6 +212,15 @@ public sealed class CodeReviewFilesViewModelTests
 
         public Task<CodeReviewFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) =>
             Task.FromResult(new CodeReviewFilesResult());
+
+        public Task<bool> SetReviewFileReadAsync(int reviewId, CodeReviewFileChange file, bool isRead, int version)
+        {
+            LastReadReviewId = reviewId;
+            LastReadFile = file;
+            LastReadState = isRead;
+            LastReadVersion = version;
+            return Task.FromResult(SetReadResult);
+        }
 
         public Task<IReadOnlyList<CodeReviewActivity>> GetReviewActivityAsync(int reviewId) =>
             Task.FromResult<IReadOnlyList<CodeReviewActivity>>([]);

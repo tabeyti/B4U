@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Avalonia.Xaml.Interactivity;
@@ -41,6 +42,8 @@ public partial class FlatFileGridControl : UserControl
 
         DataContextChanged += OnDataContextChanged;
         TreeDataGrid.DoubleTapped += OnTreeDataGridDoubleTapped;
+        TreeDataGrid.RowPrepared += OnRowPrepared;
+        TreeDataGrid.RowClearing += OnRowClearing;
     }
 
     /// <summary>
@@ -83,6 +86,51 @@ public partial class FlatFileGridControl : UserControl
         {
             viewModel.RowDoubleTapCommand.Execute(null);
         }
+    }
+
+    private void OnRowPrepared(object? sender, TreeDataGridRowEventArgs e)
+    {
+        e.Row.PointerPressed += OnRowPointerPressed;
+        UpdateReadRowClass(e.Row);
+    }
+
+    private void OnRowClearing(object? sender, TreeDataGridRowEventArgs e)
+    {
+        e.Row.PointerPressed -= OnRowPointerPressed;
+        e.Row.Classes.Remove("review-file-read");
+    }
+
+    private void OnRowPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is not IFlatFileGridViewModel viewModel ||
+            viewModel.RowAltClickCommand == null ||
+            sender is not TreeDataGridRow row ||
+            !e.KeyModifiers.HasFlag(KeyModifiers.Alt) ||
+            !TreeDataGrid.TryGetRowModel<object>(row, out object? rowModel))
+        {
+            return;
+        }
+
+        if (viewModel.RowAltClickCommand.CanExecute(rowModel))
+        {
+            viewModel.RowAltClickCommand.Execute(rowModel);
+            e.Handled = true;
+        }
+    }
+
+    private void UpdateReadRowClass(TreeDataGridRow row)
+    {
+        if (TreeDataGrid.TryGetRowModel<object>(row, out object? rowModel) &&
+            rowModel is IFlatFileGridReadState { IsRead: true })
+        {
+            if (!row.Classes.Contains("review-file-read"))
+            {
+                row.Classes.Add("review-file-read");
+            }
+            return;
+        }
+
+        row.Classes.Remove("review-file-read");
     }
 
     private void EnsureBehaviorsConfigured(IFlatFileGridViewModel? viewModel)

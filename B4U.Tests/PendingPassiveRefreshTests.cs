@@ -474,6 +474,9 @@ public class PendingPassiveRefreshTests
         public Task<B4U.Models.Swarm.SwarmApiReviewDetail?> GetReviewDetailAsync(int reviewId) => Task.FromResult<B4U.Models.Swarm.SwarmApiReviewDetail?>(null);
         public Task<B4U.Models.Swarm.SwarmFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) => Task.FromResult(new B4U.Models.Swarm.SwarmFilesResult());
         public Task<List<string>> GetReviewFileReadByAsync(int reviewId) => Task.FromResult(new List<string>());
+        public Task<IReadOnlyList<B4U.Models.Swarm.SwarmFileReadState>> GetReviewFileReadStatesAsync(int reviewId) => Task.FromResult<IReadOnlyList<B4U.Models.Swarm.SwarmFileReadState>>([]);
+        public Task<bool> MarkReviewFileReadAsync(int reviewId, string depotFile, int version, string digest) => Task.FromResult(false);
+        public Task<bool> MarkReviewFileUnreadAsync(int reviewId, string depotFile, int version, string digest) => Task.FromResult(false);
         public Task<List<B4U.Models.Swarm.SwarmApiActivity>> GetReviewActivityAsync(int reviewId) => Task.FromResult(new List<B4U.Models.Swarm.SwarmApiActivity>());
         public Task<List<B4U.Models.Swarm.SwarmApiComment>> GetReviewCommentsAsync(int reviewId) => Task.FromResult(new List<B4U.Models.Swarm.SwarmApiComment>());
         public Task<B4U.Models.Swarm.SwarmApiComment?> PostReviewCommentAsync(int reviewId, B4U.Models.Swarm.SwarmPostCommentRequest request) => Task.FromResult<B4U.Models.Swarm.SwarmApiComment?>(null);

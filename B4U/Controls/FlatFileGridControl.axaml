@@ -74,6 +74,18 @@
                                 <TextBlock Text="Name Only" VerticalAlignment="Center"/>
                             </StackPanel>
                         </CheckBox>
+                        <CheckBox IsChecked="{Binding HideReadFiles}"
+                                    ToolTip.Tip="Hide files marked as read"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding ShowReadFilter}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.MarkReadDone}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="Unread" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </CheckBox>
                         <Border HorizontalAlignment="Left"
                                 Theme="{StaticResource RadioButtonGroupBorder}"
                                 Margin="5,0"
@@ -118,8 +130,13 @@
                     <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
                         <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
                     </Style>
+                    <Style Selector="TreeDataGrid TreeDataGridRow.review-file-read">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Review.FileRead}" />
+                        <Setter Property="Opacity" Value="0.68" />
+                    </Style>
                     <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                         <Setter Property="Background" Value="{DynamicResource SemiColorFill0}"/>
+                        <Setter Property="Opacity" Value="1" />
                     </Style>
                 </TreeDataGrid.Styles>
             </TreeDataGrid>

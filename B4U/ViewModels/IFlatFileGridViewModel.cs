@@ -44,6 +44,11 @@ public interface IFlatFileGridViewModel
     bool ShowNameOnlyToggle { get; }
 
     /// <summary>
+    /// Gets a value indicating whether the read-file filter should be shown.
+    /// </summary>
+    bool ShowReadFilter => false;
+
+    /// <summary>
     /// Gets a value indicating whether result totals should be shown under the filters.
     /// </summary>
     bool ShowResultTotals { get; }
@@ -138,6 +143,15 @@ public interface IFlatFileGridViewModel
     bool ShowFileNameOnly { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether read rows should be hidden.
+    /// </summary>
+    bool HideReadFiles
+    {
+        get => false;
+        set { }
+    }
+
+    /// <summary>
     /// Gets or sets the current page.
     /// </summary>
     int CurrentPage { get; set; }
@@ -176,4 +190,20 @@ public interface IFlatFileGridViewModel
     /// Gets an optional command executed when a grid row is double-clicked.
     /// </summary>
     ICommand? RowDoubleTapCommand { get; }
+
+    /// <summary>
+    /// Gets an optional command executed when a grid row is clicked while Alt is pressed.
+    /// </summary>
+    ICommand? RowAltClickCommand => null;
+}
+
+/// <summary>
+/// Optional row-state contract used by <see cref="B4U.Controls.FlatFileGridControl"/>.
+/// </summary>
+public interface IFlatFileGridReadState
+{
+    /// <summary>
+    /// Gets a value indicating whether the row should be styled as read.
+    /// </summary>
+    bool IsRead { get; }
 }

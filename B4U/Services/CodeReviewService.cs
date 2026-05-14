@@ -139,6 +139,8 @@ public sealed class CodeReviewService : ICodeReviewService
     {
         SwarmFilesResult result = await _swarmService.GetReviewFilesAsync(reviewId, fromVersion, toVersion).ConfigureAwait(false);
         List<CodeReviewFileChange> files = result.Files.Select(MapFileEntry).ToList();
+        IReadOnlyList<SwarmFileReadState> readStates = await _swarmService.GetReviewFileReadStatesAsync(reviewId).ConfigureAwait(false);
+        ApplyReadStates(files, readStates, CurrentUser, toVersion ?? 0);
 
         ComputeRelativePaths(files);
 
@@ -147,6 +149,18 @@ public sealed class CodeReviewService : ICodeReviewService
             Files = files,
             Limited = result.Limited
         };
+    }
+
+    public Task<bool> SetReviewFileReadAsync(int reviewId, CodeReviewFileChange file, bool isRead, int version)
+    {
+        if (reviewId <= 0 || string.IsNullOrWhiteSpace(file.DepotPath) || version <= 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        return isRead
+            ? _swarmService.MarkReviewFileReadAsync(reviewId, file.DepotPath, version, file.Digest)
+            : _swarmService.MarkReviewFileUnreadAsync(reviewId, file.DepotPath, version, file.Digest);
     }
 
     public async Task<IReadOnlyList<CodeReviewActivity>> GetReviewActivityAsync(int reviewId)
@@ -728,6 +742,39 @@ public sealed class CodeReviewService : ICodeReviewService
             Digest = dto.Digest ?? string.Empty,
             IsBinary = isBinary
         };
+    }
+
+    private static void ApplyReadStates(
+        IReadOnlyList<CodeReviewFileChange> files,
+        IReadOnlyList<SwarmFileReadState> readStates,
+        string? currentUser,
+        int reviewVersion)
+    {
+        if (files.Count == 0 || readStates.Count == 0 || string.IsNullOrWhiteSpace(currentUser))
+        {
+            return;
+        }
+
+        Dictionary<string, SwarmFileReadState> statesByPath = readStates
+            .Where(state => !string.IsNullOrWhiteSpace(state.DepotFile))
+            .GroupBy(state => state.DepotFile!, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToDictionary(state => state.DepotFile!, state => state, StringComparer.OrdinalIgnoreCase);
+
+        foreach (CodeReviewFileChange file in files)
+        {
+            if (!statesByPath.TryGetValue(file.DepotPath, out SwarmFileReadState? state) ||
+                state.ReadBy == null ||
+                !state.ReadBy.TryGetValue(currentUser, out SwarmFileReadByEntry? marker))
+            {
+                continue;
+            }
+
+            bool digestMatches = string.IsNullOrWhiteSpace(marker.Digest) ||
+                string.Equals(marker.Digest, file.Digest, StringComparison.OrdinalIgnoreCase);
+            bool versionMatches = reviewVersion <= 0 || marker.Version == reviewVersion;
+            file.IsRead = versionMatches && digestMatches;
+        }
     }
 
     private static CodeReviewActivity MapActivity(SwarmApiActivity dto)

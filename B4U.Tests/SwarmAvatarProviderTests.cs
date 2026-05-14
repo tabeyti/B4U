@@ -248,6 +248,9 @@ public class SwarmAvatarProviderTests
         public Task<SwarmApiReviewDetail?> GetReviewDetailAsync(int reviewId) => Task.FromResult<SwarmApiReviewDetail?>(null);
         public Task<SwarmFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) => Task.FromResult(new SwarmFilesResult());
         public Task<List<string>> GetReviewFileReadByAsync(int reviewId) => Task.FromResult(new List<string>());
+        public Task<IReadOnlyList<SwarmFileReadState>> GetReviewFileReadStatesAsync(int reviewId) => Task.FromResult<IReadOnlyList<SwarmFileReadState>>([]);
+        public Task<bool> MarkReviewFileReadAsync(int reviewId, string depotFile, int version, string digest) => Task.FromResult(false);
+        public Task<bool> MarkReviewFileUnreadAsync(int reviewId, string depotFile, int version, string digest) => Task.FromResult(false);
         public Task<List<SwarmApiActivity>> GetReviewActivityAsync(int reviewId) => Task.FromResult(new List<SwarmApiActivity>());
         public Task<List<SwarmApiComment>> GetReviewCommentsAsync(int reviewId) => Task.FromResult(new List<SwarmApiComment>());
         public Task<SwarmApiComment?> PostReviewCommentAsync(int reviewId, SwarmPostCommentRequest request) => Task.FromResult<SwarmApiComment?>(null);
