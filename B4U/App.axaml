@@ -39,7 +39,7 @@
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             
-            <Thickness x:Key="ExpanderHeaderPadding">2,2,2,2</Thickness>
+            <Thickness x:Key="ExpanderHeaderPadding">3,3,3,3</Thickness>
             <Thickness x:Key="ListBoxItemDefaultPadding">12,2,12,2</Thickness>
             <conv:BoolToStringConverter x:Key="BoolToStringConverter"/>
             <conv:BoolToIconConverter x:Key="BoolToIconConverter"/>

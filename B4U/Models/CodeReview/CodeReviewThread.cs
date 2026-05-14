@@ -27,6 +27,21 @@ public sealed class CodeReviewThread
     public int? RightLine { get; init; }
 
     /// <summary>
+    /// Best line number to show or navigate to for this thread.
+    /// Swarm can return file comments with only leftLine populated.
+    /// </summary>
+    public int? DisplayLine => RightLine ?? LeftLine;
+
+    /// <summary>
+    /// Side-aware diff anchor for this thread, if it is line-anchored.
+    /// </summary>
+    public CodeReviewLineAnchor? LineAnchor => RightLine.HasValue
+        ? new CodeReviewLineAnchor(CodeReviewLineSide.Right, RightLine.Value)
+        : LeftLine.HasValue
+            ? new CodeReviewLineAnchor(CodeReviewLineSide.Left, LeftLine.Value)
+            : null;
+
+    /// <summary>
     /// Swarm version the comment was made on.
     /// </summary>
     public int? Version { get; init; }

@@ -42,8 +42,7 @@ public sealed class DiffReviewContext
     public Func<Task>? RefreshAsync { get; init; }
 
     /// <summary>
-    /// Callback to scroll the diff to a specific right-side line and expand the comment overlay.
-    /// Parameter: rightLine.
+    /// Callback to scroll the diff to a specific side-aware line and expand the comment overlay.
     /// </summary>
-    public Func<int, Task>? NavigateToCommentLineAsync { get; init; }
+    public Func<CodeReviewLineAnchor, Task>? NavigateToCommentLineAsync { get; init; }
 }

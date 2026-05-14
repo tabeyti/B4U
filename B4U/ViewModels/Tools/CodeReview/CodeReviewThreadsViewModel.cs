@@ -22,13 +22,13 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
     private readonly ILogger _logger;
     private readonly ICodeReviewService _codeReviewService;
     private Func<Task>? _refreshThreadsAsync;
-    private Func<int, Task>? _navigateToCommentLineAsync;
+    private Func<CodeReviewLineAnchor, Task>? _navigateToCommentLineAsync;
 
     [Reactive] private int _reviewId;
     [Reactive] private string? _selectedFilePath;
     [Reactive] private bool _isComposerOpen;
     [Reactive] private string _composerBody = string.Empty;
-    [Reactive] private int? _replyToThreadId;
+    [Reactive] private int? _replyToCommentId;
     [Reactive] private int? _editingCommentId;
     [Reactive] private bool _isBusy;
     [Reactive] private bool _isFileComposerOpen;
@@ -72,7 +72,7 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
     /// Sets the callback used to navigate the diff view to a comment line.
     /// Called by the parent document VM after attaching review context.
     /// </summary>
-    public void SetNavigateToCommentLineCallback(Func<int, Task>? callback)
+    public void SetNavigateToCommentLineCallback(Func<CodeReviewLineAnchor, Task>? callback)
     {
         _navigateToCommentLineAsync = callback;
     }
@@ -82,15 +82,15 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
     /// </summary>
     public async Task NavigateToCommentLineAsync(CodeReviewThread thread)
     {
-        if (thread.RightLine == null || _navigateToCommentLineAsync == null) return;
+        if (thread.LineAnchor is not { } anchor || _navigateToCommentLineAsync == null) return;
 
         try
         {
-            await _navigateToCommentLineAsync(thread.RightLine.Value);
+            await _navigateToCommentLineAsync(anchor);
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, "Error navigating to comment at line {Line}", thread.RightLine);
+            _logger.Error(ex, "Error navigating to comment at {Side} line {Line}", anchor.Side, anchor.Line);
         }
     }
 
@@ -134,19 +134,19 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
     [ReactiveCommand]
     private void OpenReviewComposer()
     {
-        ReplyToThreadId = null;
+        ReplyToCommentId = null;
         EditingCommentId = null;
         ComposerBody = string.Empty;
         IsComposerOpen = true;
     }
 
     /// <summary>
-    /// Opens the composer to reply to a specific thread.
+    /// Opens the composer to reply to a specific comment.
     /// </summary>
     [ReactiveCommand]
-    private void OpenReplyComposer(int threadId)
+    private void OpenReplyComposer(int commentId)
     {
-        ReplyToThreadId = threadId;
+        ReplyToCommentId = commentId;
         EditingCommentId = null;
         ComposerBody = string.Empty;
         IsComposerOpen = true;
@@ -158,7 +158,7 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
     public void BeginEditComment(CodeReviewComment comment)
     {
         EditingCommentId = comment.CommentId;
-        ReplyToThreadId = null;
+        ReplyToCommentId = null;
         ComposerBody = comment.Body;
         IsComposerOpen = true;
     }
@@ -183,13 +183,13 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
                     return;
                 }
             }
-            else if (ReplyToThreadId.HasValue)
+            else if (ReplyToCommentId.HasValue)
             {
                 CodeReviewComment? reply = await _codeReviewService.ReplyToCommentAsync(
-                    ReviewId, ReplyToThreadId.Value, ComposerBody.Trim());
+                    ReviewId, ReplyToCommentId.Value, ComposerBody.Trim());
                 if (reply == null)
                 {
-                    _logger.Warning("Failed to reply to thread {ThreadId}", ReplyToThreadId.Value);
+                    _logger.Warning("Failed to reply to comment {CommentId}", ReplyToCommentId.Value);
                     return;
                 }
             }
@@ -251,7 +251,7 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
     /// Toggles a reaction on a comment for the current user.
     /// If the user already reacted with this emoji, removes it; otherwise adds it.
     /// </summary>
-    public async Task ToggleReactionAsync(CodeReviewComment comment, string emoji)
+    public async Task ToggleReactionAsync(CodeReviewComment comment, string emoji, bool? removeExisting = null)
     {
         if (IsBusy || string.IsNullOrEmpty(emoji)) return;
 
@@ -259,12 +259,17 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
         try
         {
             CommentReaction? existing = comment.Reactions
-                .FirstOrDefault(r => string.Equals(r.Emoji, emoji, StringComparison.Ordinal));
-            bool alreadyReacted = existing?.HasCurrentUser == true;
+                .FirstOrDefault(r => string.Equals(r.Emoji, emoji, StringComparison.OrdinalIgnoreCase))
+                ?? comment.Reactions.FirstOrDefault(r => string.Equals(
+                    r.ImageCode,
+                    ReactionEmojis.ToImageCode(emoji),
+                    StringComparison.OrdinalIgnoreCase));
+            bool alreadyReacted = removeExisting ?? IsCurrentUserReaction(existing);
+            string reactionEmoji = alreadyReacted && existing != null ? existing.Emoji : emoji;
 
             bool success = alreadyReacted
-                ? await _codeReviewService.RemoveReactionAsync(comment.CommentId, emoji)
-                : await _codeReviewService.AddReactionAsync(comment.CommentId, emoji);
+                ? await _codeReviewService.RemoveReactionAsync(comment.CommentId, reactionEmoji)
+                : await _codeReviewService.AddReactionAsync(comment.CommentId, reactionEmoji);
 
             if (!success)
             {
@@ -283,6 +288,47 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
         {
             IsBusy = false;
         }
+    }
+
+    private bool IsCurrentUserReaction(CommentReaction? reaction)
+    {
+        if (reaction == null)
+        {
+            return false;
+        }
+
+        if (reaction.HasCurrentUser)
+        {
+            return true;
+        }
+
+        string? currentUser = _codeReviewService.CurrentUser;
+        return !string.IsNullOrWhiteSpace(currentUser)
+            && reaction.Users.Any(user => IsSameUser(user, currentUser));
+    }
+
+    private static bool IsSameUser(string reactionUser, string currentUser)
+    {
+        static string Normalize(string value)
+        {
+            string trimmed = value.Trim();
+            int slash = trimmed.LastIndexOf('\\');
+            if (slash >= 0 && slash < trimmed.Length - 1)
+            {
+                trimmed = trimmed[(slash + 1)..];
+            }
+
+            int at = trimmed.IndexOf('@');
+            if (at > 0)
+            {
+                trimmed = trimmed[..at];
+            }
+
+            return trimmed;
+        }
+
+        return string.Equals(reactionUser, currentUser, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(Normalize(reactionUser), Normalize(currentUser), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -337,7 +383,7 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
     {
         IsComposerOpen = false;
         ComposerBody = string.Empty;
-        ReplyToThreadId = null;
+        ReplyToCommentId = null;
         EditingCommentId = null;
     }
 
@@ -431,7 +477,7 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
 
         var matched = _allThreads
             .Where(t => string.Equals(t.FilePath, SelectedFilePath, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(t => t.RightLine ?? int.MaxValue)
+            .OrderBy(t => t.DisplayLine ?? int.MaxValue)
             .ThenBy(t => t.RootComment.CreatedUtc);
 
         foreach (CodeReviewThread thread in matched)

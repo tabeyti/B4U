@@ -344,8 +344,11 @@
                                                                            ShowReplyButton="True"
                                                                            ShowTaskBadge="True"
                                                                            ShowLineBadge="False"
+                                                                           ShowCommentActions="True"
                                                                            ReplyCommand="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).OpenReplyComposerCommand}"
-                                                                           NavigateToUserCommand="{Binding $parent[UserControl].((cr:CodeReviewDocumentViewModel)DataContext).NavigateToUserCommand}" />
+                                                                           NavigateToUserCommand="{Binding $parent[UserControl].((cr:CodeReviewDocumentViewModel)DataContext).NavigateToUserCommand}"
+                                                                           EditRequested="OnCommentThreadEditRequested"
+                                                                           DeleteRequested="OnCommentThreadDeleteRequested" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -573,12 +576,15 @@
                                                                            ShowReplyButton="True"
                                                                            ShowTaskBadge="True"
                                                                            ShowLineBadge="True"
+                                                                           ShowCommentActions="True"
                                                                            Cursor="Hand"
                                                                            Tag="{Binding}"
                                                                            PointerPressed="OnFileThreadClicked"
                                                                            ReplyCommand="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).OpenReplyComposerCommand}"
                                                                            ReactionToggled="OnCommentThreadReactionToggled"
-                                                                           ReactionPicked="OnCommentThreadReactionPicked" />
+                                                                           ReactionPicked="OnCommentThreadReactionPicked"
+                                                                           EditRequested="OnCommentThreadEditRequested"
+                                                                           DeleteRequested="OnCommentThreadDeleteRequested" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>

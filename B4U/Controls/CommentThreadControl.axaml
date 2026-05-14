@@ -16,8 +16,10 @@
     <UserControl.Resources>
         <DataTemplate x:Key="CommentNodeTemplate" x:DataType="ctl:CommentNode">
             <StackPanel Spacing="2">
-                <Border Padding="8" Margin="0,2" CornerRadius="3"
+                <Border Padding="8" Margin="0,2"
                         Background="{DynamicResource SemiColorBackground}"
+                        BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                        BorderThickness="0 1 0 0"
                         DataContext="{Binding Comment}">
                     <StackPanel Spacing="2">
                         <Grid ColumnDefinitions="*,Auto">
@@ -43,35 +45,9 @@
                                 <Border IsVisible="{Binding Edited}"
                                         CornerRadius="6" Padding="4,0"
                                         Background="{DynamicResource SemiColorSurface}"
-                                        ToolTip.Tip="Own comment - edit/delete available after refresh">
+                                        ToolTip.Tip="Edited">
                                     <i:Icon Value="{DynamicResource AppIcon.Action.Edit}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
                                 </Border>
-
-                                <ItemsControl ItemsSource="{Binding Reactions}" VerticalAlignment="Center">
-                                    <ItemsControl.IsVisible>
-                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                            <Binding Path="ReactionCount" />
-                                            <Binding Path="!#Root.ShowReactions" />
-                                        </MultiBinding>
-                                    </ItemsControl.IsVisible>
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" Spacing="3" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="crm:CommentReaction">
-                                            <Border CornerRadius="6" Padding="3,1"
-                                                    Background="{DynamicResource SemiColorSurface}">
-                                                <StackPanel Orientation="Horizontal" Spacing="3">
-                                                    <i:Icon Value="{Binding IconKey}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
-                                                    <TextBlock Text="{Binding Users.Count}" FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                                               VerticalAlignment="Center" />
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
 
                                 <ItemsControl ItemsSource="{Binding Reactions}" VerticalAlignment="Center">
                                     <ItemsControl.IsVisible>
@@ -95,7 +71,10 @@
                                                 <Border CornerRadius="6" Padding="3,0"
                                                         Background="{DynamicResource SemiColorSurface}">
                                                     <StackPanel Orientation="Horizontal" Spacing="2">
-                                                        <i:Icon Value="{Binding IconKey}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                                        <ctl:EmojiImage Emoji="{Binding ImageCode}"
+                                                                        Width="{DynamicResource AppVar.IconSize.Medium}"
+                                                                        Height="{DynamicResource AppVar.IconSize.Medium}"
+                                                                        Stretch="Uniform" />
                                                         <TextBlock Text="{Binding Users.Count}" FontSize="{DynamicResource AppVar.FontSize.Small}"
                                                                    VerticalAlignment="Center" />
                                                     </StackPanel>
@@ -109,31 +88,60 @@
                                         Theme="{StaticResource BorderlessButton}"
                                         ToolTip.Tip="Add reaction"
                                         IsVisible="{Binding #Root.ShowReactions}">
-                                    <i:Icon Value="fa-face-smile" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.4" />
+                                    <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+                                            FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                            Opacity="0.5" />
                                     <Button.Flyout>
                                         <Flyout Placement="Bottom" ShowMode="TransientWithDismissOnPointerMoveAway">
-                                            <StackPanel Orientation="Horizontal" Spacing="2">
-                                                <Button Tag="thumbsup" Click="OnReactionPickerItemClicked" Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Thumbs Up"><i:Icon Value="fa-thumbs-up" FontSize="{DynamicResource AppVar.FontSize.H6}" /></Button>
-                                                <Button Tag="thumbsdown" Click="OnReactionPickerItemClicked" Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Thumbs Down"><i:Icon Value="fa-thumbs-down" FontSize="{DynamicResource AppVar.FontSize.H6}" /></Button>
-                                                <Button Tag="heart" Click="OnReactionPickerItemClicked" Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Heart"><i:Icon Value="fa-heart" FontSize="{DynamicResource AppVar.FontSize.H6}" /></Button>
-                                                <Button Tag="tada" Click="OnReactionPickerItemClicked" Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Celebration"><i:Icon Value="fa-gift" FontSize="{DynamicResource AppVar.FontSize.H6}" /></Button>
-                                                <Button Tag="laugh" Click="OnReactionPickerItemClicked" Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Laugh"><i:Icon Value="fa-face-laugh-squint" FontSize="{DynamicResource AppVar.FontSize.H6}" /></Button>
-                                                <Button Tag="confused" Click="OnReactionPickerItemClicked" Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Confused"><i:Icon Value="fa-face-meh" FontSize="{DynamicResource AppVar.FontSize.H6}" /></Button>
-                                                <Button Tag="rocket" Click="OnReactionPickerItemClicked" Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Rocket"><i:Icon Value="fa-rocket" FontSize="{DynamicResource AppVar.FontSize.H6}" /></Button>
-                                                <Button Tag="eyes" Click="OnReactionPickerItemClicked" Theme="{StaticResource BorderlessButton}" Padding="5" ToolTip.Tip="Eyes"><i:Icon Value="fa-eye" FontSize="{DynamicResource AppVar.FontSize.H6}" /></Button>
-                                            </StackPanel>
+                                            <ScrollViewer MaxHeight="280" MaxWidth="360"
+                                                          HorizontalScrollBarVisibility="Disabled"
+                                                          VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding #Root.ReactionPickerEmojis}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="crm:ReactionPickerEmoji">
+                                                        <Button Tag="{Binding Emoji}" Click="OnReactionPickerItemClicked"
+                                                                Theme="{StaticResource BorderlessButton}" Padding="5"
+                                                                ToolTip.Tip="{Binding Label}">
+                                                            <ctl:EmojiImage Emoji="{Binding ImageCode}"
+                                                                            Width="{DynamicResource AppVar.IconSize.Large}"
+                                                                            Height="{DynamicResource AppVar.IconSize.Large}"
+                                                                            Stretch="Uniform" />
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            </ScrollViewer>
                                         </Flyout>
                                     </Button.Flyout>
                                 </Button>
                             </StackPanel>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2"
-                                        IsVisible="{Binding IsOwnComment}">
-                                <Border CornerRadius="6" Padding="4,1" Opacity="0.6"
-                                        Background="{DynamicResource SemiColorSurface}"
-                                        ToolTip.Tip="Own comment - edit/delete available after refresh">
-                                    <i:Icon Value="{DynamicResource AppIcon.Action.Edit}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
-                                </Border>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                                <StackPanel.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="IsOwnComment" />
+                                        <Binding Path="#Root.ShowCommentActions" />
+                                    </MultiBinding>
+                                </StackPanel.IsVisible>
+                                <Button Classes="Flat" Padding="4,1"
+                                        Theme="{StaticResource BorderlessButton}"
+                                        ToolTip.Tip="Edit comment"
+                                        Click="OnEditCommentClicked">
+                                    <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"
+                                            FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                </Button>
+                                <Button Classes="Flat" Padding="4,1"
+                                        Theme="{StaticResource BorderlessButton}"
+                                        ToolTip.Tip="Delete comment"
+                                        Click="OnDeleteCommentClicked">
+                                    <i:Icon Value="{DynamicResource AppIcon.Action.Delete}"
+                                            FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                </Button>
                             </StackPanel>
                         </Grid>
                         <md:MarkdownRenderer>
@@ -154,9 +162,7 @@
     </UserControl.Resources>
 
     <Border Padding="10" Margin="0,10"
-            CornerRadius="4"
-            BorderBrush="{DynamicResource SemiColorBorder}"
-            BorderThickness="1"
+            BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
             DataContext="{Binding #Root.Thread}"
             x:DataType="crm:CodeReviewThread">
         <StackPanel Spacing="4">
@@ -179,12 +185,43 @@
                         FontSize="{DynamicResource AppVar.FontSize.Small}"
                         Command="{Binding #Root.ReplyCommand}"
                         CommandParameter="{Binding RootComment.CommentId}" />
+                <Button Classes="Flat" Padding="4,0"
+                        Theme="{StaticResource BorderlessButton}"
+                        ToolTip.Tip="Edit comment"
+                        Click="OnEditCommentClicked">
+                    <Button.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="RootComment.IsOwnComment" />
+                            <Binding Path="#Root.ShowCommentActions" />
+                        </MultiBinding>
+                    </Button.IsVisible>
+                    <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"
+                            FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                </Button>
+                <Button Classes="Flat" Padding="4,0"
+                        Theme="{StaticResource BorderlessButton}"
+                        ToolTip.Tip="Delete comment"
+                        Click="OnDeleteCommentClicked">
+                    <Button.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="RootComment.IsOwnComment" />
+                            <Binding Path="#Root.ShowCommentActions" />
+                        </MultiBinding>
+                    </Button.IsVisible>
+                    <i:Icon Value="{DynamicResource AppIcon.Action.Delete}"
+                            FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                </Button>
 
-                <TextBlock IsVisible="{Binding #Root.ShowLineBadge}"
-                           FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center">
+                <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center">
+                    <TextBlock.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="#Root.ShowLineBadge" />
+                            <Binding Path="DisplayLine" />
+                        </MultiBinding>
+                    </TextBlock.IsVisible>
                     <TextBlock.Text>
                         <MultiBinding StringFormat="Line {0}">
-                            <Binding Path="RightLine" />
+                            <Binding Path="DisplayLine" />
                         </MultiBinding>
                     </TextBlock.Text>
                 </TextBlock>

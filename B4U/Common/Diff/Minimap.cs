@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using AvaloniaEdit.Rendering;
+using B4U.Models.CodeReview;
 using System;
 using System.Collections.Generic;
 
@@ -37,8 +38,8 @@ public sealed class Minimap : Control
     public static readonly StyledProperty<bool> UseTextViewLayoutProperty =
         AvaloniaProperty.Register<Minimap, bool>(nameof(UseTextViewLayout), false);
 
-    public static readonly StyledProperty<IReadOnlySet<int>?> CommentedLinesProperty =
-        AvaloniaProperty.Register<Minimap, IReadOnlySet<int>?>(nameof(CommentedLines));
+    public static readonly StyledProperty<IReadOnlySet<CodeReviewLineAnchor>?> CommentedLinesProperty =
+        AvaloniaProperty.Register<Minimap, IReadOnlySet<CodeReviewLineAnchor>?>(nameof(CommentedLines));
 
     public ScrollViewer? TargetScrollViewer
     {
@@ -70,7 +71,7 @@ public sealed class Minimap : Control
         set => SetValue(UseTextViewLayoutProperty, value);
     }
 
-    public IReadOnlySet<int>? CommentedLines
+    public IReadOnlySet<CodeReviewLineAnchor>? CommentedLines
     {
         get => GetValue(CommentedLinesProperty);
         set => SetValue(CommentedLinesProperty, value);
@@ -78,7 +79,7 @@ public sealed class Minimap : Control
 
     public record MiniLine(int Length, char Marker); // Marker: '+', '-', ' ' (context), or '@' (header)
 
-    private List<int?> _commentLineMap = new();
+    private List<IReadOnlyList<CodeReviewLineAnchor>> _commentLineMap = new();
     private bool _dragging;
     // Anchor (in minimap pixels) from the top of the viewport rectangle where the user grabbed
     // When null, we treat interactions as clicks (center on position). When set, we drag anchored.
@@ -147,10 +148,10 @@ public sealed class Minimap : Control
     private void OnTextViewPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e) => InvalidateVisual();
 
     /// <summary>
-    /// Sets the mapping from document line index (0-based) to right-side source line number.
+    /// Sets the mapping from document line index (0-based) to side-aware source line anchors.
     /// Used to map commented source lines to their minimap positions.
     /// </summary>
-    public void SetCommentLineMap(List<int?> map)
+    public void SetCommentLineMap(List<IReadOnlyList<CodeReviewLineAnchor>> map)
     {
         _commentLineMap = map;
         InvalidateVisual();
@@ -211,8 +212,7 @@ public sealed class Minimap : Control
         {
             for (int i = layout.StartLine; i < layout.EndLine; i++)
             {
-                if (i < _commentLineMap.Count && _commentLineMap[i].HasValue
-                    && commentedLines.Contains(_commentLineMap[i]!.Value))
+                if (i < _commentLineMap.Count && HasCommentOnLine(_commentLineMap[i], commentedLines))
                 {
                     double y = (i - layout.StartLine) * fixedLineHeight;
                     double markerY = y + (fixedLineHeight / 2);
@@ -242,6 +242,21 @@ public sealed class Minimap : Control
                 ctx.FillRectangle(viewportBrush, rect);
             }
         }
+    }
+
+    private static bool HasCommentOnLine(
+        IReadOnlyList<CodeReviewLineAnchor> anchors,
+        IReadOnlySet<CodeReviewLineAnchor> commentedLines)
+    {
+        for (int i = 0; i < anchors.Count; i++)
+        {
+            if (commentedLines.Contains(anchors[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void CaptureAndJump(PointerPressedEventArgs e)

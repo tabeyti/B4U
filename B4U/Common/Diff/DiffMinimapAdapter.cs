@@ -8,6 +8,7 @@ using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using B4U.Common;
+using B4U.Models.CodeReview;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -156,12 +157,21 @@ public sealed class DiffMinimapAdapter : IDisposable
 
         _minimap.Lines = list;
 
-        // Build comment line map (document line index → right-side source line number)
-        var commentLineMap = new List<int?>(doc.LineCount);
+        // Build comment line map (document line index -> side-aware source line anchors).
+        var commentLineMap = new List<IReadOnlyList<CodeReviewLineAnchor>>(doc.LineCount);
         var lineMap = DiffLineMapper.BuildMap(doc.Text);
         for (int i = 0; i < lineMap.Count; i++)
         {
-            commentLineMap.Add(lineMap[i].NewLine);
+            List<CodeReviewLineAnchor> anchors = new(2);
+            if (lineMap[i].NewLine.HasValue)
+            {
+                anchors.Add(new CodeReviewLineAnchor(CodeReviewLineSide.Right, lineMap[i].NewLine.Value));
+            }
+            if (lineMap[i].OldLine.HasValue)
+            {
+                anchors.Add(new CodeReviewLineAnchor(CodeReviewLineSide.Left, lineMap[i].OldLine.Value));
+            }
+            commentLineMap.Add(anchors);
         }
         _minimap.SetCommentLineMap(commentLineMap);
 
@@ -169,12 +179,12 @@ public sealed class DiffMinimapAdapter : IDisposable
     }
 
     /// <summary>
-    /// Updates the set of right-side source line numbers that have comments.
+    /// Updates the set of side-aware source line anchors that have comments.
     /// The minimap will render comment markers at the corresponding document lines.
     /// </summary>
-    public void UpdateCommentedLines(HashSet<int> commentedRightLines)
+    public void UpdateCommentedLines(HashSet<CodeReviewLineAnchor> commentedLineAnchors)
     {
-        _minimap.CommentedLines = commentedRightLines;
+        _minimap.CommentedLines = commentedLineAnchors;
     }
 
     public void Dispose()

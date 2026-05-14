@@ -126,10 +126,10 @@ public partial class DiffDocumentViewModel : Document
     }
 
     /// <summary>
-    /// Scrolls the diff to the document line corresponding to the given right-side source line
+    /// Scrolls the diff to the document line corresponding to the given side-aware source line
     /// and expands the comment overlay for that line.
     /// </summary>
-    public async Task ScrollToRightLineAndExpandCommentsAsync(int rightLine)
+    public async Task ScrollToLineAndExpandCommentsAsync(CodeReviewLineAnchor anchor)
     {
         // Build line map from current diff text to find the document line
         string diffText = FileDiff.IsDiff2
@@ -140,7 +140,10 @@ public partial class DiffDocumentViewModel : Document
         int docLine = 0;
         for (int i = 0; i < lineMap.Count; i++)
         {
-            if (lineMap[i].NewLine == rightLine)
+            bool isMatch = anchor.Side == CodeReviewLineSide.Right
+                ? lineMap[i].NewLine == anchor.Line
+                : lineMap[i].OldLine == anchor.Line;
+            if (isMatch)
             {
                 docLine = lineMap[i].DocumentLine;
                 break;
@@ -159,7 +162,7 @@ public partial class DiffDocumentViewModel : Document
             }
         }
 
-        CommentOverlay.ToggleLineComments(rightLine);
+        CommentOverlay.ToggleLineComments(anchor);
     }
 
     public void SetOpenSnapshotAction(Func<DiffDocumentViewModel, Task> openSnapshotAsync)

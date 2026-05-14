@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using AvaloniaEdit;
 using AvaloniaEdit.Rendering;
 using B4U.Common;
+using B4U.Models.CodeReview;
 using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.CodeReview;
 using ReactiveUI;
@@ -51,7 +52,7 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
                 .Subscribe(_ => UpdateCommentGutter()));
 
             d(viewModel.CommentOverlay.WhenAnyValue(o => o.ExpandedGroup)
-                .Subscribe(group => _commentGutterMargin.SetActiveLine(group?.RightLine)));
+                .Subscribe(group => _commentGutterMargin.SetActiveLine(group?.Anchor)));
 
             RenderCurrentDiff(preserveViewport: true);
         });
@@ -253,7 +254,7 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
     private void UpdateCommentGutter()
     {
         if (ViewModel?.CommentOverlay == null) return;
-        HashSet<int> commentedLines = ViewModel.CommentOverlay.GetCommentedRightLines();
+        HashSet<CodeReviewLineAnchor> commentedLines = ViewModel.CommentOverlay.GetCommentedLineAnchors();
         _commentGutterMargin.SetReviewActive(ViewModel.CommentOverlay.HasReviewContext);
         _commentGutterMargin.UpdateCommentedLines(commentedLines);
         _minimapAdapter?.UpdateCommentedLines(commentedLines);
@@ -265,9 +266,9 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
         ViewModel.CommentOverlay.OpenComposerAtLine(rightLine);
     }
 
-    private void OnCommentIndicatorClicked(int rightLine)
+    private void OnCommentIndicatorClicked(CodeReviewLineAnchor anchor)
     {
         if (ViewModel?.CommentOverlay == null) return;
-        ViewModel.CommentOverlay.ToggleLineComments(rightLine);
+        ViewModel.CommentOverlay.ToggleLineComments(anchor);
     }
 }

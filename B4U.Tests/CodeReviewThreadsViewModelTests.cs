@@ -256,10 +256,10 @@ public class CodeReviewThreadsViewModelTests
         var vm = CreateViewModel(svc);
         var comment = new CodeReviewComment { CommentId = 42, Reactions = [] };
 
-        await vm.ToggleReactionAsync(comment, "thumbsup");
+        await vm.ToggleReactionAsync(comment, "1f44d");
 
         Assert.Equal(42, svc.LastAddedCommentId);
-        Assert.Equal("thumbsup", svc.LastAddedEmoji);
+        Assert.Equal("1f44d", svc.LastAddedEmoji);
         Assert.Null(svc.LastRemovedCommentId);
     }
 
@@ -271,13 +271,31 @@ public class CodeReviewThreadsViewModelTests
         var comment = new CodeReviewComment
         {
             CommentId = 99,
-            Reactions = [new CommentReaction { Emoji = "thumbsup", Users = ["testuser"], HasCurrentUser = true, IconKey = "fa-thumbs-up" }]
+            Reactions = [new CommentReaction { Emoji = "1f44d", Users = ["testuser"], HasCurrentUser = true }]
         };
 
-        await vm.ToggleReactionAsync(comment, "thumbsup");
+        await vm.ToggleReactionAsync(comment, "1f44d");
 
         Assert.Equal(99, svc.LastRemovedCommentId);
-        Assert.Equal("thumbsup", svc.LastRemovedEmoji);
+        Assert.Equal("1f44d", svc.LastRemovedEmoji);
+        Assert.Null(svc.LastAddedCommentId);
+    }
+
+    [Fact]
+    public async Task ToggleReactionAsync_RemovesReactionWhenCurrentUserIsInUserList()
+    {
+        var svc = new ReactionCapturingService();
+        var vm = CreateViewModel(svc);
+        var comment = new CodeReviewComment
+        {
+            CommentId = 100,
+            Reactions = [new CommentReaction { Emoji = "1f44d", Users = ["DOMAIN\\testuser"], HasCurrentUser = false }]
+        };
+
+        await vm.ToggleReactionAsync(comment, "1f44d");
+
+        Assert.Equal(100, svc.LastRemovedCommentId);
+        Assert.Equal("1f44d", svc.LastRemovedEmoji);
         Assert.Null(svc.LastAddedCommentId);
     }
 

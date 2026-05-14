@@ -959,18 +959,28 @@ public sealed class CodeReviewServiceTests
     [Fact]
     public void ParseReactions_ObjectWithUsers_MapsCorrectly()
     {
-        string json = "{\"thumbsup\": [\"bob\", \"charlie\"], \"heart\": [\"alice\"]}";
+        string json = "{\"1f44d\": [\"bob\", \"charlie\"], \"2764-fe0f\": [\"alice\"]}";
         JsonElement el = JsonDocument.Parse(json).RootElement;
 
         List<CommentReaction> reactions = CodeReviewService.ParseReactions(el, "bob");
 
         Assert.Equal(2, reactions.Count);
-        Assert.Equal("thumbsup", reactions[0].Emoji);
+        Assert.Equal("1f44d", reactions[0].Emoji);
         Assert.Equal(2, reactions[0].Users.Count);
         Assert.True(reactions[0].HasCurrentUser);
-        Assert.Equal("heart", reactions[1].Emoji);
+        Assert.Equal("2764-fe0f", reactions[1].Emoji);
         Assert.Single(reactions[1].Users);
         Assert.False(reactions[1].HasCurrentUser);
+    }
+
+    [Fact]
+    public void ReactionEmojis_ToImageCode_MapsLegacyAliasesAndSwarmCodes()
+    {
+        Assert.Equal("1f44d", ReactionEmojis.ToImageCode("thumbsup"));
+        Assert.Equal("1f44e", ReactionEmojis.ToImageCode("thumbsdown"));
+        Assert.Equal("2764-fe0f", ReactionEmojis.ToImageCode("heart"));
+        Assert.Equal("2764-fe0f", ReactionEmojis.ToImageCode("2764"));
+        Assert.Equal("1fae1", ReactionEmojis.ToImageCode("1fae1"));
     }
 
     [Fact]
@@ -995,7 +1005,7 @@ public sealed class CodeReviewServiceTests
     [Fact]
     public void ParseReactions_CurrentUserNotInList_HasCurrentUserFalse()
     {
-        string json = "{\"thumbsup\": [\"charlie\", \"dave\"]}";
+        string json = "{\"1f44d\": [\"charlie\", \"dave\"]}";
         JsonElement el = JsonDocument.Parse(json).RootElement;
 
         List<CommentReaction> reactions = CodeReviewService.ParseReactions(el, "bob");
@@ -1006,9 +1016,21 @@ public sealed class CodeReviewServiceTests
     }
 
     [Fact]
+    public void ParseReactions_CurrentUserWithDomain_HasCurrentUserTrue()
+    {
+        string json = "{\"1f44d\": [\"DOMAIN\\\\bob\"]}";
+        JsonElement el = JsonDocument.Parse(json).RootElement;
+
+        List<CommentReaction> reactions = CodeReviewService.ParseReactions(el, "bob");
+
+        Assert.Single(reactions);
+        Assert.True(reactions[0].HasCurrentUser);
+    }
+
+    [Fact]
     public void GroupCommentsIntoThreads_CommentWithReactions_MapsReactionCount()
     {
-        string reactionsJson = "{\"thumbsup\": [\"bob\", \"charlie\"]}";
+        string reactionsJson = "{\"1f44d\": [\"bob\", \"charlie\"]}";
         JsonElement reactionsEl = JsonDocument.Parse(reactionsJson).RootElement;
 
         var comments = new List<SwarmApiComment>
@@ -1026,7 +1048,7 @@ public sealed class CodeReviewServiceTests
         Assert.Equal(2, threads[0].RootComment.ReactionCount);
         Assert.True(threads[0].RootComment.HasCurrentUserReaction);
         Assert.Single(threads[0].RootComment.Reactions);
-        Assert.Equal("thumbsup", threads[0].RootComment.Reactions[0].Emoji);
+        Assert.Equal("1f44d", threads[0].RootComment.Reactions[0].Emoji);
     }
 
     [Fact]

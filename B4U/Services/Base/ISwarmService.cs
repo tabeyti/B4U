@@ -178,7 +178,7 @@ public interface ISwarmService
     /// Adds a reaction to a comment. POST /api/v11/comments/{id}/addReaction
     /// </summary>
     /// <param name="commentId">The comment to react to.</param>
-    /// <param name="emoji">The gemoji key (e.g. "thumbsup").</param>
+    /// <param name="emoji">The Swarm emoji reaction key (e.g. "1f44d").</param>
     /// <param name="username">The Perforce username adding the reaction.</param>
     Task<bool> AddCommentReactionAsync(int commentId, string emoji, string username);
 
@@ -186,7 +186,7 @@ public interface ISwarmService
     /// Removes a reaction from a comment. DELETE /api/v11/comments/{id}/removeReaction
     /// </summary>
     /// <param name="commentId">The comment to remove the reaction from.</param>
-    /// <param name="emoji">The gemoji key (e.g. "thumbsup").</param>
+    /// <param name="emoji">The Swarm emoji reaction key (e.g. "1f44d").</param>
     /// <param name="username">The Perforce username removing the reaction.</param>
     Task<bool> RemoveCommentReactionAsync(int commentId, string emoji, string username);
 

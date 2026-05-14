@@ -97,14 +97,14 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     }
 
     /// <summary>
-    /// Toggles expansion of comments at a specific right-side line number.
+    /// Toggles expansion of comments at a specific side-aware line anchor.
     /// </summary>
-    public void ToggleLineComments(int rightLine)
+    public void ToggleLineComments(CodeReviewLineAnchor anchor)
     {
-        DiffLineCommentGroup? group = LineComments.FirstOrDefault(g => g.RightLine == rightLine);
+        DiffLineCommentGroup? group = LineComments.FirstOrDefault(g => g.Anchor == anchor);
         if (group == null) return;
 
-        if (ExpandedGroup?.RightLine == rightLine)
+        if (ExpandedGroup?.Anchor == anchor)
         {
             ExpandedGroup = null;
         }
@@ -112,6 +112,14 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
         {
             ExpandedGroup = group;
         }
+    }
+
+    /// <summary>
+    /// Toggles expansion of comments at a right-side line number.
+    /// </summary>
+    public void ToggleLineComments(int rightLine)
+    {
+        ToggleLineComments(new CodeReviewLineAnchor(CodeReviewLineSide.Right, rightLine));
     }
 
     [ReactiveCommand]
@@ -157,23 +165,23 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     }
 
     /// <summary>
-    /// Returns the set of right-side line numbers that have comments.
+    /// Returns the set of side-aware line anchors that have comments.
     /// Used by the gutter margin to know which lines to decorate.
     /// </summary>
-    public HashSet<int> GetCommentedRightLines()
+    public HashSet<CodeReviewLineAnchor> GetCommentedLineAnchors()
     {
-        HashSet<int> lines = new();
-        if (ReviewContext?.FileThreads == null) return lines;
+        HashSet<CodeReviewLineAnchor> anchors = new();
+        if (ReviewContext?.FileThreads == null) return anchors;
 
         foreach (CodeReviewThread thread in ReviewContext.FileThreads)
         {
-            if (thread.RightLine.HasValue)
+            if (thread.LineAnchor is { } anchor)
             {
-                lines.Add(thread.RightLine.Value);
+                anchors.Add(anchor);
             }
         }
 
-        return lines;
+        return anchors;
     }
 
     private void RebuildLineComments()
@@ -183,16 +191,16 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
 
         if (ReviewContext?.FileThreads == null) return;
 
-        var grouped = ReviewContext.FileThreads
-            .Where(t => t.RightLine.HasValue)
-            .GroupBy(t => t.RightLine!.Value)
-            .OrderBy(g => g.Key);
+        IEnumerable<IGrouping<CodeReviewLineAnchor, CodeReviewThread>> grouped = ReviewContext.FileThreads
+            .Where(t => t.LineAnchor.HasValue)
+            .GroupBy(t => t.LineAnchor!.Value)
+            .OrderBy(g => g.Key.Line);
 
         foreach (var group in grouped)
         {
             LineComments.Add(new DiffLineCommentGroup
             {
-                RightLine = group.Key,
+                Anchor = group.Key,
                 Threads = group.ToList()
             });
         }
@@ -204,7 +212,8 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
 /// </summary>
 public sealed class DiffLineCommentGroup
 {
-    public int RightLine { get; init; }
+    public CodeReviewLineAnchor Anchor { get; init; }
+    public int RightLine => Anchor.Line;
     public IReadOnlyList<CodeReviewThread> Threads { get; init; } = [];
     public int TotalCommentCount => Threads.Sum(t => 1 + t.Replies.Count);
 }

@@ -82,14 +82,14 @@ public interface ICodeReviewService
     /// Adds a reaction to a comment (current user).
     /// </summary>
     /// <param name="commentId">The comment to react to.</param>
-    /// <param name="emoji">The gemoji key (e.g. "thumbsup", "heart").</param>
+    /// <param name="emoji">The Swarm emoji reaction key (e.g. "1f44d", "1fae1").</param>
     Task<bool> AddReactionAsync(int commentId, string emoji);
 
     /// <summary>
     /// Removes a reaction from a comment (current user).
     /// </summary>
     /// <param name="commentId">The comment to remove the reaction from.</param>
-    /// <param name="emoji">The gemoji key (e.g. "thumbsup", "heart").</param>
+    /// <param name="emoji">The Swarm emoji reaction key (e.g. "1f44d", "1fae1").</param>
     Task<bool> RemoveReactionAsync(int commentId, string emoji);
 
     /// <summary>

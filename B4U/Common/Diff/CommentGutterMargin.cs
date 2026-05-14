@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
+using B4U.Models.CodeReview;
 using System;
 using System.Collections.Generic;
 
@@ -41,11 +42,11 @@ public sealed class CommentGutterMargin : AbstractMargin
     private static readonly Geometry DotsGeometry = Geometry.Parse(
         "M 4,7 A 1,1 0 1 1 4,6.99 Z M 8,7 A 1,1 0 1 1 8,6.99 Z M 12,7 A 1,1 0 1 1 12,6.99 Z");
 
-    private HashSet<int> _commentedRightLines = new();
+    private HashSet<CodeReviewLineAnchor> _commentedLineAnchors = new();
     private List<DiffLineMapper.MappedLine> _lineMap = new();
     private int _hoveredDocLine = -1;
     private bool _isReviewActive;
-    private int? _activeRightLine;
+    private CodeReviewLineAnchor? _activeLineAnchor;
 
     /// <summary>
     /// Raised when the user clicks a line in the comment gutter.
@@ -57,7 +58,7 @@ public sealed class CommentGutterMargin : AbstractMargin
     /// Raised when the user clicks a line that already has comments (to expand them).
     /// The int parameter is the right-side source line number.
     /// </summary>
-    public event Action<int>? CommentIndicatorClicked;
+    public event Action<CodeReviewLineAnchor>? CommentIndicatorClicked;
 
     public CommentGutterMargin()
     {
@@ -77,22 +78,22 @@ public sealed class CommentGutterMargin : AbstractMargin
     }
 
     /// <summary>
-    /// Updates the set of right-side line numbers that have comments.
+    /// Updates the set of side-aware line anchors that have comments.
     /// </summary>
-    public void UpdateCommentedLines(HashSet<int> commentedRightLines)
+    public void UpdateCommentedLines(HashSet<CodeReviewLineAnchor> commentedLineAnchors)
     {
-        _commentedRightLines = commentedRightLines;
+        _commentedLineAnchors = commentedLineAnchors;
         InvalidateVisual();
     }
 
     /// <summary>
-    /// Sets the currently active (expanded) right-side line number, or null if none.
+    /// Sets the currently active (expanded) side-aware line anchor, or null if none.
     /// The gutter highlights this line's bubble to show which comment group is displayed.
     /// </summary>
-    public void SetActiveLine(int? rightLine)
+    public void SetActiveLine(CodeReviewLineAnchor? anchor)
     {
-        if (_activeRightLine == rightLine) return;
-        _activeRightLine = rightLine;
+        if (_activeLineAnchor == anchor) return;
+        _activeLineAnchor = anchor;
         InvalidateVisual();
     }
 
@@ -145,8 +146,8 @@ public sealed class CommentGutterMargin : AbstractMargin
         foreach (var vLine in tv.VisualLines)
         {
             int docLine = vLine.FirstDocumentLine.LineNumber;
-            int? rightLine = GetRightLine(docLine);
-            if (rightLine == null) continue;
+            DiffLineMapper.MappedLine? mappedLine = GetMappedLine(docLine);
+            if (mappedLine == null || mappedLine.Value.IsHeader) continue;
 
             double y = vLine.GetTextLineVisualYPosition(
                 vLine.TextLines[0], VisualYPosition.TextTop) - tv.VerticalOffset;
@@ -154,8 +155,9 @@ public sealed class CommentGutterMargin : AbstractMargin
             double cx = Bounds.Width / 2;
             double cy = y + lineHeight / 2;
 
-            bool hasComment = _commentedRightLines.Contains(rightLine.Value);
-            bool isActive = hasComment && _activeRightLine == rightLine.Value;
+            CodeReviewLineAnchor? commentAnchor = GetCommentAnchor(mappedLine.Value);
+            bool hasComment = commentAnchor.HasValue;
+            bool isActive = hasComment && _activeLineAnchor == commentAnchor;
 
             if (hasComment)
             {
@@ -229,15 +231,18 @@ public sealed class CommentGutterMargin : AbstractMargin
         if (!_isReviewActive) return;
 
         int docLine = GetDocumentLineFromPoint(e.GetPosition(this));
-        int? rightLine = GetRightLine(docLine);
-        if (rightLine == null) return;
+        DiffLineMapper.MappedLine? mappedLine = GetMappedLine(docLine);
+        if (mappedLine == null || mappedLine.Value.IsHeader) return;
 
-        if (_commentedRightLines.Contains(rightLine.Value))
+        CodeReviewLineAnchor? commentAnchor = GetCommentAnchor(mappedLine.Value);
+        if (commentAnchor.HasValue)
         {
-            CommentIndicatorClicked?.Invoke(rightLine.Value);
+            CommentIndicatorClicked?.Invoke(commentAnchor.Value);
         }
         else
         {
+            int? rightLine = mappedLine.Value.NewLine;
+            if (rightLine == null) return;
             LineClicked?.Invoke(rightLine.Value);
         }
 
@@ -253,12 +258,33 @@ public sealed class CommentGutterMargin : AbstractMargin
         return vl?.FirstDocumentLine.LineNumber ?? -1;
     }
 
-    private int? GetRightLine(int docLine)
+    private DiffLineMapper.MappedLine? GetMappedLine(int docLine)
     {
         int idx = docLine - 1;
         if (idx < 0 || idx >= _lineMap.Count) return null;
-        var mapped = _lineMap[idx];
-        if (mapped.IsHeader) return null;
-        return mapped.NewLine;
+        return _lineMap[idx];
+    }
+
+    private CodeReviewLineAnchor? GetCommentAnchor(DiffLineMapper.MappedLine mapped)
+    {
+        if (mapped.NewLine.HasValue)
+        {
+            CodeReviewLineAnchor rightAnchor = new(CodeReviewLineSide.Right, mapped.NewLine.Value);
+            if (_commentedLineAnchors.Contains(rightAnchor))
+            {
+                return rightAnchor;
+            }
+        }
+
+        if (mapped.OldLine.HasValue)
+        {
+            CodeReviewLineAnchor leftAnchor = new(CodeReviewLineSide.Left, mapped.OldLine.Value);
+            if (_commentedLineAnchors.Contains(leftAnchor))
+            {
+                return leftAnchor;
+            }
+        }
+
+        return null;
     }
 }

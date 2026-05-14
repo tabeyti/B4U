@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -105,6 +107,18 @@ public partial class CommentThreadControl : UserControl
     }
 
     /// <summary>
+    /// Whether to show edit/delete actions for comments owned by the current user.
+    /// </summary>
+    public static readonly StyledProperty<bool> ShowCommentActionsProperty =
+        AvaloniaProperty.Register<CommentThreadControl, bool>(nameof(ShowCommentActions), defaultValue: false);
+
+    public bool ShowCommentActions
+    {
+        get => GetValue(ShowCommentActionsProperty);
+        set => SetValue(ShowCommentActionsProperty, value);
+    }
+
+    /// <summary>
     /// Command to invoke when a comment Reply button is clicked.
     /// CommandParameter is the parent comment ID (int).
     /// </summary>
@@ -149,9 +163,29 @@ public partial class CommentThreadControl : UserControl
     /// </summary>
     public event EventHandler<ReactionEventArgs>? ReactionPicked;
 
+    /// <summary>
+    /// Raised when the user requests editing an owned comment.
+    /// </summary>
+    public event EventHandler<CommentEventArgs>? EditRequested;
+
+    /// <summary>
+    /// Raised when the user requests deleting an owned comment.
+    /// </summary>
+    public event EventHandler<CommentEventArgs>? DeleteRequested;
+
+    /// <summary>
+    /// Emoji picker entries loaded from the same emoji-datasource registry Swarm uses.
+    /// </summary>
+    public ObservableCollection<ReactionPickerEmoji> ReactionPickerEmojis { get; } = new();
+
     public CommentThreadControl()
     {
         InitializeComponent();
+        foreach (ReactionPickerEmoji emoji in ReactionEmojis.FallbackPickerEmojis)
+        {
+            ReactionPickerEmojis.Add(emoji);
+        }
+        _ = LoadReactionPickerEmojisAsync();
     }
 
     private void OnReactionBadgeClicked(object? sender, RoutedEventArgs e)
@@ -161,7 +195,8 @@ public partial class CommentThreadControl : UserControl
         CodeReviewComment? comment = FindCommentFromDataContext(btn);
         if (comment == null) return;
 
-        ReactionToggled?.Invoke(this, new ReactionEventArgs(comment, emoji));
+        bool hasCurrentUserReaction = btn.DataContext is CommentReaction reaction && reaction.HasCurrentUser;
+        ReactionToggled?.Invoke(this, new ReactionEventArgs(comment, emoji, hasCurrentUserReaction));
         e.Handled = true;
     }
 
@@ -172,8 +207,40 @@ public partial class CommentThreadControl : UserControl
         CodeReviewComment? comment = FindCommentFromDataContext(btn);
         if (comment == null) return;
 
-        ReactionPicked?.Invoke(this, new ReactionEventArgs(comment, emoji));
+        ReactionPicked?.Invoke(this, new ReactionEventArgs(comment, emoji, hasCurrentUserReaction: false));
         e.Handled = true;
+    }
+
+    private void OnEditCommentClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control control) return;
+
+        CodeReviewComment? comment = FindCommentFromDataContext(control);
+        if (comment == null) return;
+
+        EditRequested?.Invoke(this, new CommentEventArgs(comment));
+        e.Handled = true;
+    }
+
+    private void OnDeleteCommentClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control control) return;
+
+        CodeReviewComment? comment = FindCommentFromDataContext(control);
+        if (comment == null) return;
+
+        DeleteRequested?.Invoke(this, new CommentEventArgs(comment));
+        e.Handled = true;
+    }
+
+    private async Task LoadReactionPickerEmojisAsync()
+    {
+        IReadOnlyList<ReactionPickerEmoji> emojis = await ReactionEmojiRegistry.GetPickerEmojisAsync().ConfigureAwait(true);
+        ReactionPickerEmojis.Clear();
+        foreach (ReactionPickerEmoji emoji in emojis)
+        {
+            ReactionPickerEmojis.Add(emoji);
+        }
     }
 
     /// <summary>
@@ -231,12 +298,27 @@ public sealed class ReactionEventArgs : EventArgs
 {
     public CodeReviewComment Comment { get; }
     public string Emoji { get; }
+    public bool HasCurrentUserReaction { get; }
 
-    public ReactionEventArgs(CodeReviewComment comment, string emoji)
+    public ReactionEventArgs(CodeReviewComment comment, string emoji, bool hasCurrentUserReaction)
     {
         Comment = comment;
         Emoji = emoji;
+        HasCurrentUserReaction = hasCurrentUserReaction;
     }
+}
+
+/// <summary>
+/// Event args for comment-level actions on comment threads.
+/// </summary>
+public sealed class CommentEventArgs : EventArgs
+{
+    public CommentEventArgs(CodeReviewComment comment)
+    {
+        Comment = comment;
+    }
+
+    public CodeReviewComment Comment { get; }
 }
 
 /// <summary>

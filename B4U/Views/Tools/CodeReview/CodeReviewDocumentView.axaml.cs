@@ -36,7 +36,10 @@ public partial class CodeReviewDocumentView : ReactiveUserControl<CodeReviewDocu
     private async void OnCommentThreadReactionToggled(object? sender, ReactionEventArgs e)
     {
         if (ViewModel?.ThreadsVm == null) return;
-        await ViewModel.ThreadsVm.ToggleReactionAsync(e.Comment, e.Emoji);
+        await ViewModel.ThreadsVm.ToggleReactionAsync(
+            e.Comment,
+            e.Emoji,
+            e.HasCurrentUserReaction ? true : null);
     }
 
     /// <summary>
@@ -46,6 +49,17 @@ public partial class CodeReviewDocumentView : ReactiveUserControl<CodeReviewDocu
     {
         if (ViewModel?.ThreadsVm == null) return;
         await ViewModel.ThreadsVm.ToggleReactionAsync(e.Comment, e.Emoji);
+    }
+
+    private void OnCommentThreadEditRequested(object? sender, CommentEventArgs e)
+    {
+        ViewModel?.ThreadsVm.BeginEditComment(e.Comment);
+    }
+
+    private async void OnCommentThreadDeleteRequested(object? sender, CommentEventArgs e)
+    {
+        if (ViewModel?.ThreadsVm == null) return;
+        await ViewModel.ThreadsVm.DeleteCommentAsync(e.Comment.CommentId);
     }
 
     // ──────────────────────────────────────────────────────────────

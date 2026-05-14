@@ -521,13 +521,13 @@ public partial class CodeReviewDocumentViewModel : Document
                 await RefreshThreadsOnlyAsync();
                 AttachReviewContextToPreviewDiff();
             },
-            NavigateToCommentLineAsync = async (rightLine) =>
+            NavigateToCommentLineAsync = async (anchor) =>
             {
                 _diffToolProvider.EnsureDiffToolVisible();
                 DiffDocumentViewModel? doc = _diffToolProvider.GetPreviewDocument();
                 if (doc != null)
                 {
-                    await doc.ScrollToRightLineAndExpandCommentsAsync(rightLine);
+                    await doc.ScrollToLineAndExpandCommentsAsync(anchor);
                 }
             }
         };

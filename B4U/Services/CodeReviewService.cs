@@ -528,7 +528,7 @@ public sealed class CodeReviewService : ICodeReviewService
 
     /// <summary>
     /// Parses the Swarm reactions JSON field into a list of <see cref="CommentReaction"/>.
-    /// Swarm returns reactions as: {"thumbsup": ["alice", "bob"], "heart": ["charlie"]}
+    /// Swarm returns reactions as: {"1f44d": ["alice", "bob"], "1fae1": ["charlie"]}
     /// or as an empty array [] when no reactions exist.
     /// </summary>
     internal static List<CommentReaction> ParseReactions(JsonElement? reactionsRaw, string? currentUser)
@@ -557,18 +557,41 @@ public sealed class CodeReviewService : ICodeReviewService
             if (users.Count == 0) continue;
 
             bool hasCurrentUser = !string.IsNullOrEmpty(currentUser)
-                && users.Exists(u => string.Equals(u, currentUser, StringComparison.OrdinalIgnoreCase));
+                && users.Exists(u => UserNamesEqual(u, currentUser));
 
             result.Add(new CommentReaction
             {
                 Emoji = emoji,
                 Users = users,
-                HasCurrentUser = hasCurrentUser,
-                IconKey = ReactionEmojis.ToIconKey(emoji)
+                HasCurrentUser = hasCurrentUser
             });
         }
 
         return result;
+    }
+
+    private static bool UserNamesEqual(string reactionUser, string currentUser)
+    {
+        static string Normalize(string value)
+        {
+            string trimmed = value.Trim();
+            int slash = trimmed.LastIndexOf('\\');
+            if (slash >= 0 && slash < trimmed.Length - 1)
+            {
+                trimmed = trimmed[(slash + 1)..];
+            }
+
+            int at = trimmed.IndexOf('@');
+            if (at > 0)
+            {
+                trimmed = trimmed[..at];
+            }
+
+            return trimmed;
+        }
+
+        return string.Equals(reactionUser, currentUser, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(Normalize(reactionUser), Normalize(currentUser), StringComparison.OrdinalIgnoreCase);
     }
 
     internal static CodeReviewTransitions MapTransitions(List<SwarmApiTransition> rawTransitions)

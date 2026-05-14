@@ -15,8 +15,8 @@ public sealed class TaskItem
     /// <summary>File path (null for review-level tasks).</summary>
     public string? FilePath => Thread.FilePath;
 
-    /// <summary>Right-side line number (null if not a line comment).</summary>
-    public int? RightLine => Thread.RightLine;
+    /// <summary>Best line number to display for this task.</summary>
+    public int? DisplayLine => Thread.DisplayLine;
 
     /// <summary>Whether this task is anchored to a file.</summary>
     public bool IsFileAnchored => FilePath != null;
@@ -33,8 +33,8 @@ public sealed class TaskItem
     }
 
     /// <summary>Location label like "file.cs:42" or "Review".</summary>
-    public string LocationLabel => RightLine.HasValue
-        ? $"{FileLabel}:{RightLine.Value}"
+    public string LocationLabel => DisplayLine.HasValue
+        ? $"{FileLabel}:{DisplayLine.Value}"
         : FileLabel;
 
     /// <summary>Current task state of the comment.</summary>
