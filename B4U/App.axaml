@@ -97,6 +97,7 @@
         <StyleInclude Source="avares://B4U/Styles/Controls/AvaloniaEdit.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/DataGrid.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Progress.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/SelectionList.axaml" />
         <StyleInclude Source="avares://B4U/Styles/CompactMode.axaml" />
         <StyleInclude Source="avares://LiveMarkdown.Avalonia/Styles.axaml"/>
 

@@ -1,0 +1,55 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:u="https://irihi.tech/ursa"
+        xmlns:vm="using:B4U.ViewModels"
+        xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia">
+
+    <Style Selector="u|SelectionList.Compact">
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate x:DataType="vm:SelectionListOption">
+                    <Border Height="25"
+                            MinWidth="105"
+                            BorderBrush="{DynamicResource SystemAccentColor}"
+                            BorderThickness="0 0 0 1">
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Spacing="6">
+                            <i:Icon Value="{Binding IconKey}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                    IsVisible="{Binding HasIcon}" />
+                            <TextBlock Text="{Binding Text}"
+                                       VerticalAlignment="Center"
+                                       Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}">
+                                <TextBlock.Styles>
+                                    <Style Selector="TextBlock.Active">
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </Style>
+                                </TextBlock.Styles>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+
+        <Setter Property="Indicator">
+            <Setter.Value>
+                <Template>
+                    <Border Background="{DynamicResource SystemAccentColor}"
+                            MaxHeight="25"
+                            Padding="0" />
+                </Template>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style Selector="u|SelectionList.Compact u|SelectionListItem">
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <Style Selector="u|SelectionList.Compact u|SelectionListItem /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Padding" Value="0" />
+    </Style>
+</Styles>

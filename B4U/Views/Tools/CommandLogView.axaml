@@ -26,9 +26,9 @@
         <!-- Mode toggle -->
         <Border Grid.Row="0" Padding="8,4"
                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1">
-            <u:SelectionList SelectedItem="{Binding SelectedMode}"
-                             Classes="Compact"
-                             ItemsSource="{Binding Modes}">
+            <u:SelectionList Classes="Compact"
+                             SelectedItem="{Binding SelectedModeOption}"
+                             ItemsSource="{Binding ModeOptions}">
                 <u:SelectionList.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" />
@@ -37,28 +37,7 @@
                 <u:SelectionList.Indicator>
                     <Border Background="{DynamicResource SystemAccentColor}" MaxHeight="25" CornerRadius="3" />
                 </u:SelectionList.Indicator>
-                <u:SelectionList.ItemTemplate>
-                    <DataTemplate x:DataType="vm:Tools.CommandLogMode">
-                        <Border Height="25" MinWidth="105"
-                                BorderBrush="{DynamicResource SystemAccentColor}"
-                                BorderThickness="0 0 0 1">
-                            <StackPanel Orientation="Horizontal"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        Spacing="6">
-                                <TextBlock Text="{Binding}"
-                                           VerticalAlignment="Center"
-                                           Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}">
-                                    <TextBlock.Styles>
-                                        <Style Selector="TextBlock.Active">
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </Style>
-                                    </TextBlock.Styles>
-                                </TextBlock>
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </u:SelectionList.ItemTemplate>
+                
             </u:SelectionList>
         </Border>
 

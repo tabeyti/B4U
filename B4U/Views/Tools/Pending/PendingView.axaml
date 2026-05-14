@@ -28,8 +28,8 @@
               ColumnDefinitions="*,Auto">
             <u:SelectionList Grid.Column="1"
                 Classes="Compact"
-                ItemsSource="{Binding LayoutModes}"
-                SelectedItem="{Binding LayoutMode}">
+                ItemsSource="{Binding LayoutModeOptions}"
+                SelectedItem="{Binding SelectedLayoutModeOption}">
                 <u:SelectionList.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" />

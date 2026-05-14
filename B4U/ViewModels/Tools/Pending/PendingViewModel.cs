@@ -8,6 +8,7 @@ using B4U.Perforce.Models;
 using B4U.Perforce.Records;
 using B4U.Services;
 using B4U.Services.Base;
+using B4U.ViewModels;
 using Splat;
 using ReactiveUI.SourceGenerators;
 using System;
@@ -101,6 +102,16 @@ public partial class PendingViewModel : ToolViewModelBase
         PendingLayoutMode.Details
     ];
 
+    /// <summary>
+    /// Reusable SelectionList options for Pending layout mode selection.
+    /// </summary>
+    public IReadOnlyList<SelectionListOption> LayoutModeOptions { get; } =
+    [
+        new SelectionListOption("Split", PendingLayoutMode.Split, AppIconKeys.PendingLayoutSplit),
+        new SelectionListOption("Changelists", PendingLayoutMode.Changelists, AppIconKeys.PendingLayoutChangelists),
+        new SelectionListOption("Details", PendingLayoutMode.Details, AppIconKeys.PendingLayoutDetails)
+    ];
+
     public bool ShowChangelistPane => LayoutMode != PendingLayoutMode.Details;
     public bool ShowDetailsPane => LayoutMode != PendingLayoutMode.Changelists;
     public bool IsSplitLayoutMode => LayoutMode == PendingLayoutMode.Split;
@@ -111,6 +122,7 @@ public partial class PendingViewModel : ToolViewModelBase
     [Reactive] private PendingChangeViewModel? _selectedChange;
     [Reactive] private IPendingListItem? _selectedListItem;
     [Reactive] private PendingLayoutMode _layoutMode = PendingLayoutMode.Split;
+    [Reactive] private SelectionListOption? _selectedLayoutModeOption;
 
     [Reactive] private string _header = string.Empty;
 
@@ -237,7 +249,20 @@ public partial class PendingViewModel : ToolViewModelBase
                 this.RaisePropertyChanged(nameof(ChangelistPaneColumnSpan));
                 this.RaisePropertyChanged(nameof(DetailsPaneColumn));
                 this.RaisePropertyChanged(nameof(DetailsPaneColumnSpan));
+                SelectedLayoutModeOption = ResolveLayoutModeOption(LayoutMode);
             });
+
+        this.WhenAnyValue(vm => vm.SelectedLayoutModeOption)
+            .Where(option => option?.Value is PendingLayoutMode)
+            .Subscribe(option =>
+            {
+                if (option?.Value is PendingLayoutMode mode && mode != LayoutMode)
+                {
+                    LayoutMode = mode;
+                }
+            });
+
+        SelectedLayoutModeOption = ResolveLayoutModeOption(LayoutMode);
     }
 
     public async Task Initialize()
@@ -1271,4 +1296,9 @@ public partial class PendingViewModel : ToolViewModelBase
 
     private static IRefreshCoordinator GetRefreshCoordinator() =>
         Locator.Current.GetService<IRefreshCoordinator>() ?? throw new InvalidOperationException("Unable to resolve refresh coordinator.");
+
+    private SelectionListOption ResolveLayoutModeOption(PendingLayoutMode mode)
+    {
+        return LayoutModeOptions.First(option => option.Value is PendingLayoutMode candidate && candidate == mode);
+    }
 }

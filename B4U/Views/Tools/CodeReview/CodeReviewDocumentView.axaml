@@ -108,6 +108,26 @@
                         SelectedIndex="{Binding ActiveTabIndex}">
 
                 <!-- ═══ Overview tab ═══ -->
+                <TabbedPage.Styles>
+                    <Style Selector="TabItem">
+                        <Setter Property="MinHeight" Value="{DynamicResource AppVar.ControlHeight.Small}" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
+                        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
+                    </Style>
+                    <Style Selector="TabItem:selected">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Emphasis}" />
+                    </Style>
+                    <Style Selector="TabItem:not(:selected)">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Default}" />
+                    </Style>
+                </TabbedPage.Styles>
+
                 <ContentPage Header="Overview">
                     <ScrollViewer Padding="16,12">
                         <StackPanel Spacing="16">
@@ -306,7 +326,7 @@
 
                             <!-- Review-level comment threads -->
                             <Border Padding="14" CornerRadius="6"
-                                    Background="{DynamicResource SemiColorSurface}"
+                                    Background="{DynamicResource AppBrush.Fill.Subtle}"
                                     DataContext="{Binding ThreadsVm}"
                                     x:DataType="cr:CodeReviewThreadsViewModel">
                                 <StackPanel Spacing="8">
@@ -462,80 +482,83 @@
                         <Grid Grid.Row="3" RowDefinitions="*,Auto">
 
                             <!-- File list -->
-                            <ScrollViewer Grid.Row="0" Padding="12,6"
-                                          DataContext="{Binding FilesVm}"
-                                          x:DataType="cr:CodeReviewFilesViewModel">
-                                <StackPanel Spacing="1">
-                                    <ListBox ItemsSource="{Binding Files}"
-                                             SelectedItem="{Binding SelectedFile}"
-                                             Background="Transparent"
-                                             BorderThickness="0"
-                                             Padding="0">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate x:DataType="crm:CodeReviewFileChange">
-                                                <Border Padding="8,6" Margin="0,1" CornerRadius="4"
-                                                        BorderBrush="{DynamicResource SemiColorBorder}"
-                                                        BorderThickness="0,0,0,1">
-                                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
-                                                        <Border CornerRadius="4" Padding="4,1" Margin="0,0,8,0"
-                                                                Background="{DynamicResource SemiColorSurface}">
-                                                            <TextBlock Text="{Binding Action}" FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                                                       FontWeight="SemiBold" Opacity="0.7" />
-                                                        </Border>
-                                                        <TextBlock Grid.Column="1"
-                                                                   Text="{Binding RelativePath}"
-                                                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                                                   TextTrimming="CharacterEllipsis"
-                                                                   VerticalAlignment="Center"
-                                                                   ToolTip.Tip="{Binding DepotPath}" />
-                                                        <Border Grid.Column="2" CornerRadius="8" Padding="5,1"
-                                                                Margin="6,0" Background="{DynamicResource SemiColorAIGeneral}"
-                                                                IsVisible="{Binding CommentCount}"
-                                                                VerticalAlignment="Center">
-                                                            <StackPanel Orientation="Horizontal" Spacing="3">
-                                                                <i:Icon Value="{DynamicResource AppIcon.Entity.CommentOutline}"
-                                                                        FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                                                        Foreground="White" VerticalAlignment="Center" />
-                                                                <TextBlock Text="{Binding CommentCount}"
-                                                                           FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                                                           Foreground="White" FontWeight="SemiBold"
-                                                                           VerticalAlignment="Center" />
-                                                            </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="3" CornerRadius="4" Padding="4,1"
-                                                                Margin="6,0" Background="#E57373"
-                                                                IsVisible="{Binding IsBinary}">
-                                                            <TextBlock Text="binary" FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                                                       Foreground="White" FontWeight="SemiBold" />
-                                                        </Border>
-                                                        <TextBlock Grid.Column="4"
-                                                                   Text="{Binding FileType}"
-                                                                   FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5"
-                                                                   VerticalAlignment="Center" />
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
-                                    <TextBlock IsVisible="{Binding !Files.Count}"
-                                               Text="No files loaded yet. Switch to this tab to load."
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"
-                                               FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.5"
-                                               Margin="0,32" />
-                                    <TextBlock IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                               Text="{Binding ErrorMessage}"
-                                               Foreground="#E57373" FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                               Margin="0,8" />
-                                </StackPanel>
-                            </ScrollViewer>
+                            <ctl:FlatFileGridControl Grid.Row="0"
+                                                     DataContext="{Binding FilesVm}"
+                                                     x:DataType="cr:CodeReviewFilesViewModel">
+                                <ctl:FlatFileGridControl.Resources>
+                                    <DataTemplate x:Key="ActionCell" x:DataType="crm:CodeReviewFileChange">
+                                        <Border CornerRadius="4" Padding="4,1" Margin="0,0,8,0"
+                                                VerticalAlignment="Center"
+                                                Background="{DynamicResource SemiColorSurface}">
+                                            <TextBlock Text="{Binding Action}"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                       FontWeight="SemiBold"
+                                                       Opacity="0.7"
+                                                       VerticalAlignment="Center"
+                                                       HorizontalAlignment="Center" />
+                                        </Border>
+                                    </DataTemplate>
+                                    <DataTemplate x:Key="PathCell" x:DataType="crm:CodeReviewFileChange">
+                                        <TextBlock VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding DepotPath}">
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}">
+                                                    <Binding Path="DepotPath" />
+                                                    <Binding Path="DisplayFileNameOnly"
+                                                             RelativeSource="{RelativeSource AncestorType=ctl:FlatFileGridControl}" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                    <DataTemplate x:Key="CommentsCell" x:DataType="crm:CodeReviewFileChange">
+                                        <Border CornerRadius="8" Padding="5,1"
+                                                Margin="6,0"
+                                                Background="{DynamicResource SemiColorAIGeneral}"
+                                                IsVisible="{Binding CommentCount}"
+                                                VerticalAlignment="Center"
+                                                HorizontalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                                <i:Icon Value="{DynamicResource AppIcon.Entity.CommentOutline}"
+                                                        FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                        Foreground="White"
+                                                        VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding CommentCount}"
+                                                           FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                           Foreground="White"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                    <DataTemplate x:Key="TypeCell" x:DataType="crm:CodeReviewFileChange">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <Border CornerRadius="4" Padding="4,1"
+                                                    Background="#E57373"
+                                                    IsVisible="{Binding IsBinary}">
+                                                <TextBlock Text="binary"
+                                                           FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                           Foreground="White"
+                                                           FontWeight="SemiBold" />
+                                            </Border>
+                                            <TextBlock Text="{Binding FileType}"
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                       Opacity="0.5"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ctl:FlatFileGridControl.Resources>
+                            </ctl:FlatFileGridControl>
 
                             <!-- File-level threads panel -->
                             <Border Grid.Row="1"
                                     DataContext="{Binding ThreadsVm}"
                                     x:DataType="cr:CodeReviewThreadsViewModel"
                                     BorderBrush="{DynamicResource SemiColorBorder}"
+                                    Background="{DynamicResource AppBrush.Fill.Subtle}"
                                     BorderThickness="0,1,0,0"
+                                    CornerRadius="8"
+                                    Margin="10,0"
                                     Padding="12,8"
                                     MaxHeight="300"
                                     IsVisible="{Binding FileThreads.Count}">

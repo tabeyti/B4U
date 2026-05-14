@@ -52,6 +52,15 @@ public partial class CommandLogViewModel : ToolViewModelBase
     /// </summary>
     public IReadOnlyList<CommandLogMode> Modes { get; } = [CommandLogMode.Perforce, CommandLogMode.Swarm];
 
+    /// <summary>
+    /// Reusable SelectionList options for command log mode selection.
+    /// </summary>
+    public IReadOnlyList<SelectionListOption> ModeOptions { get; } =
+    [
+        new SelectionListOption("Perforce", CommandLogMode.Perforce, AppIconKeys.EntityServer),
+        new SelectionListOption("Swarm", CommandLogMode.Swarm, AppIconKeys.EntityWeb)
+    ];
+
     // ── Perforce ──
 
     /// <summary>
@@ -89,6 +98,7 @@ public partial class CommandLogViewModel : ToolViewModelBase
     // ── Shared state ──
 
     [Reactive] private CommandLogMode _selectedMode = CommandLogMode.Perforce;
+    [Reactive] private SelectionListOption? _selectedModeOption;
     [Reactive] private CommandLogEntry? _selectedEntry;
     [Reactive] private SwarmCommandLogEntry? _selectedSwarmEntry;
     [Reactive] private string _selectedDetailText = DefaultDetailsText;
@@ -219,8 +229,19 @@ public partial class CommandLogViewModel : ToolViewModelBase
                 IsPerforceMode = mode == CommandLogMode.Perforce;
                 IsSwarmMode = mode == CommandLogMode.Swarm;
                 SelectedDetailText = DefaultDetailsText;
+                SelectedModeOption = ResolveModeOption(mode);
                 if (IsPerforceMode) ApplyFilter();
                 else ApplySwarmFilter();
+            });
+
+        this.WhenAnyValue(vm => vm.SelectedModeOption)
+            .Where(option => option?.Value is CommandLogMode)
+            .Subscribe(option =>
+            {
+                if (option?.Value is CommandLogMode mode && mode != SelectedMode)
+                {
+                    SelectedMode = mode;
+                }
             });
 
         // ── Filtering ──
@@ -269,6 +290,8 @@ public partial class CommandLogViewModel : ToolViewModelBase
         _swarmCommandLogService.EntryAdded += OnSwarmEntryAdded;
         _swarmCommandLogService.EntryUpdated += OnSwarmEntryUpdated;
         _swarmCommandLogService.Cleared += OnSwarmCleared;
+
+        SelectedModeOption = ResolveModeOption(SelectedMode);
 
         // Timer to refresh running commands every 500ms for real-time duration display
         _runningCommandsTimer = Observable
@@ -674,5 +697,10 @@ public partial class CommandLogViewModel : ToolViewModelBase
         {
             _logger.Warning("Copy {ValueName} requested but clipboard write failed", valueName);
         }
+    }
+
+    private SelectionListOption ResolveModeOption(CommandLogMode mode)
+    {
+        return ModeOptions[mode == CommandLogMode.Perforce ? 0 : 1];
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
 using Avalonia;
@@ -31,7 +32,27 @@ public partial class CommentThreadControl : UserControl
     public CodeReviewThread? Thread
     {
         get => _thread;
-        set => SetAndRaise(ThreadProperty, ref _thread, value);
+        set
+        {
+            SetAndRaise(ThreadProperty, ref _thread, value);
+            NestedReplies = BuildNestedReplies(value);
+        }
+    }
+
+    /// <summary>
+    /// Tree of replies rooted at <see cref="Thread"/>.RootComment.
+    /// </summary>
+    public static readonly DirectProperty<CommentThreadControl, IReadOnlyList<CommentNode>> NestedRepliesProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, IReadOnlyList<CommentNode>>(
+            nameof(NestedReplies),
+            o => o.NestedReplies);
+
+    private IReadOnlyList<CommentNode> _nestedReplies = [];
+
+    public IReadOnlyList<CommentNode> NestedReplies
+    {
+        get => _nestedReplies;
+        private set => SetAndRaise(NestedRepliesProperty, ref _nestedReplies, value);
     }
 
     /// <summary>
@@ -84,7 +105,8 @@ public partial class CommentThreadControl : UserControl
     }
 
     /// <summary>
-    /// Command to invoke when the Reply button is clicked. CommandParameter is the ThreadId (int).
+    /// Command to invoke when a comment Reply button is clicked.
+    /// CommandParameter is the parent comment ID (int).
     /// </summary>
     public static readonly DirectProperty<CommentThreadControl, ICommand?> ReplyCommandProperty =
         AvaloniaProperty.RegisterDirect<CommentThreadControl, ICommand?>(
@@ -163,6 +185,8 @@ public partial class CommentThreadControl : UserControl
         {
             switch (ancestor.DataContext)
             {
+                case CommentNode node:
+                    return node.Comment;
                 case CodeReviewComment comment:
                     return comment;
                 case CodeReviewThread thread:
@@ -170,6 +194,33 @@ public partial class CommentThreadControl : UserControl
             }
         }
         return null;
+    }
+
+    private static IReadOnlyList<CommentNode> BuildNestedReplies(CodeReviewThread? thread)
+    {
+        if (thread == null || thread.Replies.Count == 0)
+            return [];
+
+        Dictionary<int, CommentNode> byId = new(thread.Replies.Count);
+        foreach (CodeReviewComment reply in thread.Replies.OrderBy(r => r.CreatedUtc))
+        {
+            byId[reply.CommentId] = new CommentNode(reply);
+        }
+
+        List<CommentNode> roots = [];
+        foreach (CommentNode node in byId.Values)
+        {
+            int? parentId = node.Comment.ParentCommentId;
+            if (parentId.HasValue && parentId.Value != thread.RootComment.CommentId && byId.TryGetValue(parentId.Value, out CommentNode? parent))
+            {
+                parent.Children.Add(node);
+                continue;
+            }
+
+            roots.Add(node);
+        }
+
+        return roots;
     }
 }
 
@@ -186,4 +237,18 @@ public sealed class ReactionEventArgs : EventArgs
         Comment = comment;
         Emoji = emoji;
     }
+}
+
+/// <summary>
+/// UI tree node for rendering nested comment replies.
+/// </summary>
+public sealed class CommentNode
+{
+    public CommentNode(CodeReviewComment comment)
+    {
+        Comment = comment;
+    }
+
+    public CodeReviewComment Comment { get; }
+    public List<CommentNode> Children { get; } = [];
 }
