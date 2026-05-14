@@ -209,15 +209,14 @@ public class SwarmService : ISwarmService
         {
             return;
         }
-
+        
         string requestServerUrl = NormalizeLoopbackServerUrl(serverUrl);
         _requestServerUrl = requestServerUrl;
         _apiBaseUrl = requestServerUrl.TrimEnd('/') + $"/api/{SwarmApiVersion}/";
 
         if (!string.IsNullOrWhiteSpace(_resolvedAuthUser) && !string.IsNullOrWhiteSpace(_resolvedAuthTicket))
         {
-            var authValue = Convert.ToBase64String(
-                Encoding.ASCII.GetBytes($"{_resolvedAuthUser}:{_resolvedAuthTicket}"));
+            var authValue = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{_resolvedAuthUser}:{_resolvedAuthTicket}"));
             _authorizationHeader = new AuthenticationHeaderValue("Basic", authValue);
         }
     }

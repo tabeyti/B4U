@@ -25,54 +25,16 @@
 
     <Grid RowDefinitions="Auto,*">
         <Grid Grid.Row="0"
-              ColumnDefinitions="*,Auto"
-              >
+              ColumnDefinitions="*,Auto">
             <u:SelectionList Grid.Column="1"
+                Classes="Compact"
                 ItemsSource="{Binding LayoutModes}"
                 SelectedItem="{Binding LayoutMode}">
-                <u:SelectionList.Styles>
-                    <Style Selector="u|SelectionListItem">
-                        <!-- Remove Ursa's built-in item inset so the indicator can sit flush top/bottom. -->
-                        <Setter Property="Padding" Value="0" />
-                    </Style>
-                    <Style Selector="u|SelectionListItem /template/ ContentPresenter#PART_ContentPresenter">
-                        <Setter Property="Padding" Value="0" />
-                    </Style>
-                </u:SelectionList.Styles>
                 <u:SelectionList.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" />
                     </ItemsPanelTemplate>
                 </u:SelectionList.ItemsPanel>
-                <u:SelectionList.Indicator>
-                    <Border Background="{DynamicResource SystemAccentColor}"
-                            MaxHeight="25"
-                            Padding="0"/>
-                </u:SelectionList.Indicator>
-                <u:SelectionList.ItemTemplate>
-                    <DataTemplate x:DataType="vmp:PendingLayoutMode">
-                        <Border Height="25" MinWidth="105"
-                                BorderBrush="{DynamicResource SystemAccentColor}"
-                                BorderThickness="0 0 0 1">
-                            <StackPanel Orientation="Horizontal"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        Spacing="6">
-                                <i:Icon Value="{Binding ., Converter={x:Static conv:PendingLayoutModeConverters.ToIcon}}"
-                                        FontSize="{DynamicResource AppVar.FontSize.Regular}" />
-                                <TextBlock Text="{Binding ., Converter={x:Static conv:PendingLayoutModeConverters.ToLabel}}"
-                                           VerticalAlignment="Center"
-                                           Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}">
-                                    <TextBlock.Styles>
-                                        <Style Selector="TextBlock.Active">
-                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                        </Style>
-                                    </TextBlock.Styles>
-                                </TextBlock>
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </u:SelectionList.ItemTemplate>
             </u:SelectionList>
         </Grid>
 
@@ -270,7 +232,10 @@
                         SelectedItem="{Binding SelectedListItem}">
                 <Interaction.Behaviors>
                     <behav:ListBoxSmoothScrollBehavior />
-                    <behav:ListBoxDragSourceBehavior ControlId="UnifiedPendingList" />
+                    <behav:ListBoxDragSourceBehavior ControlId="UnifiedPendingList"
+                                                     SizePreviewFromDraggedControl="False"
+                                                     PreviewWidth="180"
+                                                     PreviewHeight="30" />
                 </Interaction.Behaviors>
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem">

@@ -37,6 +37,42 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
         set => SetValue(ControlIdProperty, value);
     }
 
+    public static readonly StyledProperty<double> PreviewWidthProperty =
+        AvaloniaProperty.Register<ListBoxDragSourceBehavior, double>(
+            nameof(PreviewWidth),
+            180d
+        );
+
+    public double PreviewWidth
+    {
+        get => GetValue(PreviewWidthProperty);
+        set => SetValue(PreviewWidthProperty, value);
+    }
+
+    public static readonly StyledProperty<double> PreviewHeightProperty =
+        AvaloniaProperty.Register<ListBoxDragSourceBehavior, double>(
+            nameof(PreviewHeight),
+            30d
+        );
+
+    public double PreviewHeight
+    {
+        get => GetValue(PreviewHeightProperty);
+        set => SetValue(PreviewHeightProperty, value);
+    }
+
+    public static readonly StyledProperty<bool> SizePreviewFromDraggedControlProperty =
+        AvaloniaProperty.Register<ListBoxDragSourceBehavior, bool>(
+            nameof(SizePreviewFromDraggedControl),
+            false
+        );
+
+    public bool SizePreviewFromDraggedControl
+    {
+        get => GetValue(SizePreviewFromDraggedControlProperty);
+        set => SetValue(SizePreviewFromDraggedControlProperty, value);
+    }
+
     private IDragDropService? _dragDropService;
     private bool _isDragging = false;
     private bool _isDragStarted = false;
@@ -141,23 +177,28 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
         try
         {
             var dropTarget = GetDropTargetAtPosition(pos);
-            var operation = new DragDropOperation
+            if (!string.IsNullOrWhiteSpace(dropTarget.targetId) && dropTarget.targetId != ControlId)
             {
-                SourceId = ControlId,
-                TargetId = dropTarget.targetId ?? string.Empty,
-                DraggedItems = GetSelectedItems(),
-                SourceControl = AssociatedObject,
-                TargetControl = dropTarget.targetControl ?? AssociatedObject,
-                SourceDataContext = AssociatedObject.DataContext,
-                TargetDataContext = dropTarget.targetControl?.DataContext,
-                OperationType = DragDropOperationType.Move
-            };
-            var result = await _dragDropService.ExecuteOperationAsync(operation);
-            dropSucceeded = result.Success;
+                var operation = new DragDropOperation
+                {
+                    SourceId = ControlId,
+                    TargetId = dropTarget.targetId,
+                    DraggedItems = GetSelectedItems(),
+                    SourceControl = AssociatedObject,
+                    TargetControl = dropTarget.targetControl ?? AssociatedObject,
+                    SourceDataContext = AssociatedObject.DataContext,
+                    TargetDataContext = dropTarget.targetControl?.DataContext,
+                    OperationType = DragDropOperationType.Move
+                };
+
+                var result = await _dragDropService.ExecuteOperationAsync(operation);
+                dropSucceeded = result.Success;
+            }
+
             _dragDropService.NotifyDragEnded(
                 AssociatedObject,
                 ControlId,
-                result.Success,
+                dropSucceeded,
                 dropTarget.targetControl,
                 dropTarget.targetId
             );
@@ -272,9 +313,9 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
     {
         if (_adornerLayer == null) return;
 
-        double width = 160;
-        double height = 30;
-        if (_draggedControl != null)
+        double width = PreviewWidth;
+        double height = PreviewHeight;
+        if (SizePreviewFromDraggedControl && _draggedControl != null)
         {
             if (_draggedControl.Bounds.Width > 1)
             {
@@ -323,19 +364,10 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
     {
         if (_dragPreview == null || _adornerLayer == null || AssociatedObject == null) return;
 
-        // Convert ListBox coordinates to adorner layer coordinates
+        // Convert ListBox coordinates to adorner layer coordinates and keep preview near pointer.
         var topLeft = AssociatedObject.TranslatePoint(new Point(0, 0), _adornerLayer) ?? new Point();
-        if (!_hasDraggedControlTopLeftAtDragStart) return;
-
-        // Use cached offset from drag start to avoid preview jumps after viewport scroll.
-        var offsetX = _draggedControlTopLeftAtDragStart.X - _start.X;
-        var offsetY = _draggedControlTopLeftAtDragStart.Y - _start.Y;
-
-        Canvas.SetLeft(_dragPreview, topLeft.X + _start.X + delta.X + offsetX);
-        Canvas.SetTop(_dragPreview, topLeft.Y + _start.Y + delta.Y + offsetY);
-
-        //Canvas.SetLeft(_dragPreview, topLeft.X + pos.X + 8);
-        //Canvas.SetTop(_dragPreview, topLeft.Y + pos.Y + 8);
+        Canvas.SetLeft(_dragPreview, topLeft.X + _start.X + delta.X + 8);
+        Canvas.SetTop(_dragPreview, topLeft.Y + _start.Y + delta.Y + 8);
     }
 
     private void Cleanup(bool hideOnSuccess = false)

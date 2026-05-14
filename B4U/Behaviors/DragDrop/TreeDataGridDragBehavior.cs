@@ -40,6 +40,42 @@ public sealed class TreeDataGridDragBehavior : Behavior<TreeDataGrid>
         set => SetValue(ControlIdProperty, value);
     }
 
+    /// <summary>
+    /// Width of the drag preview adorner when not sizing from the dragged row.
+    /// </summary>
+    public static readonly StyledProperty<double> PreviewWidthProperty =
+        AvaloniaProperty.Register<TreeDataGridDragBehavior, double>(nameof(PreviewWidth), 180d);
+
+    public double PreviewWidth
+    {
+        get => GetValue(PreviewWidthProperty);
+        set => SetValue(PreviewWidthProperty, value);
+    }
+
+    /// <summary>
+    /// Height of the drag preview adorner when not sizing from the dragged row.
+    /// </summary>
+    public static readonly StyledProperty<double> PreviewHeightProperty =
+        AvaloniaProperty.Register<TreeDataGridDragBehavior, double>(nameof(PreviewHeight), 30d);
+
+    public double PreviewHeight
+    {
+        get => GetValue(PreviewHeightProperty);
+        set => SetValue(PreviewHeightProperty, value);
+    }
+
+    /// <summary>
+    /// Whether the drag preview should match the dragged row size.
+    /// </summary>
+    public static readonly StyledProperty<bool> SizePreviewFromDraggedRowProperty =
+        AvaloniaProperty.Register<TreeDataGridDragBehavior, bool>(nameof(SizePreviewFromDraggedRow), false);
+
+    public bool SizePreviewFromDraggedRow
+    {
+        get => GetValue(SizePreviewFromDraggedRowProperty);
+        set => SetValue(SizePreviewFromDraggedRowProperty, value);
+    }
+
     #endregion
 
     #region Private Fields
@@ -293,8 +329,13 @@ public sealed class TreeDataGridDragBehavior : Behavior<TreeDataGrid>
         if (_draggedRow == null || _adornerLayer == null)
             return;
 
-        var previewWidth = _draggedRow.Bounds.Width > 1 ? _draggedRow.Bounds.Width : 160;
-        var previewHeight = _draggedRow.Bounds.Height > 1 ? _draggedRow.Bounds.Height : 30;
+        var previewWidth = PreviewWidth;
+        var previewHeight = PreviewHeight;
+        if (SizePreviewFromDraggedRow)
+        {
+            previewWidth = _draggedRow.Bounds.Width > 1 ? _draggedRow.Bounds.Width : PreviewWidth;
+            previewHeight = _draggedRow.Bounds.Height > 1 ? _draggedRow.Bounds.Height : PreviewHeight;
+        }
         var brushes = ResolvePreviewBrushes();
 
         // Create a visual clone/preview of the dragged content
@@ -339,17 +380,9 @@ public sealed class TreeDataGridDragBehavior : Behavior<TreeDataGrid>
         var gridTopLeft = AssociatedObject.TranslatePoint(new Point(0, 0), _adornerLayer);
         if (gridTopLeft != null)
         {
-            // Position the drag preview to follow mouse, offset to start from row's natural position
-            var rowTopLeft = _draggedRow.TranslatePoint(new Point(0, 0), AssociatedObject);
-            if (rowTopLeft != null)
-            {
-                // Calculate offset so preview starts at row position but then follows mouse
-                var offsetX = rowTopLeft.Value.X - _startPosition.X;
-                var offsetY = rowTopLeft.Value.Y - _startPosition.Y;
-                
-                Canvas.SetLeft(_dragPreview, gridTopLeft.Value.X + _startPosition.X + delta.X + offsetX);
-                Canvas.SetTop(_dragPreview, gridTopLeft.Value.Y + _startPosition.Y + delta.Y + offsetY);
-            }
+            // Keep the lightweight preview anchored near the pointer.
+            Canvas.SetLeft(_dragPreview, gridTopLeft.Value.X + currentPosition.X + 8);
+            Canvas.SetTop(_dragPreview, gridTopLeft.Value.Y + currentPosition.Y + 8);
         }
     }
 

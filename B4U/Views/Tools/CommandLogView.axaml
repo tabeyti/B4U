@@ -27,6 +27,7 @@
         <Border Grid.Row="0" Padding="8,4"
                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1">
             <u:SelectionList SelectedItem="{Binding SelectedMode}"
+                             Classes="Compact"
                              ItemsSource="{Binding Modes}">
                 <u:SelectionList.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -38,7 +39,9 @@
                 </u:SelectionList.Indicator>
                 <u:SelectionList.ItemTemplate>
                     <DataTemplate x:DataType="vm:Tools.CommandLogMode">
-                        <Panel Height="28" MinWidth="90">
+                        <Border Height="25" MinWidth="105"
+                                BorderBrush="{DynamicResource SystemAccentColor}"
+                                BorderThickness="0 0 0 1">
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
@@ -53,7 +56,7 @@
                                     </TextBlock.Styles>
                                 </TextBlock>
                             </StackPanel>
-                        </Panel>
+                        </Border>
                     </DataTemplate>
                 </u:SelectionList.ItemTemplate>
             </u:SelectionList>
