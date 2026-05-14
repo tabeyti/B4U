@@ -213,3 +213,7 @@ The Diff tool uses an embedded `DockControl`, so that nested docking surface own
 - ~~Batch diff requests (multiple files selected)~~ **DONE**
 - ~~Ctrl+W should close the active diff (if in focus obviously).~~ **DONE**
 - ~~External diff tool integration option~~ **DONE**
+
+## Code Review Comment Anchors
+
+Code-review comment markers are side-aware. A Swarm comment with `leftLine` maps to the old/deleted side of the unified diff, while a comment with `rightLine` maps to the new/added side. The gutter and minimap both use the same `CodeReviewLineAnchor` identity so deleted-line comments do not drift onto same-number right-side lines.

@@ -169,3 +169,9 @@ When Perforce discovers `http://localhost` as the Swarm URL, API requests use
 - **Milestone 8** ✅ Diff comment bridge (gutter indicators, line composer, overlay)
 - **Milestone 9** ✅ Upvote/downvote, user avatars, line comment metadata, reusable user link control
 - **Milestone 10** 🔄 Bug fixes (deep threading, diff thread display), comment likes, badge avatars, comment-to-diff navigation
+
+## Current Notes
+
+- Swarm line comments are side-aware. Comments with `leftLine` anchor to removed/old diff lines; comments with `rightLine` anchor to added/right-side diff lines. `CodeReviewLineAnchor` carries that side information through navigation, gutter bubbles, and minimap markers.
+- Swarm reactions are rendered with Apple emoji PNGs using Swarm-compatible image codes. The picker is populated from `emoji-datasource-apple` metadata with a fallback list, and `EmojiImage` caches downloaded image bytes on disk and in memory.
+- Reaction badge clicks remove the current user's existing reaction when present; otherwise they add the selected reaction.

@@ -232,3 +232,15 @@ static mapping is insufficient.
 | Server has custom emojis | Low | Low | Fallback icon + tooltip shows raw key |
 | Gemoji project changes keys | Very Low | Low | Our mapping is additive, not breaking |
 | Picker shows unsupported emoji | Low | None | Swarm API accepts any string; web UI just won't render the image |
+
+## Current Status: Swarm-Compatible Emoji Images
+
+The implementation no longer maps Swarm reactions to FontAwesome icons. B4U now follows the Swarm web-client approach more directly:
+
+1. Swarm reaction keys such as `1fae1` are treated as the canonical emoji identity.
+2. `ReactionEmojis` converts unicode emoji strings to image-code form when needed and builds jsDelivr URLs for `emoji-datasource-apple/img/apple/64/{code}.png`.
+3. `ReactionEmojiRegistry` loads `emoji-datasource-apple/emoji.json` to populate the picker dynamically instead of hardcoding the picker in XAML.
+4. `EmojiImage` downloads the Apple PNGs and caches them in memory and on disk under the user's local app-data folder.
+5. Reaction badge clicks use current-user ownership: clicking your existing reaction removes it; otherwise the click adds that reaction.
+
+There is still no Swarm API that exposes an emoji registry. The practical registry source is the same npm emoji datasource Swarm's bundled web UI uses.
