@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:view="using:B4U.Views.Shared"
+             mc:Ignorable="d"
+             x:Name="Root"
+             d:DesignWidth="900"
+             d:DesignHeight="600"
+             x:DataType="view:DocumentToolShellView"
+             x:Class="B4U.Views.Shared.DocumentToolShellView">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+W" Command="{Binding #Root.CloseActiveDocumentCommand}" />
+    </UserControl.KeyBindings>
+    <Grid Margin="0 5 0 0">
+        <DockControl Layout="{Binding #Root.DocumentLayout}"
+                     Factory="{Binding #Root.DocumentFactory}"
+                     InitializeFactory="True"
+                     InitializeLayout="False"
+                     ForwardDropToAncestorDock="True" />
+    </Grid>
+</UserControl>
