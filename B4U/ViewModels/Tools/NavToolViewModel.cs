@@ -9,6 +9,7 @@ using DynamicData;
 using B4U.Common;
 using B4U.Perforce;
 using B4U.Perforce.Records;
+using B4U.Services;
 using B4U.Services.Base;
 using B4U.State;
 using ReactiveUI;
@@ -25,7 +26,6 @@ namespace B4U.ViewModels.Tools;
 
 public partial class NavToolViewModel : ToolViewModelBase
 {
-    private const int MaxConcurrentStatusRefreshes = 4;
     private const int MaxConcurrentBranchRefreshes = 4;
 
     // Depot tree
@@ -93,6 +93,9 @@ public partial class NavToolViewModel : ToolViewModelBase
     private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
     private readonly INotificationService _notificationService;
+    private readonly INavFileStatusRefreshService _navFileStatusRefreshService;
+    private readonly INavTreeService _navTreeService;
+    private readonly INavPathSyncService _navPathSyncService;
 
     private int _suppressPathSyncCount;
     private int _suppressExternalDepotPathNavigationCount;
@@ -112,11 +115,17 @@ public partial class NavToolViewModel : ToolViewModelBase
         ILogger logger,
         PerforceService perforceService,
         INotificationService notificationService,
-        AppState appState)
+        AppState appState,
+        INavFileStatusRefreshService? navFileStatusRefreshService = null,
+        INavTreeService? navTreeService = null,
+        INavPathSyncService? navPathSyncService = null)
     {
         _logger = logger;
         _perforceService = perforceService;
         _notificationService = notificationService;
+        _navFileStatusRefreshService = navFileStatusRefreshService ?? new NavFileStatusRefreshService(logger, perforceService);
+        _navTreeService = navTreeService ?? new NavTreeService(perforceService);
+        _navPathSyncService = navPathSyncService ?? new NavPathSyncService(logger, perforceService);
         AppState = appState;
         IconKey = AppIconKeys.ToolNav;
         Id = Title = "Nav";
@@ -245,7 +254,7 @@ public partial class NavToolViewModel : ToolViewModelBase
     private async Task RefreshDepotTreeInPlaceAsync()
     {
         IReadOnlyList<DepotRecord> depots = await (LoadDepotsOverride?.Invoke() ?? _perforceService.DepotsAsync());
-        ReconcileDepotRootItems(depots);
+        _navTreeService.ReconcileDepotRootItems(DepotRootItems, depots);
 
         List<NavTreeItemViewModel> expandedRoots = DepotRootItems
             .Where(item => item.HasLoadedChildren && item.IsExpanded)
@@ -271,66 +280,11 @@ public partial class NavToolViewModel : ToolViewModelBase
             return;
         }
 
-        ReconcileWorkspaceRoot(clientRoot);
+        _navTreeService.ReconcileWorkspaceRoot(WorkspaceRootItems, clientRoot);
         foreach (WorkspacesTreeItemViewModel rootItem in WorkspaceRootItems.Where(item => item.HasLoadedChildren && item.IsExpanded).ToList())
         {
             await rootItem.RefreshLoadedChildrenAsync();
         }
-    }
-
-    private void ReconcileDepotRootItems(IReadOnlyList<DepotRecord> depots)
-    {
-        Dictionary<string, NavTreeItemViewModel> existingByPath = DepotRootItems
-            .Where(item => !string.IsNullOrWhiteSpace(item.Path))
-            .ToDictionary(item => item.Path, StringComparer.OrdinalIgnoreCase);
-        HashSet<string> incomingPaths = new(StringComparer.OrdinalIgnoreCase);
-
-        for (int index = 0; index < depots.Count; index++)
-        {
-            DepotRecord incoming = depots[index];
-            string path = $"//{incoming.Name}";
-            incomingPaths.Add(path);
-            if (existingByPath.TryGetValue(path, out NavTreeItemViewModel? existing))
-            {
-                existing.UpdateFrom(incoming);
-                int currentIndex = DepotRootItems.IndexOf(existing);
-                if (currentIndex >= 0 && currentIndex != index)
-                {
-                    DepotRootItems.Move(currentIndex, index);
-                }
-            }
-            else
-            {
-                DepotRootItems.Insert(index, new NavTreeItemViewModel(incoming, _perforceService));
-            }
-        }
-
-        for (int index = DepotRootItems.Count - 1; index >= 0; index--)
-        {
-            if (!incomingPaths.Contains(DepotRootItems[index].Path))
-            {
-                DepotRootItems.RemoveAt(index);
-            }
-        }
-    }
-
-    private void ReconcileWorkspaceRoot(string clientRoot)
-    {
-        if (WorkspaceRootItems.Count == 0)
-        {
-            WorkspaceRootItems.Add(new WorkspacesTreeItemViewModel(clientRoot, _perforceService));
-            return;
-        }
-
-        WorkspacesTreeItemViewModel rootItem = WorkspaceRootItems[0];
-        if (!string.Equals(rootItem.LocalPath, clientRoot, StringComparison.OrdinalIgnoreCase))
-        {
-            WorkspaceRootItems.Clear();
-            WorkspaceRootItems.Add(new WorkspacesTreeItemViewModel(clientRoot, _perforceService));
-            return;
-        }
-
-        rootItem.UpdateFrom(new DirectoryInfo(clientRoot), isRoot: true);
     }
 
     private async Task InitializeDepotTreeAsync()
@@ -340,7 +294,7 @@ public partial class NavToolViewModel : ToolViewModelBase
             IReadOnlyList<DepotRecord> depots = await (LoadDepotsOverride?.Invoke() ?? _perforceService.DepotsAsync());
             if (depots is not null)
             {
-                ReconcileDepotRootItems(depots);
+                _navTreeService.ReconcileDepotRootItems(DepotRootItems, depots);
                 // Initial sorting by path/name column
                 DepotItemsSource.SortBy(DepotItemsSource.Columns[0], System.ComponentModel.ListSortDirection.Ascending);
             }
@@ -364,7 +318,7 @@ public partial class NavToolViewModel : ToolViewModelBase
 
             WorkspaceRoot = clientRoot;
 
-            ReconcileWorkspaceRoot(clientRoot);
+            _navTreeService.ReconcileWorkspaceRoot(WorkspaceRootItems, clientRoot);
 
             // Initial sorting by path/name column
             WorkspaceItemsSource.SortBy(WorkspaceItemsSource.Columns[0], System.ComponentModel.ListSortDirection.Ascending);
@@ -577,18 +531,7 @@ public partial class NavToolViewModel : ToolViewModelBase
     /// </summary>
     private async Task SyncWorkspaceToDepotSelectionAsync(string localPath)
     {
-        try
-        {
-            var whereResult = await _perforceService.WhereAsync(localPath);
-            if (whereResult != null && !whereResult.Unmap && !string.IsNullOrEmpty(whereResult.DepotFile))
-            {
-                await NavigateToPathAsync(whereResult.DepotFile);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Failed to sync workspace selection to depot: {LocalPath}", localPath);
-        }
+        await _navPathSyncService.SyncWorkspaceToDepotSelectionAsync(localPath, depotPath => NavigateToPathAsync(depotPath));
     }
 
     /// <summary>
@@ -596,34 +539,7 @@ public partial class NavToolViewModel : ToolViewModelBase
     /// </summary>
     private async Task SyncDepotToWorkspaceSelectionAsync(string depotPath)
     {
-        if (string.IsNullOrWhiteSpace(depotPath))
-        {
-            return;
-        }
-
-        // TODO: There has to be a cleaner/nicer way of doing this. Shit like this is bloating the code-base.
-        // Skip depot root paths (e.g., "//depot" or "//stream-name") - they can't be mapped to local paths
-        // A valid mappable path should have at least 3 segments: //depot/something
-        string trimmed = depotPath.TrimEnd('/');
-        int slashCount = trimmed.Count(c => c == '/');
-        if (slashCount < 3)
-        {
-            _logger.Debug("Skipping depot root path for workspace sync: {DepotPath}", depotPath);
-            return;
-        }
-
-        try
-        {
-            var whereResult = await _perforceService.WhereAsync(depotPath);
-            if (whereResult != null && !whereResult.Unmap && !string.IsNullOrEmpty(whereResult.Path))
-            {
-                await NavigateToWorkspacePathAsync(whereResult.Path);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Failed to sync depot selection to workspace: {DepotPath}", depotPath);
-        }
+        await _navPathSyncService.SyncDepotToWorkspaceSelectionAsync(depotPath, NavigateToWorkspacePathAsync);
     }
 
     /// <summary>
@@ -998,77 +914,13 @@ public partial class NavToolViewModel : ToolViewModelBase
     /// </summary>
     public async Task RefreshFileStatusesAsync(IReadOnlyList<string> depotFiles)
     {
-        if (depotFiles.Count == 0)
+        if (RefreshFileStatusFstatOverride != null)
         {
+            await RefreshFileStatusesWithOverrideAsync(depotFiles);
             return;
         }
 
-        try
-        {
-            _logger.Debug("Refreshing file statuses for {Count} files after sync", depotFiles.Count);
-
-            List<(NavTreeItemViewModel Item, string DepotFile)> refreshTargets = [];
-            HashSet<string> seenPaths = new(StringComparer.OrdinalIgnoreCase);
-
-            foreach (string depotFile in depotFiles)
-            {
-                if (!seenPaths.Add(depotFile))
-                {
-                    continue;
-                }
-
-                NavTreeItemViewModel? item = FindTreeItemByPath(depotFile);
-                if (item == null)
-                {
-                    continue;
-                }
-
-                refreshTargets.Add((item, depotFile));
-            }
-
-            if (refreshTargets.Count == 0)
-            {
-                return;
-            }
-
-            _logger.Debug(
-                "Refreshing nav file statuses with up to {MaxConcurrency} parallel fstat requests for {Count} visible files",
-                MaxConcurrentStatusRefreshes,
-                refreshTargets.Count);
-
-            List<(NavTreeItemViewModel Item, FStatRecord? Record)> refreshResults = [];
-            foreach ((NavTreeItemViewModel Item, string DepotFile)[] batch in refreshTargets.Chunk(MaxConcurrentStatusRefreshes))
-            {
-                (NavTreeItemViewModel Item, FStatRecord? Record)[] batchResults = await Task
-                    .WhenAll(batch.Select(LoadStatusForRefreshAsync));
-
-                refreshResults.AddRange(batchResults);
-            }
-
-            foreach ((NavTreeItemViewModel item, FStatRecord? fstat) in refreshResults)
-            {
-                if (fstat != null)
-                {
-                    // Update the observable properties that the UI binds to
-                    item.IsOutOfDate = fstat.HaveRev > 0 && fstat.HaveRev < fstat.HeadRev;
-                    item.IsCheckedOut = !string.IsNullOrEmpty(fstat.Action);
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Error refreshing file statuses after sync");
-        }
-    }
-
-    private async Task<(NavTreeItemViewModel Item, FStatRecord? Record)> LoadStatusForRefreshAsync(
-        (NavTreeItemViewModel Item, string DepotFile) refreshTarget)
-    {
-        IReadOnlyList<FStatRecord> statuses = RefreshFileStatusFstatOverride != null
-            ? await RefreshFileStatusFstatOverride(refreshTarget.DepotFile).ConfigureAwait(false)
-            : await _perforceService.FstatAsync(refreshTarget.DepotFile).ConfigureAwait(false);
-
-        return (refreshTarget.Item, statuses.FirstOrDefault());
+        await _navFileStatusRefreshService.RefreshDepotFileStatusesAsync(depotFiles, DepotRootItems);
     }
 
     /// <summary>
@@ -1077,68 +929,7 @@ public partial class NavToolViewModel : ToolViewModelBase
     /// </summary>
     public async Task RefreshWorkspaceFileStatusesAsync(IReadOnlyList<string> depotFiles)
     {
-        if (depotFiles.Count == 0 || WorkspaceRootItems.Count == 0)
-        {
-            return;
-        }
-
-        try
-        {
-            _logger.Debug("Refreshing workspace file statuses for {Count} depot files", depotFiles.Count);
-
-            List<(WorkspacesTreeItemViewModel Item, string DepotFile)> refreshTargets = [];
-            HashSet<string> seenPaths = new(StringComparer.OrdinalIgnoreCase);
-
-            foreach (string depotFile in depotFiles)
-            {
-                if (!seenPaths.Add(depotFile))
-                {
-                    continue;
-                }
-
-                WorkspacesTreeItemViewModel? item = FindWorkspaceItemByDepotPath(depotFile);
-                if (item == null)
-                {
-                    continue;
-                }
-
-                refreshTargets.Add((item, depotFile));
-            }
-
-            if (refreshTargets.Count == 0)
-            {
-                return;
-            }
-
-            _logger.Debug("Refreshing {Count} workspace items", refreshTargets.Count);
-
-            List<string> depotPaths = refreshTargets.Select(t => t.DepotFile).ToList();
-            IReadOnlyList<FStatRecord> fstatRecords = await _perforceService.FstatAsync(depotPaths).ConfigureAwait(false);
-
-            Dictionary<string, FStatRecord> fstatByDepotPath = fstatRecords
-                .Where(r => !string.IsNullOrWhiteSpace(r.DepotFile))
-                .ToDictionary(r => r.DepotFile, StringComparer.OrdinalIgnoreCase);
-
-            foreach ((WorkspacesTreeItemViewModel item, string depotFile) in refreshTargets)
-            {
-                if (fstatByDepotPath.TryGetValue(depotFile, out FStatRecord? fstat))
-                {
-                    item.IsCheckedOut = !string.IsNullOrWhiteSpace(fstat.Action);
-                    item.IsOutOfDate = fstat.HaveRev > 0 && fstat.HaveRev < fstat.HeadRev;
-                    item.IsNeedsResolve = !string.IsNullOrWhiteSpace(fstat.Unresolved);
-                }
-                else
-                {
-                    // File no longer open - clear status
-                    item.IsCheckedOut = false;
-                    item.IsNeedsResolve = false;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Error refreshing workspace file statuses");
-        }
+        await _navFileStatusRefreshService.RefreshWorkspaceFileStatusesAsync(depotFiles, WorkspaceRootItems);
     }
 
     /// <summary>
@@ -1204,6 +995,51 @@ public partial class NavToolViewModel : ToolViewModelBase
         }
 
         return null;
+    }
+
+    private async Task RefreshFileStatusesWithOverrideAsync(IReadOnlyList<string> depotFiles)
+    {
+        if (depotFiles.Count == 0)
+        {
+            return;
+        }
+
+        List<(NavTreeItemViewModel Item, string DepotFile)> refreshTargets = [];
+        HashSet<string> seenPaths = new(StringComparer.OrdinalIgnoreCase);
+        foreach (string depotFile in depotFiles)
+        {
+            if (!seenPaths.Add(depotFile))
+            {
+                continue;
+            }
+
+            NavTreeItemViewModel? item = FindTreeItemByPath(depotFile);
+            if (item == null)
+            {
+                continue;
+            }
+
+            refreshTargets.Add((item, depotFile));
+        }
+
+        (NavTreeItemViewModel Item, FStatRecord? Record)[] results = await Task.WhenAll(
+            refreshTargets.Select(async target =>
+            {
+                IReadOnlyList<FStatRecord> statuses = await RefreshFileStatusFstatOverride!(target.DepotFile)
+                    .ConfigureAwait(false);
+                return (target.Item, statuses.FirstOrDefault());
+            }));
+
+        foreach ((NavTreeItemViewModel item, FStatRecord? fstat) in results)
+        {
+            if (fstat == null)
+            {
+                continue;
+            }
+
+            item.IsOutOfDate = fstat.HaveRev > 0 && fstat.HaveRev < fstat.HeadRev;
+            item.IsCheckedOut = !string.IsNullOrEmpty(fstat.Action);
+        }
     }
 
     private sealed class ExternalDepotPathNavigationSuppression : IDisposable

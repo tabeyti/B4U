@@ -242,6 +242,9 @@ public partial class App : Application
         SplatRegistrations.RegisterLazySingleton<IUserAvatarService, UserAvatarService>();
         SplatRegistrations.RegisterLazySingleton<PerforceAuthenticationService>();
         SplatRegistrations.RegisterLazySingleton<AppState>();
+        SplatRegistrations.RegisterLazySingleton<INavFileStatusRefreshService, NavFileStatusRefreshService>();
+        SplatRegistrations.RegisterLazySingleton<INavTreeService, NavTreeService>();
+        SplatRegistrations.RegisterLazySingleton<INavPathSyncService, NavPathSyncService>();
         SplatRegistrations.RegisterLazySingleton<NavToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<PathBarViewModel>();
         SplatRegistrations.RegisterLazySingleton<HeaderStatusViewModel>();
