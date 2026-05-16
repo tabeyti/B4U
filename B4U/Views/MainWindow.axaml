@@ -14,7 +14,7 @@
         xmlns:u="https://irihi.tech/ursa"
         xmlns:drag="clr-namespace:B4U.Drag;assembly=B4U"
         Icon="/Assets/icon.ico"
-        Title="B4U"
+        Title=""
         KeyboardNavigation.TabNavigation="None"
         Width="{Binding LayoutSettings.WindowLayout.Width, Mode=TwoWay}"
         Height="{Binding LayoutSettings.WindowLayout.Height, Mode=TwoWay}"

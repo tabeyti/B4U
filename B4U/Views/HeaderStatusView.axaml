@@ -42,7 +42,7 @@
                                 HorizontalAlignment="Left"
                                 Padding="5">
                             <Border.Background>
-                                <SolidColorBrush Color="{DynamicResource AppColor.Surface.Base}" Opacity=".65" />
+                                <SolidColorBrush Color="{DynamicResource AppColor.Surface.Primary}" Opacity=".65" />
                             </Border.Background>
                             <Grid ColumnDefinitions="Auto,Auto,Auto">
                                 <Image x:Name="HeaderIcon"
@@ -130,7 +130,7 @@
                                     CornerRadius="3"
                                     Padding="5,3">
                                 <Border.Background>
-                                    <SolidColorBrush Color="{DynamicResource AppColor.Surface.Base}" Opacity=".65" />
+                                    <SolidColorBrush Color="{DynamicResource AppColor.Surface.AppPrimary}" Opacity=".65" />
                                 </Border.Background>
                                 <StackPanel Orientation="Horizontal"
                                             Spacing="5"
