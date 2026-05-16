@@ -228,6 +228,8 @@ public partial class App : Application
         SplatRegistrations.RegisterLazySingleton<ITrayWindowService, TrayWindowService>();
         SplatRegistrations.RegisterLazySingleton<IClipboardService, ClipboardService>();
         SplatRegistrations.RegisterLazySingleton<ISwarmCommandLogService, SwarmCommandLogService>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmApiClient, SwarmApiClient>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmConfigurationResolver, SwarmConfigurationResolver>();
         SplatRegistrations.RegisterLazySingleton<ISwarmService, SwarmService>();
         SplatRegistrations.RegisterLazySingleton<ICodeReviewService, CodeReviewService>();
         SplatRegistrations.RegisterLazySingleton<ICommandLogService, CommandLogService>();

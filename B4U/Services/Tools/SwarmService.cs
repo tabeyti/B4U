@@ -8,7 +8,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading;
 using System.Threading.Tasks;
 using B4U.Configuration;
 using B4U.Models.Swarm;
@@ -26,47 +25,31 @@ public class SwarmService : ISwarmService
     private readonly Serilog.ILogger _logger;
     private readonly INotificationService _notificationService;
     private readonly AppSettings _appSettings;
-    private readonly UserSettings _userSettings;
-    private readonly PerforceService _perforceService;
-    private readonly ISwarmCommandLogService _commandLog;
-    private readonly HttpClient _httpClient;
+    private readonly ISwarmConfigurationResolver _configurationResolver;
+    private readonly ISwarmApiClient _apiClient;
     private readonly JsonSerializerOptions _jsonOptions;
-    private readonly SemaphoreSlim _configurationSemaphore = new(1, 1);
-    
-    private string? _discoveredServerUrl;
-    private string? _apiBaseUrl;
-    private string? _requestServerUrl;
-    private AuthenticationHeaderValue? _authorizationHeader;
-    private string? _configuredConnectionKey;
-    private string? _resolvedAuthUser;
-    private string? _resolvedAuthTicket;
-    private string? _resolvedAuthTicketSource;
+    private SwarmResolvedConfiguration _resolvedConfiguration = new();
     
     // Cache for review statuses with expiration
     private readonly ConcurrentDictionary<string, (SwarmReviewStatus? status, DateTime expiry)> _statusCache = new(StringComparer.Ordinal);
     private readonly TimeSpan _cacheExpiration = TimeSpan.FromMinutes(2);
     
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ServerUrl);
-    public string? ServerUrl => !string.IsNullOrWhiteSpace(_discoveredServerUrl)
-        ? _discoveredServerUrl
-        : _appSettings.SwarmSettings?.ServerUrl;
+    public string? ServerUrl => _resolvedConfiguration.ServerUrl ?? _appSettings.SwarmSettings?.ServerUrl;
     
     public SwarmService(
         Serilog.ILogger logger,
         INotificationService notificationService,
         AppSettings appSettings,
-        UserSettings userSettings,
-        PerforceService perforceService,
-        ISwarmCommandLogService commandLog)
+        ISwarmConfigurationResolver configurationResolver,
+        ISwarmApiClient apiClient)
     {
         _logger = logger;
         _notificationService = notificationService;
         _appSettings = appSettings;
-        _userSettings = userSettings;
-        _perforceService = perforceService;
-        _commandLog = commandLog;
-        
-        _httpClient = new HttpClient();
+        _configurationResolver = configurationResolver;
+        _apiClient = apiClient;
+
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
@@ -77,229 +60,41 @@ public class SwarmService : ISwarmService
 
     public async Task ResetForConnectionChangeAsync()
     {
-        await _configurationSemaphore.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            _discoveredServerUrl = null;
-            _apiBaseUrl = null;
-            _requestServerUrl = null;
-            _authorizationHeader = null;
-            _configuredConnectionKey = null;
-            _resolvedAuthUser = null;
-            _resolvedAuthTicket = null;
-            _resolvedAuthTicketSource = null;
-            _statusCache.Clear();
-        }
-        finally
-        {
-            _configurationSemaphore.Release();
-        }
+        await _configurationResolver.ResetAsync().ConfigureAwait(false);
+        _resolvedConfiguration = new SwarmResolvedConfiguration();
+        _statusCache.Clear();
     }
 
     public Task RefreshConfigurationAsync() => RefreshConfigurationAsync(force: false);
 
     private async Task RefreshConfigurationAsync(bool force)
     {
-        string currentConnectionKey = BuildConnectionKey();
-        await _configurationSemaphore.WaitAsync().ConfigureAwait(false);
-        try
+        SwarmResolvedConfiguration previous = _resolvedConfiguration;
+        SwarmResolvedConfiguration resolved = await _configurationResolver.RefreshAsync(force).ConfigureAwait(false);
+        _resolvedConfiguration = resolved;
+        if (!ReferenceEquals(previous, resolved))
         {
-            if (!force && string.Equals(currentConnectionKey, _configuredConnectionKey, StringComparison.Ordinal))
-            {
-                return;
-            }
-            
-            _configuredConnectionKey = currentConnectionKey;
-            _discoveredServerUrl = null;
-            _resolvedAuthUser = null;
-            _resolvedAuthTicket = null;
-            _resolvedAuthTicketSource = null;
-
-            SwarmSettings? appSwarmSettings = _appSettings.SwarmSettings;
-            SwarmSettings? userSwarmSettings = _userSettings.SwarmSettings;
-            _resolvedAuthUser = !string.IsNullOrWhiteSpace(_perforceService.User)
-                ? _perforceService.User
-                : (!string.IsNullOrWhiteSpace(userSwarmSettings?.Username)
-                    ? userSwarmSettings.Username
-                    : appSwarmSettings?.Username);
-
-            string? configuredOverrideTicket = userSwarmSettings?.Ticket?.Trim();
-            if (!string.IsNullOrWhiteSpace(configuredOverrideTicket))
-            {
-                _resolvedAuthTicket = configuredOverrideTicket;
-                _resolvedAuthTicketSource = "UserSettings.SwarmSettings.Ticket";
-            }
-
-            if (string.IsNullOrWhiteSpace(_resolvedAuthTicket))
-            {
-                configuredOverrideTicket = appSwarmSettings?.Ticket?.Trim();
-            }
-            if (!string.IsNullOrWhiteSpace(configuredOverrideTicket))
-            {
-                _resolvedAuthTicket = configuredOverrideTicket;
-                _resolvedAuthTicketSource = "SwarmSettings.Ticket";
-            }
-            
-            if (!string.IsNullOrWhiteSpace(currentConnectionKey))
-            {
-                _discoveredServerUrl = await _perforceService.GetSwarmUrlAsync().ConfigureAwait(false);
-
-                if (string.IsNullOrWhiteSpace(_resolvedAuthTicket))
-                {
-                    string? hostUnlockedTicket = await _perforceService.GetHostUnlockedLoginTicketAsync().ConfigureAwait(false);
-                    if (!string.IsNullOrWhiteSpace(hostUnlockedTicket))
-                    {
-                        _resolvedAuthTicket = hostUnlockedTicket;
-                        _resolvedAuthTicketSource = "p4 login -ap";
-                    }
-                }
-
-                if (string.IsNullOrWhiteSpace(_resolvedAuthTicket))
-                {
-                    string? loginTicket = await _perforceService.GetLoginTicketAsync().ConfigureAwait(false);
-                    if (!string.IsNullOrWhiteSpace(loginTicket))
-                    {
-                        _resolvedAuthTicket = loginTicket;
-                        _resolvedAuthTicketSource = "p4 ticket file";
-                    }
-                }
-            }
-            
-            ConfigureRequestSettings(ServerUrl);
             _statusCache.Clear();
-            
-            if (!string.IsNullOrWhiteSpace(_discoveredServerUrl))
-            {
-                _logger.Information("Resolved Swarm URL from Perforce property: {ServerUrl}", _discoveredServerUrl);
-            }
-
-            if (!string.IsNullOrWhiteSpace(_resolvedAuthUser) && !string.IsNullOrWhiteSpace(_resolvedAuthTicket))
-            {
-                _logger.Debug(
-                    "Configured Swarm auth for user {User} using ticket source {TicketSource}",
-                    _resolvedAuthUser,
-                    _resolvedAuthTicketSource ?? "<unknown>");
-            }
         }
-        finally
-        {
-            _configurationSemaphore.Release();
-        }
-    }
-
-    private string BuildConnectionKey()
-    {
-        if (string.IsNullOrWhiteSpace(_perforceService.Port)
-            || string.IsNullOrWhiteSpace(_perforceService.User)
-            || string.IsNullOrWhiteSpace(_perforceService.Client))
-        {
-            return string.Empty;
-        }
-        
-        return $"{_perforceService.Port}|{_perforceService.User}|{_perforceService.Client}";
-    }
-
-    private void ConfigureRequestSettings(string? serverUrl)
-    {
-        _apiBaseUrl = null;
-        _requestServerUrl = null;
-        _authorizationHeader = null;
-
-        if (string.IsNullOrWhiteSpace(serverUrl))
-        {
-            return;
-        }
-        
-        string requestServerUrl = NormalizeLoopbackServerUrl(serverUrl);
-        _requestServerUrl = requestServerUrl;
-        _apiBaseUrl = requestServerUrl.TrimEnd('/') + $"/api/{SwarmApiVersion}/";
-
-        if (!string.IsNullOrWhiteSpace(_resolvedAuthUser) && !string.IsNullOrWhiteSpace(_resolvedAuthTicket))
-        {
-            var authValue = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{_resolvedAuthUser}:{_resolvedAuthTicket}"));
-            _authorizationHeader = new AuthenticationHeaderValue("Basic", authValue);
-        }
-    }
-
-    private static string NormalizeLoopbackServerUrl(string serverUrl)
-    {
-        string trimmedServerUrl = serverUrl.Trim().TrimEnd('/');
-        if (!Uri.TryCreate(trimmedServerUrl, UriKind.Absolute, out Uri? uri))
-        {
-            return trimmedServerUrl;
-        }
-
-        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase))
-        {
-            return trimmedServerUrl;
-        }
-
-        var builder = new UriBuilder(uri)
-        {
-            Host = "127.0.0.1"
-        };
-
-        return builder.Uri.ToString().TrimEnd('/');
-    }
-
-    private HttpRequestMessage CreateRequest(HttpMethod method, string requestPath, HttpContent? content = null)
-    {
-        if (string.IsNullOrWhiteSpace(_apiBaseUrl))
-        {
-            throw new InvalidOperationException("Swarm API base URL is not configured.");
-        }
-
-        var request = new HttpRequestMessage(method, new Uri(new Uri(_apiBaseUrl), requestPath))
-        {
-            Content = content
-        };
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        if (_authorizationHeader != null)
-        {
-            request.Headers.Authorization = _authorizationHeader;
-        }
-
-        return request;
     }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string requestPath, HttpContent? content = null)
     {
-        string serverUrl = _requestServerUrl ?? ServerUrl ?? string.Empty;
-        Guid logId = _commandLog.RecordRequestStart(method.Method, requestPath, serverUrl, SwarmApiVersion);
-        var stopwatch = Stopwatch.StartNew();
-        try
+        if (string.IsNullOrWhiteSpace(_resolvedConfiguration.ApiBaseUrl))
         {
-            using HttpRequestMessage request = CreateRequest(method, requestPath, content);
-            HttpResponseMessage response = await _httpClient.SendAsync(request).ConfigureAwait(false);
-            stopwatch.Stop();
-
-            string? responseBody = null;
-            try
-            {
-                responseBody = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            }
-            catch
-            {
-                // Best-effort capture; don't fail the real operation.
-            }
-
-            _commandLog.RecordRequestComplete(logId, (int)response.StatusCode, stopwatch.ElapsedMilliseconds, responseBody, null);
-
-            // Re-wrap the response body so callers can still read it.
-            if (responseBody != null)
-            {
-                response.Content = new StringContent(responseBody, Encoding.UTF8, "application/json");
-            }
-
-            return response;
+            throw new InvalidOperationException("Swarm API base URL is not configured.");
         }
-        catch (Exception ex)
-        {
-            stopwatch.Stop();
-            _commandLog.RecordRequestComplete(logId, null, stopwatch.ElapsedMilliseconds, null, ex.Message);
-            throw;
-        }
+
+        string serverUrl = _resolvedConfiguration.RequestServerUrl ?? ServerUrl ?? string.Empty;
+        return await _apiClient.SendAsync(
+                method,
+                requestPath,
+                serverUrl,
+                SwarmApiVersion,
+                _resolvedConfiguration.ApiBaseUrl,
+                _resolvedConfiguration.AuthorizationHeader,
+                content)
+            .ConfigureAwait(false);
     }
 
     public async Task<SwarmReviewStatus?> GetReviewStatusForChangeAsync(string changeId)
@@ -336,7 +131,7 @@ public class SwarmService : ISwarmService
             var json = await response.Content.ReadAsStringAsync();
             var reviewsResponse = JsonSerializer.Deserialize<SwarmReviewsResponse>(json, _jsonOptions);
             var reviews = GetReviewsFromResponse(reviewsResponse);
-            return reviews.Select(ConvertToSwarmReview).ToList();
+            return reviews.Select(SwarmReviewMapper.ToReview).ToList();
         }
         catch (Exception ex)
         {
@@ -348,7 +143,7 @@ public class SwarmService : ISwarmService
     public async Task<Dictionary<string, SwarmReviewStatus?>> GetReviewStatusesAsync(IEnumerable<string> changeIds)
     {
         // Use the current Perforce user as the author for batched query
-        string? author = _resolvedAuthUser ?? _perforceService.User;
+        string? author = _resolvedConfiguration.ResolvedAuthUser;
         return await GetReviewStatusesForAuthorAsync(changeIds, author).ConfigureAwait(false);
     }
     
@@ -401,7 +196,7 @@ public class SwarmService : ISwarmService
                             if (reviewUpdated <= existingUpdated) continue;
                         }
                         
-                        result[changeId] = ConvertToSwarmReviewStatus(review);
+                        result[changeId] = SwarmReviewMapper.ToReviewStatus(review);
                     }
                 }
                 
@@ -504,7 +299,7 @@ public class SwarmService : ISwarmService
             
             await _notificationService.NotifySuccess($"Review #{createdReview?.Id} created successfully");
             
-            return createdReview != null ? ConvertToSwarmReview(createdReview) : null;
+            return createdReview != null ? SwarmReviewMapper.ToReview(createdReview) : null;
         }
         catch (Exception ex)
         {
@@ -554,7 +349,7 @@ public class SwarmService : ISwarmService
             
             await _notificationService.NotifySuccess($"Review #{reviewId} updated successfully");
             
-            return updatedReview != null ? ConvertToSwarmReview(updatedReview) : null;
+            return updatedReview != null ? SwarmReviewMapper.ToReview(updatedReview) : null;
         }
         catch (Exception ex)
         {
@@ -597,26 +392,18 @@ public class SwarmService : ISwarmService
         }
     }
     
-    public async Task<bool> ApproveReviewAsync(int reviewId)
-    {
-        return await UpdateReviewStateAsync(reviewId, "approved");
-    }
+    public Task<bool> ApproveReviewAsync(int reviewId) =>    
+        UpdateReviewStateAsync(reviewId, "approved");
     
-    public async Task<bool> RejectReviewAsync(int reviewId)
-    {
-        return await UpdateReviewStateAsync(reviewId, "rejected");
-    }
+    public Task<bool> RejectReviewAsync(int reviewId) =>
+        UpdateReviewStateAsync(reviewId, "rejected");
     
-    public async Task<bool> RequestRevisionsAsync(int reviewId, string comment)
-    {
-        return await UpdateReviewStateAsync(reviewId, "needsRevision", comment);
-    }
-    
-    public async Task<bool> ArchiveReviewAsync(int reviewId)
-    {
-        return await UpdateReviewStateAsync(reviewId, "archived");
-    }
-    
+    public Task<bool> RequestRevisionsAsync(int reviewId, string comment) =>
+        UpdateReviewStateAsync(reviewId, "needsRevision", comment);
+
+    public Task<bool> ArchiveReviewAsync(int reviewId) =>
+        UpdateReviewStateAsync(reviewId, "archived");
+
     private async Task<bool> UpdateReviewStateAsync(int reviewId, string state, string? comment = null)
     {
         await RefreshConfigurationAsync().ConfigureAwait(false);
@@ -924,7 +711,7 @@ public class SwarmService : ISwarmService
     public async Task<List<string>> GetReviewFileReadByAsync(int reviewId)
     {
         IReadOnlyList<SwarmFileReadState> states = await GetReviewFileReadStatesAsync(reviewId).ConfigureAwait(false);
-        string? user = _perforceService.User;
+        string? user = _resolvedConfiguration.ResolvedAuthUser;
         if (string.IsNullOrWhiteSpace(user))
         {
             return new List<string>();
@@ -1606,7 +1393,7 @@ public class SwarmService : ISwarmService
                 return null;
             }
 
-            SwarmReviewStatus status = ConvertToSwarmReviewStatus(latestReview);
+            SwarmReviewStatus status = SwarmReviewMapper.ToReviewStatus(latestReview);
             _statusCache[changeId] = (status, DateTime.UtcNow.Add(_cacheExpiration));
             return status;
         }
@@ -1666,184 +1453,6 @@ public class SwarmService : ISwarmService
         }
 
         return null;
-    }
-
-    private SwarmReviewStatus ConvertToSwarmReviewStatus(SwarmApiReview apiReview)
-    {
-        return new SwarmReviewStatus
-        {
-            ReviewId = apiReview.Id,
-            State = ParseReviewState(apiReview.State),
-            VotesUp = apiReview.Votes?.Up ?? 0,
-            VotesDown = apiReview.Votes?.Down ?? 0,
-            CommentsCount = apiReview.Comments?.Count ?? 0,
-            TestsPassing = apiReview.TestStatus == "pass",
-            LastUpdated = DateTimeOffset.FromUnixTimeSeconds(apiReview.Updated ?? apiReview.Created).DateTime
-        };
-    }
-    
-    private SwarmReviewState ParseReviewState(string? state)
-    {
-        return state?.ToLower() switch
-        {
-            "draft" => SwarmReviewState.Draft,
-            "needsreview" => SwarmReviewState.NeedsReview,
-            "needsrevision" => SwarmReviewState.NeedsRevision,
-            "approved" => SwarmReviewState.Approved,
-            "rejected" => SwarmReviewState.Rejected,
-            "archived" => SwarmReviewState.Archived,
-            "dead" => SwarmReviewState.Dead,
-            _ => SwarmReviewState.NeedsReview
-        };
-    }
-    
-    private SwarmReview ConvertToSwarmReview(SwarmApiReview apiReview)
-    {
-        return new SwarmReview
-        {
-            Id = apiReview.Id,
-            Author = apiReview.Author ?? string.Empty,
-            Description = apiReview.Description ?? string.Empty,
-            State = ParseReviewState(apiReview.State),
-            CreatedDate = DateTimeOffset.FromUnixTimeSeconds(apiReview.Created).DateTime,
-            UpdatedDate = DateTimeOffset.FromUnixTimeSeconds(apiReview.Updated ?? apiReview.Created).DateTime,
-            Changes = apiReview.Changes ?? new List<int>(),
-            CommentsCount = apiReview.Comments?.Count ?? 0,
-            VotesUp = apiReview.Votes?.Up ?? 0,
-            VotesDown = apiReview.Votes?.Down ?? 0,
-            TestStatus = apiReview.TestStatus == "pass",
-            TestDetails = ConvertDetailValue(apiReview.TestDetails),
-            DeployStatus = apiReview.DeployStatus ?? string.Empty,
-            Projects = apiReview.Projects?.Keys.ToList() ?? new List<string>(),
-            Groups = apiReview.Groups ?? new List<string>(),
-            Participants = ConvertParticipants(apiReview.Participants, apiReview.ParticipantsData, apiReview.Author)
-        };
-    }
-    
-    private static string ConvertDetailValue(JsonElement? detail)
-    {
-        if (detail == null)
-        {
-            return string.Empty;
-        }
-
-        JsonElement element = detail.Value;
-        return element.ValueKind switch
-        {
-            JsonValueKind.String => element.GetString() ?? string.Empty,
-            JsonValueKind.Array => string.Join(
-                Environment.NewLine,
-                element.EnumerateArray().Select(item => item.ValueKind == JsonValueKind.String ? item.GetString() : item.ToString())),
-            JsonValueKind.Null => string.Empty,
-            JsonValueKind.Undefined => string.Empty,
-            _ => element.ToString()
-        };
-    }
-
-    private List<SwarmReviewParticipant> ConvertParticipants(
-        List<string>? participants,
-        Dictionary<string, JsonElement>? participantsData,
-        string? author)
-    {
-        var userNames = new HashSet<string>(StringComparer.Ordinal);
-        if (participants != null)
-        {
-            foreach (string participant in participants)
-            {
-                if (!string.IsNullOrWhiteSpace(participant))
-                {
-                    userNames.Add(participant);
-                }
-            }
-        }
-
-        if (participantsData != null)
-        {
-            foreach (string participant in participantsData.Keys)
-            {
-                if (!string.IsNullOrWhiteSpace(participant))
-                {
-                    userNames.Add(participant);
-                }
-            }
-        }
-        
-        return userNames.Select(userName =>
-        {
-            SwarmApiParticipantDetail? participantData = null;
-            if (participantsData != null && participantsData.TryGetValue(userName, out JsonElement rawElement))
-            {
-                participantData = SwarmApiParticipantDetail.FromJsonElement(rawElement);
-            }
-            bool isRequired = IsRequiredParticipant(participantData?.Required);
-            SwarmVote vote = ParseParticipantVote(participantData?.Vote);
-
-            return new SwarmReviewParticipant
-            {
-                User = userName,
-                Role = string.Equals(userName, author, StringComparison.Ordinal)
-                    ? SwarmParticipantRole.Author
-                    : isRequired
-                        ? SwarmParticipantRole.RequiredReviewer
-                        : SwarmParticipantRole.Reviewer,
-                Vote = vote,
-                Required = isRequired
-            };
-        }).ToList();
-    }
-
-    private static bool IsRequiredParticipant(JsonElement? requiredElement)
-    {
-        if (requiredElement == null)
-        {
-            return false;
-        }
-
-        JsonElement value = requiredElement.Value;
-        return value.ValueKind switch
-        {
-            JsonValueKind.True => true,
-            JsonValueKind.False => false,
-            JsonValueKind.String => value.GetString() switch
-            {
-                "1" => true,
-                string s when bool.TryParse(s, out bool parsed) => parsed,
-                _ => false
-            },
-            JsonValueKind.Number => value.TryGetInt32(out int numberValue) && numberValue != 0,
-            _ => false
-        };
-    }
-
-    private static SwarmVote ParseParticipantVote(JsonElement? voteElement)
-    {
-        if (voteElement == null || voteElement.Value.ValueKind != JsonValueKind.Object)
-        {
-            return SwarmVote.None;
-        }
-
-        JsonElement voteObject = voteElement.Value;
-        if (!voteObject.TryGetProperty("value", out JsonElement valueElement))
-        {
-            return SwarmVote.None;
-        }
-
-        if (!valueElement.TryGetInt32(out int numericVote))
-        {
-            return SwarmVote.None;
-        }
-
-        if (numericVote > 0)
-        {
-            return SwarmVote.Up;
-        }
-
-        if (numericVote < 0)
-        {
-            return SwarmVote.Down;
-        }
-
-        return SwarmVote.None;
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -1921,7 +1530,7 @@ public class SwarmService : ISwarmService
         public List<SwarmApiReview>? Review { get; set; }
     }
     
-    private class SwarmApiReview
+    internal class SwarmApiReview
     {
         public int Id { get; set; }
         public string? Author { get; set; }
@@ -1942,12 +1551,12 @@ public class SwarmService : ISwarmService
         public List<string>? Groups { get; set; }
     }
     
-    private class SwarmApiComments
+    internal class SwarmApiComments
     {
         public int Count { get; set; }
     }
     
-    private class SwarmApiVotes
+    internal class SwarmApiVotes
     {
         public int Up { get; set; }
         public int Down { get; set; }
