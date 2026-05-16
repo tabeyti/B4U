@@ -17,10 +17,17 @@ public static class AppBrushKeys
     public const string SurfaceRaised = "AppBrush.Surface.Raised";
     public const string SurfaceSubtle = "AppBrush.Surface.Subtle";
     public const string SurfaceOverlay = "AppBrush.Surface.Overlay";
+    public const string SurfaceAppPrimary = "AppBrush.Surface.AppPrimary";
+    public const string SurfaceAppPrimaryPalette0 = "AppBrush.Surface.AppPrimary.Palette0";
+    public const string SurfaceAppPrimaryPalette1 = "AppBrush.Surface.AppPrimary.Palette1";
+    public const string SurfaceAppPrimaryPalette2 = "AppBrush.Surface.AppPrimary.Palette2";
+    public const string SurfaceAppPrimaryPalette3 = "AppBrush.Surface.AppPrimary.Palette3";
+    public const string SurfaceAppPrimaryPalette4 = "AppBrush.Surface.AppPrimary.Palette4";
 
     // ── Border ───────────────────────────────────────────────────────
     public const string BorderDefault = "AppBrush.Border.Default";
     public const string BorderSubtle = "AppBrush.Border.Subtle";
+    public const string BorderSubtleExtra = "AppBrush.Border.SubtleExtra";
     public const string BorderEmphasis = "AppBrush.Border.Emphasis";
     public const string BorderEmphasisSubtle = "AppBrush.Border.Emphasis.Subtle";
 

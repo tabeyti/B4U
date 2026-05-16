@@ -16,10 +16,12 @@
              x:Name="Root">
     <UserControl.Resources>
         <DataTemplate x:Key="CommentNodeTemplate" x:DataType="ctl:CommentNode">
-            <StackPanel Spacing="2">
-                <Border Padding="8" Margin="0,2"
-                        BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
-                        BorderThickness="1 0 0 0"
+            <StackPanel Spacing="6">
+                <Border Padding="8" 
+                        BorderBrush="{DynamicResource AppBrush.Accent.SecondaryLight}"
+                        Background="{DynamicResource AppBrush.Border.SubtleExtra}"
+                        BorderThickness="3 0 0 0"
+                        CornerRadius="5"
                         DataContext="{Binding Comment}">
                     <StackPanel Spacing="2">
                         <Grid ColumnDefinitions="*,Auto">
@@ -187,91 +189,99 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Border Padding="10" Margin="0,10"
+    <!--Root comment-->
+    <Border Padding="10" Margin="0"
             BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
             BorderThickness="0 0 0 1"
             DataContext="{Binding #Root.Thread}"
             x:DataType="crm:CodeReviewThread">
         <StackPanel Spacing="4">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <HyperlinkButton Content="{Binding RootComment.Author}"
-                                 Command="{Binding #Root.NavigateToUserCommand}"
-                                 VerticalAlignment="Center"
-                                 CommandParameter="{Binding RootComment.Author}"
-                                 FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold" Padding="0"
-                                 IsVisible="{Binding #Root.NavigateToUserCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <TextBlock Text="{Binding RootComment.Author}"
-                           VerticalAlignment="Center"
-                           FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                           IsVisible="{Binding #Root.NavigateToUserCommand, Converter={x:Static ObjectConverters.IsNull}}" />
-                <TextBlock Text="{Binding RootComment.CreatedUtc, StringFormat='{}{0:MMM dd, HH:mm}'}"
-                           FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center" />
-                <Button Content="Reply"
-                        Theme="{StaticResource BorderlessButton}"
-                        Padding="4,0"
-                        FontSize="{DynamicResource AppVar.FontSize.Small}"
-                        Command="{Binding #Root.ReplyCommand}"
-                        CommandParameter="{Binding RootComment.CommentId}" />
-                <Button Classes="Flat" Padding="4,0"
-                        Theme="{StaticResource BorderlessButton}"
-                        ToolTip.Tip="Edit comment"
-                        Click="OnEditCommentClicked">
-                    <Button.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="RootComment.IsOwnComment" />
-                            <Binding Path="#Root.ShowCommentActions" />
-                        </MultiBinding>
-                    </Button.IsVisible>
-                    <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"
-                            FontSize="{DynamicResource AppVar.FontSize.Small}" />
-                </Button>
-                <Button Classes="Flat" Padding="4,0"
-                        Theme="{StaticResource BorderlessButton}"
-                        ToolTip.Tip="Delete comment"
-                        Click="OnDeleteCommentClicked">
-                    <Button.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="RootComment.IsOwnComment" />
-                            <Binding Path="#Root.ShowCommentActions" />
-                        </MultiBinding>
-                    </Button.IsVisible>
-                    <i:Icon Value="{DynamicResource AppIcon.Action.Delete}"
-                            FontSize="{DynamicResource AppVar.FontSize.Small}" />
-                </Button>
+            <Border BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                    Padding="10"
+                    CornerRadius="5"
+                    Background="{DynamicResource AppBrush.Border.Subtle}"
+                    BorderThickness="3 0 0 0">
+                <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <HyperlinkButton Content="{Binding RootComment.Author}"
+                                         Command="{Binding #Root.NavigateToUserCommand}"
+                                         VerticalAlignment="Center"
+                                         CommandParameter="{Binding RootComment.Author}"
+                                         FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold" Padding="0"
+                                         IsVisible="{Binding #Root.NavigateToUserCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Text="{Binding RootComment.Author}"
+                                   VerticalAlignment="Center"
+                                   FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                   IsVisible="{Binding #Root.NavigateToUserCommand, Converter={x:Static ObjectConverters.IsNull}}" />
+                        <TextBlock Text="{Binding RootComment.CreatedUtc, StringFormat='{}{0:MMM dd, HH:mm}'}"
+                                   FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center" />
+                        <Button Content="Reply"
+                                Theme="{StaticResource BorderlessButton}"
+                                Padding="4,0"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                Command="{Binding #Root.ReplyCommand}"
+                                CommandParameter="{Binding RootComment.CommentId}" />
+                        <Button Classes="Flat" Padding="4,0"
+                                Theme="{StaticResource BorderlessButton}"
+                                ToolTip.Tip="Edit comment"
+                                Click="OnEditCommentClicked">
+                            <Button.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="RootComment.IsOwnComment" />
+                                    <Binding Path="#Root.ShowCommentActions" />
+                                </MultiBinding>
+                            </Button.IsVisible>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                        </Button>
+                        <Button Classes="Flat" Padding="4,0"
+                                Theme="{StaticResource BorderlessButton}"
+                                ToolTip.Tip="Delete comment"
+                                Click="OnDeleteCommentClicked">
+                            <Button.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="RootComment.IsOwnComment" />
+                                    <Binding Path="#Root.ShowCommentActions" />
+                                </MultiBinding>
+                            </Button.IsVisible>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Delete}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                        </Button>
 
-                <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center">
-                    <TextBlock.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="#Root.ShowLineBadge" />
-                            <Binding Path="DisplayLine" />
-                        </MultiBinding>
-                    </TextBlock.IsVisible>
-                    <TextBlock.Text>
-                        <MultiBinding StringFormat="Line {0}">
-                            <Binding Path="DisplayLine" />
-                        </MultiBinding>
-                    </TextBlock.Text>
-                </TextBlock>
+                        <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center">
+                            <TextBlock.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="#Root.ShowLineBadge" />
+                                    <Binding Path="DisplayLine" />
+                                </MultiBinding>
+                            </TextBlock.IsVisible>
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="Line {0}">
+                                    <Binding Path="DisplayLine" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
 
-                <Label Theme="{StaticResource TagLabel}"
-                       Content="Task"
-                       Padding="3,0"
-                       VerticalAlignment="Center"
-                       Classes="Ghost Orange">
-                    <Label.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="#Root.ShowTaskBadge" />
-                            <Binding Path="HasUnresolvedTask" />
-                        </MultiBinding>
-                    </Label.IsVisible>
-                </Label>
-            </StackPanel>
-
-            <md:MarkdownRenderer Margin="0,2,0,0">
-                <Interaction.Behaviors>
-                    <behav:MarkdownTextBehavior Text="{Binding RootComment.Body}" />
-                </Interaction.Behaviors>
-            </md:MarkdownRenderer>
+                        <Label Theme="{StaticResource TagLabel}"
+                               Content="Task"
+                               Padding="3,0"
+                               VerticalAlignment="Center"
+                               Classes="Ghost Orange">
+                            <Label.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="#Root.ShowTaskBadge" />
+                                    <Binding Path="HasUnresolvedTask" />
+                                </MultiBinding>
+                            </Label.IsVisible>
+                        </Label>
+                    </StackPanel>
+                    <md:MarkdownRenderer Margin="0,2,0,0">
+                        <Interaction.Behaviors>
+                            <behav:MarkdownTextBehavior Text="{Binding RootComment.Body}" />
+                        </Interaction.Behaviors>
+                    </md:MarkdownRenderer>
+                </StackPanel>
+            </Border>
 
             <ItemsControl ItemsSource="{Binding #Root.NestedReplies}" Margin="16,4,0,0">
                 <ItemsControl.ItemTemplate>

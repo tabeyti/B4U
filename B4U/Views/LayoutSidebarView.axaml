@@ -28,7 +28,7 @@
         </Style>
     </UserControl.Styles>
 
-    <Border Background="{DynamicResource RibbonBackgroundColor}">
+    <Border Background="{DynamicResource AppBrush.Surface.AppPrimary}">
         <Grid RowDefinitions="Auto,Auto">
             <ItemsControl ItemsSource="{Binding Layouts}" Margin="0 6 0 0">
                 <ItemsControl.ItemTemplate>

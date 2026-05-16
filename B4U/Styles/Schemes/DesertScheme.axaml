@@ -9,14 +9,21 @@
         <ResourceInclude Source="avares://B4U/Styles/Tokens/HighContrastOverrides.axaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- Ribbon background shader colors (Desert) -->
-    <!-- <Color x:Key="RibbonBackgroundColor">#b88561</Color> -->
-    <Color x:Key="RibbonBackgroundColor">#e0a175</Color>
-    <Color x:Key="RibbonPalette0Color">#724222</Color>
-    <Color x:Key="RibbonPalette1Color">#8C522A</Color>
-    <Color x:Key="RibbonPalette2Color">#A76431</Color>
-    <Color x:Key="RibbonPalette3Color">#C07939</Color>
-    <Color x:Key="RibbonPalette4Color">#DA9345</Color>
+    <!-- App primary/ribbon brushes (Desert) -->
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary" Color="#e0a175" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette0" Color="#724222" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette1" Color="#8C522A" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette2" Color="#A76431" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette3" Color="#C07939" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette4" Color="#DA9345" />
+
+    <!-- Backward compatibility aliases -->
+    <StaticResource x:Key="RibbonBackgroundColor" ResourceKey="AppBrush.Surface.AppPrimary" />
+    <StaticResource x:Key="RibbonPalette0Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette0" />
+    <StaticResource x:Key="RibbonPalette1Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette1" />
+    <StaticResource x:Key="RibbonPalette2Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette2" />
+    <StaticResource x:Key="RibbonPalette3Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette3" />
+    <StaticResource x:Key="RibbonPalette4Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette4" />
 
     <!-- ListBox hover/selection overlays tuned for Desert -->
     <SolidColorBrush x:Key="ListBoxItemPointeroverBackground" Color="#338C522A" />

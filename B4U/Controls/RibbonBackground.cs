@@ -20,12 +20,12 @@ namespace B4U.Controls;
 /// </summary>
 public class RibbonBackground : Control
 {
-    private const string RibbonBackgroundColorKey = "RibbonBackgroundColor";
-    private const string RibbonPalette0ColorKey = "RibbonPalette0Color";
-    private const string RibbonPalette1ColorKey = "RibbonPalette1Color";
-    private const string RibbonPalette2ColorKey = "RibbonPalette2Color";
-    private const string RibbonPalette3ColorKey = "RibbonPalette3Color";
-    private const string RibbonPalette4ColorKey = "RibbonPalette4Color";
+    private const string RibbonBackgroundColorKey = "AppBrush.Surface.AppPrimary";
+    private const string RibbonPalette0ColorKey = "AppBrush.Surface.AppPrimary.Palette0";
+    private const string RibbonPalette1ColorKey = "AppBrush.Surface.AppPrimary.Palette1";
+    private const string RibbonPalette2ColorKey = "AppBrush.Surface.AppPrimary.Palette2";
+    private const string RibbonPalette3ColorKey = "AppBrush.Surface.AppPrimary.Palette3";
+    private const string RibbonPalette4ColorKey = "AppBrush.Surface.AppPrimary.Palette4";
 
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly DispatcherTimer _timer;

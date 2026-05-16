@@ -33,13 +33,21 @@
     <!-- Dock.Avalonia theme integration -->
     <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="{StaticResource SemiBackground2Color}" />
 
-    <!-- Ribbon background shader colors -->
-    <Color x:Key="RibbonBackgroundColor">#0e0c33</Color>
-    <Color x:Key="RibbonPalette0Color">#482870</Color>
-    <Color x:Key="RibbonPalette1Color">#603494</Color>
-    <Color x:Key="RibbonPalette2Color">#7A3FB4</Color>
-    <Color x:Key="RibbonPalette3Color">#954ED2</Color>
-    <Color x:Key="RibbonPalette4Color">#B26AE8</Color>
+    <!-- App primary/ribbon brushes -->
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary" Color="#0e0c33" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette0" Color="#482870" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette1" Color="#603494" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette2" Color="#7A3FB4" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette3" Color="#954ED2" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette4" Color="#B26AE8" />
+
+    <!-- Backward compatibility aliases -->
+    <StaticResource x:Key="RibbonBackgroundColor" ResourceKey="AppBrush.Surface.AppPrimary" />
+    <StaticResource x:Key="RibbonPalette0Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette0" />
+    <StaticResource x:Key="RibbonPalette1Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette1" />
+    <StaticResource x:Key="RibbonPalette2Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette2" />
+    <StaticResource x:Key="RibbonPalette3Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette3" />
+    <StaticResource x:Key="RibbonPalette4Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette4" />
 
     <!-- ================================================================ -->
     <!-- APP BRUSH ALIASES - Semantic brushes for B4U application code                   -->
@@ -58,6 +66,7 @@
     <!-- Border brushes -->
     <StaticResource x:Key="AppBrush.Border.Default" ResourceKey="SemiColorBorder" />
     <StaticResource x:Key="AppBrush.Border.Subtle" ResourceKey="SemiColorDisabledBorder" />
+    <StaticResource x:Key="AppBrush.Border.SubtleExtra" ResourceKey="SemiColorNavBackground" />
     <StaticResource x:Key="AppBrush.Border.Emphasis" ResourceKey="SemiViolet2Color" />
     <StaticResource x:Key="AppBrush.Border.Emphasis.Subtle" ResourceKey="SemiViolet0Color" />
 
@@ -68,6 +77,9 @@
     <StaticResource x:Key="AppBrush.Accent.Foreground" ResourceKey="SemiColorPrimary" />
     <StaticResource x:Key="AppBrush.Accent.Interactive" ResourceKey="SemiOrange5" />
     <StaticResource x:Key="AppBrush.Accent.Subtle" ResourceKey="SemiColorPrimaryLight" />
+    <StaticResource x:Key="AppBrush.Accent.Secondary" ResourceKey="SemiColorSecondary" />
+    <StaticResource x:Key="AppBrush.Accent.SecondaryLight" ResourceKey="SemiColorSecondaryLight" />
+    <StaticResource x:Key="AppBrush.Accent.SecondaryActive" ResourceKey="SemiColorSecondaryActive" />
 
     <!-- Text brushes -->
     <StaticResource x:Key="AppBrush.Text.Primary" ResourceKey="SemiColorPrimary" />

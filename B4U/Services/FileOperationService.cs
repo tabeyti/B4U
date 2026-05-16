@@ -84,9 +84,16 @@ public class FileOperationService : IFileOperationService
 
         try
         {
-            var result = await _perforceService.ShelveAsync(targetChange, depotFiles);
+            ShelveFilesOutcome outcome = await _perforceService.ShelveDetailedAsync(targetChange, depotFiles);
+            await NotifyShelveIssuesAsync(targetChange, outcome.Issues);
+
+            IReadOnlyList<ShelveRecord> result = outcome.ShelvedFiles;
             var plan = new RefreshPlan().AddShelved(targetChange).AddPendingList(targetChange);
-            var msg = result.Count == 0 ? "No files shelved (check file states)." : $"Shelved {result.Count} file(s) to CL {targetChange}";
+            string? errorMessage = outcome.Issues
+                .FirstOrDefault(issue => issue.Severity == PerforceIssueSeverity.Error)?.Message;
+            var msg = result.Count == 0
+                ? errorMessage ?? "No files shelved (check file states)."
+                : $"Shelved {result.Count} file(s) to CL {targetChange}";
             return new CommandResult
             {
                 Success = result.Count > 0,
@@ -326,9 +333,16 @@ public class FileOperationService : IFileOperationService
                 return new CommandResult { Success = false, Message = $"No opened files in CL {changeId}." };
             }
 
-            var shelved = await _perforceService.ShelveAsync(changeId, files);
+            ShelveFilesOutcome outcome = await _perforceService.ShelveDetailedAsync(changeId, files);
+            await NotifyShelveIssuesAsync(changeId, outcome.Issues);
+
+            IReadOnlyList<ShelveRecord> shelved = outcome.ShelvedFiles;
             var plan = new RefreshPlan().AddShelved(changeId).AddPendingList(changeId);
-            var msg = shelved.Count == 0 ? "No files shelved." : $"Shelved {shelved.Count} file(s) in CL {changeId}";
+            string? errorMessage = outcome.Issues
+                .FirstOrDefault(issue => issue.Severity == PerforceIssueSeverity.Error)?.Message;
+            var msg = shelved.Count == 0
+                ? errorMessage ?? "No files shelved."
+                : $"Shelved {shelved.Count} file(s) in CL {changeId}";
             return new CommandResult
             {
                 Success = shelved.Count > 0,
@@ -476,5 +490,65 @@ public class FileOperationService : IFileOperationService
             AffectedCount = numSuccess,
             Refresh = refreshPlan
         };
+    }
+
+    private async Task NotifyShelveIssuesAsync(string changeId, IReadOnlyList<PerforceIssue> issues)
+    {
+        if (issues.Count == 0)
+        {
+            return;
+        }
+
+        bool isSwarmValidationFailure = HasSwarmShelveValidationFailure(issues);
+        if (isSwarmValidationFailure)
+        {
+            await _notificationService.NotifyError(
+                "Perforce server-side Swarm validation failed during shelve. The server could not contact or validate against Swarm. Check the Swarm trigger/container configuration and try again.",
+                "Swarm Validation Failed");
+        }
+
+        foreach (PerforceIssue issue in issues)
+        {
+            string title = issue.Target == null ? $"Shelve ({changeId})" : $"Shelve ({issue.Target})";
+            switch (issue.Severity)
+            {
+                case PerforceIssueSeverity.Warning:
+                    await _notificationService.NotifyWarning(issue.Message, title);
+                    break;
+                case PerforceIssueSeverity.Info:
+                    await _notificationService.NotifyInfo(issue.Message, title);
+                    break;
+                default:
+                    await _notificationService.NotifyError(issue.Message, title);
+                    break;
+            }
+        }
+    }
+
+    private static bool HasSwarmShelveValidationFailure(IEnumerable<PerforceIssue> issues)
+    {
+        bool hasShelveValidationFailed = false;
+        bool hasSwarmValidationFailed = false;
+
+        foreach (PerforceIssue issue in issues)
+        {
+            if (string.IsNullOrWhiteSpace(issue.Message))
+            {
+                continue;
+            }
+
+            if (issue.Message.Contains("shelve validation failed", StringComparison.OrdinalIgnoreCase))
+            {
+                hasShelveValidationFailed = true;
+            }
+
+            if (issue.Message.Contains("swarm", StringComparison.OrdinalIgnoreCase)
+                && issue.Message.Contains("validation failed", StringComparison.OrdinalIgnoreCase))
+            {
+                hasSwarmValidationFailed = true;
+            }
+        }
+
+        return hasShelveValidationFailed && hasSwarmValidationFailed;
     }
 }

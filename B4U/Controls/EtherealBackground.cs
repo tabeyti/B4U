@@ -19,7 +19,7 @@ namespace B4U.Controls;
 /// </summary>
 public class EtherealBackground : Control
 {
-    private const string RibbonBackgroundColorKey = "RibbonBackgroundColor";
+    private const string RibbonBackgroundColorKey = "AppBrush.Surface.AppPrimary";
 
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly DispatcherTimer _timer;

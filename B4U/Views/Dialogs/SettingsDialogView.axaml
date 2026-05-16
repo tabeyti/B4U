@@ -15,7 +15,7 @@
              d:DesignWidth="880"
              d:DesignHeight="560"
              x:DataType="vm:SettingsDialogViewModel"
-             Background="{DynamicResource RibbonBackgroundColor}"
+             Background="{DynamicResource AppBrush.Surface.AppPrimary}"
              x:Class="B4U.Views.Dialogs.SettingsDialogView"
              MinWidth="1024"
              MinHeight="768">

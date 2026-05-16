@@ -78,7 +78,7 @@ internal sealed class ShelvedFilesContextMenuBuilder : FileContextMenuBuilderBas
 
     private void AddBlameAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
     {
-        AddAsyncMenuItem(flyout, "Blame head revision", ToMenuIcon("AppIcon.Action.ShowInHistory"), depotFiles.Count == 1, async () =>
+        AddAsyncMenuItem(flyout, "Blame head revision", ToMenuIcon("AppIcon.Tool.Blame"), depotFiles.Count == 1, async () =>
         {
             if (depotFiles.Count == 1)
             {

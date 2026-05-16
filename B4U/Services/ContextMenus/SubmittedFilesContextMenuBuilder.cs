@@ -71,7 +71,7 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
     private void AddBlameAction(MenuFlyout flyout, IReadOnlyList<DescribeFile> describedFiles)
     {
         bool canRun = TryBuildSubmittedRevisionSpec(describedFiles, out string? revisionSpec);
-        AddAsyncMenuItem(flyout, "Blame at revision", ToMenuIcon("AppIcon.Action.ShowInHistory"), canRun, async () =>
+        AddAsyncMenuItem(flyout, "Blame at revision", ToMenuIcon("AppIcon.Tool.Blame"), canRun, async () =>
         {
             if (canRun && !string.IsNullOrWhiteSpace(revisionSpec))
             {

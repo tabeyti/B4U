@@ -547,7 +547,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         AddAsyncMenuItem(
             flyout,
             "Blame",
-            ToMenuIcon("AppIcon.Action.ShowInHistory"),
+            ToMenuIcon("AppIcon.Tool.Blame"),
             adapter.SelectedItems.Count == 1,
             async () =>
             {

@@ -19,11 +19,11 @@
         <!-- Header layout -->
         <Grid RowDefinitions="Auto,Auto">
             <!-- Top spacer - controlled by styles -->
-            <Border x:Name="TopSpacer" Grid.Row="0" Background="{DynamicResource RibbonBackgroundColor}"
+            <Border x:Name="TopSpacer" Grid.Row="0" Background="{DynamicResource AppBrush.Surface.AppPrimary}"
 					IsHitTestVisible="False"/>
             
 			<!--Background Animation-->
-            <!--<Border Background="{DynamicResource RibbonBackgroundColor}" Grid.Row="1" IsHitTestVisible="False"/>-->
+            <!--<Border Background="{DynamicResource AppBrush.Surface.AppPrimary}" Grid.Row="1" IsHitTestVisible="False"/>-->
             <Panel Grid.Row="1" IsHitTestVisible="False">
 			    <ctrls:RibbonBackground Opacity="1"/>
                 <ctrls:EtherealBackground Opacity="1"/>

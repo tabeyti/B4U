@@ -84,7 +84,7 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
 
     private void AddBlameAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
     {
-        AddAsyncMenuItem(flyout, "Blame", ToMenuIcon("AppIcon.Action.ShowInHistory"), depotFiles.Count == 1, async () =>
+        AddAsyncMenuItem(flyout, "Blame", ToMenuIcon("AppIcon.Tool.Blame"), depotFiles.Count == 1, async () =>
         {
             if (depotFiles.Count == 1)
             {

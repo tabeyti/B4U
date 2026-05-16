@@ -5,7 +5,7 @@
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="300"
              xmlns:vm="using:B4U.ViewModels"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
-             Background="{DynamicResource RibbonBackgroundColor}"
+             Background="{DynamicResource AppBrush.Surface.AppPrimary}"
              x:DataType="vm:ToolSwitcherViewModel"
              Focusable="True"
              x:Class="B4U.Views.ToolSwitcherView">

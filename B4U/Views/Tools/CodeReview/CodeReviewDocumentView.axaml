@@ -326,7 +326,8 @@
 
                             <!-- Review-level comment threads -->
                             <Border Padding="14" CornerRadius="6"
-                                    Background="{DynamicResource AppBrush.Fill.Subtle}"
+                                    BorderBrush="{DynamicResource AppBrush.Fill.Subtle}"
+                                    BorderThickness="1"
                                     DataContext="{Binding ThreadsVm}"
                                     x:DataType="cr:CodeReviewThreadsViewModel">
                                 <StackPanel Spacing="8">

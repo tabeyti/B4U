@@ -708,7 +708,8 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
 
                 if (shelveOutcome.HasErrors)
                 {
-                    PerforceIssue? swarmIssue = shelveOutcome.Issues.FirstOrDefault(issue => IsServerSideSwarmShelveValidationFailure(issue.Message));
+                    PerforceIssue? swarmIssue = shelveOutcome.Issues.FirstOrDefault(issue => IsServerSideSwarmShelveValidationFailure(issue.Message))
+                        ?? (HasServerSideSwarmShelveValidationFailure(shelveOutcome.Issues) ? shelveOutcome.Issues.FirstOrDefault() : null);
                     if (swarmIssue != null)
                     {
                         _logger.Error("Perforce server-side Swarm validation failed while shelving files for review: {Message}", swarmIssue.Message);
@@ -788,9 +789,37 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
             return false;
         }
 
-        return message.Contains("Shelve validation failed", StringComparison.OrdinalIgnoreCase)
-            && message.Contains("'swarm' validation failed", StringComparison.OrdinalIgnoreCase)
-            && message.Contains("Call to Swarm failed", StringComparison.OrdinalIgnoreCase);
+        bool hasShelveValidationFailed = message.Contains("shelve validation failed", StringComparison.OrdinalIgnoreCase);
+        bool hasSwarmValidationFailed = message.Contains("swarm", StringComparison.OrdinalIgnoreCase)
+            && message.Contains("validation failed", StringComparison.OrdinalIgnoreCase);
+        return hasShelveValidationFailed && hasSwarmValidationFailed;
+    }
+
+    private static bool HasServerSideSwarmShelveValidationFailure(IEnumerable<PerforceIssue> issues)
+    {
+        bool hasShelveValidationFailed = false;
+        bool hasSwarmValidationFailed = false;
+
+        foreach (PerforceIssue issue in issues)
+        {
+            if (string.IsNullOrWhiteSpace(issue.Message))
+            {
+                continue;
+            }
+
+            if (issue.Message.Contains("shelve validation failed", StringComparison.OrdinalIgnoreCase))
+            {
+                hasShelveValidationFailed = true;
+            }
+
+            if (issue.Message.Contains("swarm", StringComparison.OrdinalIgnoreCase)
+                && issue.Message.Contains("validation failed", StringComparison.OrdinalIgnoreCase))
+            {
+                hasSwarmValidationFailed = true;
+            }
+        }
+
+        return hasShelveValidationFailed && hasSwarmValidationFailed;
     }
 
     // Expose RequestClose for the OnOKAsync override

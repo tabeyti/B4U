@@ -3,8 +3,10 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Media.Imaging;
 using B4U.Perforce;
 using B4U.Services.Avatars;
@@ -98,6 +100,16 @@ public class UserAvatarService : IUserAvatarService
 
             Bitmap? providerAvatar = await FetchFromProvidersAsync(email, username, size, cancellationToken)
                 .ConfigureAwait(false);
+
+            // Some providers can return a syntactically valid image that is fully transparent
+            // (for example, Gravatar/Swarm "blank" defaults). Treat those as "no avatar"
+            // so we still display a usable initials fallback.
+            if (providerAvatar != null && IsFullyTransparent(providerAvatar))
+            {
+                _logger.Debug("Provider avatar for {User} was fully transparent; using initials fallback",
+                    username ?? email ?? "unknown");
+                providerAvatar = null;
+            }
 
             // Use provider avatar or generate fallback with initials
             Bitmap avatar = providerAvatar ?? InitialsAvatarGenerator.Generate(username, fullName, size);
@@ -251,6 +263,40 @@ public class UserAvatarService : IUserAvatarService
     private static string BuildCacheKey(string? email, string? username, int size)
     {
         return $"{email?.ToLowerInvariant() ?? string.Empty}|{username?.ToLowerInvariant() ?? string.Empty}|{size}";
+    }
+
+    private static bool IsFullyTransparent(Bitmap bitmap)
+    {
+        int width = bitmap.PixelSize.Width;
+        int height = bitmap.PixelSize.Height;
+        if (width <= 0 || height <= 0)
+        {
+            return true;
+        }
+
+        int stride = checked(width * 4);
+        int bufferSize = checked(stride * height);
+        byte[] buffer = new byte[bufferSize];
+        GCHandle handle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+        try
+        {
+            bitmap.CopyPixels(new PixelRect(0, 0, width, height), handle.AddrOfPinnedObject(), bufferSize, stride);
+
+            // BGRA/RGBA layouts both place alpha at every 4th byte index 3.
+            for (int i = 3; i < buffer.Length; i += 4)
+            {
+                if (buffer[i] != 0)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        finally
+        {
+            handle.Free();
+        }
     }
 
     private sealed class CacheEntry

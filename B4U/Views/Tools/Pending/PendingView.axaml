@@ -246,7 +246,7 @@
                     </Style>
                     <Style Selector="Border.PendingChangeRow.Default">
                         <Setter Property="Background"
-                                Value="{DynamicResource RibbonBackgroundColor}" />
+                                Value="{DynamicResource AppBrush.Surface.AppPrimary}" />
                         <Setter Property="BorderBrush"
                                 Value="{DynamicResource SemiColorDisabledBorder}" />
                         <Setter Property="BorderThickness"
