@@ -799,25 +799,25 @@
                                         Command="{Binding ApproveCommand}"
                                         IsVisible="{Binding CanApprove}"
                                         IsEnabled="{Binding !IsActionBusy}"
-                                        Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                        Classes="Flat Small" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
                                 <Button Content="Needs Revision" Margin="0,0,4,4"
                                         Theme="{DynamicResource OutlineButton}"
                                         Command="{Binding RequestRevisionsCommand}"
                                         IsVisible="{Binding CanRequestRevisions}"
                                         IsEnabled="{Binding !IsActionBusy}"
-                                        Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                        Classes="Flat Small" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
                                 <Button Content="Reject" Margin="0,0,4,4"
                                         Theme="{DynamicResource OutlineButton}"
                                         Command="{Binding RejectCommand}"
                                         IsVisible="{Binding CanReject}"
                                         IsEnabled="{Binding !IsActionBusy}"
-                                        Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                        Classes="Flat Small" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
                                 <Button Content="Archive" Margin="0,0,4,4"
                                         Theme="{DynamicResource OutlineButton}"
                                         Command="{Binding ArchiveCommand}"
                                         IsVisible="{Binding CanArchive}"
                                         IsEnabled="{Binding !IsActionBusy}"
-                                        Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                        Classes="Flat Small" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
                             </WrapPanel>
                             <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,0" HorizontalAlignment="Center">
                                 <Button Margin="0,0,4,0"
@@ -825,14 +825,30 @@
                                         Theme="{DynamicResource BorderlessButton}"
                                         IsEnabled="{Binding !IsActionBusy}"
                                         ToolTip.Tip="Vote Up">
-                                    <i:Icon Value="mdi-thumb-up-outline" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                    <Grid>
+                                        <i:Icon Value="{DynamicResource AppIcon.Action.ThumbUpOutline}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                                IsVisible="{Binding !HasCurrentUserVotedUp}" />
+                                        <i:Icon Value="{DynamicResource AppIcon.Action.ThumbUp}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                                Foreground="{DynamicResource AppBrush.Success}"
+                                                IsVisible="{Binding HasCurrentUserVotedUp}" />
+                                    </Grid>
                                 </Button>
                                 <Button Margin="0,0,4,0"
                                         Command="{Binding VoteDownCommand}"
                                         Theme="{DynamicResource BorderlessButton}"
                                         IsEnabled="{Binding !IsActionBusy}"
                                         ToolTip.Tip="Vote Down">
-                                    <i:Icon Value="mdi-thumb-down-outline" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                    <Grid>
+                                        <i:Icon Value="{DynamicResource AppIcon.Action.ThumbDownOutline}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                                IsVisible="{Binding !HasCurrentUserVotedDown}" />
+                                        <i:Icon Value="{DynamicResource AppIcon.Action.ThumbDown}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                                Foreground="{DynamicResource AppBrush.Danger}"
+                                                IsVisible="{Binding HasCurrentUserVotedDown}" />
+                                    </Grid>
                                 </Button>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4" Margin="0,4,0,0">

@@ -10,6 +10,7 @@ using ReactiveUI.SourceGenerators;
 using Serilog;
 using B4U.Models;
 using B4U.Models.CodeReview;
+using B4U.Models.Swarm;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools;
 
@@ -74,6 +75,8 @@ public partial class CodeReviewDocumentViewModel : Document
 
     public bool CanJoin => ReviewDetail != null && !IsCurrentUserParticipant && !IsActionBusy;
     public bool CanLeave => ReviewDetail != null && IsCurrentUserParticipant && !IsCurrentUserAuthor && !IsActionBusy;
+    public bool HasCurrentUserVotedUp => GetCurrentUserVote() == SwarmVote.Up;
+    public bool HasCurrentUserVotedDown => GetCurrentUserVote() == SwarmVote.Down;
 
     /// <summary>
     /// Sub-viewmodel for the Files Changed tab (version selector + file list).
@@ -256,21 +259,19 @@ public partial class CodeReviewDocumentViewModel : Document
     [ReactiveCommand]
     private async Task VoteUpAsync()
     {
-        int? latestVersion = ReviewDetail?.Versions.Count > 0
-            ? ReviewDetail.Versions[^1].VersionNumber
-            : null;
+        string vote = HasCurrentUserVotedUp ? "clear" : "up";
+        int? latestVersion = GetLatestVersionNumber();
         await ExecuteReviewActionAsync("Vote Up",
-            () => _codeReviewService.VoteOnReviewAsync(ReviewId, "up", latestVersion));
+            () => _codeReviewService.VoteOnReviewAsync(ReviewId, vote, latestVersion));
     }
 
     [ReactiveCommand]
     private async Task VoteDownAsync()
     {
-        int? latestVersion = ReviewDetail?.Versions.Count > 0
-            ? ReviewDetail.Versions[^1].VersionNumber
-            : null;
+        string vote = HasCurrentUserVotedDown ? "clear" : "down";
+        int? latestVersion = GetLatestVersionNumber();
         await ExecuteReviewActionAsync("Vote Down",
-            () => _codeReviewService.VoteOnReviewAsync(ReviewId, "down", latestVersion));
+            () => _codeReviewService.VoteOnReviewAsync(ReviewId, vote, latestVersion));
     }
 
     [ReactiveCommand]
@@ -330,6 +331,28 @@ public partial class CodeReviewDocumentViewModel : Document
         this.RaisePropertyChanged(nameof(CanLeave));
         this.RaisePropertyChanged(nameof(IsCurrentUserParticipant));
         this.RaisePropertyChanged(nameof(IsCurrentUserAuthor));
+        this.RaisePropertyChanged(nameof(HasCurrentUserVotedUp));
+        this.RaisePropertyChanged(nameof(HasCurrentUserVotedDown));
+    }
+
+    private SwarmVote GetCurrentUserVote()
+    {
+        if (ReviewDetail == null || string.IsNullOrWhiteSpace(_codeReviewService.CurrentUser))
+        {
+            return SwarmVote.None;
+        }
+
+        CodeReviewParticipant? participant = ReviewDetail.Participants.FirstOrDefault(p =>
+            string.Equals(p.User, _codeReviewService.CurrentUser, StringComparison.OrdinalIgnoreCase));
+
+        return participant?.Vote ?? SwarmVote.None;
+    }
+
+    private int? GetLatestVersionNumber()
+    {
+        return ReviewDetail?.Versions.Count > 0
+            ? ReviewDetail.Versions[^1].VersionNumber
+            : null;
     }
 
     /// <summary>

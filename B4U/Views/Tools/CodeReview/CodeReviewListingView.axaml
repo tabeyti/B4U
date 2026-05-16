@@ -24,15 +24,21 @@
         <Border Grid.Row="0" Padding="12,8" BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Orientation="Horizontal" Spacing="4">
-                    <Button Content="My Reviews"
-                            Command="{Binding SetFilterMyReviewsCommand}"
-                            Classes="Flat" Padding="10,6" />
-                    <Button Content="Needs My Review"
-                            Command="{Binding SetFilterNeedsMyReviewCommand}"
-                            Classes="Flat" Padding="10,6" />
-                    <Button Content="Recent"
-                            Command="{Binding SetFilterRecentCommand}"
-                            Classes="Flat" Padding="10,6" />
+                    <RadioButton Content="My Reviews"
+                                 GroupName="ListingFilterPresets"
+                                 Theme="{DynamicResource PureCardRadioButton}"
+                                 Command="{Binding SetFilterMyReviewsCommand}"
+                                 Padding="10,6" />
+                    <RadioButton Content="Needs My Review"
+                                 GroupName="ListingFilterPresets"
+                                 Theme="{DynamicResource PureCardRadioButton}"
+                                 Command="{Binding SetFilterNeedsMyReviewCommand}"
+                                 Padding="10,6" />
+                    <RadioButton Content="Recent"
+                                 GroupName="ListingFilterPresets"
+                                 Theme="{DynamicResource PureCardRadioButton}"
+                                 Command="{Binding SetFilterRecentCommand}"
+                                 Padding="10,6" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
                     <TextBox PlaceholderText="Go to review #"
