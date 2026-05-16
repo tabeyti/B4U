@@ -12,7 +12,6 @@ using B4U.Services.Base;
 using B4U.ViewModels;
 using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.Pending;
-using Splat;
 using ILogger = Serilog.ILogger;
 
 namespace B4U.Services;
@@ -25,13 +24,34 @@ public class RefreshCoordinator : IRefreshCoordinator
     private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
     private readonly SemaphoreSlim _visibleRefreshGate = new(1, 1);
+    private readonly Func<PendingViewModel> _pendingViewModelFactory;
+    private readonly Func<OpenedFilesGridViewModel> _openedFilesGridViewModelFactory;
+    private readonly Func<ShelvedFilesGridViewModel> _shelvedFilesGridViewModelFactory;
+    private readonly Func<NavToolViewModel> _navToolViewModelFactory;
+    private readonly Func<HistoryToolViewModel> _historyToolViewModelFactory;
+    private readonly Func<UsersToolViewModel> _usersToolViewModelFactory;
+    private readonly Func<WorkspacesToolViewModel> _workspacesToolViewModelFactory;
 
     public RefreshCoordinator(
         ILogger logger,
-        PerforceService perforceService)
+        PerforceService perforceService,
+        Func<PendingViewModel> pendingViewModelFactory,
+        Func<OpenedFilesGridViewModel> openedFilesGridViewModelFactory,
+        Func<ShelvedFilesGridViewModel> shelvedFilesGridViewModelFactory,
+        Func<NavToolViewModel> navToolViewModelFactory,
+        Func<HistoryToolViewModel> historyToolViewModelFactory,
+        Func<UsersToolViewModel> usersToolViewModelFactory,
+        Func<WorkspacesToolViewModel> workspacesToolViewModelFactory)
     {
         _logger = logger;
         _perforceService = perforceService;
+        _pendingViewModelFactory = pendingViewModelFactory;
+        _openedFilesGridViewModelFactory = openedFilesGridViewModelFactory;
+        _shelvedFilesGridViewModelFactory = shelvedFilesGridViewModelFactory;
+        _navToolViewModelFactory = navToolViewModelFactory;
+        _historyToolViewModelFactory = historyToolViewModelFactory;
+        _usersToolViewModelFactory = usersToolViewModelFactory;
+        _workspacesToolViewModelFactory = workspacesToolViewModelFactory;
     }
 
     /// <inheritdoc />
@@ -279,24 +299,17 @@ public class RefreshCoordinator : IRefreshCoordinator
         return toolViewModel.IsActive || toolViewModel.IsSelected;
     }
 
-    private static PendingViewModel GetPendingViewModel() =>
-        Locator.Current.GetService<PendingViewModel>() ?? throw new InvalidOperationException("Unable to resolve Pending tool.");
+    private PendingViewModel GetPendingViewModel() => _pendingViewModelFactory();
 
-    private static OpenedFilesGridViewModel GetOpenedFilesGridViewModel() =>
-        Locator.Current.GetService<OpenedFilesGridViewModel>() ?? throw new InvalidOperationException("Unable to resolve Opened Files grid.");
+    private OpenedFilesGridViewModel GetOpenedFilesGridViewModel() => _openedFilesGridViewModelFactory();
 
-    private static ShelvedFilesGridViewModel GetShelvedFilesGridViewModel() =>
-        Locator.Current.GetService<ShelvedFilesGridViewModel>() ?? throw new InvalidOperationException("Unable to resolve Shelved Files grid.");
+    private ShelvedFilesGridViewModel GetShelvedFilesGridViewModel() => _shelvedFilesGridViewModelFactory();
 
-    private static NavToolViewModel GetNavToolViewModel() =>
-        Locator.Current.GetService<NavToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Navigator tool.");
+    private NavToolViewModel GetNavToolViewModel() => _navToolViewModelFactory();
 
-    private static HistoryToolViewModel GetHistoryToolViewModel() =>
-        Locator.Current.GetService<HistoryToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve History tool.");
+    private HistoryToolViewModel GetHistoryToolViewModel() => _historyToolViewModelFactory();
 
-    private static UsersToolViewModel GetUsersToolViewModel() =>
-        Locator.Current.GetService<UsersToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Users tool.");
+    private UsersToolViewModel GetUsersToolViewModel() => _usersToolViewModelFactory();
 
-    private static WorkspacesToolViewModel GetWorkspacesToolViewModel() =>
-        Locator.Current.GetService<WorkspacesToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Workspaces tool.");
+    private WorkspacesToolViewModel GetWorkspacesToolViewModel() => _workspacesToolViewModelFactory();
 }

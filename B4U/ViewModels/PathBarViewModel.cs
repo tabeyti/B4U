@@ -31,6 +31,7 @@ public partial class PathBarViewModel : ViewModelBase
     private readonly PerforceService _perforceService;
     private readonly AppState _appState;
     private readonly NavToolViewModel _navToolViewModel;
+    private readonly Func<DockFactory> _dockFactoryFactory;
 
     /// <summary>
     /// The current text displayed in the path bar.
@@ -73,13 +74,15 @@ public partial class PathBarViewModel : ViewModelBase
         PerforceService perforceService,
         AppState appState,
         UserSettings userSettings,
-        NavToolViewModel navToolViewModel)
+        NavToolViewModel navToolViewModel,
+        Func<DockFactory> dockFactoryFactory)
     {
         _logger = logger;
         _perforceService = perforceService;
         _appState = appState;
         _navToolViewModel = navToolViewModel;
         _userSettings = userSettings;
+        _dockFactoryFactory = dockFactoryFactory;
 
         // Initialize with current depot path
         PathText = _appState.CurrentDepotPath;
@@ -215,7 +218,7 @@ public partial class PathBarViewModel : ViewModelBase
         try
         {
             ShowToolOverride?.Invoke(_navToolViewModel);
-            (Splat.Locator.Current.GetService(typeof(DockFactory)) as DockFactory)?.ShowTool(_navToolViewModel);
+            TryShowNavTool();
 
             // Switch to depot mode if not already
             if (_navToolViewModel.SelectedNavMode != NavViewMode.Depot)
@@ -250,7 +253,7 @@ public partial class PathBarViewModel : ViewModelBase
         try
         {
             ShowToolOverride?.Invoke(_navToolViewModel);
-            (Splat.Locator.Current.GetService(typeof(DockFactory)) as DockFactory)?.ShowTool(_navToolViewModel);
+            TryShowNavTool();
 
             // Normalize the path
             localPath = Path.GetFullPath(localPath);
@@ -764,6 +767,18 @@ public partial class PathBarViewModel : ViewModelBase
         string normalizedRoot = Path.GetFullPath(workspaceRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
         return normalizedPath.Equals(normalizedRoot, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void TryShowNavTool()
+    {
+        try
+        {
+            _dockFactoryFactory().ShowTool(_navToolViewModel);
+        }
+        catch (Exception ex)
+        {
+            _logger.Debug(ex, "Could not activate Navigator tool from PathBar.");
+        }
     }
 
     [ReactiveCommand]

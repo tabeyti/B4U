@@ -12,7 +12,6 @@ using B4U.State;
 using B4U.ViewModels;
 using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.CodeReview;
-using Splat;
 using ILogger = Serilog.ILogger;
 
 namespace B4U.Services.Workflows;
@@ -27,6 +26,13 @@ public class ToolNavigationService : IToolNavigationService
     private readonly PerforceService _perforceService;
     private readonly ISwarmService _swarmService;
     private readonly INotificationService _notificationService;
+    private readonly Func<DockFactory> _dockFactoryFactory;
+    private readonly Func<NavToolViewModel> _navToolViewModelFactory;
+    private readonly Func<HistoryToolViewModel> _historyToolViewModelFactory;
+    private readonly Func<WorkspacesToolViewModel> _workspacesToolViewModelFactory;
+    private readonly Func<UsersToolViewModel> _usersToolViewModelFactory;
+    private readonly Func<ChangeDetailsToolViewModel> _changeDetailsToolViewModelFactory;
+    private readonly Func<CodeReviewToolViewModel> _codeReviewToolViewModelFactory;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ToolNavigationService"/> class.
@@ -36,13 +42,27 @@ public class ToolNavigationService : IToolNavigationService
         AppState appState,
         PerforceService perforceService,
         ISwarmService swarmService,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        Func<DockFactory> dockFactoryFactory,
+        Func<NavToolViewModel> navToolViewModelFactory,
+        Func<HistoryToolViewModel> historyToolViewModelFactory,
+        Func<WorkspacesToolViewModel> workspacesToolViewModelFactory,
+        Func<UsersToolViewModel> usersToolViewModelFactory,
+        Func<ChangeDetailsToolViewModel> changeDetailsToolViewModelFactory,
+        Func<CodeReviewToolViewModel> codeReviewToolViewModelFactory)
     {
         _logger = logger;
         _appState = appState;
         _perforceService = perforceService;
         _swarmService = swarmService;
         _notificationService = notificationService;
+        _dockFactoryFactory = dockFactoryFactory;
+        _navToolViewModelFactory = navToolViewModelFactory;
+        _historyToolViewModelFactory = historyToolViewModelFactory;
+        _workspacesToolViewModelFactory = workspacesToolViewModelFactory;
+        _usersToolViewModelFactory = usersToolViewModelFactory;
+        _changeDetailsToolViewModelFactory = changeDetailsToolViewModelFactory;
+        _codeReviewToolViewModelFactory = codeReviewToolViewModelFactory;
     }
 
     /// <inheritdoc />
@@ -246,26 +266,19 @@ public class ToolNavigationService : IToolNavigationService
         await blameToolViewModel.OpenRequestAsSnapshotAsync(request);
     }
 
-    private static NavToolViewModel GetNavToolViewModel() =>
-        Locator.Current.GetService<NavToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Navigator tool.");
+    private NavToolViewModel GetNavToolViewModel() => _navToolViewModelFactory();
 
-    private static HistoryToolViewModel GetHistoryToolViewModel() =>
-        Locator.Current.GetService<HistoryToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve History tool.");
+    private HistoryToolViewModel GetHistoryToolViewModel() => _historyToolViewModelFactory();
 
-    private static WorkspacesToolViewModel GetWorkspacesToolViewModel() =>
-        Locator.Current.GetService<WorkspacesToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Workspaces tool.");
+    private WorkspacesToolViewModel GetWorkspacesToolViewModel() => _workspacesToolViewModelFactory();
 
-    private static UsersToolViewModel GetUsersToolViewModel() =>
-        Locator.Current.GetService<UsersToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Users tool.");
+    private UsersToolViewModel GetUsersToolViewModel() => _usersToolViewModelFactory();
 
-    private static ChangeDetailsToolViewModel GetChangeDetailsToolViewModel() =>
-        Locator.Current.GetService<ChangeDetailsToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Change Details tool.");
+    private ChangeDetailsToolViewModel GetChangeDetailsToolViewModel() => _changeDetailsToolViewModelFactory();
 
-    private static CodeReviewToolViewModel GetCodeReviewToolViewModel() =>
-        Locator.Current.GetService<CodeReviewToolViewModel>() ?? throw new InvalidOperationException("Unable to resolve Code Review tool.");
+    private CodeReviewToolViewModel GetCodeReviewToolViewModel() => _codeReviewToolViewModelFactory();
 
-    private static DockFactory GetDockFactory() =>
-        Locator.Current.GetService<DockFactory>() ?? throw new InvalidOperationException("Unable to resolve DockFactory.");
+    private DockFactory GetDockFactory() => _dockFactoryFactory();
 
     /// <inheritdoc />
     public Task OpenReviewAsync(int reviewId)

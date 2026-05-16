@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using B4U.Models;
 using B4U.Services;
@@ -20,7 +21,14 @@ public class RefreshCoordinatorTests
     {
         return new RefreshCoordinator(
             new LoggerConfiguration().CreateLogger(),
-            null!); // PerforceService
+            null!, // PerforceService
+            () => throw new NotImplementedException(),
+            () => throw new NotImplementedException(),
+            () => throw new NotImplementedException(),
+            () => throw new NotImplementedException(),
+            () => throw new NotImplementedException(),
+            () => throw new NotImplementedException(),
+            () => throw new NotImplementedException());
     }
 
     #region ApplyRefreshPlanAsync Tests

@@ -70,7 +70,7 @@ public partial class ChangeGroupsViewModel : ViewModelBase
             // Only show groups matching current connection
             if (MatchesCurrentConnection(cg.ConnectionKey))
             {
-                var viewModel = new ChangeGroupItemViewModel(cg);
+                var viewModel = new ChangeGroupItemViewModel(cg, _userSettings);
                 
                 // Restore expansion state if it existed before
                 if (existingStates.TryGetValue(cg.Id, out var wasExpanded))
@@ -118,7 +118,7 @@ public partial class ChangeGroupsViewModel : ViewModelBase
         _userSettings.ChangeGroups.Add(model);
         _userSettings.Save();
 
-        var vm = new ChangeGroupItemViewModel(model);
+        var vm = new ChangeGroupItemViewModel(model, _userSettings);
         Groups.Add(vm);
 
         _selectedGroup = vm;

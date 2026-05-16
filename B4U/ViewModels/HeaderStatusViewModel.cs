@@ -9,7 +9,6 @@ using System;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using ReactiveUI.SourceGenerators;
-using Splat;
 using ILogger = Serilog.ILogger;
 
 namespace B4U.ViewModels;
@@ -27,6 +26,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
     private readonly IDialogService _dialogService;
     private readonly IUserAvatarService _avatarService;
     private readonly UserSettings _userSettings;
+    private readonly IRefreshCoordinator _refreshCoordinator;
 
     public HeaderStatusViewModel(
         ILogger logger,
@@ -35,13 +35,15 @@ public partial class HeaderStatusViewModel : ViewModelBase
         ConnectionManager connectionManager,
         INotificationService notificationService,
         IDialogService dialogService,
-        IUserAvatarService avatarService)
+        IUserAvatarService avatarService,
+        IRefreshCoordinator refreshCoordinator)
     {
         _logger = logger;
         _notificationService = notificationService;
         _dialogService = dialogService;
         _avatarService = avatarService;
         _userSettings = userSettings;
+        _refreshCoordinator = refreshCoordinator;
         AppState = appState;
         ConnManager = connectionManager;
 
@@ -122,13 +124,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
     {
         try
         {
-            if (Locator.Current.GetService<IRefreshCoordinator>() is not IRefreshCoordinator refreshCoordinator)
-            {
-                await _notificationService.NotifyError("Refresh service is unavailable.", "Refresh failed");
-                return;
-            }
-
-            await refreshCoordinator.RefreshVisibleToolsAsync();
+            await _refreshCoordinator.RefreshVisibleToolsAsync();
         }
         catch (Exception ex)
         {

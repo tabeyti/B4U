@@ -15,9 +15,9 @@ using B4U.Models.Search;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
 using B4U.State;
+using B4U.ViewModels;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
-using Splat;
 
 namespace B4U.ViewModels.Tools;
 
@@ -33,6 +33,7 @@ public partial class SearchToolViewModel : ToolViewModelBase
     private readonly IClipboardService _clipboardService;
     private readonly IToolNavigationService _toolNavigationService;
     private readonly HistoryToolViewModel _historyToolViewModel;
+    private readonly Func<DockFactory> _dockFactoryFactory;
     private readonly AppState _appState;
     private readonly UserSettings _userSettings;
     private CancellationTokenSource? _searchCancellation;
@@ -113,6 +114,7 @@ public partial class SearchToolViewModel : ToolViewModelBase
         IClipboardService clipboardService,
         IToolNavigationService toolNavigationService,
         HistoryToolViewModel historyToolViewModel,
+        Func<DockFactory> dockFactoryFactory,
         AppState appState,
         UserSettings userSettings)
     {
@@ -123,6 +125,7 @@ public partial class SearchToolViewModel : ToolViewModelBase
         _clipboardService = clipboardService;
         _toolNavigationService = toolNavigationService;
         _historyToolViewModel = historyToolViewModel;
+        _dockFactoryFactory = dockFactoryFactory;
         _appState = appState;
         _userSettings = userSettings;
 
@@ -297,10 +300,7 @@ public partial class SearchToolViewModel : ToolViewModelBase
                 return refreshed.Select(result => result.ChangeRecord).ToList();
             });
 
-        if (Locator.Current.GetService(typeof(DockFactory)) is DockFactory dockFactory)
-        {
-            dockFactory.ShowTool(_historyToolViewModel);
-        }
+        _dockFactoryFactory().ShowTool(_historyToolViewModel);
     }
 
     [ReactiveCommand]

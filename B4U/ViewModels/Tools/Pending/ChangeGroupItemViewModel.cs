@@ -4,7 +4,6 @@ using B4U.Configuration;
 using B4U.Models;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
-using Splat;
 using System.Reactive;
 using System;
 using System.Reactive.Linq;
@@ -28,7 +27,7 @@ public partial class ChangeGroupItemViewModel : ViewModelBase
 
     private readonly UserSettings _userSettings;
 
-    public ChangeGroupItemViewModel(ChangeGroup model)
+    public ChangeGroupItemViewModel(ChangeGroup model, UserSettings userSettings)
     {
         Model = model;
         Id = model.Id;
@@ -37,7 +36,7 @@ public partial class ChangeGroupItemViewModel : ViewModelBase
         IsExpanded = true;
         foreach (var cid in model.ChangeIds) ChangeIds.Add(cid);
 
-        _userSettings = Locator.Current.GetService<UserSettings>()!;
+        _userSettings = userSettings;
     }
 
     public void SyncToModel()

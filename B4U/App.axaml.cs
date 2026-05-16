@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using B4U.Composition;
 using Dock.Model;
 using Dock.Model.Core;
 using Dock.Serializer;
@@ -194,207 +195,12 @@ public partial class App : Application
 
     private void RegisterServices(IConfiguration configuration)
     {
-        // Configure Serilog global logger first, binding our configuration values to it
-        Log.Logger = new LoggerConfiguration()
-          .ReadFrom.Configuration(configuration)
-          .CreateLogger();
-        Log.Logger.Information("New session");
-        SplatRegistrations.RegisterConstant(Log.Logger);
-
-        // Create our settings instances and bind our configuration values to them
-        var appSettings = new AppSettings(LogsFolderPath);
-        var userSettings = new UserSettings(UserSettingsPath);
-        var layoutSettings = new LayoutSettings(LayoutSettingsPath);
-        var externalToolSettings = ExternalToolSettings.Load(ExternalToolSettingsPath);
-        configuration.Bind(appSettings);
-        configuration.Bind(userSettings);
-        configuration.Bind(layoutSettings);
-
-        // Register dock serialization services
-        SplatRegistrations.RegisterConstant<IDockSerializer>(new DockSerializer(new SplatServiceProvider()));
-        SplatRegistrations.RegisterConstant<IDockState>(new DockState());
-
-        // Register our services for DI
-        SplatRegistrations.RegisterConstant(appSettings);
-        SplatRegistrations.RegisterConstant(userSettings);
-        SplatRegistrations.RegisterConstant(layoutSettings);
-        SplatRegistrations.RegisterConstant(externalToolSettings);
-        SplatRegistrations.RegisterLazySingleton<IExternalToolService, ExternalToolService>();
-        Locator.CurrentMutable.RegisterLazySingleton(() => new UiCustomizationService(
-            Locator.Current.GetService<UserSettings>()!), typeof(IUiCustomizationService));
-        SplatRegistrations.RegisterLazySingleton<IDialogService, DialogService>();
-        SplatRegistrations.RegisterLazySingleton<INotificationService, NotificationService>();
-        SplatRegistrations.RegisterLazySingleton<ITrayIconService, TrayIconService>();
-        SplatRegistrations.RegisterLazySingleton<ITrayWindowService, TrayWindowService>();
-        SplatRegistrations.RegisterLazySingleton<IClipboardService, ClipboardService>();
-        SplatRegistrations.RegisterLazySingleton<ISwarmCommandLogService, SwarmCommandLogService>();
-        SplatRegistrations.RegisterLazySingleton<ISwarmApiClient, SwarmApiClient>();
-        SplatRegistrations.RegisterLazySingleton<ISwarmConfigurationResolver, SwarmConfigurationResolver>();
-        SplatRegistrations.RegisterLazySingleton<ISwarmService, SwarmService>();
-        SplatRegistrations.RegisterLazySingleton<ICodeReviewService, CodeReviewService>();
-        SplatRegistrations.RegisterLazySingleton<ICommandLogService, CommandLogService>();
-        SplatRegistrations.RegisterLazySingleton<ConnectionManager>();
-        SplatRegistrations.RegisterLazySingleton<PerforceService>();
-        SplatRegistrations.RegisterLazySingleton<ISearchQueryParser, SearchQueryParser>();
-        SplatRegistrations.RegisterLazySingleton<ISearchQueryPlanner, SearchQueryPlanner>();
-        SplatRegistrations.RegisterLazySingleton<ISearchService, SearchService>();
-        SplatRegistrations.RegisterLazySingleton<IRevisionGraphService, RevisionGraphService>();
-        SplatRegistrations.RegisterLazySingleton<IRevisionGraphLayoutService, RevisionGraphLayoutService>();
-        SplatRegistrations.RegisterLazySingleton<IUserCacheService, UserCacheService>();
-        SplatRegistrations.RegisterLazySingleton<IUserAvatarService, UserAvatarService>();
-        SplatRegistrations.RegisterLazySingleton<PerforceAuthenticationService>();
-        SplatRegistrations.RegisterLazySingleton<AppState>();
-        SplatRegistrations.RegisterLazySingleton<INavFileStatusRefreshService, NavFileStatusRefreshService>();
-        SplatRegistrations.RegisterLazySingleton<INavTreeService, NavTreeService>();
-        SplatRegistrations.RegisterLazySingleton<INavPathSyncService, NavPathSyncService>();
-        SplatRegistrations.RegisterLazySingleton<NavToolViewModel>();
-        SplatRegistrations.RegisterLazySingleton<PathBarViewModel>();
-        SplatRegistrations.RegisterLazySingleton<HeaderStatusViewModel>();
-        SplatRegistrations.RegisterLazySingleton<SearchToolViewModel>();
-        SplatRegistrations.RegisterLazySingleton<HistoryToolViewModel>();
-        SplatRegistrations.RegisterLazySingleton<RevisionGraphToolViewModel>();
-        SplatRegistrations.RegisterLazySingleton<CommandLogViewModel>();
-        SplatRegistrations.RegisterLazySingleton<UsersToolViewModel>();
-        SplatRegistrations.RegisterLazySingleton<IBookmarkService, BookmarkService>();
-        SplatRegistrations.RegisterLazySingleton<BookmarkToolViewModel>();
-        SplatRegistrations.RegisterLazySingleton<WorkspacesToolViewModel>();
-        SplatRegistrations.RegisterLazySingleton<IResolveService, ResolveService>();
-        SplatRegistrations.RegisterLazySingleton<IBranchService, BranchService>();
-        SplatRegistrations.RegisterLazySingleton<IMergeOperationService, MergeOperationService>();
-        Locator.CurrentMutable.RegisterLazySingleton(() => new MergeCopyToolViewModel(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<IBranchService>()!,
-            Locator.Current.GetService<INotificationService>()!,
-            Locator.Current.GetService<IDiffCoordinatorService>()!,
-            Locator.Current.GetService<PerforceService>()!),
-            typeof(MergeCopyToolViewModel));
-        SplatRegistrations.RegisterLazySingleton<IExternalDiffService, ExternalDiffService>();
-        SplatRegistrations.RegisterLazySingleton<IExternalMergeService, ExternalMergeService>();
-        SplatRegistrations.RegisterLazySingleton<OpenedFilesGridViewModel>();
-        SplatRegistrations.RegisterLazySingleton<ShelvedFilesGridViewModel>();
-        SplatRegistrations.RegisterLazySingleton<PendingChangeDetailsViewModel>();
-        SplatRegistrations.RegisterLazySingleton<PendingViewModel>();
-        // Factory registrations to break circular dependencies with PendingViewModel
-        Locator.CurrentMutable.RegisterLazySingleton(() => new FileOperationService(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<PerforceService>()!,
-            Locator.Current.GetService<INotificationService>()!,
-            () => Locator.Current.GetService<PendingViewModel>()!), typeof(IFileOperationService));
-        SplatRegistrations.RegisterLazySingleton<IPendingChangelistPicker, PendingChangelistPicker>();
-        SplatRegistrations.RegisterLazySingleton<IPendingFileWorkflowService, PendingFileWorkflowService>();
-        Locator.CurrentMutable.RegisterLazySingleton(() => new ChangeGroupService(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<PerforceService>()!,
-            Locator.Current.GetService<UserSettings>()!,
-            () => Locator.Current.GetService<PendingViewModel>()), typeof(IChangeGroupService));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new DiffCoordinatorService(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<PerforceService>()!,
-            Locator.Current.GetService<INotificationService>()!,
-            Locator.Current.GetService<IExternalDiffService>()!,
-            Locator.Current.GetService<IDiffToolProvider>()!,
-            () => Locator.Current.GetService<PendingViewModel>()), typeof(IDiffCoordinatorService));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new DiffToolViewModel(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<PerforceService>()!,
-            Locator.Current.GetService<IClipboardService>()!,
-            Locator.Current.GetService<INotificationService>()!),
-            typeof(DiffToolViewModel));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new BlameToolViewModel(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<PerforceService>()!,
-            Locator.Current.GetService<IClipboardService>()!,
-            Locator.Current.GetService<INotificationService>()!,
-            change =>
-            {
-                IToolNavigationService toolNavigationService = Locator.Current.GetService<IToolNavigationService>()!;
-                return long.TryParse(change, out long changeId)
-                    ? toolNavigationService.OpenSubmittedChangeByIdAsync(changeId)
-                    : toolNavigationService.OpenSubmittedChangeAsync(change);
-            }),
-            typeof(BlameToolViewModel));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new ChangeDetailsToolViewModel(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<INotificationService>()!,
-            Locator.Current.GetService<PerforceService>()!,
-            Locator.Current.GetService<ISwarmService>()!,
-            Locator.Current.GetService<AppState>()!,
-            Locator.Current.GetService<UserSettings>()!,
-            Locator.Current.GetService<IToolNavigationService>()!),
-            typeof(ChangeDetailsToolViewModel));
-        SplatRegistrations.RegisterLazySingleton<IBookmarkWorkflowService, BookmarkWorkflowService>();
-        SplatRegistrations.RegisterLazySingleton<IFileOpenService, FileOpenService>();
-        SplatRegistrations.RegisterLazySingleton<IPathResolutionService, PathResolutionService>();
-        SplatRegistrations.RegisterLazySingleton<IToolNavigationService, ToolNavigationService>();
-        SplatRegistrations.RegisterLazySingleton<IResolveWorkflowService, ResolveWorkflowService>();
-        SplatRegistrations.RegisterLazySingleton<IApplicationStartupService, ApplicationStartupService>();
-        SplatRegistrations.RegisterLazySingleton<IConnectionSessionCoordinator, ConnectionSessionCoordinator>();
-        SplatRegistrations.RegisterLazySingleton<ISyncWorkflowService, SyncWorkflowService>();
-        SplatRegistrations.RegisterLazySingleton<ISubmitWorkflowService, SubmitWorkflowService>();
-        SplatRegistrations.RegisterLazySingleton<IReconcileWorkflowService, ReconcileWorkflowService>();
-        SplatRegistrations.RegisterLazySingleton<IUndoWorkflowService, UndoWorkflowService>();
-        SplatRegistrations.RegisterLazySingleton<IRefreshCoordinator, RefreshCoordinator>();
-        SplatRegistrations.RegisterLazySingleton<IContextMenuRegistry, ContextMenuRegistry>();
-        SplatRegistrations.RegisterLazySingleton<IContextMenuSettingsService, ContextMenuSettingsService>();
-        SplatRegistrations.RegisterLazySingleton<IContextMenuComposer, ContextMenuComposer>();
-        Locator.CurrentMutable.RegisterLazySingleton(() => new AutoRefreshService(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<UserSettings>()!,
-            Locator.Current.GetService<IRefreshCoordinator>()!), typeof(IAutoRefreshService));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new DispatcherLatencyMonitor(
-            Locator.Current.GetService<Serilog.ILogger>()!), typeof(DispatcherLatencyMonitor));
-        SplatRegistrations.RegisterLazySingleton<ProgressQueueViewModel>();
-        SplatRegistrations.RegisterLazySingleton<IFileContextMenuCommandRelay, FileContextMenuCommandRelay>();
-        SplatRegistrations.RegisterLazySingleton<ResolveToolViewModel>();
-        Locator.CurrentMutable.RegisterLazySingleton(() => new CodeReviewToolViewModel(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<ICodeReviewService>()!,
-            Locator.Current.GetService<ISwarmService>()!,
-            Locator.Current.GetService<IDiffCoordinatorService>()!,
-            Locator.Current.GetService<IDiffToolProvider>()!,
-            Locator.Current.GetService<IUserCacheService>()!,
-            Locator.Current.GetService<IToolNavigationService>()),
-            typeof(CodeReviewToolViewModel));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new ToolCatalogService(
-            Locator.Current.GetService<NavToolViewModel>()!,
-            Locator.Current.GetService<BookmarkToolViewModel>()!,
-            Locator.Current.GetService<PendingViewModel>()!,
-            Locator.Current.GetService<UsersToolViewModel>()!,
-            Locator.Current.GetService<WorkspacesToolViewModel>()!,
-            Locator.Current.GetService<SearchToolViewModel>()!,
-            Locator.Current.GetService<HistoryToolViewModel>()!,
-            Locator.Current.GetService<ResolveToolViewModel>()!,
-            Locator.Current.GetService<CommandLogViewModel>()!,
-            Locator.Current.GetService<DiffToolViewModel>()!,
-            Locator.Current.GetService<BlameToolViewModel>()!,
-            Locator.Current.GetService<ChangeDetailsToolViewModel>()!,
-            Locator.Current.GetService<CodeReviewToolViewModel>()!,
-            Locator.Current.GetService<MergeCopyToolViewModel>()!,
-            Locator.Current.GetService<RevisionGraphToolViewModel>()!),
-            typeof(IToolCatalogService));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new DockFactory(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<IToolCatalogService>()!,
-            Locator.Current.GetService<DiffToolViewModel>()!,
-            Locator.Current.GetService<BlameToolViewModel>()!,
-            Locator.Current.GetService<ChangeDetailsToolViewModel>()!,
-            Locator.Current.GetService<CodeReviewToolViewModel>()!,
-            Locator.Current.GetService<PendingViewModel>()!), typeof(DockFactory));
-        SplatRegistrations.RegisterLazySingleton<IDiffToolProvider, DiffToolProvider>();
-        SplatRegistrations.RegisterLazySingleton<IDragDropService, DragDropService>();
-        SplatRegistrations.RegisterLazySingleton<ISelectionPathResolver, SelectionPathResolver>();
-        SplatRegistrations.RegisterLazySingleton<IFileContextMenuService, FileContextMenuService>();
-        SplatRegistrations.RegisterLazySingleton<IChangelistContextMenuService, ChangelistContextMenuService>();
-        SplatRegistrations.RegisterLazySingleton<IWorkspaceContextMenuService, WorkspaceContextMenuService>();
-        SplatRegistrations.RegisterLazySingleton<ChangeGroupsViewModel>();
-        SplatRegistrations.RegisterLazySingleton<ToolSwitcherViewModel>();
-        SplatRegistrations.RegisterLazySingleton<ILayoutService, LayoutService>();
-        SplatRegistrations.RegisterLazySingleton<LayoutSidebarViewModel>();
-        SplatRegistrations.RegisterLazySingleton<ToolSidebarViewModel>();
-        SplatRegistrations.RegisterLazySingleton<MainWindowViewModel>();
-
-        // Finalize our registration
-        SplatRegistrations.SetupIOC();
+        AppComposition.RegisterServices(
+            configuration,
+            LogsFolderPath,
+            UserSettingsPath,
+            LayoutSettingsPath,
+            ExternalToolSettingsPath);
     }
 
     private static void StartApplicationServices()
@@ -533,14 +339,6 @@ public partial class App : Application
             {
                 _baseFontSizes[resourceKey] = intValue;
             }
-        }
-    }
-
-    private sealed class SplatServiceProvider : IServiceProvider
-    {
-        public object? GetService(Type serviceType)
-        {
-            return Locator.Current.GetService(serviceType);
         }
     }
 }
