@@ -15,7 +15,7 @@ using B4U.Models.Swarm;
 using B4U.Perforce;
 using B4U.Services.Base;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Implementation of Helix Swarm API integration

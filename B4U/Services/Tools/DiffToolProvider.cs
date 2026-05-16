@@ -1,7 +1,7 @@
 using B4U.Services.Base;
 using B4U.ViewModels.Tools;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Provides the primary diff tool without depending on the full dock factory.

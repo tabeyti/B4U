@@ -9,7 +9,7 @@ using B4U.Perforce.Models;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Default Search tool service.

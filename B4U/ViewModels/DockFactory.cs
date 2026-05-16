@@ -13,6 +13,7 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using B4U.Services.Tools;
 
 namespace B4U.ViewModels;
 

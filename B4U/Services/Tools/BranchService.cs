@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Serilog;
 using B4U.Perforce;
 using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
+using Serilog;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Provides branch spec management and integration query operations.

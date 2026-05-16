@@ -1,12 +1,12 @@
-using B4U.Models;
-using B4U.Services.Base;
-using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using B4U.Models;
+using B4U.Services.Base;
+using Serilog;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Receives Swarm HTTP API telemetry from <see cref="SwarmService"/> and exposes

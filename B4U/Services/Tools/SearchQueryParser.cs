@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using B4U.Models.Search;
 using B4U.Services.Base;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Default parser for Search tool query text.

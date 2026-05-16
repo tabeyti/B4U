@@ -1,5 +1,6 @@
 using B4U.Models.Search;
 using B4U.Services;
+using B4U.Services.Tools;
 
 namespace B4U.Tests;
 

@@ -7,6 +7,7 @@ using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using B4U.Services;
 using B4U.Services.Base;
+using B4U.Services.Tools;
 using B4U.ViewModels.Tools.MergeCopy;
 using ReactiveUI;
 

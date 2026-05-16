@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using B4U.Services;
 using B4U.Services.Base;
+using B4U.Services.Tools;
 using Serilog;
 using Xunit;
 

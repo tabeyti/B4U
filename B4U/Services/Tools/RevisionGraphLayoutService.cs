@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using B4U.Models.RevisionGraph;
 using B4U.Services.Base;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Produces a simple horizontal lane layout for revision nodes.

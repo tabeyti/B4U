@@ -3,6 +3,7 @@ using B4U.Perforce;
 using B4U.Perforce.Models;
 using B4U.Perforce.Records;
 using B4U.Services;
+using B4U.Services.Tools;
 using Serilog;
 
 namespace B4U.Tests;

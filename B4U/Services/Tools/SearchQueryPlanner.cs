@@ -4,7 +4,7 @@ using System.Linq;
 using B4U.Models.Search;
 using B4U.Services.Base;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Default Search tool query planner.

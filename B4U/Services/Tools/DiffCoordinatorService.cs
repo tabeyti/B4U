@@ -12,7 +12,7 @@ using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.Pending;
 using Serilog;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Service for coordinating diff operations between files.

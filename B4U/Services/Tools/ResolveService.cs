@@ -10,7 +10,7 @@ using B4U.Perforce.Records;
 using B4U.Services.Base;
 using Serilog;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Service that loads unresolved files into a session and applies resolve actions.

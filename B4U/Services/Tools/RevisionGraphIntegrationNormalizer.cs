@@ -1,7 +1,7 @@
 using System;
 using B4U.Models.RevisionGraph;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 internal static class RevisionGraphIntegrationNormalizer
 {

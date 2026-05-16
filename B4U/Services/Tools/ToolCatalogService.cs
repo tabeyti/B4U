@@ -8,7 +8,7 @@ using B4U.ViewModels.Tools.CodeReview;
 using B4U.ViewModels.Tools.MergeCopy;
 using B4U.ViewModels.Tools.Pending;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Central registry for native dockable tool definitions used by the shell.

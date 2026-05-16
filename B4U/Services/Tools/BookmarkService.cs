@@ -1,13 +1,13 @@
-using B4U.Configuration;
-using B4U.Models;
-using B4U.Services.Base;
-using Serilog;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using B4U.Configuration;
+using B4U.Models;
+using B4U.Services.Base;
+using Serilog;
 
-namespace B4U.Services;
+namespace B4U.Services.Tools;
 
 /// <summary>
 /// Service for managing user bookmarks to depot files, folders, and changelists.
