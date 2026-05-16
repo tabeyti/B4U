@@ -1,63 +1,59 @@
-﻿![](./B4U/Assets/icon.svg)
-# B4U
+<img src="./B4U/Assets/icon.svg" width="64" />
+
+# B4U Submit
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
 [![Avalonia](https://img.shields.io/badge/Avalonia-12.0-8B44AC)](https://avaloniaui.net/)
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 
-**B4U** is a modern, cross-platform desktop client for [Perforce](https://www.perforce.com/), an alternative to P4V, built with Avalonia and a modular MVVM architecture.
+**B4U** is a modern, cross-platform Perforce desktop client built with Avalonia.
+It is designed as a faster, more connected daily workflow than P4V, with dockable tools, richer review flows, and better large-result handling.
 
-## Features
+## Why Teams Use B4U Over P4V
 
-- **Cross-platform**: Windows, macOS, and Linux support via Avalonia
-- **Modern UI**: Clean interface with Semi.Avalonia theme and dockable tool panels
-- **Tool-based architecture**: Modular tools that can be arranged into custom layouts
-- **Reactive**: Built on ReactiveUI for responsive, real-time updates
-- **Extensible**: Designed for future plugin/extension support
+- **Large-list pagination across core workflows**
+  Users, Workspaces, Change Details, Pending file panes, and Swarm review file lists all use filter + pagination patterns for large result sets.
+- **Connected navigation across tools**
+  Nav, Pending, History, Diff, Change Details, Users, and Workspaces share context and explicit cross-tool flows so actions open exactly where you need to continue work.
+- **Custom named layouts**
+  Save multiple dock layouts, switch instantly, set defaults, and persist per-layout dock state.
+- **Theming and visual customization**
+  Theme mode support, app-owned icon/brush tokens, and runtime typography scaling.
+- **Extended custom tools support**
+  Define external tools with context placement, variable substitution, custom icons, and launcher/menu integration.
+- **Integrated Swarm workflows (beyond "open in browser")**
+  Native code review browsing, file/version navigation, threaded comments, line-comment overlay in diff, voting, and review actions.
+- **Command observability**
+  Dedicated Command Log for Perforce and Swarm calls, including timings, warnings, filtering, and copy/export-oriented inspection.
+- **Modern offline/repair workflows**
+  Reconcile preview/apply flow and submitted changelist/file undo flows with shared preview grids and progress plumbing.
+- **Bounded parallel refresh behavior**
+  Visible-tool refresh, in-place updates, and throttled grid/filter updates to keep large sessions responsive.
 
-## Docs
+## Core Tools
+
+- Nav
+- Pending
+- History
+- Diff
+- Blame
+- Change Details
+- Resolve
+- Search
+- Users
+- Workspaces
+- Bookmarks
+- Command Log
+- Code Review
+
+See the full tool docs at [docfx/articles/tools/README.md](docfx/articles/tools/README.md).
+
+## Documentation
 
 - [Documentation Home](docfx/index.md)
 - [Tools Guide](docfx/articles/tools/README.md)
+- [Features Guide](docfx/articles/features/README.md)
 - [Quick Start](docfx/articles/quick-start.md)
-
-### Current Tools
-
-| Tool | Status | Description |
-|------|--------|-------------|
-| Depot Tree | Partial | Navigate depot hierarchy |
-| Pending Changes | Partial | View and manage pending changelists |
-| History | Partial | File revision history |
-| Diff View | Mostly Complete | Side-by-side diff viewer |
-| Search | Minimal | Search files and changes |
-| Users | Complete | Browse workspace users |
-| Bookmarks | Complete | Quick access to files, folders, and changelists |
-| External Tools | Complete | User-defined CLI tool integration |
-
-### External Tools
-
-B4U supports user-defined external toolsÃ¢â‚¬â€CLI programs or scripts that integrate with the client, similar to P4V's Custom Tools feature. External tools can:
-
-- Appear in context menus for files, changelists, and depot tree items
-- Use variable substitution (`%f` for depot files, `%c` for changelist, etc.)
-- Display custom icons (image files or Material Design icons)
-- Hot-reload when the configuration file changes
-
-Configure external tools via the management dialog (access from Tools menu or settings).
-
-### Keyboard Shortcuts
-
-- `Ctrl+Tab`: Open the tool switcher and preselect the last focused tool.
-- `Ctrl+Shift+Tab`: Open the tool switcher and move backward through the visible switcher list.
-- `Alt+Left`: Move backward through focused tool history.
-- `Alt+Right`: Move forward through focused tool history, wrapping when you reach the end.
-- `Alt+D`: Focus the path bar.
-- `Ctrl+W`: Close the active diff document tab.
-
-## Screenshots
-
-<!-- TODO: Add screenshots -->
-*Screenshots coming soon*
 
 ## Installation
 
@@ -115,120 +111,32 @@ dotnet build B4U.slnx -nologo -m:1 --disable-build-servers -p:UsedAvaloniaProduc
 dotnet run --project B4U\B4U.csproj
 ```
 
-### Packaging
+### Publishing / Packaging
 
-`Zip-B4U.ps1` creates a filtered source archive from the repository root. It excludes build output, VCS/editor directories, selected vendored directories such as `docfx/api` and `native/openssl-1.1.1`, and generated DocFX API YAML under `docfx/api/`.
-
-To produce a renamed variant before zipping, pass literal replacement strings:
-
-```powershell
-.\Zip-B4U.ps1 -RenameFrom 'X' -RenameTo 'Y'
-```
-
-That replacement applies to both file contents and relative file names inside the archive.
-
-For an app release build, use `Publish-B4U.ps1`:
+For app release builds:
 
 ```powershell
 .\Publish-B4U.ps1 -Configuration Release -RuntimeIdentifier win-x64 -Zip
 ```
 
-This produces a self-contained publish under `artifacts/releases/` and can optionally zip it. Add `-SingleFile` to attempt a single-file variant. The script defaults to `--no-restore`; pass `-Restore` when you explicitly want a restore.
+This produces a self-contained publish under `artifacts/releases/` and validates native Perforce runtime dependencies in `Native/`.
 
-If your shell has a broken proxy set (for example `127.0.0.1:9`), the script clears proxy environment variables before invoking `dotnet`. Use `-KeepProxy` to opt out.
+For source archive packaging:
 
-### Avalonia 12 Notes
-
-- The repo now targets Avalonia 12 and keeps the MIT-licensed `TreeDataGrid` package in `packages/` with a local `nuget.config` feed.
-- UI-thread-affine `TreeDataGrid` tests run with `Avalonia.Headless.XUnit` and `[AvaloniaFact]`.
-- Native bridge setup/build uses `native/setup.ps1` and `native/build.ps1` on Windows, and `native/setup.sh` and `native/build.sh` on Linux.
-
-For migration details, see [docfx/articles/development/avalonia-12-migration.md](docfx/articles/development/avalonia-12-migration.md).
+```powershell
+.\Zip-B4U.ps1
+```
 
 ## Project Structure
 
+```text
+B4U/              Main Avalonia application
+B4U.Core/         Shared utilities
+B4U.Perforce/     Perforce integration library + native bridge integration
+B4U.Seeding/      Repository seeding and verification tool
+B4U.Tests/        Unit and integration tests
 ```
-B4U/              # Main Avalonia application
-|-- ViewModels/   # MVVM ViewModels
-|-- Views/        # XAML Views
-|-- Services/     # Business logic
-|-- State/        # Reactive application state
-`-- Configuration/
-
-B4U.Core/         # Shared utilities
-B4U.Perforce/     # Perforce integration library
-B4U.Seeding/      # Repository seeding and verification tool
-B4U.Tests/        # Unit and integration tests
-```
-
-## Architecture
-
-```mermaid
-graph TD
-  subgraph App
-    B4U["B4U (Avalonia App)"]
-  end
-  subgraph Libraries
-    B4UCore["B4U.Core"]
-    B4UPerf["B4U.Perforce"]
-  end
-
-  B4U --> B4UCore
-  B4U --> B4UPerf
-
-  subgraph Key Dependencies
-    Avalonia["Avalonia 12.0"]:::ext
-    Dock["Dock.Avalonia"]:::ext
-    ReactiveUI["ReactiveUI"]:::ext
-    Serilog["Serilog"]:::ext
-  end
-
-  B4U --> Avalonia
-  B4U --> Dock
-  B4U --> ReactiveUI
-  B4U --> Serilog
-
-  classDef ext fill:#eef6ff,stroke:#5b8def,stroke-width:1px,color:#111;
-```
-
-### Key Technologies
-
-- **[Avalonia](https://avaloniaui.net/)** - Cross-platform .NET UI framework
-- **[ReactiveUI](https://reactiveui.net/)** - Reactive MVVM framework
-- **[Dock.Avalonia](https://github.com/wieslawsoltes/Dock)** - Docking layout system
-- **[Semi.Avalonia](https://github.com/irihitech/Semi.Avalonia)** - Modern theme
-- **[Ursa](https://github.com/irihitech/Ursa.Avalonia)** - UI component library
-
-## Documentation
-
-B4U uses [DocFX](https://dotnet.github.io/docfx/) for documentation, providing both conceptual articles and API reference.
-
-### Building Documentation
-
-```bash
-# Build documentation
-.\build-docs.ps1
-
-# Build and serve locally (http://localhost:8080)
-.\serve-docs.ps1
-```
-
-### Documentation Structure
-
-- **[docfx/](docfx/)** - DocFX configuration and articles (source of truth)
-  - `articles/tools/` - Tool documentation
-  - `articles/features/` - Feature documentation
-  - `articles/design/` - Technical design documents
-  - `articles/development/` - Development guides
-- **[AGENTS.md](AGENTS.md)** - Engineering guide and architectural rules
 
 ## License
 
-This project is proprietary and confidential. See the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- :poland: [Wiesław Šoltés](https://github.com/wieslawsoltes) for Dock, ProDiagnostics, updated/current TreeDataGrid, and more. Maaaad respect.
-- :cn: [irihitech](https://github.com/irihitech/) for Semi theme and Ursa UI lib. Beautiful.
-- :estonia: [Avalonia](https://avaloniaui.net/) team for the cross-platform UI framework.
-- [ReactiveUI](https://www.reactiveui.net/) team for the reactive MVVM framework.
+This project is proprietary and confidential. See [LICENSE](LICENSE).

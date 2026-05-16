@@ -39,12 +39,25 @@ jobs:
         shell: pwsh
         run: dotnet build B4U.slnx -nologo -m:1 --disable-build-servers -p:UsedAvaloniaProducts= -v minimal
 
+      - name: Stage native bridge for tests
+        shell: pwsh
+        run: |
+          $testOutputDir = "B4U.Tests\bin\Debug\net10.0\Native"
+          New-Item -ItemType Directory -Force -Path $testOutputDir | Out-Null
+
+          Copy-Item -LiteralPath "native\perforce_native.dll" -Destination (Join-Path $testOutputDir "perforce_native.dll") -Force
+          Copy-Item -LiteralPath "native\libcrypto-1_1-x64.dll" -Destination (Join-Path $testOutputDir "libcrypto-1_1-x64.dll") -Force
+          Copy-Item -LiteralPath "native\libssl-1_1-x64.dll" -Destination (Join-Path $testOutputDir "libssl-1_1-x64.dll") -Force
+
+          Get-ChildItem -Path $testOutputDir | Select-Object Name,Length
+
       - name: Test
         shell: pwsh
         run: >
           dotnet test B4U.Tests\B4U.Tests.csproj
           -nologo
           --no-restore
+          --no-build
           -m:1
           --disable-build-servers
           -p:UsedAvaloniaProducts=
