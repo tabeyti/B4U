@@ -22,27 +22,32 @@
         <Link>Native\perforce_native.dll</Link>
         <TargetPath>Native\perforce_native.dll</TargetPath>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </Content>
       <Content Include="..\native\libperforce_native.so" Condition="Exists('..\native\libperforce_native.so')">
         <Link>Native\libperforce_native.so</Link>
         <TargetPath>Native\libperforce_native.so</TargetPath>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </Content>
       <Content Include="..\native\perforce_native.pdb" Condition="Exists('..\native\perforce_native.pdb')">
         <Link>Native\perforce_native.pdb</Link>
         <TargetPath>Native\perforce_native.pdb</TargetPath>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </Content>
       <!-- Windows OpenSSL runtime DLLs copied to native/ by setup.ps1 from vcpkg -->
       <Content Include="..\native\libcrypto-1_1-x64.dll" Condition="Exists('..\native\libcrypto-1_1-x64.dll')">
         <Link>Native\libcrypto-1_1-x64.dll</Link>
         <TargetPath>Native\libcrypto-1_1-x64.dll</TargetPath>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </Content>
       <Content Include="..\native\libssl-1_1-x64.dll" Condition="Exists('..\native\libssl-1_1-x64.dll')">
         <Link>Native\libssl-1_1-x64.dll</Link>
         <TargetPath>Native\libssl-1_1-x64.dll</TargetPath>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </Content>
       <!-- Source kept for reference but not copied -->
       <None Include="..\native\perforce_native.cpp" Condition="Exists('..\native\perforce_native.cpp')">

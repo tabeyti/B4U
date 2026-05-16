@@ -127,6 +127,16 @@ To produce a renamed variant before zipping, pass literal replacement strings:
 
 That replacement applies to both file contents and relative file names inside the archive.
 
+For an app release build, use `Publish-B4U.ps1`:
+
+```powershell
+.\Publish-B4U.ps1 -Configuration Release -RuntimeIdentifier win-x64 -Zip
+```
+
+This produces a self-contained publish under `artifacts/releases/` and can optionally zip it. Add `-SingleFile` to attempt a single-file variant. The script defaults to `--no-restore`; pass `-Restore` when you explicitly want a restore.
+
+If your shell has a broken proxy set (for example `127.0.0.1:9`), the script clears proxy environment variables before invoking `dotnet`. Use `-KeepProxy` to opt out.
+
 ### Avalonia 12 Notes
 
 - The repo now targets Avalonia 12 and keeps the MIT-licensed `TreeDataGrid` package in `packages/` with a local `nuget.config` feed.

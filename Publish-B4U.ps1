@@ -1,0 +1,138 @@
+param(
+    [ValidateSet("Debug", "Release")]
+    [string]$Configuration = "Release",
+    [string]$RuntimeIdentifier = "win-x64",
+    [switch]$SingleFile,
+    [switch]$Zip,
+    [switch]$NoBuild,
+    [switch]$Restore,
+    [switch]$KeepProxy
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+function Get-RequiredNativeFiles {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Rid
+    )
+
+    if ($Rid.StartsWith("win-", [System.StringComparison]::OrdinalIgnoreCase)) {
+        return @(
+            "perforce_native.dll",
+            "libcrypto-1_1-x64.dll",
+            "libssl-1_1-x64.dll"
+        )
+    }
+
+    if ($Rid.StartsWith("linux-", [System.StringComparison]::OrdinalIgnoreCase)) {
+        return @("libperforce_native.so")
+    }
+
+    if ($Rid.StartsWith("osx-", [System.StringComparison]::OrdinalIgnoreCase) -or
+        $Rid.StartsWith("macos-", [System.StringComparison]::OrdinalIgnoreCase)) {
+        return @("libperforce_native.dylib")
+    }
+
+    throw "Unsupported runtime identifier '$Rid' for native dependency validation."
+}
+
+$repoRoot = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
+$projectPath = Join-Path $repoRoot "B4U\B4U.csproj"
+$nativeSourceDir = Join-Path $repoRoot "native"
+
+if (-not (Test-Path $projectPath)) {
+    throw "Could not find project file at '$projectPath'."
+}
+
+$publishMode = if ($SingleFile) { "singlefile" } else { "multifile" }
+$stamp = Get-Date -Format "yyyyMMdd_HHmmss"
+$releaseRoot = Join-Path $repoRoot "artifacts\releases"
+$outputDir = Join-Path $releaseRoot "B4U-$RuntimeIdentifier-$Configuration-$publishMode-$stamp"
+$nativePublishDir = Join-Path $outputDir "Native"
+$requiredNativeFiles = Get-RequiredNativeFiles -Rid $RuntimeIdentifier
+
+New-Item -Path $outputDir -ItemType Directory -Force | Out-Null
+
+$env:DOTNET_CLI_HOME = Join-Path $repoRoot ".dotnet-home"
+$env:AVALONIA_TELEMETRY_OPTOUT = "1"
+if (-not $KeepProxy) {
+    $env:HTTP_PROXY = ""
+    $env:HTTPS_PROXY = ""
+    $env:ALL_PROXY = ""
+    $env:GIT_HTTP_PROXY = ""
+    $env:GIT_HTTPS_PROXY = ""
+    $env:NO_PROXY = ""
+    $env:http_proxy = ""
+    $env:https_proxy = ""
+    $env:all_proxy = ""
+    $env:git_http_proxy = ""
+    $env:git_https_proxy = ""
+}
+
+$publishArgs = @(
+    "publish", $projectPath,
+    "-c", $Configuration,
+    "-r", $RuntimeIdentifier,
+    "--self-contained", "true",
+    "--disable-build-servers",
+    "-m:1",
+    "-p:UsedAvaloniaProducts=",
+    "-p:PublishSingleFile=$($SingleFile.IsPresent.ToString().ToLowerInvariant())",
+    "-p:IncludeNativeLibrariesForSelfExtract=true",
+    "-p:PublishTrimmed=false",
+    "-o", $outputDir
+)
+
+if ($NoBuild) {
+    $publishArgs += "--no-build"
+}
+if (-not $Restore) {
+    $publishArgs += "--no-restore"
+}
+
+Write-Host "Publishing B4U -> $outputDir" -ForegroundColor Cyan
+Write-Host "dotnet $($publishArgs -join ' ')" -ForegroundColor DarkGray
+& dotnet @publishArgs
+
+if ($LASTEXITCODE -ne 0) {
+    throw "dotnet publish failed with exit code $LASTEXITCODE."
+}
+
+$exePath = Join-Path $outputDir "B4U.exe"
+if (-not (Test-Path $exePath)) {
+    throw "Publish succeeded but B4U.exe was not found in '$outputDir'."
+}
+
+if (-not (Test-Path $nativeSourceDir)) {
+    throw "Native source directory not found: '$nativeSourceDir'. Run native setup/build first."
+}
+
+New-Item -Path $nativePublishDir -ItemType Directory -Force | Out-Null
+
+foreach ($file in $requiredNativeFiles) {
+    $sourcePath = Join-Path $nativeSourceDir $file
+    $destinationPath = Join-Path $nativePublishDir $file
+
+    if (-not (Test-Path $sourcePath)) {
+        throw "Required native dependency is missing: '$sourcePath'."
+    }
+
+    Copy-Item -LiteralPath $sourcePath -Destination $destinationPath -Force
+}
+
+Write-Host "Validated native dependencies in: $nativePublishDir" -ForegroundColor Green
+
+$zipPath = "$outputDir.zip"
+if ($Zip) {
+    if (Test-Path $zipPath) {
+        Remove-Item -LiteralPath $zipPath -Force
+    }
+
+    Compress-Archive -Path (Join-Path $outputDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
+    Write-Host "Created archive: $zipPath" -ForegroundColor Green
+}
+
+Write-Host "Publish complete." -ForegroundColor Green
+Write-Host "Output: $outputDir" -ForegroundColor Green
