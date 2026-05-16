@@ -108,7 +108,7 @@ public partial class CodeReviewDocumentViewModel : Document
 
         FilesVm = new CodeReviewFilesViewModel(logger, codeReviewService);
         ThreadsVm = new CodeReviewThreadsViewModel(logger, codeReviewService);
-        ThreadsVm.SetRefreshCallback(RefreshThreadsOnlyAsync);
+        ThreadsVm.SetRefreshCallback(RefreshThreadsAndDiffContextAsync);
 
         CanFloat = true;
         CanPin = false;
@@ -531,6 +531,12 @@ public partial class CodeReviewDocumentViewModel : Document
                 await RefreshThreadsOnlyAsync();
                 AttachReviewContextToPreviewDiff();
             },
+            ReplyToCommentAsync = (parentCommentId, body) =>
+                _codeReviewService.ReplyToCommentAsync(ReviewId, parentCommentId, body),
+            EditCommentAsync = (commentId, body) =>
+                _codeReviewService.EditCommentAsync(commentId, body),
+            ToggleReactionAsync = async (comment, emoji, removeExisting) =>
+                await ThreadsVm.ToggleReactionAsync(comment, emoji, removeExisting),
             NavigateToCommentLineAsync = async (anchor) =>
             {
                 _diffToolProvider.EnsureDiffToolVisible();
@@ -545,5 +551,11 @@ public partial class CodeReviewDocumentViewModel : Document
         previewDoc.SetReviewContext(context);
 
         ThreadsVm.SetNavigateToCommentLineCallback(context.NavigateToCommentLineAsync);
+    }
+
+    private async Task RefreshThreadsAndDiffContextAsync()
+    {
+        await RefreshThreadsOnlyAsync();
+        AttachReviewContextToPreviewDiff();
     }
 }

@@ -23,6 +23,8 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     [Reactive] private int? _composerLine;
     [Reactive] private CodeReviewLineAnchor? _composerAnchor;
     [Reactive] private string _composerBody = string.Empty;
+    [Reactive] private int? _replyToCommentId;
+    [Reactive] private int? _editingCommentId;
     [Reactive] private bool _isBusy;
     [Reactive] private bool _hasReviewContext;
 
@@ -94,11 +96,14 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     public void OpenComposerAtLine(CodeReviewLineAnchor anchor)
     {
         if (ReviewContext == null) return;
+        ReplyToCommentId = null;
+        EditingCommentId = null;
         ComposerAnchor = anchor;
         ComposerLine = anchor.Line;
         ComposerBody = string.Empty;
         IsComposerOpen = true;
         ExpandedGroup = null;
+        RaiseComposerModePropertiesChanged();
     }
 
     /// <summary>
@@ -118,6 +123,16 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
         { Side: CodeReviewLineSide.Right, Line: int line } => $"added/right line {line}",
         _ => "line"
     };
+
+    /// <summary>
+    /// True when the open composer is for inline replies.
+    /// </summary>
+    public bool IsInlineReplyComposerOpen => IsComposerOpen && ReplyToCommentId.HasValue;
+
+    /// <summary>
+    /// True when the bottom composer should be shown (new line comment or edit).
+    /// </summary>
+    public bool IsStandaloneComposerOpen => IsComposerOpen && !ReplyToCommentId.HasValue;
 
     /// <summary>
     /// Toggles expansion of comments at a specific side-aware line anchor.
@@ -148,30 +163,62 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     [ReactiveCommand]
     private async Task SubmitLineCommentAsync()
     {
-        if (string.IsNullOrWhiteSpace(ComposerBody) || ComposerAnchor == null || IsBusy) return;
-        if (ReviewContext?.PostCommentAsync == null) return;
+        if (string.IsNullOrWhiteSpace(ComposerBody) || IsBusy || ReviewContext == null) return;
 
         IsBusy = true;
         try
         {
-            CodeReviewComment? comment = await ReviewContext.PostCommentAsync(
-                ComposerBody.Trim(), ComposerAnchor);
-            if (comment == null)
+            string body = ComposerBody.Trim();
+
+            if (EditingCommentId.HasValue)
             {
-                _logger.Warning("Failed to post line comment at {Side} line {Line}", ComposerAnchor.Value.Side, ComposerAnchor.Value.Line);
-                return;
+                if (ReviewContext.EditCommentAsync == null)
+                {
+                    return;
+                }
+
+                bool success = await ReviewContext.EditCommentAsync(EditingCommentId.Value, body);
+                if (!success)
+                {
+                    _logger.Warning("Failed to edit comment {CommentId}", EditingCommentId.Value);
+                    return;
+                }
+            }
+            else if (ReplyToCommentId.HasValue)
+            {
+                if (ReviewContext.ReplyToCommentAsync == null)
+                {
+                    return;
+                }
+
+                CodeReviewComment? reply = await ReviewContext.ReplyToCommentAsync(ReplyToCommentId.Value, body);
+                if (reply == null)
+                {
+                    _logger.Warning("Failed to reply to comment {CommentId}", ReplyToCommentId.Value);
+                    return;
+                }
+            }
+            else
+            {
+                if (ComposerAnchor == null || ReviewContext.PostCommentAsync == null)
+                {
+                    return;
+                }
+
+                CodeReviewComment? comment = await ReviewContext.PostCommentAsync(body, ComposerAnchor);
+                if (comment == null)
+                {
+                    _logger.Warning("Failed to post line comment at {Side} line {Line}", ComposerAnchor.Value.Side, ComposerAnchor.Value.Line);
+                    return;
+                }
             }
 
             CloseComposer();
-
-            if (ReviewContext.RefreshAsync != null)
-            {
-                await ReviewContext.RefreshAsync();
-            }
+            await RefreshContextAsync();
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, "Error posting line comment at {Side} line {Line}", ComposerAnchor.Value.Side, ComposerAnchor.Value.Line);
+            _logger.Error(ex, "Error submitting diff comment mutation");
         }
         finally
         {
@@ -186,6 +233,47 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
         ComposerBody = string.Empty;
         ComposerAnchor = null;
         ComposerLine = null;
+        ReplyToCommentId = null;
+        EditingCommentId = null;
+        RaiseComposerModePropertiesChanged();
+    }
+
+    [ReactiveCommand]
+    private void OpenReplyComposer(int commentId)
+    {
+        ReplyToCommentId = commentId;
+        EditingCommentId = null;
+        ComposerBody = string.Empty;
+        IsComposerOpen = true;
+        RaiseComposerModePropertiesChanged();
+    }
+
+    public void BeginEditComment(CodeReviewComment comment)
+    {
+        EditingCommentId = comment.CommentId;
+        ReplyToCommentId = null;
+        ComposerBody = comment.Body;
+        IsComposerOpen = true;
+        RaiseComposerModePropertiesChanged();
+    }
+
+    public async Task ToggleReactionAsync(CodeReviewComment comment, string emoji, bool? removeExisting = null)
+    {
+        if (IsBusy || ReviewContext?.ToggleReactionAsync == null || string.IsNullOrWhiteSpace(emoji)) return;
+
+        IsBusy = true;
+        try
+        {
+            await ReviewContext.ToggleReactionAsync(comment, emoji, removeExisting);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Error toggling reaction for comment {CommentId}", comment.CommentId);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     /// <summary>
@@ -210,6 +298,7 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
 
     private void RebuildLineComments()
     {
+        CodeReviewLineAnchor? expandedAnchor = ExpandedGroup?.Anchor;
         LineComments.Clear();
         ExpandedGroup = null;
 
@@ -228,6 +317,25 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
                 Threads = group.ToList()
             });
         }
+
+        if (expandedAnchor.HasValue)
+        {
+            ExpandedGroup = LineComments.FirstOrDefault(g => g.Anchor == expandedAnchor.Value);
+        }
+    }
+
+    private async Task RefreshContextAsync()
+    {
+        if (ReviewContext?.RefreshAsync != null)
+        {
+            await ReviewContext.RefreshAsync();
+        }
+    }
+
+    private void RaiseComposerModePropertiesChanged()
+    {
+        this.RaisePropertyChanged(nameof(IsInlineReplyComposerOpen));
+        this.RaisePropertyChanged(nameof(IsStandaloneComposerOpen));
     }
 }
 

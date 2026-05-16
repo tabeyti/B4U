@@ -42,6 +42,24 @@ public sealed class DiffReviewContext
     public Func<Task>? RefreshAsync { get; init; }
 
     /// <summary>
+    /// Callback to post a reply to an existing comment. Parameters: (parentCommentId, body).
+    /// Returns the created comment or null on failure.
+    /// </summary>
+    public Func<int, string, Task<CodeReviewComment?>>? ReplyToCommentAsync { get; init; }
+
+    /// <summary>
+    /// Callback to edit an existing comment. Parameters: (commentId, body).
+    /// Returns true when successful.
+    /// </summary>
+    public Func<int, string, Task<bool>>? EditCommentAsync { get; init; }
+
+    /// <summary>
+    /// Callback to add/remove a reaction for the current user.
+    /// Parameters: (comment, emoji, removeExisting).
+    /// </summary>
+    public Func<CodeReviewComment, string, bool?, Task>? ToggleReactionAsync { get; init; }
+
+    /// <summary>
     /// Callback to scroll the diff to a specific side-aware line and expand the comment overlay.
     /// </summary>
     public Func<CodeReviewLineAnchor, Task>? NavigateToCommentLineAsync { get; init; }

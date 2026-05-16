@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using AvaloniaEdit;
 using AvaloniaEdit.Rendering;
 using B4U.Common;
+using B4U.Controls;
 using B4U.Models.CodeReview;
 using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.CodeReview;
@@ -273,5 +274,25 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
     {
         if (ViewModel?.CommentOverlay == null) return;
         ViewModel.CommentOverlay.ToggleLineComments(anchor);
+    }
+
+    private async void OnCommentThreadReactionToggled(object? sender, ReactionEventArgs e)
+    {
+        if (ViewModel?.CommentOverlay == null) return;
+        await ViewModel.CommentOverlay.ToggleReactionAsync(
+            e.Comment,
+            e.Emoji,
+            e.HasCurrentUserReaction ? true : null);
+    }
+
+    private async void OnCommentThreadReactionPicked(object? sender, ReactionEventArgs e)
+    {
+        if (ViewModel?.CommentOverlay == null) return;
+        await ViewModel.CommentOverlay.ToggleReactionAsync(e.Comment, e.Emoji);
+    }
+
+    private void OnCommentThreadEditRequested(object? sender, CommentEventArgs e)
+    {
+        ViewModel?.CommentOverlay.BeginEditComment(e.Comment);
     }
 }

@@ -373,8 +373,7 @@
                                                                            InlineComposerContext="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext)}"
                                                                            InlineComposerTemplate="{StaticResource InlineReplyComposerTemplate}"
                                                                            NavigateToUserCommand="{Binding $parent[UserControl].((cr:CodeReviewDocumentViewModel)DataContext).NavigateToUserCommand}"
-                                                                           EditRequested="OnCommentThreadEditRequested"
-                                                                           DeleteRequested="OnCommentThreadDeleteRequested" />
+                                                                           EditRequested="OnCommentThreadEditRequested"/>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -635,8 +634,7 @@
                                                                            InlineComposerTemplate="{StaticResource InlineReplyComposerTemplate}"
                                                                            ReactionToggled="OnCommentThreadReactionToggled"
                                                                            ReactionPicked="OnCommentThreadReactionPicked"
-                                                                           EditRequested="OnCommentThreadEditRequested"
-                                                                           DeleteRequested="OnCommentThreadDeleteRequested" />
+                                                                           EditRequested="OnCommentThreadEditRequested"/>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>

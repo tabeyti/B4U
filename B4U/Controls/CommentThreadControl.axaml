@@ -166,7 +166,8 @@
                                 <Button Classes="Flat" Padding="4,1"
                                         Theme="{StaticResource BorderlessButton}"
                                         ToolTip.Tip="Delete comment"
-                                        Click="OnDeleteCommentClicked">
+                                        Click="OnDeleteCommentClicked"
+                                        IsVisible="{Binding #Root.ShowDeleteActions}">
                                     <i:Icon Value="{DynamicResource AppIcon.Action.Delete}"
                                             FontSize="{DynamicResource AppVar.FontSize.Small}" />
                                 </Button>
@@ -241,11 +242,13 @@
                         <Button Classes="Flat" Padding="4,0"
                                 Theme="{StaticResource BorderlessButton}"
                                 ToolTip.Tip="Delete comment"
-                                Click="OnDeleteCommentClicked">
+                                Click="OnDeleteCommentClicked"
+                                IsVisible="{Binding #Root.ShowDeleteActions}">
                             <Button.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                                     <Binding Path="RootComment.IsOwnComment" />
                                     <Binding Path="#Root.ShowCommentActions" />
+                                    <Binding Path="#Root.ShowDeleteActions" />
                                 </MultiBinding>
                             </Button.IsVisible>
                             <i:Icon Value="{DynamicResource AppIcon.Action.Delete}"

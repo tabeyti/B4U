@@ -12,6 +12,28 @@
              Background="{DynamicResource SemiColorBackground0}"
              x:DataType="cr:DiffCommentOverlayViewModel"
              x:Class="B4U.Views.Tools.DiffCommentDrawerView">
+    <UserControl.Resources>
+        <DataTemplate x:Key="InlineReplyComposerTemplate" x:DataType="cr:DiffCommentOverlayViewModel">
+            <Border Padding="10" Margin="0,4" CornerRadius="4"
+                    BorderBrush="{DynamicResource SemiColorPrimary}"
+                    BorderThickness="1">
+                <StackPanel Spacing="6">
+                    <TextBox Text="{Binding ComposerBody}"
+                             AcceptsReturn="True"
+                             Padding="10"
+                             VerticalContentAlignment="Top"
+                             MinHeight="60"
+                             FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                        <Button Content="Cancel" Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Command="{Binding CloseComposerCommand}" />
+                        <Button Content="Submit" Padding="10,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Command="{Binding SubmitLineCommentCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">
         <!-- Header: line info -->
         <Border Grid.Row="0"
@@ -32,7 +54,7 @@
                 </TextBlock>
                 <TextBlock FontSize="{DynamicResource AppVar.FontSize.H6}" FontWeight="Bold"
                            VerticalAlignment="Center"
-                           IsVisible="{Binding IsComposerOpen}"
+                           IsVisible="{Binding IsStandaloneComposerOpen}"
                            Text="{Binding ComposerTargetLabel, StringFormat='New comment on {0}'}" />
             </StackPanel>
         </Border>
@@ -45,10 +67,18 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="crmodel:CodeReviewThread">
                         <ctl:CommentThreadControl Thread="{Binding}"
-                                                   ShowReactions="False"
-                                                   ShowReplyButton="False"
+                                                   ShowReactions="True"
+                                                   ShowReplyButton="True"
                                                    ShowTaskBadge="False"
                                                    ShowLineBadge="False"
+                                                   ShowCommentActions="True"
+                                                   ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:DiffCommentOverlayViewModel)DataContext).ReplyToCommentId}"
+                                                   InlineComposerContext="{Binding $parent[ItemsControl].((cr:DiffCommentOverlayViewModel)DataContext)}"
+                                                   InlineComposerTemplate="{StaticResource InlineReplyComposerTemplate}"
+                                                   ReplyCommand="{Binding $parent[ItemsControl].((cr:DiffCommentOverlayViewModel)DataContext).OpenReplyComposerCommand}"
+                                                   ReactionToggled="OnCommentThreadReactionToggled"
+                                                   ReactionPicked="OnCommentThreadReactionPicked"
+                                                   EditRequested="OnCommentThreadEditRequested"
                                                    Margin="0,0,0,4" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -56,7 +86,7 @@
         </ScrollViewer>
 
         <!-- Line comment composer -->
-        <Border Grid.Row="2" IsVisible="{Binding IsComposerOpen}"
+        <Border Grid.Row="2" IsVisible="{Binding IsStandaloneComposerOpen}"
                 Padding="16,12"
                 Background="{DynamicResource SemiColorSurface}"
                 BorderBrush="{DynamicResource SemiColorBorder}"

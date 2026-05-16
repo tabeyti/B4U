@@ -56,12 +56,6 @@ public partial class CodeReviewDocumentView : ReactiveUserControl<CodeReviewDocu
         ViewModel?.ThreadsVm.BeginEditComment(e.Comment);
     }
 
-    private async void OnCommentThreadDeleteRequested(object? sender, CommentEventArgs e)
-    {
-        if (ViewModel?.ThreadsVm == null) return;
-        await ViewModel.ThreadsVm.DeleteCommentAsync(e.Comment.CommentId);
-    }
-
     // ──────────────────────────────────────────────────────────────
     // Task action handlers (Overview task list)
     // ──────────────────────────────────────────────────────────────

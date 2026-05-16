@@ -123,6 +123,18 @@ public partial class CommentThreadControl : UserControl
     }
 
     /// <summary>
+    /// Whether delete actions should be shown for owned comments.
+    /// </summary>
+    public static readonly StyledProperty<bool> ShowDeleteActionsProperty =
+        AvaloniaProperty.Register<CommentThreadControl, bool>(nameof(ShowDeleteActions), defaultValue: false);
+
+    public bool ShowDeleteActions
+    {
+        get => GetValue(ShowDeleteActionsProperty);
+        set => SetValue(ShowDeleteActionsProperty, value);
+    }
+
+    /// <summary>
     /// Command to invoke when a comment Reply button is clicked.
     /// CommandParameter is the parent comment ID (int).
     /// </summary>
