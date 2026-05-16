@@ -36,6 +36,16 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
     [Reactive] private int? _selectedVersion;
 
     /// <summary>
+    /// True when the open composer is targeting a specific parent comment as a reply.
+    /// </summary>
+    public bool IsInlineReplyComposerOpen => IsComposerOpen && ReplyToCommentId.HasValue;
+
+    /// <summary>
+    /// True when the composer is open for standalone modes (new review comment or edit).
+    /// </summary>
+    public bool IsStandaloneComposerOpen => IsComposerOpen && !ReplyToCommentId.HasValue;
+
+    /// <summary>
     /// All threads for the review (set by parent document VM after loading).
     /// </summary>
     private IReadOnlyList<CodeReviewThread> _allThreads = [];
@@ -138,6 +148,7 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
         EditingCommentId = null;
         ComposerBody = string.Empty;
         IsComposerOpen = true;
+        RaiseComposerModePropertiesChanged();
     }
 
     /// <summary>
@@ -150,6 +161,7 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
         EditingCommentId = null;
         ComposerBody = string.Empty;
         IsComposerOpen = true;
+        RaiseComposerModePropertiesChanged();
     }
 
     /// <summary>
@@ -161,6 +173,7 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
         ReplyToCommentId = null;
         ComposerBody = comment.Body;
         IsComposerOpen = true;
+        RaiseComposerModePropertiesChanged();
     }
 
     /// <summary>
@@ -385,6 +398,7 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
         ComposerBody = string.Empty;
         ReplyToCommentId = null;
         EditingCommentId = null;
+        RaiseComposerModePropertiesChanged();
     }
 
     /// <summary>
@@ -484,5 +498,11 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
         {
             FileThreads.Add(thread);
         }
+    }
+
+    private void RaiseComposerModePropertiesChanged()
+    {
+        this.RaisePropertyChanged(nameof(IsInlineReplyComposerOpen));
+        this.RaisePropertyChanged(nameof(IsStandaloneComposerOpen));
     }
 }

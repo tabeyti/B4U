@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using B4U.Models.CodeReview;
@@ -39,6 +40,8 @@ public partial class CommentThreadControl : UserControl
         {
             SetAndRaise(ThreadProperty, ref _thread, value);
             NestedReplies = BuildNestedReplies(value);
+            IsRootComposerVisible = value != null && ActiveComposerCommentId == value.RootComment.CommentId;
+            UpdateNodeComposerVisibility(NestedReplies, ActiveComposerCommentId);
         }
     }
 
@@ -152,6 +155,75 @@ public partial class CommentThreadControl : UserControl
     {
         get => _navigateToUserCommand;
         set => SetAndRaise(NavigateToUserCommandProperty, ref _navigateToUserCommand, value);
+    }
+
+    /// <summary>
+    /// The comment id under which an inline composer should be shown.
+    /// </summary>
+    public static readonly DirectProperty<CommentThreadControl, int?> ActiveComposerCommentIdProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, int?>(
+            nameof(ActiveComposerCommentId),
+            o => o.ActiveComposerCommentId,
+            (o, v) => o.ActiveComposerCommentId = v);
+
+    private int? _activeComposerCommentId;
+
+    public int? ActiveComposerCommentId
+    {
+        get => _activeComposerCommentId;
+        set
+        {
+            if (SetAndRaise(ActiveComposerCommentIdProperty, ref _activeComposerCommentId, value))
+            {
+                IsRootComposerVisible = Thread != null && value == Thread.RootComment.CommentId;
+                UpdateNodeComposerVisibility(NestedReplies, value);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Context object passed into <see cref="InlineComposerTemplate"/>.
+    /// </summary>
+    public static readonly DirectProperty<CommentThreadControl, object?> InlineComposerContextProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, object?>(
+            nameof(InlineComposerContext),
+            o => o.InlineComposerContext,
+            (o, v) => o.InlineComposerContext = v);
+
+    private object? _inlineComposerContext;
+
+    public object? InlineComposerContext
+    {
+        get => _inlineComposerContext;
+        set => SetAndRaise(InlineComposerContextProperty, ref _inlineComposerContext, value);
+    }
+
+    /// <summary>
+    /// Template used to render the inline composer.
+    /// </summary>
+    public static readonly StyledProperty<IDataTemplate?> InlineComposerTemplateProperty =
+        AvaloniaProperty.Register<CommentThreadControl, IDataTemplate?>(nameof(InlineComposerTemplate));
+
+    public IDataTemplate? InlineComposerTemplate
+    {
+        get => GetValue(InlineComposerTemplateProperty);
+        set => SetValue(InlineComposerTemplateProperty, value);
+    }
+
+    /// <summary>
+    /// Whether the thread root comment is the active inline composer target.
+    /// </summary>
+    public static readonly DirectProperty<CommentThreadControl, bool> IsRootComposerVisibleProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, bool>(
+            nameof(IsRootComposerVisible),
+            o => o.IsRootComposerVisible);
+
+    private bool _isRootComposerVisible;
+
+    public bool IsRootComposerVisible
+    {
+        get => _isRootComposerVisible;
+        private set => SetAndRaise(IsRootComposerVisibleProperty, ref _isRootComposerVisible, value);
     }
 
     /// <summary>
@@ -435,6 +507,18 @@ public partial class CommentThreadControl : UserControl
 
         return roots;
     }
+
+    private static void UpdateNodeComposerVisibility(IReadOnlyList<CommentNode> nodes, int? activeCommentId)
+    {
+        foreach (CommentNode node in nodes)
+        {
+            node.IsComposerVisible = activeCommentId.HasValue && node.Comment.CommentId == activeCommentId.Value;
+            if (node.Children.Count > 0)
+            {
+                UpdateNodeComposerVisibility(node.Children, activeCommentId);
+            }
+        }
+    }
 }
 
 /// <summary>
@@ -470,7 +554,7 @@ public sealed class CommentEventArgs : EventArgs
 /// <summary>
 /// UI tree node for rendering nested comment replies.
 /// </summary>
-public sealed class CommentNode
+public sealed class CommentNode : ReactiveObject
 {
     public CommentNode(CodeReviewComment comment)
     {
@@ -479,4 +563,12 @@ public sealed class CommentNode
 
     public CodeReviewComment Comment { get; }
     public List<CommentNode> Children { get; } = [];
+
+    private bool _isComposerVisible;
+
+    public bool IsComposerVisible
+    {
+        get => _isComposerVisible;
+        set => this.RaiseAndSetIfChanged(ref _isComposerVisible, value);
+    }
 }

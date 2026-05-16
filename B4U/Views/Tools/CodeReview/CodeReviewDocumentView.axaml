@@ -20,6 +20,28 @@
              d:DesignHeight="700"
              x:DataType="cr:CodeReviewDocumentViewModel"
              x:Class="B4U.Views.Tools.CodeReview.CodeReviewDocumentView">
+    <UserControl.Resources>
+        <DataTemplate x:Key="InlineReplyComposerTemplate" x:DataType="cr:CodeReviewThreadsViewModel">
+            <Border Padding="10" Margin="0,4" CornerRadius="4"
+                    BorderBrush="{DynamicResource SemiColorPrimary}"
+                    BorderThickness="1">
+                <StackPanel Spacing="6">
+                    <TextBox Text="{Binding ComposerBody}"
+                             AcceptsReturn="True"
+                             Padding="10"
+                             VerticalContentAlignment="Top"
+                             MinHeight="60"
+                             FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                        <Button Content="Cancel" Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Command="{Binding CloseComposerCommand}" />
+                        <Button Content="Submit" Padding="10,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Command="{Binding SubmitCommentCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
 
     <Grid RowDefinitions="Auto,Auto,*">
 
@@ -347,6 +369,9 @@
                                                                            ShowLineBadge="False"
                                                                            ShowCommentActions="True"
                                                                            ReplyCommand="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).OpenReplyComposerCommand}"
+                                                                           ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).ReplyToCommentId}"
+                                                                           InlineComposerContext="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext)}"
+                                                                           InlineComposerTemplate="{StaticResource InlineReplyComposerTemplate}"
                                                                            NavigateToUserCommand="{Binding $parent[UserControl].((cr:CodeReviewDocumentViewModel)DataContext).NavigateToUserCommand}"
                                                                            EditRequested="OnCommentThreadEditRequested"
                                                                            DeleteRequested="OnCommentThreadDeleteRequested" />
@@ -359,7 +384,7 @@
                                                HorizontalAlignment="Center" Margin="0,8" />
 
                                     <!-- Composer -->
-                                    <Border IsVisible="{Binding IsComposerOpen}"
+                                    <Border IsVisible="{Binding IsStandaloneComposerOpen}"
                                             Padding="10" Margin="0,4" CornerRadius="4"
                                             BorderBrush="{DynamicResource SemiColorPrimary}"
                                             BorderThickness="1">
@@ -605,6 +630,9 @@
                                                                            Tag="{Binding}"
                                                                            PointerPressed="OnFileThreadClicked"
                                                                            ReplyCommand="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).OpenReplyComposerCommand}"
+                                                                           ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).ReplyToCommentId}"
+                                                                           InlineComposerContext="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext)}"
+                                                                           InlineComposerTemplate="{StaticResource InlineReplyComposerTemplate}"
                                                                            ReactionToggled="OnCommentThreadReactionToggled"
                                                                            ReactionPicked="OnCommentThreadReactionPicked"
                                                                            EditRequested="OnCommentThreadEditRequested"
@@ -613,7 +641,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <!-- Composer for file thread replies -->
-                                    <Border IsVisible="{Binding IsComposerOpen}"
+                                    <Border IsVisible="{Binding IsStandaloneComposerOpen}"
                                             Padding="10" Margin="0,4" CornerRadius="4"
                                             BorderBrush="{DynamicResource SemiColorPrimary}"
                                             BorderThickness="1">

@@ -179,6 +179,10 @@
                         </md:MarkdownRenderer>
                     </StackPanel>
                 </Border>
+                <ContentControl IsVisible="{Binding IsComposerVisible}"
+                                Margin="16,2,0,0"
+                                Content="{Binding #Root.InlineComposerContext}"
+                                ContentTemplate="{Binding #Root.InlineComposerTemplate}" />
 
                 <ItemsControl ItemsSource="{Binding Children}" Margin="16,0,0,0">
                     <ItemsControl.ItemTemplate>
@@ -288,6 +292,11 @@
                     <StaticResource ResourceKey="CommentNodeTemplate" />
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <ContentControl IsVisible="{Binding #Root.IsRootComposerVisible}"
+                            Margin="16,2,0,0"
+                            Content="{Binding #Root.InlineComposerContext}"
+                            ContentTemplate="{Binding #Root.InlineComposerTemplate}" />
 
             <!-- Reply entry point is now per-comment. -->
         </StackPanel>
