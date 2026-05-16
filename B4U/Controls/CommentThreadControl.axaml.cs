@@ -40,8 +40,7 @@ public partial class CommentThreadControl : UserControl
         {
             SetAndRaise(ThreadProperty, ref _thread, value);
             NestedReplies = BuildNestedReplies(value);
-            IsRootComposerVisible = value != null && ActiveComposerCommentId == value.RootComment.CommentId;
-            UpdateNodeComposerVisibility(NestedReplies, ActiveComposerCommentId);
+            UpdateComposerVisibilityState();
         }
     }
 
@@ -187,8 +186,31 @@ public partial class CommentThreadControl : UserControl
         {
             if (SetAndRaise(ActiveComposerCommentIdProperty, ref _activeComposerCommentId, value))
             {
-                IsRootComposerVisible = Thread != null && value == Thread.RootComment.CommentId;
-                UpdateNodeComposerVisibility(NestedReplies, value);
+                UpdateComposerVisibilityState();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The comment id currently being edited inline. When set, that comment body is hidden and
+    /// replaced by the inline composer.
+    /// </summary>
+    public static readonly DirectProperty<CommentThreadControl, int?> ActiveEditingCommentIdProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, int?>(
+            nameof(ActiveEditingCommentId),
+            o => o.ActiveEditingCommentId,
+            (o, v) => o.ActiveEditingCommentId = v);
+
+    private int? _activeEditingCommentId;
+
+    public int? ActiveEditingCommentId
+    {
+        get => _activeEditingCommentId;
+        set
+        {
+            if (SetAndRaise(ActiveEditingCommentIdProperty, ref _activeEditingCommentId, value))
+            {
+                UpdateComposerVisibilityState();
             }
         }
     }
@@ -236,6 +258,22 @@ public partial class CommentThreadControl : UserControl
     {
         get => _isRootComposerVisible;
         private set => SetAndRaise(IsRootComposerVisibleProperty, ref _isRootComposerVisible, value);
+    }
+
+    /// <summary>
+    /// Whether to render the root comment content. Hidden while editing the root comment inline.
+    /// </summary>
+    public static readonly DirectProperty<CommentThreadControl, bool> IsRootCommentVisibleProperty =
+        AvaloniaProperty.RegisterDirect<CommentThreadControl, bool>(
+            nameof(IsRootCommentVisible),
+            o => o.IsRootCommentVisible);
+
+    private bool _isRootCommentVisible = true;
+
+    public bool IsRootCommentVisible
+    {
+        get => _isRootCommentVisible;
+        private set => SetAndRaise(IsRootCommentVisibleProperty, ref _isRootCommentVisible, value);
     }
 
     /// <summary>
@@ -520,14 +558,23 @@ public partial class CommentThreadControl : UserControl
         return roots;
     }
 
-    private static void UpdateNodeComposerVisibility(IReadOnlyList<CommentNode> nodes, int? activeCommentId)
+    private void UpdateComposerVisibilityState()
+    {
+        int? rootCommentId = Thread?.RootComment.CommentId;
+        IsRootComposerVisible = rootCommentId.HasValue && ActiveComposerCommentId == rootCommentId.Value;
+        IsRootCommentVisible = !(rootCommentId.HasValue && ActiveEditingCommentId == rootCommentId.Value);
+        UpdateNodeComposerVisibility(NestedReplies, ActiveComposerCommentId, ActiveEditingCommentId);
+    }
+
+    private static void UpdateNodeComposerVisibility(IReadOnlyList<CommentNode> nodes, int? activeCommentId, int? activeEditingCommentId)
     {
         foreach (CommentNode node in nodes)
         {
             node.IsComposerVisible = activeCommentId.HasValue && node.Comment.CommentId == activeCommentId.Value;
+            node.IsCommentVisible = !(activeEditingCommentId.HasValue && node.Comment.CommentId == activeEditingCommentId.Value);
             if (node.Children.Count > 0)
             {
-                UpdateNodeComposerVisibility(node.Children, activeCommentId);
+                UpdateNodeComposerVisibility(node.Children, activeCommentId, activeEditingCommentId);
             }
         }
     }
@@ -577,10 +624,17 @@ public sealed class CommentNode : ReactiveObject
     public List<CommentNode> Children { get; } = [];
 
     private bool _isComposerVisible;
+    private bool _isCommentVisible = true;
 
     public bool IsComposerVisible
     {
         get => _isComposerVisible;
         set => this.RaiseAndSetIfChanged(ref _isComposerVisible, value);
+    }
+
+    public bool IsCommentVisible
+    {
+        get => _isCommentVisible;
+        set => this.RaiseAndSetIfChanged(ref _isCommentVisible, value);
     }
 }

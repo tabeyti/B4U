@@ -369,7 +369,8 @@
                                                                            ShowLineBadge="False"
                                                                            ShowCommentActions="True"
                                                                            ReplyCommand="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).OpenReplyComposerCommand}"
-                                                                           ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).ReplyToCommentId}"
+                                                                           ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).ActiveInlineComposerCommentId}"
+                                                                           ActiveEditingCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).EditingCommentId}"
                                                                            InlineComposerContext="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext)}"
                                                                            InlineComposerTemplate="{StaticResource InlineReplyComposerTemplate}"
                                                                            NavigateToUserCommand="{Binding $parent[UserControl].((cr:CodeReviewDocumentViewModel)DataContext).NavigateToUserCommand}"
@@ -383,7 +384,7 @@
                                                HorizontalAlignment="Center" Margin="0,8" />
 
                                     <!-- Composer -->
-                                    <Border IsVisible="{Binding IsStandaloneComposerOpen}"
+                                    <Border IsVisible="{Binding IsBottomComposerOpen}"
                                             Padding="10" Margin="0,4" CornerRadius="4"
                                             BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
                                             BorderThickness="1">
@@ -479,9 +480,12 @@
                                 <ComboBox ItemsSource="{Binding ToVersionOptions}"
                                           SelectedItem="{Binding SelectedToOption}"
                                           MinWidth="160" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
-                                <Button Content="Refresh" Classes="Flat" Padding="8,4"
+                                <Button Classes="" Padding="8,4"
                                         Command="{Binding SwitchVersionPairCommand}"
-                                        FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                        Theme="{DynamicResource BorderlessButton}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}">
+                                    <i:Icon Value="{DynamicResource AppIcon.Refresh}" FontSize="{DynamicResource AppVar.FontSize.H4}" />
+                                </Button>
                                 <TextBlock Text="{Binding ActiveVersionPair.DisplayLabel}"
                                            VerticalAlignment="Center"
                                            FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.5"
@@ -629,7 +633,8 @@
                                                                            Tag="{Binding}"
                                                                            PointerPressed="OnFileThreadClicked"
                                                                            ReplyCommand="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).OpenReplyComposerCommand}"
-                                                                           ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).ReplyToCommentId}"
+                                                                           ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).ActiveInlineComposerCommentId}"
+                                                                           ActiveEditingCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).EditingCommentId}"
                                                                            InlineComposerContext="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext)}"
                                                                            InlineComposerTemplate="{StaticResource InlineReplyComposerTemplate}"
                                                                            ReactionToggled="OnCommentThreadReactionToggled"
@@ -639,7 +644,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <!-- Composer for file thread replies -->
-                                    <Border IsVisible="{Binding IsStandaloneComposerOpen}"
+                                    <Border IsVisible="{Binding IsBottomComposerOpen}"
                                             Padding="10" Margin="0,4" CornerRadius="4"
                                             BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
                                             BorderThickness="1">
@@ -897,5 +902,3 @@
         </Grid>
     </Grid>
 </UserControl>
-
-

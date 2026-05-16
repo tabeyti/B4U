@@ -46,6 +46,16 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
     public bool IsStandaloneComposerOpen => IsComposerOpen && !ReplyToCommentId.HasValue;
 
     /// <summary>
+    /// True when the bottom composer should be shown for a new standalone comment.
+    /// </summary>
+    public bool IsBottomComposerOpen => IsComposerOpen && !ReplyToCommentId.HasValue && !EditingCommentId.HasValue;
+
+    /// <summary>
+    /// Active comment id for inline reply or edit composer rendering.
+    /// </summary>
+    public int? ActiveInlineComposerCommentId => ReplyToCommentId ?? EditingCommentId;
+
+    /// <summary>
     /// All threads for the review (set by parent document VM after loading).
     /// </summary>
     private IReadOnlyList<CodeReviewThread> _allThreads = [];
@@ -504,5 +514,7 @@ public partial class CodeReviewThreadsViewModel : ReactiveObject
     {
         this.RaisePropertyChanged(nameof(IsInlineReplyComposerOpen));
         this.RaisePropertyChanged(nameof(IsStandaloneComposerOpen));
+        this.RaisePropertyChanged(nameof(IsBottomComposerOpen));
+        this.RaisePropertyChanged(nameof(ActiveInlineComposerCommentId));
     }
 }

@@ -135,6 +135,16 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     public bool IsStandaloneComposerOpen => IsComposerOpen && !ReplyToCommentId.HasValue;
 
     /// <summary>
+    /// True when the bottom composer should be shown for a new line comment.
+    /// </summary>
+    public bool IsBottomComposerOpen => IsComposerOpen && !ReplyToCommentId.HasValue && !EditingCommentId.HasValue;
+
+    /// <summary>
+    /// Active comment id for inline reply or edit composer rendering.
+    /// </summary>
+    public int? ActiveInlineComposerCommentId => ReplyToCommentId ?? EditingCommentId;
+
+    /// <summary>
     /// Toggles expansion of comments at a specific side-aware line anchor.
     /// </summary>
     public void ToggleLineComments(CodeReviewLineAnchor anchor)
@@ -336,6 +346,8 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     {
         this.RaisePropertyChanged(nameof(IsInlineReplyComposerOpen));
         this.RaisePropertyChanged(nameof(IsStandaloneComposerOpen));
+        this.RaisePropertyChanged(nameof(IsBottomComposerOpen));
+        this.RaisePropertyChanged(nameof(ActiveInlineComposerCommentId));
     }
 }
 

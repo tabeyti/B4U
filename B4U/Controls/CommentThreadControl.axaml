@@ -17,12 +17,13 @@
     <UserControl.Resources>
         <DataTemplate x:Key="CommentNodeTemplate" x:DataType="ctl:CommentNode">
             <StackPanel Spacing="6">
-                <Border Padding="8" 
+                <Border Padding="10,4" 
                         BorderBrush="{DynamicResource AppBrush.Accent.SecondaryLight}"
                         BorderThickness="3 0 0 0"
                         CornerRadius="5"
-                        DataContext="{Binding Comment}">
-                    <StackPanel Spacing="2">
+                        IsVisible="{Binding IsCommentVisible}">
+                    <StackPanel Spacing="2"
+                                DataContext="{Binding Comment}">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <HyperlinkButton Content="{Binding Author}"
@@ -45,9 +46,10 @@
                                         CommandParameter="{Binding CommentId}" />
                                 <Border IsVisible="{Binding Edited}"
                                         CornerRadius="6" Padding="4,0"
+                                        Height="16"
                                         Background="{DynamicResource AppBrush.Surface.Raised}"
                                         ToolTip.Tip="Edited">
-                                    <i:Icon Value="{DynamicResource AppIcon.Action.Edit}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                    <TextBlock Classes="Small" Text="edited" VerticalAlignment="Center"/>
                                 </Border>
 
                                 <ItemsControl ItemsSource="{Binding Reactions}" VerticalAlignment="Center">
@@ -94,7 +96,7 @@
                                             Opacity="0.5" />
                                     <Button.Flyout>
                                         <Flyout Placement="Bottom" ShowMode="TransientWithDismissOnPointerMoveAway" Opened="OnReactionPickerOpened">
-                                            <Border Width="360" Height="380" Padding="8">
+                                            <Border Width="360" Padding="8">
                                                 <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
                                                     <TextBox Grid.Row="0"
                                                              Text="{Binding #Root.ReactionPickerSearchQuery}"
@@ -146,30 +148,29 @@
                                         </Flyout>
                                     </Button.Flyout>
                                 </Button>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
-                                <StackPanel.IsVisible>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="IsOwnComment" />
-                                        <Binding Path="#Root.ShowCommentActions" />
-                                    </MultiBinding>
-                                </StackPanel.IsVisible>
-                                <Button Classes="Flat" Padding="4,1"
-                                        Theme="{StaticResource BorderlessButton}"
-                                        ToolTip.Tip="Edit comment"
-                                        Click="OnEditCommentClicked">
-                                    <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"
-                                            FontSize="{DynamicResource AppVar.FontSize.Small}" />
-                                </Button>
-                                <Button Classes="Flat" Padding="4,1"
-                                        Theme="{StaticResource BorderlessButton}"
-                                        ToolTip.Tip="Delete comment"
-                                        Click="OnDeleteCommentClicked"
-                                        IsVisible="{Binding #Root.ShowDeleteActions}">
-                                    <i:Icon Value="{DynamicResource AppIcon.Action.Delete}"
-                                            FontSize="{DynamicResource AppVar.FontSize.Small}" />
-                                </Button>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left">
+                                    <StackPanel.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="IsOwnComment" />
+                                            <Binding Path="#Root.ShowCommentActions" />
+                                        </MultiBinding>
+                                    </StackPanel.IsVisible>
+                                    <Button Classes="Flat" Padding="4,1"
+                                            Theme="{StaticResource BorderlessButton}"
+                                            ToolTip.Tip="Edit comment"
+                                            Click="OnEditCommentClicked">
+                                        <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"
+                                                FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                    </Button>
+                                    <Button Classes="Flat" Padding="4,1"
+                                            Theme="{StaticResource BorderlessButton}"
+                                            ToolTip.Tip="Delete comment"
+                                            Click="OnDeleteCommentClicked"
+                                            IsVisible="{Binding #Root.ShowDeleteActions}">
+                                        <i:Icon Value="{DynamicResource AppIcon.Action.Delete}"
+                                                FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                    </Button>
+                                </StackPanel>
                             </StackPanel>
                         </Grid>
                         <md:MarkdownRenderer>
@@ -180,7 +181,6 @@
                     </StackPanel>
                 </Border>
                 <ContentControl IsVisible="{Binding IsComposerVisible}"
-                                Margin="16,2,0,0"
                                 Content="{Binding #Root.InlineComposerContext}"
                                 ContentTemplate="{Binding #Root.InlineComposerTemplate}" />
 
@@ -200,9 +200,10 @@
             x:DataType="crm:CodeReviewThread">
         <StackPanel Spacing="4">
             <Border BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
-                    Padding="10"
+                    Padding="10,5"
                     CornerRadius="5"
-                    BorderThickness="4 0 0 0">
+                    BorderThickness="4 0 0 0"
+                    IsVisible="{Binding #Root.IsRootCommentVisible}">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <HyperlinkButton Content="{Binding RootComment.Author}"
@@ -239,8 +240,7 @@
                         <Button Classes="Flat" Padding="4,0"
                                 Theme="{StaticResource BorderlessButton}"
                                 ToolTip.Tip="Delete comment"
-                                Click="OnDeleteCommentClicked"
-                                IsVisible="{Binding #Root.ShowDeleteActions}">
+                                Click="OnDeleteCommentClicked">
                             <Button.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                                     <Binding Path="RootComment.IsOwnComment" />
@@ -252,18 +252,18 @@
                                     FontSize="{DynamicResource AppVar.FontSize.Small}" />
                         </Button>
 
-                        <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center">
+                        <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center"
+                                   Text="{Binding DisplayLine, StringFormat='Line {0}'}">
                             <TextBlock.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                                     <Binding Path="#Root.ShowLineBadge" />
-                                    <Binding Path="DisplayLine" />
                                 </MultiBinding>
                             </TextBlock.IsVisible>
-                            <TextBlock.Text>
+                            <!--<TextBlock.Text>
                                 <MultiBinding StringFormat="Line {0}">
                                     <Binding Path="DisplayLine" />
                                 </MultiBinding>
-                            </TextBlock.Text>
+                            </TextBlock.Text>-->
                         </TextBlock>
 
                         <Label Theme="{StaticResource TagLabel}"
@@ -287,16 +287,16 @@
                 </StackPanel>
             </Border>
 
+            <ContentControl IsVisible="{Binding #Root.IsRootComposerVisible}"
+                            Margin="16,2,0,0"
+                            Content="{Binding #Root.InlineComposerContext}"
+                            ContentTemplate="{Binding #Root.InlineComposerTemplate}" />
+
             <ItemsControl ItemsSource="{Binding #Root.NestedReplies}" Margin="16,4,0,0">
                 <ItemsControl.ItemTemplate>
                     <StaticResource ResourceKey="CommentNodeTemplate" />
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-
-            <ContentControl IsVisible="{Binding #Root.IsRootComposerVisible}"
-                            Margin="16,2,0,0"
-                            Content="{Binding #Root.InlineComposerContext}"
-                            ContentTemplate="{Binding #Root.InlineComposerTemplate}" />
 
             <!-- Reply entry point is now per-comment. -->
         </StackPanel>

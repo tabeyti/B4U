@@ -136,7 +136,7 @@
                             </TextBlock>
                             <TextBlock FontSize="{DynamicResource AppVar.FontSize.H6}" FontWeight="Bold"
                                        VerticalAlignment="Center"
-                                       IsVisible="{Binding IsStandaloneComposerOpen}"
+                                       IsVisible="{Binding IsBottomComposerOpen}"
                                        Text="{Binding ComposerTargetLabel, StringFormat='New comment on {0}'}" />
                         </StackPanel>
                         <Button Grid.Column="2" Classes="Flat" Padding="4,2"
@@ -160,7 +160,8 @@
                                                            ShowTaskBadge="False"
                                                            ShowLineBadge="False"
                                                            ShowCommentActions="True"
-                                                           ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:DiffCommentOverlayViewModel)DataContext).ReplyToCommentId}"
+                                                           ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:DiffCommentOverlayViewModel)DataContext).ActiveInlineComposerCommentId}"
+                                                           ActiveEditingCommentId="{Binding $parent[ItemsControl].((cr:DiffCommentOverlayViewModel)DataContext).EditingCommentId}"
                                                            InlineComposerContext="{Binding $parent[ItemsControl].((cr:DiffCommentOverlayViewModel)DataContext)}"
                                                            InlineComposerTemplate="{StaticResource InlineReplyComposerTemplate}"
                                                            ReplyCommand="{Binding $parent[ItemsControl].((cr:DiffCommentOverlayViewModel)DataContext).OpenReplyComposerCommand}"
@@ -174,7 +175,7 @@
                 </ScrollViewer>
 
                 <!-- Line comment composer -->
-                <Border Grid.Row="2" IsVisible="{Binding IsStandaloneComposerOpen}"
+                <Border Grid.Row="2" IsVisible="{Binding IsBottomComposerOpen}"
                         Padding="12,8"
                         Background="{DynamicResource AppBrush.Surface.Raised}"
                         BorderBrush="{DynamicResource AppBrush.Border.Default}"
@@ -210,4 +211,3 @@
     </Grid>
     </ContentPage>
 </UserControl>
-

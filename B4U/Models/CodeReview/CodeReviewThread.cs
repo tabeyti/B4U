@@ -23,7 +23,7 @@ public sealed class CodeReviewThread
 
     /// <summary>
     /// Right-side line number (null if not a line comment).
-    /// </summary>
+    /// </summary>          
     public int? RightLine { get; init; }
 
     /// <summary>
