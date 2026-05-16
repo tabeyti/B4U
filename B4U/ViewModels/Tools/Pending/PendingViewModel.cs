@@ -3,11 +3,13 @@ using DynamicData;
 using B4U.Common;
 using B4U.Extensions;
 using B4U.Models;
+using B4U.Models.Pending;
 using B4U.Perforce;
 using B4U.Perforce.Models;
 using B4U.Perforce.Records;
 using B4U.Services;
 using B4U.Services.Base;
+using B4U.Services.Pending;
 using B4U.ViewModels;
 using Splat;
 using ReactiveUI.SourceGenerators;
@@ -66,19 +68,6 @@ public enum PendingLayoutMode
 
 public partial class PendingViewModel : ToolViewModelBase
 {
-    private sealed class PendingRefreshSnapshot
-    {
-        public required IReadOnlyList<ChangeRecord> Changes { get; init; }
-        public required IReadOnlyDictionary<string, PendingChangeStatusInfo> StatusInfos { get; init; }
-        public required IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?> SwarmStatuses { get; init; }
-    }
-
-    private sealed class PendingRefreshWork
-    {
-        public required PendingRefreshSnapshot Snapshot { get; init; }
-        public required Task<IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>> SwarmStatusesTask { get; init; }
-    }
-
     private const string NewChangelistInitialDescription = "<enter description here>";
     private const string DefaultChangelistId = PendingChangeViewModel.DefaultChangeId;
 
@@ -153,6 +142,8 @@ public partial class PendingViewModel : ToolViewModelBase
     private readonly IFileOperationService _fileOperationService;
     private readonly IChangeGroupService _changeGroupService;
     private readonly IToolNavigationService _toolNavigationService;
+    private readonly IPendingDataRefreshService _pendingDataRefreshService;
+    private readonly IPendingChangeRefreshService _pendingChangeRefreshService;
     private bool _hasInitialized;
     private bool _isVisibilityRefreshInProgress;
     private int _pendingRefreshGeneration;
@@ -169,7 +160,9 @@ public partial class PendingViewModel : ToolViewModelBase
         ChangeGroupsViewModel changeGroupsViewModel,
         IFileOperationService fileOperationService,
         IChangeGroupService changeGroupService,
-        IToolNavigationService toolNavigationService)
+        IToolNavigationService toolNavigationService,
+        IPendingDataRefreshService pendingDataRefreshService,
+        IPendingChangeRefreshService pendingChangeRefreshService)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -180,6 +173,8 @@ public partial class PendingViewModel : ToolViewModelBase
         _fileOperationService = fileOperationService;
         _changeGroupService = changeGroupService;
         _toolNavigationService = toolNavigationService;
+        _pendingDataRefreshService = pendingDataRefreshService;
+        _pendingChangeRefreshService = pendingChangeRefreshService;
         DetailsPanel = detailsPanel;
         ChangeGroups = changeGroupsViewModel;
         IconKey = AppIconKeys.StatusPending;
@@ -284,7 +279,7 @@ public partial class PendingViewModel : ToolViewModelBase
             ? _userCacheService.CurrentUser ?? string.Empty 
             : SelectedUser;
         int refreshGeneration = BeginPendingRefresh();
-        PendingRefreshWork refreshWork = await FetchPendingRefreshWorkAsync(userToLoad);
+        PendingRefreshWork refreshWork = await _pendingDataRefreshService.FetchPendingRefreshWorkAsync(userToLoad, IsViewingOtherUser, SelectedUser);
         ReplacePendingChanges(refreshWork.Snapshot);
         
         // Only reload groups when viewing current user's changes
@@ -313,7 +308,7 @@ public partial class PendingViewModel : ToolViewModelBase
                 : SelectedUser;
 
             int refreshGeneration = BeginPendingRefresh();
-            PendingRefreshWork refreshWork = await FetchPendingRefreshWorkAsync(userToLoad);
+            PendingRefreshWork refreshWork = await _pendingDataRefreshService.FetchPendingRefreshWorkAsync(userToLoad, IsViewingOtherUser, SelectedUser);
             ReconcilePendingChanges(refreshWork.Snapshot);
             ObserveSwarmStatusesAsync(refreshWork.SwarmStatusesTask, refreshGeneration);
         }
@@ -325,18 +320,7 @@ public partial class PendingViewModel : ToolViewModelBase
 
     public void ApplyPendingStatuses(IReadOnlyDictionary<string, B4U.Extensions.PendingChangeStatusInfo> statuses)
     {
-        if (statuses == null || statuses.Count == 0)
-        {
-            return;
-        }
-
-        foreach (PendingChangeViewModel change in PendingChanges)
-        {
-            if (statuses.TryGetValue(change.Change, out var statusInfo))
-            {
-                change.ApplyStatusInfo(statusInfo);
-            }
-        }
+        _pendingChangeRefreshService.ApplyPendingStatuses(PendingChanges, statuses);
     }
 
     /// <summary>
@@ -514,14 +498,21 @@ public partial class PendingViewModel : ToolViewModelBase
         
         // Get sorted groups based on current sort mode
         var sortedGroups = shouldDisplayGroups
-            ? GetSortedGroups()
+            ? PendingListBuilder.GetSortedGroups(SortMode, ChangeGroups.Groups, PendingChanges)
             : [];
         
         // Add groups with their member changes
         foreach (var group in sortedGroups)
         {
             // Check if any changes in this group match the filter
-            var groupChanges = GetFilteredAndSortedGroupChanges(group);
+            var groupChanges = PendingListBuilder.GetFilteredAndSortedGroupChanges(
+                SortMode,
+                group,
+                PendingChanges,
+                DescriptionFilter,
+                FilterByCurrentWorkspace,
+                _perforceService.Client ?? string.Empty,
+                DefaultChangelistId);
             
             // Skip empty groups when filtering (but show them when no filter is active)
             if (!string.IsNullOrWhiteSpace(DescriptionFilter) && groupChanges.Count == 0)
@@ -578,7 +569,14 @@ public partial class PendingViewModel : ToolViewModelBase
         }
 
         // Add ungrouped changes (filtered and sorted)
-        var ungroupedChanges = GetFilteredAndSortedUngroupedChanges(groupedChangeIds);
+        var ungroupedChanges = PendingListBuilder.GetFilteredAndSortedUngroupedChanges(
+            SortMode,
+            PendingChanges,
+            groupedChangeIds,
+            DescriptionFilter,
+            FilterByCurrentWorkspace,
+            _perforceService.Client ?? string.Empty,
+            DefaultChangelistId);
         foreach (var change in ungroupedChanges)
         {
             var changeItem = new ChangelistBrowserEntry(change, this);
@@ -630,134 +628,6 @@ public partial class PendingViewModel : ToolViewModelBase
                 group.SyncToModel();
             }
         }
-    }
-    
-    /// <summary>
-    /// Gets groups sorted according to the current sort mode
-    /// </summary>
-    private List<ChangeGroupItemViewModel> GetSortedGroups()
-    {
-        return SortMode switch
-        {
-            PendingSortMode.Alphabetical => ChangeGroups.Groups
-                .OrderBy(g => g.Title, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            PendingSortMode.ByDateDescending => ChangeGroups.Groups
-                .OrderByDescending(g => GetGroupLatestChangeTime(g))
-                .ToList(),
-            PendingSortMode.ByDateAscending => ChangeGroups.Groups
-                .OrderBy(g => GetGroupEarliestChangeTime(g))
-                .ToList(),
-            _ => ChangeGroups.Groups.ToList()
-        };
-    }
-    
-    /// <summary>
-    /// Gets the latest change time from a group's changes
-    /// </summary>
-    private long GetGroupLatestChangeTime(ChangeGroupItemViewModel group)
-    {
-        var times = group.ChangeIds
-            .Select(id => PendingChanges.FirstOrDefault(pc => pc.Change == id))
-            .Where(pc => pc != null)
-            .Select(pc => pc!.ChangeRecord.Time);
-        return times.Any() ? times.Max() : 0;
-    }
-    
-    /// <summary>
-    /// Gets the earliest change time from a group's changes
-    /// </summary>
-    private long GetGroupEarliestChangeTime(ChangeGroupItemViewModel group)
-    {
-        var times = group.ChangeIds
-            .Select(id => PendingChanges.FirstOrDefault(pc => pc.Change == id))
-            .Where(pc => pc != null)
-            .Select(pc => pc!.ChangeRecord.Time);
-        return times.Any() ? times.Min() : long.MaxValue;
-    }
-    
-    /// <summary>
-    /// Gets filtered and sorted changes for a specific group
-    /// </summary>
-    private List<PendingChangeViewModel> GetFilteredAndSortedGroupChanges(ChangeGroupItemViewModel group)
-    {
-        var changes = group.ChangeIds
-            .Select(id => PendingChanges.FirstOrDefault(pc => pc.Change == id))
-            .Where(pc => pc != null
-                && !IsDefaultChangeId(pc!.Change)
-                && MatchesFilters(pc!))
-            .Select(pc => pc!)
-            .ToList();
-        
-        return SortChanges(changes);
-    }
-    
-    /// <summary>
-    /// Gets filtered and sorted ungrouped changes
-    /// </summary>
-    private List<PendingChangeViewModel> GetFilteredAndSortedUngroupedChanges(HashSet<string> groupedChangeIds)
-    {
-        var changes = PendingChanges
-            .Where(pc => !IsDefaultChangeId(pc.Change)
-                && !groupedChangeIds.Contains(pc.Change)
-                && MatchesFilters(pc))
-            .ToList();
-        
-        return SortChanges(changes);
-    }
-    
-    /// <summary>
-    /// Sorts a list of changes according to the current sort mode
-    /// </summary>
-    private List<PendingChangeViewModel> SortChanges(List<PendingChangeViewModel> changes)
-    {
-        return SortMode switch
-        {
-            PendingSortMode.Alphabetical => changes
-                .OrderBy(c => c.Description, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            PendingSortMode.ByDateDescending => changes
-                .OrderByDescending(c => c.ChangeRecord.Time)
-                .ToList(),
-            PendingSortMode.ByDateAscending => changes
-                .OrderBy(c => c.ChangeRecord.Time)
-                .ToList(),
-            _ => changes
-        };
-    }
-    
-    /// <summary>
-    /// Checks if a pending change matches the current filters (description and workspace)
-    /// </summary>
-    private bool MatchesFilters(PendingChangeViewModel change)
-    {
-        // Check workspace filter first
-        if (FilterByCurrentWorkspace)
-        {
-            string currentWorkspace = _perforceService.Client ?? string.Empty;
-            string changeWorkspace = change.ChangeRecord?.Client ?? string.Empty;
-            if (!string.IsNullOrWhiteSpace(currentWorkspace) &&
-                !string.Equals(changeWorkspace, currentWorkspace, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        // Then check description filter
-        if (string.IsNullOrWhiteSpace(DescriptionFilter))
-            return true;
-        
-        var filter = DescriptionFilter.Trim();
-        
-        // Check description
-        if (change.Description?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true)
-            return true;
-        
-        // Check change number
-        if (change.Change?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true)
-            return true;
-        
-        return false;
     }
     
     /// <summary>
@@ -1057,52 +927,6 @@ public partial class PendingViewModel : ToolViewModelBase
         return Interlocked.Increment(ref _pendingRefreshGeneration);
     }
 
-    private async Task<PendingRefreshWork> FetchPendingRefreshWorkAsync(string userToLoad)
-    {
-        IReadOnlyList<ChangeRecord> changes = await FetchPendingChangesCoreAsync(userToLoad);
-
-        List<string> changeIds = changes
-            .Select(change => change.Change)
-            .Where(changeId => !string.IsNullOrWhiteSpace(changeId))
-            .ToList();
-
-        Task<IReadOnlyDictionary<string, PendingChangeStatusInfo>> statusInfosTask = FetchPendingStatusInfosCoreAsync(changeIds);
-        Task<IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>> swarmStatusesTask =
-            FetchSwarmStatusesAsync(changeIds);
-
-        return new PendingRefreshWork
-        {
-            Snapshot = new PendingRefreshSnapshot
-            {
-                Changes = changes,
-                StatusInfos = await statusInfosTask,
-                SwarmStatuses = new Dictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>(StringComparer.OrdinalIgnoreCase)
-            },
-            SwarmStatusesTask = swarmStatusesTask
-        };
-    }
-
-    /// <summary>
-    /// Fetches pending changelists. Virtual for unit tests that verify async refresh ordering without live Perforce calls.
-    /// </summary>
-    protected virtual Task<IReadOnlyList<ChangeRecord>> FetchPendingChangesCoreAsync(string userToLoad)
-    {
-        return IsViewingOtherUser
-            ? _perforceService.GetPendingChangesForUserAsync(userToLoad)
-            : _perforceService.GetPendingChangesIncludingDefaultAsync();
-    }
-
-    /// <summary>
-    /// Fetches pending changelist status. Virtual for unit tests that verify async refresh ordering without live Perforce calls.
-    /// </summary>
-    protected virtual async Task<IReadOnlyDictionary<string, PendingChangeStatusInfo>> FetchPendingStatusInfosCoreAsync(
-        IReadOnlyList<string> changeIds)
-    {
-        return changeIds.Count > 0
-            ? await _perforceService.GetPendingChangeStatusBatchAsync(changeIds)
-            : new Dictionary<string, PendingChangeStatusInfo>(StringComparer.OrdinalIgnoreCase);
-    }
-
     private void ObserveSwarmStatusesAsync(
         Task<IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>> swarmStatusesTask,
         int refreshGeneration)
@@ -1139,133 +963,22 @@ public partial class PendingViewModel : ToolViewModelBase
         });
     }
 
-    private async Task<IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>> FetchSwarmStatusesAsync(
-        IReadOnlyList<string> changeIds)
-    {
-        bool isSwarmConfigured = false;
-        try
-        {
-            await _swarmService.RefreshConfigurationAsync();
-            isSwarmConfigured = _swarmService.IsConfigured;
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Failed to refresh Swarm configuration for pending view");
-        }
-
-        if (!isSwarmConfigured || changeIds.Count == 0)
-        {
-            return new Dictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>(StringComparer.OrdinalIgnoreCase);
-        }
-
-        _logger.Information("Fetching Swarm review statuses for user {User}", IsViewingOtherUser ? SelectedUser : "current");
-        try
-        {
-            return IsViewingOtherUser
-                ? await _swarmService.GetReviewStatusesForAuthorAsync(changeIds, SelectedUser)
-                : await _swarmService.GetReviewStatusesAsync(changeIds);
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning("Failed to fetch Swarm review statuses: {Message}", ex.Message);
-            return new Dictionary<string, B4U.Models.Swarm.SwarmReviewStatus?>(StringComparer.OrdinalIgnoreCase);
-        }
-    }
-
     private void ReplacePendingChanges(PendingRefreshSnapshot snapshot)
     {
-        List<PendingChangeViewModel> pendingChangeViewModels = snapshot.Changes
-            .Select(record => CreatePendingChangeViewModel(record, snapshot))
-            .ToList();
-
-        PendingChanges.Clear();
-        PendingChanges.AddRange(pendingChangeViewModels);
+        _pendingChangeRefreshService.ReplacePendingChanges(PendingChanges, snapshot);
     }
 
     private void ReconcilePendingChanges(PendingRefreshSnapshot snapshot)
     {
         string? selectedChangeId = SelectedChange?.Change;
-        Dictionary<string, PendingChangeViewModel> existingById = PendingChanges
-            .Where(change => !string.IsNullOrWhiteSpace(change.Change))
-            .ToDictionary(change => change.Change, StringComparer.OrdinalIgnoreCase);
-        HashSet<string> incomingIds = new(StringComparer.OrdinalIgnoreCase);
-
-        for (int index = 0; index < snapshot.Changes.Count; index++)
-        {
-            ChangeRecord record = snapshot.Changes[index];
-            if (string.IsNullOrWhiteSpace(record.Change))
-            {
-                continue;
-            }
-
-            incomingIds.Add(record.Change);
-            if (existingById.TryGetValue(record.Change, out PendingChangeViewModel? existing))
-            {
-                ApplySnapshotToChangelist(existing, record, snapshot);
-                int currentIndex = PendingChanges.IndexOf(existing);
-                if (currentIndex >= 0 && currentIndex != index)
-                {
-                    PendingChanges.Move(currentIndex, index);
-                }
-            }
-            else
-            {
-                PendingChangeViewModel created = CreatePendingChangeViewModel(record, snapshot);
-                PendingChanges.Insert(index, created);
-                existingById[record.Change] = created;
-            }
-        }
-
-        for (int index = PendingChanges.Count - 1; index >= 0; index--)
-        {
-            PendingChangeViewModel existing = PendingChanges[index];
-            if (incomingIds.Contains(existing.Change))
-            {
-                continue;
-            }
-
-            PendingChanges.RemoveAt(index);
-        }
-
+        _pendingChangeRefreshService.ReconcilePendingChanges(PendingChanges, snapshot);
         BuildUnifiedList();
         RestoreSelectionByChangeId(selectedChangeId);
     }
 
     private void ApplySwarmStatuses(IReadOnlyDictionary<string, B4U.Models.Swarm.SwarmReviewStatus?> swarmStatuses)
     {
-        foreach (PendingChangeViewModel change in PendingChanges)
-        {
-            swarmStatuses.TryGetValue(change.Change, out B4U.Models.Swarm.SwarmReviewStatus? swarmStatus);
-            change.UpdateSwarmStatus(swarmStatus);
-        }
-    }
-
-    private PendingChangeViewModel CreatePendingChangeViewModel(ChangeRecord record, PendingRefreshSnapshot snapshot)
-    {
-        PendingChangeViewModel vm = new(record);
-        ApplySnapshotToChangelist(vm, record, snapshot);
-        return vm;
-    }
-
-    private static void ApplySnapshotToChangelist(
-        PendingChangeViewModel vm,
-        ChangeRecord record,
-        PendingRefreshSnapshot snapshot)
-    {
-        vm.UpdateFrom(record);
-        string changeId = record.Change ?? string.Empty;
-        if (snapshot.StatusInfos.TryGetValue(changeId, out PendingChangeStatusInfo? statusInfo) && statusInfo != null)
-        {
-            vm.ApplyStatusInfo(statusInfo);
-        }
-        else
-        {
-            vm.HasOpened = false;
-            vm.HasUnresolved = false;
-        }
-
-        snapshot.SwarmStatuses.TryGetValue(changeId, out B4U.Models.Swarm.SwarmReviewStatus? swarmStatus);
-        vm.UpdateSwarmStatus(swarmStatus);
+        _pendingChangeRefreshService.ApplySwarmStatuses(PendingChanges, swarmStatuses);
     }
 
     private void RestoreSelectionByChangeId(string? changeId)

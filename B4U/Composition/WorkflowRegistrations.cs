@@ -2,6 +2,7 @@ using B4U.Perforce;
 using B4U.Services;
 using B4U.Services.Base;
 using B4U.Services.Lifecycle;
+using B4U.Services.Pending;
 using B4U.Services.Tools;
 using B4U.Services.Workflows;
 using B4U.ViewModels.Tools.Pending;
@@ -28,6 +29,8 @@ public static class WorkflowRegistrations
             () => Locator.Current.GetService<PendingViewModel>()!), typeof(IFileOperationService));
         SplatRegistrations.RegisterLazySingleton<IPendingChangelistPicker, PendingChangelistPicker>();
         SplatRegistrations.RegisterLazySingleton<IPendingFileWorkflowService, PendingFileWorkflowService>();
+        SplatRegistrations.RegisterLazySingleton<IPendingDataRefreshService, PendingDataRefreshService>();
+        SplatRegistrations.RegisterLazySingleton<IPendingChangeRefreshService, PendingChangeRefreshService>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new ChangeGroupService(
             Locator.Current.GetService<Serilog.ILogger>()!,
             Locator.Current.GetService<PerforceService>()!,
