@@ -1,10 +1,8 @@
 using Avalonia.Controls;
-using DynamicData;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools.Pending;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 
 namespace B4U.Services.ContextMenus;
 
@@ -36,8 +34,8 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
         AddRevertAction(flyout, depotFiles);
         AddRevertUnchangedAction(flyout, depotFiles);
         AddShelveAction(flyout, depotFiles);
-        AddCopyDepotPaths(flyout, depotFiles);
-        AddCopyLocalPaths(flyout, depotFiles);
+        AddCopyDepotPathsAction(flyout, depotFiles);
+        AddCopyLocalPathsAction(flyout, depotFiles);
     }
 
     private void AddShelveAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
@@ -46,50 +44,6 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
         {
             Models.CommandResult res = await CommandRelay.ShelveFilesAsync(depotFiles);
             await CommandRelay.ApplyRefreshPlanAsync(res.Refresh);
-        });
-    }
-
-    private void AddOpenAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles, bool isLocal)
-    {
-        AddAsyncMenuItem(flyout, "Open", ToMenuIcon("AppIcon.Action.Open"), depotFiles.Count == 1, async () =>
-        {
-            if (depotFiles.Count > 0)
-            {
-                await CommandRelay.OpenFileInEditorAsync(depotFiles[0], isLocal);
-            }
-        });
-    }
-
-    private void AddShowInNavigatorAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
-    {
-        AddAsyncMenuItem(flyout, "Show in Navigator", ToMenuIcon("AppIcon.Action.ShowInNavigator"), depotFiles.Count == 1, async () =>
-        {
-            if (depotFiles.Count > 0)
-            {
-                await CommandRelay.ShowInNavigatorAsync(depotFiles[0]);
-            }
-        });
-    }
-
-    private void AddShowInHistoryAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
-    {
-        AddAsyncMenuItem(flyout, "Show in History", ToMenuIcon("AppIcon.Action.ShowInHistory"), depotFiles.Count == 1, async () =>
-        {
-            if (depotFiles.Count > 0)
-            {
-                await CommandRelay.ShowInHistoryAsync(depotFiles[0]);
-            }
-        });
-    }
-
-    private void AddBlameAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
-    {
-        AddAsyncMenuItem(flyout, "Blame", ToMenuIcon("AppIcon.Tool.Blame"), depotFiles.Count == 1, async () =>
-        {
-            if (depotFiles.Count == 1)
-            {
-                await CommandRelay.ShowBlameAsync(B4U.Perforce.Models.BlameRequest.ForFileSpec(depotFiles[0]));
-            }
         });
     }
 
@@ -210,12 +164,7 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
     {
         AddAsyncMenuItem(flyout, "Diff against shelved", ToMenuIcon("AppIcon.Action.Diff"), depotFiles.Count >= 1, async () =>
         {
-            var tasks = new List<Task>();
-            foreach (var depotFile in depotFiles)
-            {
-                tasks.Add(CommandRelay.DiffOpenedFileAgainstShelvedAsync(depotFile));
-            }
-            await Task.WhenAll(tasks);
+            await RunForEachAsync(depotFiles, depotFile => CommandRelay.DiffOpenedFileAgainstShelvedAsync(depotFile));
         });
     }
 
@@ -223,12 +172,7 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
     {
         AddAsyncMenuItem(flyout, "Diff against have", ToMenuIcon("AppIcon.Action.Diff"), fileItems.Count >= 1, async () =>
         {
-            var tasks = new List<Task>();
-            foreach (var file in fileItems)
-            {
-                tasks.Add(CommandRelay.ShowDiffRequestAsync(Models.DiffRequest.ForPendingFile(file.DepotFile, file.Action)));
-            }
-            await Task.WhenAll(tasks);
+            await RunForEachAsync(fileItems.Select(file => Models.DiffRequest.ForPendingFile(file.DepotFile, file.Action)).ToList(), CommandRelay.ShowDiffRequestAsync);
         });
     }
 
@@ -236,34 +180,7 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
     {
         AddAsyncMenuItem(flyout, "Diff against latest", ToMenuIcon("AppIcon.Action.Diff"), depotFiles.Count >= 1, async () =>
         {
-            var tasks = new List<Task>();
-            foreach (var depotFile in depotFiles)
-            {
-                tasks.Add(CommandRelay.DiffAgainstLatestRevisionAsync(depotFile));
-            }
-            await Task.WhenAll(tasks);
-        });
-    }
-
-    private void AddCopyDepotPaths(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
-    {
-        AddAsyncMenuItem(flyout, depotFiles.Count > 1 ? "Copy depot paths" : "Copy depot path", ToMenuIcon("AppIcon.Action.Copy"), depotFiles.Count > 0, async () =>
-            await ClipboardService.SetTextAsync(string.Join(System.Environment.NewLine, depotFiles)), insertSeparatorBefore: flyout.Items.Count > 0);
-    }
-
-    private void AddCopyLocalPaths(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
-    {
-        AddAsyncMenuItem(flyout, depotFiles.Count > 1 ? "Copy local paths" : "Copy local path", ToMenuIcon("AppIcon.Action.Copy"), depotFiles.Count > 0, async () =>
-        {
-            IReadOnlyList<string> localPaths = await CommandRelay.GetLocalPathsAsync(depotFiles);
-            if (localPaths.Count > 0)
-            {
-                await ClipboardService.SetTextAsync(string.Join(System.Environment.NewLine, localPaths));
-            }
-            else
-            {
-                await NotificationService.NotifyWarning("No local paths found for the selected files.", "Copy Local Paths");
-            }
+            await RunForEachAsync(depotFiles, depotFile => CommandRelay.DiffAgainstLatestRevisionAsync(depotFile));
         });
     }
 }

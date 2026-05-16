@@ -1,6 +1,9 @@
 using Avalonia.Controls;
+using B4U.Perforce.Models;
 using B4U.Services.Base;
+using System.Collections.Generic;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace B4U.Services.ContextMenus;
@@ -62,4 +65,91 @@ internal abstract class FileContextMenuBuilderBase
 
     protected static Control ToMenuIcon(string key, string? foregroundResourceKey = null) =>
         ContextMenuVisualFactory.ToMenuIcon(key, foregroundResourceKey);
+
+    protected void AddOpenAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles, bool isLocal)
+    {
+        AddAsyncMenuItem(flyout, "Open", ToMenuIcon("AppIcon.Action.Open"), depotFiles.Count == 1, async () =>
+        {
+            if (depotFiles.Count > 0)
+            {
+                await CommandRelay.OpenFileInEditorAsync(depotFiles[0], isLocal);
+            }
+        });
+    }
+
+    protected void AddShowInNavigatorAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
+    {
+        AddAsyncMenuItem(flyout, "Show in Navigator", ToMenuIcon("AppIcon.Action.ShowInNavigator"), depotFiles.Count == 1, async () =>
+        {
+            if (depotFiles.Count > 0)
+            {
+                await CommandRelay.ShowInNavigatorAsync(depotFiles[0]);
+            }
+        });
+    }
+
+    protected void AddShowInHistoryAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
+    {
+        AddAsyncMenuItem(flyout, "Show in History", ToMenuIcon("AppIcon.Action.ShowInHistory"), depotFiles.Count == 1, async () =>
+        {
+            if (depotFiles.Count > 0)
+            {
+                await CommandRelay.ShowInHistoryAsync(depotFiles[0]);
+            }
+        });
+    }
+
+    protected void AddBlameAction(
+        MenuFlyout flyout,
+        IReadOnlyList<string> depotFiles,
+        string header = "Blame")
+    {
+        AddAsyncMenuItem(flyout, header, ToMenuIcon("AppIcon.Tool.Blame"), depotFiles.Count == 1, async () =>
+        {
+            if (depotFiles.Count == 1)
+            {
+                await CommandRelay.ShowBlameAsync(BlameRequest.ForFileSpec(depotFiles[0]));
+            }
+        });
+    }
+
+    protected void AddCopyDepotPathsAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            depotFiles.Count > 1 ? "Copy depot paths" : "Copy depot path",
+            ToMenuIcon("AppIcon.Action.Copy"),
+            depotFiles.Count > 0,
+            async () => await ClipboardService.SetTextAsync(string.Join(Environment.NewLine, depotFiles)),
+            insertSeparatorBefore: flyout.Items.Count > 0);
+    }
+
+    protected void AddCopyLocalPathsAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            depotFiles.Count > 1 ? "Copy local paths" : "Copy local path",
+            ToMenuIcon("AppIcon.Action.Copy"),
+            depotFiles.Count > 0,
+            async () =>
+            {
+                IReadOnlyList<string> localPaths = await CommandRelay.GetLocalPathsAsync(depotFiles);
+                if (localPaths.Count > 0)
+                {
+                    await ClipboardService.SetTextAsync(string.Join(Environment.NewLine, localPaths));
+                }
+                else
+                {
+                    await NotificationService.NotifyWarning("No local paths found for the selected files.", "Copy Local Paths");
+                }
+            });
+    }
+
+    protected static async Task RunForEachAsync<TValue>(
+        IReadOnlyList<TValue> values,
+        Func<TValue, Task> action)
+    {
+        Task[] tasks = values.Select(action).ToArray();
+        await Task.WhenAll(tasks);
+    }
 }

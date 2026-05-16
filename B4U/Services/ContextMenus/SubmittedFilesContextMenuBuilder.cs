@@ -3,7 +3,6 @@ using B4U.Perforce.Records;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace B4U.Services.ContextMenus;
 
@@ -31,41 +30,8 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
         AddDiffAgainstWorkspaceRevisionAction(flyout, describedFiles);
         AddOpenSubmittedDiffInNewTabAction(flyout, describedFiles, changeDetailsViewModel);
         AddDiffAgainstLatestSubmittedRevisionAction(flyout, describedFiles);
-        AddCopyDepotPaths(flyout, describedDepotFiles);
-        AddCopyLocalPaths(flyout, describedDepotFiles);
-    }
-
-    private void AddOpenAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles, bool isLocal)
-    {
-        AddAsyncMenuItem(flyout, "Open", ToMenuIcon("AppIcon.Action.Open"), depotFiles.Count == 1, async () =>
-        {
-            if (depotFiles.Count > 0)
-            {
-                await CommandRelay.OpenFileInEditorAsync(depotFiles[0], isLocal);
-            }
-        });
-    }
-
-    private void AddShowInNavigatorAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
-    {
-        AddAsyncMenuItem(flyout, "Show in Navigator", ToMenuIcon("AppIcon.Action.ShowInNavigator"), depotFiles.Count == 1, async () =>
-        {
-            if (depotFiles.Count > 0)
-            {
-                await CommandRelay.ShowInNavigatorAsync(depotFiles[0]);
-            }
-        });
-    }
-
-    private void AddShowInHistoryAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
-    {
-        AddAsyncMenuItem(flyout, "Show in History", ToMenuIcon("AppIcon.Action.ShowInHistory"), depotFiles.Count == 1, async () =>
-        {
-            if (depotFiles.Count > 0)
-            {
-                await CommandRelay.ShowInHistoryAsync(depotFiles[0]);
-            }
-        });
+        AddCopyDepotPathsAction(flyout, describedDepotFiles);
+        AddCopyLocalPathsAction(flyout, describedDepotFiles);
     }
 
     private void AddBlameAction(MenuFlyout flyout, IReadOnlyList<DescribeFile> describedFiles)
@@ -185,28 +151,6 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
         });
 
         flyout.Items.Add(item);
-    }
-
-    private void AddCopyDepotPaths(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
-    {
-        AddAsyncMenuItem(flyout, depotFiles.Count > 1 ? "Copy depot paths" : "Copy depot path", ToMenuIcon("AppIcon.Action.Copy"), depotFiles.Count > 0, async () =>
-            await ClipboardService.SetTextAsync(string.Join(System.Environment.NewLine, depotFiles)), insertSeparatorBefore: flyout.Items.Count > 0);
-    }
-
-    private void AddCopyLocalPaths(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
-    {
-        AddAsyncMenuItem(flyout, depotFiles.Count > 1 ? "Copy local paths" : "Copy local path", ToMenuIcon("AppIcon.Action.Copy"), depotFiles.Count > 0, async () =>
-        {
-            IReadOnlyList<string> localPaths = await CommandRelay.GetLocalPathsAsync(depotFiles);
-            if (localPaths.Count > 0)
-            {
-                await ClipboardService.SetTextAsync(string.Join(System.Environment.NewLine, localPaths));
-            }
-            else
-            {
-                await NotificationService.NotifyWarning("No local paths found for the selected files.", "Copy Local Paths");
-            }
-        });
     }
 
     private static bool TryBuildSubmittedRevisionSpec(IReadOnlyList<DescribeFile> describedFiles, out string? revisionSpec)
