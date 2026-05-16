@@ -17,7 +17,7 @@ public class SwarmCommandLogServiceTests
     {
         var service = CreateService();
 
-        Guid id = service.RecordRequestStart("GET", "reviews/123", "https://swarm.example.com");
+        Guid id = service.RecordRequestStart("GET", "reviews/123", "https://swarm.example.com", "10");
 
         IReadOnlyList<SwarmCommandLogEntry> snapshot = service.GetEntriesSnapshot();
         Assert.Single(snapshot);
@@ -36,10 +36,10 @@ public class SwarmCommandLogServiceTests
 
         Assert.Equal(0, service.ActiveRequestCount);
 
-        service.RecordRequestStart("GET", "reviews", "https://swarm.example.com");
+        service.RecordRequestStart("GET", "reviews", "https://swarm.example.com", "10");
         Assert.Equal(1, service.ActiveRequestCount);
 
-        service.RecordRequestStart("POST", "comments/reviews/1", "https://swarm.example.com");
+        service.RecordRequestStart("POST", "comments/reviews/1", "https://swarm.example.com", "10");
         Assert.Equal(2, service.ActiveRequestCount);
     }
 
@@ -48,7 +48,7 @@ public class SwarmCommandLogServiceTests
     {
         var service = CreateService();
 
-        Guid id = service.RecordRequestStart("GET", "reviews/123", "https://swarm.example.com");
+        Guid id = service.RecordRequestStart("GET", "reviews/123", "https://swarm.example.com", "10");
         service.RecordRequestComplete(id, 200, 42, "{\"data\":{}}", null);
 
         IReadOnlyList<SwarmCommandLogEntry> snapshot = service.GetEntriesSnapshot();
@@ -64,8 +64,8 @@ public class SwarmCommandLogServiceTests
     {
         var service = CreateService();
 
-        Guid id1 = service.RecordRequestStart("GET", "reviews", "https://swarm.example.com");
-        Guid id2 = service.RecordRequestStart("GET", "comments/reviews/1", "https://swarm.example.com");
+        Guid id1 = service.RecordRequestStart("GET", "reviews", "https://swarm.example.com", "10");
+        Guid id2 = service.RecordRequestStart("GET", "comments/reviews/1", "https://swarm.example.com", "10");
         Assert.Equal(2, service.ActiveRequestCount);
 
         service.RecordRequestComplete(id1, 200, 10, null, null);
@@ -80,7 +80,7 @@ public class SwarmCommandLogServiceTests
     {
         var service = CreateService();
 
-        Guid id = service.RecordRequestStart("POST", "reviews", "https://swarm.example.com");
+        Guid id = service.RecordRequestStart("POST", "reviews", "https://swarm.example.com", "10");
         service.RecordRequestComplete(id, null, 100, null, "Connection refused");
 
         IReadOnlyList<SwarmCommandLogEntry> snapshot = service.GetEntriesSnapshot();
@@ -94,7 +94,7 @@ public class SwarmCommandLogServiceTests
     {
         var service = CreateService();
 
-        Guid id = service.RecordRequestStart("GET", "reviews/999", "https://swarm.example.com");
+        Guid id = service.RecordRequestStart("GET", "reviews/999", "https://swarm.example.com", "10");
         service.RecordRequestComplete(id, 404, 15, "{\"error\":\"not found\"}", null);
 
         IReadOnlyList<SwarmCommandLogEntry> snapshot = service.GetEntriesSnapshot();
@@ -108,7 +108,7 @@ public class SwarmCommandLogServiceTests
     {
         var service = CreateService();
 
-        Guid id = service.RecordRequestStart("GET", "reviews", "https://swarm.example.com");
+        Guid id = service.RecordRequestStart("GET", "reviews", "https://swarm.example.com", "10");
         service.RecordRequestComplete(id, 500, 200, "Internal Server Error", null);
 
         IReadOnlyList<SwarmCommandLogEntry> snapshot = service.GetEntriesSnapshot();
@@ -121,8 +121,8 @@ public class SwarmCommandLogServiceTests
     {
         var service = CreateService();
 
-        service.RecordRequestStart("GET", "reviews", "https://swarm.example.com");
-        service.RecordRequestStart("POST", "comments/reviews/1", "https://swarm.example.com");
+        service.RecordRequestStart("GET", "reviews", "https://swarm.example.com", "10");
+        service.RecordRequestStart("POST", "comments/reviews/1", "https://swarm.example.com", "10");
         Assert.Equal(2, service.ActiveRequestCount);
         Assert.Equal(2, service.GetEntriesSnapshot().Count);
 
@@ -139,7 +139,7 @@ public class SwarmCommandLogServiceTests
         SwarmCommandLogEntry? received = null;
         service.EntryAdded += (_, entry) => received = entry;
 
-        service.RecordRequestStart("GET", "reviews", "https://swarm.example.com");
+        service.RecordRequestStart("GET", "reviews", "https://swarm.example.com", "10");
 
         Assert.NotNull(received);
         Assert.Equal("Running", received!.Status);
@@ -152,7 +152,7 @@ public class SwarmCommandLogServiceTests
         SwarmCommandLogEntry? received = null;
         service.EntryUpdated += (_, entry) => received = entry;
 
-        Guid id = service.RecordRequestStart("GET", "reviews", "https://swarm.example.com");
+        Guid id = service.RecordRequestStart("GET", "reviews", "https://swarm.example.com", "10");
         service.RecordRequestComplete(id, 200, 50, null, null);
 
         Assert.NotNull(received);
@@ -166,7 +166,7 @@ public class SwarmCommandLogServiceTests
         int changeCount = 0;
         service.ActiveRequestsChanged += (_, _) => changeCount++;
 
-        Guid id = service.RecordRequestStart("GET", "reviews", "https://swarm.example.com");
+        Guid id = service.RecordRequestStart("GET", "reviews", "https://swarm.example.com", "10");
         Assert.Equal(1, changeCount);
 
         service.RecordRequestComplete(id, 200, 10, null, null);
@@ -180,7 +180,7 @@ public class SwarmCommandLogServiceTests
         bool cleared = false;
         service.Cleared += (_, _) => cleared = true;
 
-        service.RecordRequestStart("GET", "reviews", "https://swarm.example.com");
+        service.RecordRequestStart("GET", "reviews", "https://swarm.example.com", "10");
         service.Clear();
 
         Assert.True(cleared);
@@ -191,7 +191,7 @@ public class SwarmCommandLogServiceTests
     {
         var service = CreateService();
 
-        Guid id = service.RecordRequestStart("GET", "reviews/1", "https://swarm.example.com");
+        Guid id = service.RecordRequestStart("GET", "reviews/1", "https://swarm.example.com", "10");
         service.RecordRequestComplete(id, 200, 10, "{\"reviews\":[]}", null);
 
         IReadOnlyList<SwarmCommandLogEntry> snapshot = service.GetEntriesSnapshot();

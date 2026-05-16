@@ -132,7 +132,7 @@ public class CodeReviewThreadsViewModelTests
         Assert.True(vm.IsComposerOpen);
         Assert.Equal("Original text", vm.ComposerBody);
         Assert.Equal(42, vm.EditingCommentId);
-        Assert.Null(vm.ReplyToThreadId);
+        Assert.Null(vm.ReplyToCommentId);
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -307,21 +307,21 @@ public class CodeReviewThreadsViewModelTests
     public async Task NavigateToCommentLineAsync_InvokesCallback()
     {
         var vm = CreateViewModel();
-        int? navigatedLine = null;
-        vm.SetNavigateToCommentLineCallback(line => { navigatedLine = line; return Task.CompletedTask; });
+        CodeReviewLineAnchor? navigatedLine = null;
+        vm.SetNavigateToCommentLineCallback(anchor => { navigatedLine = anchor; return Task.CompletedTask; });
 
         var thread = MakeThread(1, filePath: "//depot/foo.cpp", rightLine: 42);
         await vm.NavigateToCommentLineAsync(thread);
 
-        Assert.Equal(42, navigatedLine);
+        Assert.Equal(new CodeReviewLineAnchor(CodeReviewLineSide.Right, 42), navigatedLine);
     }
 
     [Fact]
     public async Task NavigateToCommentLineAsync_NoRightLine_DoesNotInvoke()
     {
         var vm = CreateViewModel();
-        int? navigatedLine = null;
-        vm.SetNavigateToCommentLineCallback(line => { navigatedLine = line; return Task.CompletedTask; });
+        CodeReviewLineAnchor? navigatedLine = null;
+        vm.SetNavigateToCommentLineCallback(anchor => { navigatedLine = anchor; return Task.CompletedTask; });
 
         var thread = MakeThread(1, filePath: "//depot/foo.cpp", rightLine: null);
         await vm.NavigateToCommentLineAsync(thread);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reactive.Threading.Tasks;
 using System.Threading.Tasks;
+using Avalonia.Headless.XUnit;
 using B4U.Models.CodeReview;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools.CodeReview;
@@ -14,7 +15,7 @@ namespace B4U.Tests;
 /// </summary>
 public sealed class CodeReviewFilesViewModelTests
 {
-    [Fact]
+    [AvaloniaFact]
     public void Initialize_PopulatesVersionOptions()
     {
         var vm = CreateViewModel();
@@ -40,7 +41,7 @@ public sealed class CodeReviewFilesViewModelTests
         Assert.Contains("v2", vm.ToVersionOptions[1].Label);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Initialize_DefaultsToBaseToLatest()
     {
         var vm = CreateViewModel();
@@ -57,7 +58,7 @@ public sealed class CodeReviewFilesViewModelTests
         Assert.Equal(3, vm.SelectedToVersion);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Initialize_EmptyVersions_NoOptions()
     {
         var vm = CreateViewModel();
@@ -70,7 +71,7 @@ public sealed class CodeReviewFilesViewModelTests
         Assert.Equal(0, vm.SelectedToVersion);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Reset_ClearsAllState()
     {
         var vm = CreateViewModel();
@@ -88,14 +89,14 @@ public sealed class CodeReviewFilesViewModelTests
         Assert.Null(vm.ErrorMessage);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void VersionOption_ToString_ReturnsLabel()
     {
         var opt = new VersionOption(2, "v2 (CL 200)");
         Assert.Equal("v2 (CL 200)", opt.ToString());
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void VersionOption_Base_HasVersionZero()
     {
         var opt = new VersionOption(0, "Base");
@@ -103,7 +104,7 @@ public sealed class CodeReviewFilesViewModelTests
         Assert.Equal("Base", opt.Label);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task LoadFilesAsync_NoReviewId_DoesNothing()
     {
         var vm = CreateViewModel();
@@ -114,7 +115,7 @@ public sealed class CodeReviewFilesViewModelTests
         Assert.False(vm.IsLoading);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task ToggleFileReadCommand_MarksUnreadFileRead()
     {
         var service = new StubCodeReviewService();
@@ -139,7 +140,7 @@ public sealed class CodeReviewFilesViewModelTests
         Assert.Equal(1, service.LastReadVersion);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void HideReadFiles_RemovesReadRowsFromDisplay()
     {
         var vm = CreateViewModel();
@@ -152,7 +153,7 @@ public sealed class CodeReviewFilesViewModelTests
         Assert.Equal("//depot/main/unread.cs", vm.DisplayableFiles[0].DepotPath);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Initialize_SetsReviewId()
     {
         var vm = CreateViewModel();
@@ -161,7 +162,7 @@ public sealed class CodeReviewFilesViewModelTests
         Assert.Equal(99, vm.ReviewId);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Initialize_StoresVersions()
     {
         var versions = new List<CodeReviewVersion>

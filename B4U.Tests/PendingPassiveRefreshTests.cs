@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Avalonia.Headless.XUnit;
 using Avalonia.Controls.Notifications;
 using B4U.Configuration;
 using B4U.Models;
@@ -15,7 +16,7 @@ namespace B4U.Tests;
 
 public class PendingPassiveRefreshTests
 {
-    [Fact]
+    [AvaloniaFact]
     public void OpenedFilesGrid_Update_PreservesExistingInstanceAndSelection()
     {
         RunOnUiThread(() =>
@@ -35,7 +36,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void OpenedFilesGrid_Update_PreservesMultipleSelectionForRemainingFiles()
     {
         RunOnUiThread(() =>
@@ -66,7 +67,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ShelvedFilesGrid_Update_UsesStableKeyIncludingRevision()
     {
         RunOnUiThread(() =>
@@ -84,7 +85,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ShelvedFilesGrid_Update_PreservesMultipleSelectionByRevisionKey()
     {
         RunOnUiThread(() =>
@@ -115,7 +116,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ChangeGrid_Update_ClearsSelectionWhenFileDisappears()
     {
         RunOnUiThread(() =>
@@ -131,7 +132,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ChangeGrid_Update_TrimsMultipleSelectionToRemainingFiles()
     {
         RunOnUiThread(() =>
@@ -155,7 +156,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ChangeGrid_Update_WithCapturedSelection_PreservesSelectionAcrossExplicitClear()
     {
         RunOnUiThread(() =>
@@ -186,7 +187,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ShelvedGrid_Update_WithCapturedSelection_PreservesRevisionSpecificSelectionAcrossExplicitClear()
     {
         RunOnUiThread(() =>
@@ -217,7 +218,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ChangeGrid_Update_PreservesFilterAndClampsPage()
     {
         RunOnUiThread(() =>
@@ -251,7 +252,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ChangeGrid_Update_ReconcilesPagedRowsInPlace()
     {
         RunOnUiThread(() =>
@@ -283,7 +284,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void PendingChangeViewModel_UpdateFrom_RefreshesMutableFieldsInPlace()
     {
         var originalRecord = new ChangeRecord
@@ -314,7 +315,7 @@ public class PendingPassiveRefreshTests
         Assert.Equal(20, viewModel.ChangeRecord.Time);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void RefreshPlan_Merge_PreservesPendingListChanges()
     {
         RefreshPlan merged = RefreshPlan.Merge(
@@ -325,7 +326,7 @@ public class PendingPassiveRefreshTests
         Assert.Contains("1002", merged.PendingListChanges);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void PendingChangeDetails_SetSelectedChange_ClearsPreviousGridContent()
     {
         RunOnUiThread(() =>
@@ -343,7 +344,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void PendingChangeDetails_Clear_ResetsLoadingAndContent()
     {
         RunOnUiThread(() =>
@@ -366,7 +367,7 @@ public class PendingPassiveRefreshTests
         });
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void PendingChangeDetails_GridCollapseState_PersistsAcrossSelectedChanges()
     {
         RunOnUiThread(() =>
