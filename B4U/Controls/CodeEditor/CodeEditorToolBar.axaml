@@ -62,7 +62,7 @@
         <TextBlock Text="{Binding StatusPrefix, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
                    Margin="6,0,4,0"
                    VerticalAlignment="Center"
-                   Foreground="{DynamicResource SemiColorPrimary}" />
+                   Foreground="{DynamicResource AppBrush.Accent.Primary}" />
         <TextBlock Text="{Binding StatusText, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
                    ToolTip.Tip="{Binding StatusTooltip, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
                    TextTrimming="CharacterEllipsis"
@@ -70,3 +70,4 @@
                    VerticalAlignment="Center" />
     </u:ToolBar>
 </UserControl>
+

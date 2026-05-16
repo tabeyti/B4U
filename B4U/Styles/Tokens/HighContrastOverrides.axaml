@@ -22,6 +22,8 @@
     <StaticResource x:Key="AppBrush.Surface.Raised" ResourceKey="SemiGrey1" />
     <StaticResource x:Key="AppBrush.Surface.Subtle" ResourceKey="SemiGrey0" />
     <StaticResource x:Key="AppBrush.Surface.Overlay" ResourceKey="SemiColorOverlayBackground" />
+    <StaticResource x:Key="AppBrush.Surface.AI.Header" ResourceKey="SemiColorAIBackgroundTop" />
+    <StaticResource x:Key="AppBrush.Surface.AI.General" ResourceKey="SemiColorAIGeneral" />
 
     <!-- Border brushes -->
     <StaticResource x:Key="AppBrush.Border.Default" ResourceKey="SemiColorBorder" />

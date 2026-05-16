@@ -59,9 +59,9 @@
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <i:Icon Value="{DynamicResource AppIcon.Status.ErrorOutline}"
                                 FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                Foreground="{DynamicResource SemiRed4Color}"/>
+                                Foreground="{DynamicResource AppBrush.Danger}"/>
                         <TextBlock Text="Cancel"
-                                   Foreground="{DynamicResource SemiRed4Color}"/>
+                                   Foreground="{DynamicResource AppBrush.Danger}"/>
                     </StackPanel>
                 </Button>
             </Grid>
@@ -103,3 +103,4 @@
         </Grid>
     </Border>
 </UserControl>
+

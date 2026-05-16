@@ -128,14 +128,14 @@
                             Source="{Binding GridSource}">
                 <TreeDataGrid.Styles>
                     <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                        <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
                     </Style>
                     <Style Selector="TreeDataGrid TreeDataGridRow.review-file-read">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Review.FileRead}" />
                         <Setter Property="Opacity" Value="0.68" />
                     </Style>
                     <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                        <Setter Property="Background" Value="{DynamicResource SemiColorFill0}"/>
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
                         <Setter Property="Opacity" Value="1" />
                     </Style>
                 </TreeDataGrid.Styles>
@@ -157,3 +157,4 @@
 
     </Grid>
 </UserControl>
+

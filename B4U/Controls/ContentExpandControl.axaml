@@ -29,3 +29,4 @@
                   BasedOn="{StaticResource B4UContentExpandControl}"
                   TargetType="controls:ContentExpandControl" />
 </ResourceDictionary>
+

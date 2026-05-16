@@ -17,6 +17,8 @@ public static class AppBrushKeys
     public const string SurfaceRaised = "AppBrush.Surface.Raised";
     public const string SurfaceSubtle = "AppBrush.Surface.Subtle";
     public const string SurfaceOverlay = "AppBrush.Surface.Overlay";
+    public const string SurfaceAiHeader = "AppBrush.Surface.AI.Header";
+    public const string SurfaceAiGeneral = "AppBrush.Surface.AI.General";
     public const string SurfaceAppPrimary = "AppBrush.Surface.AppPrimary";
     public const string SurfaceAppPrimaryPalette0 = "AppBrush.Surface.AppPrimary.Palette0";
     public const string SurfaceAppPrimaryPalette1 = "AppBrush.Surface.AppPrimary.Palette1";

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -16,12 +16,12 @@
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" MinWidth="600" MinHeight="450">
 
         <!-- Header -->
-        <Border Grid.Row="0" Background="{DynamicResource SemiColorPrimaryLight}" Padding="16,12">
+        <Border Grid.Row="0" Background="{DynamicResource AppBrush.Accent.PrimaryLight}" Padding="16,12">
             <StackPanel>
                 <TextBlock Text="Get Revision" FontSize="{DynamicResource AppVar.FontSize.H4}" FontWeight="SemiBold"
-                           Foreground="{DynamicResource SemiColorPrimary}"/>
+                           Foreground="{DynamicResource AppBrush.Accent.Primary}"/>
                 <TextBlock Text="Sync files to a specific revision" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8"
-                           Foreground="{DynamicResource SemiColorPrimary}" Margin="0,4,0,0"/>
+                           Foreground="{DynamicResource AppBrush.Accent.Primary}" Margin="0,4,0,0"/>
             </StackPanel>
         </Border>
 
@@ -110,7 +110,7 @@
             </StackPanel>
 
             <!-- Preview Results -->
-            <Border Grid.Row="1" BorderBrush="{DynamicResource SemiColorBorder}"
+            <Border Grid.Row="1" BorderBrush="{DynamicResource AppBrush.Border.Default}"
                     BorderThickness="1" CornerRadius="4">
                 <Grid>
                     <!-- Loading indicator -->
@@ -152,7 +152,7 @@
         </Grid>
 
         <!-- Dialog Buttons -->
-        <Border Grid.Row="4" BorderBrush="{DynamicResource SemiColorBorder}"
+        <Border Grid.Row="4" BorderBrush="{DynamicResource AppBrush.Border.Default}"
                 BorderThickness="0,1,0,0" Padding="16,12">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                 <Button Command="{Binding CancelCommand}" Content="Cancel" MinWidth="80"/>
@@ -168,3 +168,4 @@
         </Border>
     </Grid>
 </UserControl>
+

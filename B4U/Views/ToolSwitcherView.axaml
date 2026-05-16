@@ -12,15 +12,15 @@
 
     <UserControl.Styles>
         <Style Selector="Border.Pane">
-            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Default}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
         <Style Selector="Border.Pane.Focus">
-            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}"/>
         </Style>
     </UserControl.Styles>
     
-    <Border BorderBrush="{DynamicResource SemiColorBorder}"
+    <Border BorderBrush="{DynamicResource AppBrush.Border.Default}"
             BorderThickness="1"
             CornerRadius="8"
             Padding="12"
@@ -43,7 +43,7 @@
                         Classes.Focus="{Binding !IsToolsPaneFocused}"
                         CornerRadius="6"
                         Padding="8"
-                        Background="{DynamicResource SemiColorBackground1}">
+                        Background="{DynamicResource AppBrush.Surface.Primary}">
                     <Grid RowDefinitions="Auto,*">
                         <TextBlock Grid.Row="0"
                                    Text="Layouts"
@@ -63,7 +63,7 @@
                                     <Setter Property="Margin" Value="0,2"/>
                                 </Style>
                                 <Style Selector="ListBoxItem:selected">
-                                    <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}"/>
+                                    <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Primary}"/>
                                 </Style>
                                 <Style Selector="ListBoxItem:selected TextBlock">
                                     <Setter Property="Foreground" Value="White"/>
@@ -105,7 +105,7 @@
                         Classes.Focus="{Binding IsToolsPaneFocused}"
                         CornerRadius="6"
                         Padding="8"
-                        Background="{DynamicResource SemiColorBackground1}">
+                        Background="{DynamicResource AppBrush.Surface.Primary}">
                     <Grid RowDefinitions="Auto,*">
                         <TextBlock Grid.Row="0"
                                    Text="Tools"
@@ -125,7 +125,7 @@
                                     <Setter Property="Margin" Value="0,2"/>
                                 </Style>
                                 <Style Selector="ListBoxItem:selected">
-                                    <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}"/>
+                                    <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Primary}"/>
                                 </Style>
                                 <Style Selector="ListBoxItem:selected TextBlock">
                                     <Setter Property="Foreground" Value="White"/>
@@ -164,3 +164,4 @@
         </Grid>
     </Border>
 </UserControl>
+

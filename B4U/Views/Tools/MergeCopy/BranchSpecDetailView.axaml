@@ -22,11 +22,11 @@
 
             <!-- Error Banner -->
             <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Background="{DynamicResource SemiRed1}"
+                    Background="{DynamicResource AppBrush.Danger.Subtle}"
                     CornerRadius="4"
                     Padding="12,8">
                 <TextBlock Text="{Binding ErrorMessage}"
-                           Foreground="{DynamicResource SemiRed6}"
+                           Foreground="{DynamicResource AppBrush.Danger}"
                            TextWrapping="Wrap"/>
             </Border>
 
@@ -156,3 +156,4 @@
         </StackPanel>
     </ScrollViewer>
 </UserControl>
+

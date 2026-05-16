@@ -25,7 +25,7 @@
             
         <!-- File path header (only visible in file history mode) -->
         <Border Grid.Row="0"
-                Background="{DynamicResource SemiGrey1Color}"
+                Background="{DynamicResource AppBrush.Surface.Raised}"
                 Padding="8,4"
                 CornerRadius="4"
                 IsVisible="{Binding ViewMode, Converter={x:Static conv:EnumConverters.IsFileHistoryMode}}">
@@ -102,7 +102,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="5" Margin="5,0" VerticalAlignment="Center">
                         <i:Icon Value="{DynamicResource AppIcon.Status.Info}"
 								FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                Foreground="{DynamicResource SemiBlue5Color}"
+                                Foreground="{DynamicResource AppBrush.Entity.Account}"
                                 VerticalAlignment="Center"
                                 ToolTip.Tip="{Binding Description}"/>
                         <TextBlock Text="{Binding Description, Converter={StaticResource FirstLineOnlyConverter}}"
@@ -112,10 +112,10 @@
             </TreeDataGrid.Resources>
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background" Value="{DynamicResource SemiColorFill0}"/>
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
                 </Style>
             </TreeDataGrid.Styles>
         </TreeDataGrid>
@@ -146,7 +146,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="5" Margin="5,0" VerticalAlignment="Center">
                         <i:Icon Value="{DynamicResource AppIcon.Status.Info}"
                                 FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                Foreground="{DynamicResource SemiBlue5Color}"
+                                Foreground="{DynamicResource AppBrush.Entity.Account}"
                                 VerticalAlignment="Center"
                                 ToolTip.Tip="{Binding Description}"/>
                         <TextBlock Text="{Binding Description, Converter={StaticResource FirstLineOnlyConverter}}"
@@ -156,13 +156,14 @@
             </TreeDataGrid.Resources>
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background" Value="{DynamicResource SemiGrey0Color}" />
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background" Value="{DynamicResource SemiColorFill0}"/>
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
                 </Style>
             </TreeDataGrid.Styles>
         </TreeDataGrid>
     </Grid>
     
 </UserControl>
+

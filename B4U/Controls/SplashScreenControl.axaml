@@ -152,13 +152,13 @@
         <Panel x:Name="RootPanel"> 
             <Panel.Background>
                 <LinearGradientBrush StartPoint="0%,100%" EndPoint="100%,0%" Opacity="1">
-                    <GradientStop Offset="0" Color="{DynamicResource SemiBackground0Color}"/>
-                    <GradientStop Offset=".25" Color="{ DynamicResource SemiRed0Color }"/>
-                    <GradientStop Offset=".75" Color="{ DynamicResource SemiPurple0Color }"/>
-                    <GradientStop Offset="1" Color="{DynamicResource SemiBackground0Color}"/>
+                    <GradientStop Offset="0" Color="{DynamicResource AppColor.Surface.Base}"/>
+                    <GradientStop Offset=".25" Color="{ DynamicResource AppColor.Danger.Subtle }"/>
+                    <GradientStop Offset=".75" Color="{ DynamicResource AppColor.Border.Emphasis.Subtle }"/>
+                    <GradientStop Offset="1" Color="{DynamicResource AppColor.Surface.Base}"/>
                 </LinearGradientBrush>
             </Panel.Background>
-            <Border BorderBrush="{DynamicResource SemiViolet2Color}" BorderThickness="1"/>
+            <Border BorderBrush="{DynamicResource AppBrush.Border.Emphasis}" BorderThickness="1"/>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <Image Height="64" Width="64"
                        Source="{SvgImage /Assets/icon.svg}"
@@ -203,3 +203,4 @@
             
         </Panel>    
 </UserControl>
+

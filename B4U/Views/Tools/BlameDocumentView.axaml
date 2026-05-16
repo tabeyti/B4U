@@ -58,7 +58,7 @@
                             VerticalContentAlignment="Stretch"
                             HorizontalContentAlignment="Stretch">
             <Border Padding="3"
-                    BorderBrush="{DynamicResource SemiViolet0}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Emphasis.Subtle}"
                     BorderThickness=".5">
                 <Grid ColumnDefinitions="*,1,32">
                     <controls:CodeEditorSurface x:Name="BlameEditorSurface"
@@ -66,7 +66,7 @@
                                                 WordWrap="{Binding WordWrapEnabled}"
                                                 IsReadOnly="True"
                                                 ShowLineNumbers="True"/>
-                    <Border Grid.Column="1" Background="{DynamicResource SemiGrey3}"/>
+                    <Border Grid.Column="1" Background="{DynamicResource AppBrush.Border.Subtle}"/>
                     <common:Minimap x:Name="BlameMini"
                                     Grid.Column="2"
                                     Margin="0"
@@ -77,3 +77,4 @@
         </u:LoadingContainer>
     </Grid>
 </UserControl>
+

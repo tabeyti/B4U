@@ -15,7 +15,7 @@
              x:Class="B4U.Views.Dialogs.Settings.AppearanceSettingsPageView"
              HorizontalAlignment="Stretch"
              VerticalAlignment="Top">
-    <Border Background="{DynamicResource SemiColorBackground2}"
+    <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
             CornerRadius="8"
             Padding="14"
             IsVisible="{Binding IsAppearancePageSelected}">
@@ -41,10 +41,10 @@
                             <Setter Property="Padding" Value="12,8"/>
                             <Setter Property="Margin" Value="0,0,8,8"/>
                             <Setter Property="CornerRadius" Value="6"/>
-                            <Setter Property="Background" Value="{DynamicResource SemiColorBackground1}"/>
+                            <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}"/>
                         </Style>
                         <Style Selector="ListBoxItem:selected">
-                            <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}"/>
+                            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Primary}"/>
                         </Style>
                         <Style Selector="ListBoxItem:selected TextBlock">
                             <Setter Property="Foreground" Value="White"/>
@@ -97,8 +97,8 @@
                             Margin="0,4,0,0"
                             Padding="8"
                             CornerRadius="6"
-                            Background="{DynamicResource SemiColorBackground1}"
-                            BorderBrush="{DynamicResource SemiColorBorder}"
+                            Background="{DynamicResource AppBrush.Surface.Primary}"
+                            BorderBrush="{DynamicResource AppBrush.Border.Default}"
                             BorderThickness="1">
                         <StackPanel Spacing="2">
                             <TextBlock Text="Preview"
@@ -128,4 +128,5 @@
         </StackPanel>
     </Border>
 </UserControl>
+
 

@@ -32,7 +32,7 @@
         </Border>
 
         <Border Grid.Row="1" Grid.Column="0"
-                Background="{DynamicResource SemiColorBackground1}"
+                Background="{DynamicResource AppBrush.Surface.Primary}"
                 Padding="12"
                 CornerRadius="8">
             <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
@@ -52,7 +52,7 @@
                                             Value="{DynamicResource AppIcon.Status.Approved}"
                                             IsVisible="{Binding IsActive}"
                                             FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                            Foreground="{DynamicResource SemiGreen4Color}"
+                                            Foreground="{DynamicResource AppBrush.Success}"
                                             VerticalAlignment="Center"/>
                                 </Grid>
                                 <TextBlock Text="{Binding User}" Classes="Tertiary"/>
@@ -76,7 +76,7 @@
         </Border>
 
         <Border Grid.Row="1" Grid.Column="1"
-                Background="{DynamicResource SemiColorBackground1}"
+                Background="{DynamicResource AppBrush.Surface.Primary}"
                 Padding="12"
                 CornerRadius="8">
             <StackPanel Spacing="10" HorizontalAlignment="Stretch">
@@ -122,13 +122,13 @@
                             MinWidth="90"/>
                 </StackPanel>
 
-                <Border Background="{DynamicResource SemiColorBackground2}"
+                <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
                         Padding="8"
                         CornerRadius="6"
                         IsVisible="{Binding StatusMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <TextBlock Text="{Binding StatusMessage}"
                                TextWrapping="Wrap"
-                               Foreground="{DynamicResource SemiOrange4}"/>
+                               Foreground="{DynamicResource AppBrush.Accent.Interactive}"/>
                 </Border>
             </StackPanel>
         </Border>
@@ -145,3 +145,4 @@
         </Border>
     </Grid>
 </UserControl>
+

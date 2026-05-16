@@ -64,7 +64,7 @@
                         <!-- Override badge -->
                         <Border Grid.Column="2"
                                 IsVisible="{Binding HasOverride}"
-                                Background="{DynamicResource SemiColorInformationLight}"
+                                Background="{DynamicResource AppBrush.Info.Subtle}"
                                 CornerRadius="4"
                                 Padding="4,2"
                                 VerticalAlignment="Center">
@@ -115,10 +115,10 @@
                         HorizontalAlignment="Center"
                         IsVisible="{Binding HasUnsavedChanges}">
                 <i:Icon Value="{DynamicResource AppIcon.Warning}"
-                        Foreground="{DynamicResource SemiColorWarning}"
+                        Foreground="{DynamicResource AppBrush.Warning}"
                         FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                 <TextBlock Text="You have unsaved changes"
-                           Foreground="{DynamicResource SemiColorWarning}"
+                           Foreground="{DynamicResource AppBrush.Warning}"
                            FontSize="{DynamicResource AppVar.FontSize.Small}"
                            VerticalAlignment="Center"/>
             </StackPanel>
@@ -143,7 +143,7 @@
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
             ZIndex="100">
-        <Border Background="{DynamicResource SemiColorBackground1}"
+        <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                 CornerRadius="12"
                 Padding="20"
                 HorizontalAlignment="Center"
@@ -231,3 +231,4 @@
     </Border>
     </Panel>
 </UserControl>
+

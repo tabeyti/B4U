@@ -16,7 +16,7 @@
              HorizontalAlignment="Stretch"
              VerticalAlignment="Top">
     <!-- Diff Settings Page -->
-    <Border Background="{DynamicResource SemiColorBackground2}"
+    <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
             CornerRadius="8"
             Padding="14"
             IsVisible="{Binding IsDiffPageSelected}">
@@ -68,7 +68,7 @@
             </StackPanel>
 
             <!-- Variable Reference -->
-            <Border Background="{DynamicResource SemiColorBackground1}"
+            <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                     CornerRadius="6"
                     Padding="12"
                     IsEnabled="{Binding UseExternalDiff}">
@@ -96,7 +96,7 @@
             </Border>
 
             <!-- Common Examples -->
-            <Border Background="{DynamicResource SemiColorBackground1}"
+            <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                     CornerRadius="6"
                     Padding="12"
                     IsEnabled="{Binding UseExternalDiff}">
@@ -125,4 +125,5 @@
         </StackPanel>
     </Border>
 </UserControl>
+
 

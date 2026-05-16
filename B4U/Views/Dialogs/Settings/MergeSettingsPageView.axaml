@@ -16,7 +16,7 @@
              HorizontalAlignment="Stretch"
              VerticalAlignment="Top">
     <!-- Merge Settings Page -->
-    <Border Background="{DynamicResource SemiColorBackground2}"
+    <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
             CornerRadius="8"
             Padding="14"
             IsVisible="{Binding IsMergePageSelected}">
@@ -69,7 +69,7 @@
             </StackPanel>
 
             <!-- Variable Reference -->
-            <Border Background="{DynamicResource SemiColorBackground1}"
+            <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                     CornerRadius="6"
                     Padding="12"
                     IsEnabled="{Binding !UseP4Merge}">
@@ -99,7 +99,7 @@
             </Border>
 
             <!-- Common Examples -->
-            <Border Background="{DynamicResource SemiColorBackground1}"
+            <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                     CornerRadius="6"
                     Padding="12"
                     IsEnabled="{Binding !UseP4Merge}">
@@ -128,4 +128,5 @@
         </StackPanel>
     </Border>
 </UserControl>
+
 

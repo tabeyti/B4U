@@ -22,7 +22,7 @@
             <StackPanel Orientation="Horizontal" Spacing="10">
                 <i:Icon Value="{DynamicResource AppIcon.Entity.Branch}"
                         FontSize="{DynamicResource AppVar.FontSize.H6}"
-                        Foreground="{DynamicResource SemiBlue5Color}"/>
+                        Foreground="{DynamicResource AppBrush.Entity.Account}"/>
                 <TextBlock Text="{Binding HeaderTitle}"
                            FontSize="{DynamicResource AppVar.FontSize.H5}"
                            FontWeight="SemiBold"
@@ -52,7 +52,7 @@
         </Grid>
 
         <Border Grid.Row="2"
-                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                 BorderThickness="1"
                 CornerRadius="8">
             <Grid>
@@ -129,3 +129,4 @@
         </StackPanel>
     </Grid>
 </UserControl>
+

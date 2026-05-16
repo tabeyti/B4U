@@ -18,7 +18,7 @@
             <TextBlock Text="{Binding WorkspaceName}" FontSize="{DynamicResource AppVar.FontSize.H5}" FontWeight="SemiBold"/>
         </StackPanel>
 
-		<Border  Grid.Row="1" Background="{DynamicResource SemiColorBackground1}" Padding="20" CornerRadius="8">
+		<Border  Grid.Row="1" Background="{DynamicResource AppBrush.Surface.Primary}" Padding="20" CornerRadius="8">
 
 			<ScrollViewer VerticalScrollBarVisibility="Auto">
 				<u:Form LabelPosition="Top">
@@ -76,4 +76,5 @@
         </StackPanel>
     </Grid>
 </UserControl>
+
 

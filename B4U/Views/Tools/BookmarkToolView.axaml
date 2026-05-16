@@ -95,13 +95,14 @@
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
                     <Setter Property="Background"
-                            Value="{DynamicResource SemiGrey0Color}" />
+                            Value="{DynamicResource AppBrush.Surface.Subtle}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background"
-                            Value="{DynamicResource SemiColorFill0}"/>
+                            Value="{DynamicResource AppBrush.Fill.Subtle}"/>
                 </Style>
             </TreeDataGrid.Styles>
         </TreeDataGrid>
     </Grid>
 </UserControl>
+

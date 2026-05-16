@@ -62,7 +62,7 @@
             </Border>
 
             <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsRibbonPatternSelected}">
-                <Border Background="{DynamicResource SemiColorBackground1}"
+                <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
@@ -151,7 +151,7 @@
                         </Grid>
                     </StackPanel>
                 </Border>
-                <Border Background="{DynamicResource SemiColorBackground1}"
+                <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
@@ -270,7 +270,7 @@
                         </Grid>
                     </StackPanel>
                 </Border>
-                <Border Background="{DynamicResource SemiColorBackground1}"
+                <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
@@ -389,7 +389,7 @@
                         </Grid>
                     </StackPanel>
                 </Border>
-                <Border Background="{DynamicResource SemiColorBackground1}"
+                <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
@@ -562,7 +562,7 @@
                 </Border>
             </WrapPanel>
             <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsEtherealPatternSelected}">
-                <Border Background="{DynamicResource SemiColorBackground1}"
+                <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
@@ -602,7 +602,7 @@
                         </Grid>
                     </StackPanel>
                 </Border>
-                <Border Background="{DynamicResource SemiColorBackground1}"
+                <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
@@ -647,7 +647,7 @@
                         </Grid>
                     </StackPanel>
                 </Border>
-                <Border Background="{DynamicResource SemiColorBackground1}"
+                <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
@@ -681,4 +681,5 @@
         </StackPanel>
     </Border>
 </UserControl>
+
 

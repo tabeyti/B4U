@@ -61,10 +61,10 @@
 		<Setter Property="Padding" Value="2" />
 	</Style>    
     <Style Selector="views|HeaderStatusView i|Icon">
-        <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeHeader2}"/>
+        <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H2}"/>
     </Style>
     <Style Selector="views|HeaderStatusView:compact i|Icon">
-        <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeHeader6}"/>
+        <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H6}"/>
     </Style>
 
 	<!-- Layouts Bar Styles -->
@@ -76,10 +76,11 @@
 		<Setter Property="Padding" Value="2" />
 	</Style>    
     <Style Selector="i|Icon">
-        <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeHeader2}"/>
+        <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H2}"/>
     </Style>
     <Style Selector=":compact i|Icon">
-        <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeHeader6}"/>
+        <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H6}"/>
     </Style>
     
 </Styles>
+

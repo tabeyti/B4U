@@ -19,7 +19,6 @@
             <StackPanel Spacing="6">
                 <Border Padding="8" 
                         BorderBrush="{DynamicResource AppBrush.Accent.SecondaryLight}"
-                        Background="{DynamicResource AppBrush.Border.SubtleExtra}"
                         BorderThickness="3 0 0 0"
                         CornerRadius="5"
                         DataContext="{Binding Comment}">
@@ -46,7 +45,7 @@
                                         CommandParameter="{Binding CommentId}" />
                                 <Border IsVisible="{Binding Edited}"
                                         CornerRadius="6" Padding="4,0"
-                                        Background="{DynamicResource SemiColorSurface}"
+                                        Background="{DynamicResource AppBrush.Surface.Raised}"
                                         ToolTip.Tip="Edited">
                                     <i:Icon Value="{DynamicResource AppIcon.Action.Edit}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
                                 </Border>
@@ -71,7 +70,7 @@
                                                     Click="OnReactionBadgeClicked"
                                                     ToolTip.Tip="{Binding Emoji}">
                                                 <Border CornerRadius="6" Padding="3,0"
-                                                        Background="{DynamicResource SemiColorSurface}">
+                                                        Background="{DynamicResource AppBrush.Surface.Raised}">
                                                     <StackPanel Orientation="Horizontal" Spacing="2">
                                                         <ctl:EmojiImage Emoji="{Binding ImageCode}"
                                                                         Width="{DynamicResource AppVar.IconSize.Medium}"
@@ -197,15 +196,13 @@
     <!--Root comment-->
     <Border Padding="10" Margin="0"
             BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-            BorderThickness="0 0 0 1"
             DataContext="{Binding #Root.Thread}"
             x:DataType="crm:CodeReviewThread">
         <StackPanel Spacing="4">
             <Border BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
                     Padding="10"
                     CornerRadius="5"
-                    Background="{DynamicResource AppBrush.Border.Subtle}"
-                    BorderThickness="3 0 0 0">
+                    BorderThickness="4 0 0 0">
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <HyperlinkButton Content="{Binding RootComment.Author}"
@@ -305,3 +302,4 @@
         </StackPanel>
     </Border>
 </UserControl>
+

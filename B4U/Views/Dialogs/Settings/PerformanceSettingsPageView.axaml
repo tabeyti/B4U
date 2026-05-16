@@ -15,7 +15,7 @@
              x:Class="B4U.Views.Dialogs.Settings.PerformanceSettingsPageView"
              HorizontalAlignment="Stretch"
              VerticalAlignment="Top">
-    <Border Background="{DynamicResource SemiColorBackground2}"
+    <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
             CornerRadius="8"
             Padding="14"
             IsVisible="{Binding IsPerformancePageSelected}">
@@ -55,4 +55,5 @@
         </StackPanel>
     </Border>
 </UserControl>
+
 

@@ -23,12 +23,12 @@
                    ZIndex="100" />
         <!-- Header -->
         <Border Grid.Row="0"
-                Background="{DynamicResource SemiColorBackground0}"
+                Background="{DynamicResource AppBrush.Surface.Base}"
                 Padding="12"
                 IsVisible="{Binding HasSession}">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <Border Grid.Column="0"
-                        BorderBrush="{DynamicResource SemiColorInformationLight}"
+                        BorderBrush="{DynamicResource AppBrush.Info.Subtle}"
                         BorderThickness="1"
                         Padding="12,8"
                         CornerRadius="3">
@@ -47,7 +47,7 @@
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2"
-                        Background="{DynamicResource SemiColorInformationLight}"
+                        Background="{DynamicResource AppBrush.Info.Subtle}"
                         Padding="12,8"
                         CornerRadius="6"
                         VerticalAlignment="Center">
@@ -99,8 +99,8 @@
               IsVisible="{Binding HasSession}">
             <!-- Toolbar with selection and batch actions -->
             <Border Grid.Row="0"
-                    Background="{DynamicResource SemiColorBackground1}"
-                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    Background="{DynamicResource AppBrush.Surface.Primary}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Default}"
                     BorderThickness="0,1,0,1"
                     Padding="12,8">
                 <Grid ColumnDefinitions="*,Auto,*">
@@ -115,7 +115,7 @@
                                     FontSize="{DynamicResource AppVar.FontSize.H5}" />
                         </Button>
                         <Rectangle Width="1"
-                                   Fill="{DynamicResource SemiColorBorder}"
+                                   Fill="{DynamicResource AppBrush.Border.Default}"
                                    Margin="4,2" />
                         <u:IconButton Classes="Small Colorful Secondary"
                                       Content="Select All"
@@ -137,7 +137,7 @@
                         </TextBlock>
                     </StackPanel>
                     <Rectangle Width="1"
-                               Fill="{DynamicResource SemiColorBorder}"
+                               Fill="{DynamicResource AppBrush.Border.Default}"
                                Margin="8,2"
                                Grid.Column="1" />
                     <!-- Batch actions for selected -->
@@ -180,7 +180,7 @@
                                 ToolTip.Tip="Accept their version (-at)"
                                 Command="{Binding ApplyToSelectedCommand}"
                                 CommandParameter="{x:Static model:ResolveAction.AcceptTheirs}" />
-                        <!-- <Rectangle Width="1" Fill="{DynamicResource SemiColorBorder}" Margin="8,2" />
+                        <!-- <Rectangle Width="1" Fill="{DynamicResource AppBrush.Border.Default}" Margin="8,2" />
                         <TextBlock Text="All:"
                                    VerticalAlignment="Center"
                                    FontWeight="SemiBold"
@@ -208,18 +208,18 @@
                               CanUserSortColumns="True"
                               IsEnabled="{Binding !IsInteractiveSessionActive}" />
                 <GridSplitter Grid.Column="1"
-                              Background="{DynamicResource SemiColorBackground4}" />
+                              Background="{DynamicResource AppBrush.Surface.Tertiary}" />
                 <!-- Right: Detail pane for selected file -->
                 <Border Grid.Column="2"
-                        BorderBrush="{DynamicResource SemiColorPrimaryActive}"
+                        BorderBrush="{DynamicResource AppBrush.Accent.PrimaryActive}"
 						BorderThickness="1"
-                        Background="{DynamicResource SemiColorBackground0}">
+                        Background="{DynamicResource AppBrush.Surface.Base}">
                     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                         <!-- Multiple selection message -->
                         <Border Grid.Row="0"
                                 Grid.RowSpan="5"
                                 IsVisible="{Binding IsMultipleSelected}"
-                                Background="{DynamicResource SemiColorBackground0}">
+                                Background="{DynamicResource AppBrush.Surface.Base}">
                             <StackPanel VerticalAlignment="Center"
                                         HorizontalAlignment="Center"
                                         Spacing="8">
@@ -241,7 +241,7 @@
                         <Border Grid.Row="0"
                                 Grid.RowSpan="5"
                                 IsVisible="{Binding SelectedItem, Converter={x:Static ObjectConverters.IsNull}}"
-                                Background="{DynamicResource SemiColorBackground0}">
+                                Background="{DynamicResource AppBrush.Surface.Base}">
                             <StackPanel VerticalAlignment="Center"
                                         HorizontalAlignment="Center"
                                         Spacing="8"
@@ -261,8 +261,8 @@
                         <!-- File header with per-file actions (only when single file selected) -->
                         <Border Grid.Row="0"
                                 Padding="12"
-                                Background="{DynamicResource SemiColorBackground0}"
-                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                Background="{DynamicResource AppBrush.Surface.Base}"
+                                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                                 BorderThickness="0,0,0,1"
                                 IsVisible="{Binding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <Grid RowDefinitions="Auto,Auto,Auto"
@@ -281,7 +281,7 @@
                                 <!-- Interactive session status -->
                                 <Border Grid.Row="2"
                                         Grid.ColumnSpan="2"
-                                        Background="{DynamicResource SemiColorSuccessLight}"
+                                        Background="{DynamicResource AppBrush.Success.Subtle}"
                                         Padding="8,4"
                                         CornerRadius="4"
                                         Margin="0,8,0,0"
@@ -290,9 +290,9 @@
                                                 Spacing="8">
                                         <i:Icon Value="{DynamicResource AppIcon.Entity.Console}"
                                                 FontSize="{DynamicResource AppVar.FontSize.H5}"
-                                                Foreground="{DynamicResource SemiColorSuccess}" />
+                                                Foreground="{DynamicResource AppBrush.Success}" />
                                         <TextBlock Text="{Binding InteractiveSessionStatus}"
-                                                   Foreground="{DynamicResource SemiColorSuccess}"
+                                                   Foreground="{DynamicResource AppBrush.Success}"
                                                    FontWeight="SemiBold" />
                                     </StackPanel>
                                 </Border>
@@ -304,7 +304,7 @@
                                             VerticalAlignment="Center"
                                             IsVisible="{Binding !IsInteractiveSessionActive}">
                                     <Button Theme="{DynamicResource FilledButton}"
-                                            BorderBrush="{DynamicResource SemiOrange5Color}"
+                                            BorderBrush="{DynamicResource AppBrush.Accent.Interactive}"
                                             BorderThickness="1"
                                             Command="{Binding StartInteractiveResolveCommand}"
                                             IsVisible="{Binding IsExternalMergeConfigured}"
@@ -313,7 +313,7 @@
                                                     Spacing="6">
                                             <i:Icon Value="{DynamicResource AppIcon.Tool.Resolve}"
                                                     FontSize="{DynamicResource AppVar.FontSize.H5}"
-                                                    Foreground="{DynamicResource SemiOrange5Color}" />
+                                                    Foreground="{DynamicResource AppBrush.Accent.Interactive}" />
                                             <TextBlock Text="Start Interactive Resolve"
                                                        VerticalAlignment="Center" />
                                         </StackPanel>
@@ -323,7 +323,7 @@
                         </Border>
                         <!-- Interactive session actions (only visible during active session) -->
                         <Border Grid.Row="1"
-                                Background="{DynamicResource SemiColorSuccessLight}"
+                                Background="{DynamicResource AppBrush.Success.Subtle}"
                                 Padding="12,8"
                                 IsVisible="{Binding IsInteractiveSessionActive}">
                             <StackPanel Orientation="Horizontal"
@@ -331,7 +331,7 @@
                                 <TextBlock Text="Actions:"
                                            VerticalAlignment="Center"
                                            FontWeight="SemiBold"
-                                           Foreground="{DynamicResource SemiColorSuccess}"
+                                           Foreground="{DynamicResource AppBrush.Success}"
                                            Margin="0,0,4,0" />
                                 <Button Theme="{DynamicResource FilledButton}"
                                         Command="{Binding InteractiveMergeToolCommand}"
@@ -361,7 +361,7 @@
                                         ToolTip.Tip="Auto-merge where possible (am)"
                                         Command="{Binding InteractiveAcceptMergeCommand}" />
                                 <Rectangle Width="1"
-                                           Fill="{DynamicResource SemiColorBorder}"
+                                           Fill="{DynamicResource AppBrush.Border.Default}"
                                            Margin="8,2" />
                                 <Button Classes="Small Warning"
                                         Content="Cancel"
@@ -371,7 +371,7 @@
                         </Border>
                         <!-- Diff buttons -->
                         <Border Grid.Row="2"
-                                Background="{DynamicResource SemiColorFill0}"
+                                Background="{DynamicResource AppBrush.Fill.Subtle}"
                                 Padding="12,8"
                                 IsVisible="{Binding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <Grid ColumnDefinitions="*,Auto">
@@ -427,8 +427,8 @@
                                             IsVisible="{Binding IsInteractiveSessionActive}">
                                     <TextBlock Text="Interactive Session - Diff Analysis"
                                                FontWeight="SemiBold"
-                                               Foreground="{DynamicResource SemiColorSuccess}" />
-                                    <Border Background="{DynamicResource SemiColorSuccessLight}"
+                                               Foreground="{DynamicResource AppBrush.Success}" />
+                                    <Border Background="{DynamicResource AppBrush.Success.Subtle}"
                                             Padding="12"
                                             CornerRadius="6">
                                         <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
@@ -448,7 +448,7 @@
                                             <!-- Conflicts row (highlighted if > 0) -->
                                             <Border Grid.Row="1"
                                                     Grid.ColumnSpan="2"
-                                                    Background="{DynamicResource SemiColorDangerLight}"
+                                                    Background="{DynamicResource AppBrush.Danger.Subtle}"
                                                     Padding="8,4"
                                                     CornerRadius="4"
                                                     Margin="0,0,0,4"
@@ -457,9 +457,9 @@
                                                             Spacing="8">
                                                     <i:Icon Value="{DynamicResource AppIcon.Warning}"
                                                             FontSize="{DynamicResource AppVar.FontSize.H5}"
-                                                            Foreground="{DynamicResource SemiColorDanger}" />
+                                                            Foreground="{DynamicResource AppBrush.Danger}" />
                                                     <TextBlock FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource SemiColorDanger}">
+                                                               Foreground="{DynamicResource AppBrush.Danger}">
                                                         <Run Text="{Binding InteractiveDiffChunks.Conflicting}" />
                                                         <Run Text=" conflicting chunk(s) require manual resolution" />
                                                     </TextBlock>
@@ -505,7 +505,7 @@
                                     </Border>
                                 </StackPanel>
                                 <!-- File metadata -->
-                                <Border Background="{DynamicResource SemiColorFill0}"
+                                <Border Background="{DynamicResource AppBrush.Fill.Subtle}"
                                         Padding="12"
                                         CornerRadius="6">
                                     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto"
@@ -558,7 +558,7 @@
                                     <TextBlock Text="Merge Summary"
                                                FontWeight="SemiBold"
                                                Opacity="0.8" />
-                                    <Border Background="{DynamicResource SemiColorFill0}"
+                                    <Border Background="{DynamicResource AppBrush.Fill.Subtle}"
                                             Padding="12"
                                             CornerRadius="6">
                                         <Grid ColumnDefinitions="Auto,*"
@@ -568,7 +568,7 @@
                                             <!-- Conflicts row (highlighted if > 0) -->
                                             <Border Grid.Row="0"
                                                     Grid.ColumnSpan="2"
-                                                    Background="{DynamicResource SemiColorDangerLight}"
+                                                    Background="{DynamicResource AppBrush.Danger.Subtle}"
                                                     Padding="8,4"
                                                     CornerRadius="4"
                                                     IsVisible="{Binding SelectedItem.HasConflicts}">
@@ -576,9 +576,9 @@
                                                             Spacing="8">
                                                     <i:Icon Value="{DynamicResource AppIcon.Warning}"
                                                             FontSize="{DynamicResource AppVar.FontSize.H5}"
-                                                            Foreground="{DynamicResource SemiColorDanger}" />
+                                                            Foreground="{DynamicResource AppBrush.Danger}" />
                                                     <TextBlock FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource SemiColorDanger}">
+                                                               Foreground="{DynamicResource AppBrush.Danger}">
                                                         <Run Text="{Binding SelectedItem.DiffChunksConflicting}" />
                                                         <Run Text=" conflicting chunk(s) require manual resolution" />
                                                     </TextBlock>
@@ -627,7 +627,7 @@
                                                FontWeight="SemiBold"
                                                Opacity="0.8"
                                                IsVisible="{Binding !SelectedItem.TotalDiffChunks}" />
-                                    <Border Background="{DynamicResource SemiColorFill0}"
+                                    <Border Background="{DynamicResource AppBrush.Fill.Subtle}"
                                             Padding="12"
                                             CornerRadius="6"
                                             IsVisible="{Binding !SelectedItem.TotalDiffChunks}">
@@ -641,8 +641,8 @@
                         </ScrollViewer>
                         <!-- Command output -->
                         <Border Grid.Row="4"
-                                Background="{DynamicResource SemiColorBackground1}"
-                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                Background="{DynamicResource AppBrush.Surface.Primary}"
+                                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                                 BorderThickness="0,1,0,0"
                                 IsVisible="{Binding LastOutput, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                             <Expander Header="Command Output"

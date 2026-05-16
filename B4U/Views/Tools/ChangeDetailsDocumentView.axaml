@@ -29,9 +29,9 @@
                         VerticalContentAlignment="Stretch">
         <Grid RowDefinitions="Auto,Auto,Auto,75*">
             <Border Grid.Row="0"
-                    Background="{DynamicResource SemiColorBackground1}"
+                    Background="{DynamicResource AppBrush.Surface.Primary}"
                     Padding="12"
-                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Default}"
                     BorderThickness="0,0,0,1">
                 <Grid ColumnDefinitions="Auto,*">
                     <Grid Grid.Column="0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
@@ -72,7 +72,7 @@
                         <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <i:Icon Value="{DynamicResource AppIcon.Entity.Account}"
                                     FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                    Foreground="{DynamicResource SemiBlue5Color}"
+                                    Foreground="{DynamicResource AppBrush.Entity.Account}"
                                     VerticalAlignment="Center"/>
                             <HyperlinkButton Content="{Binding SubmittedBy}"
                                              Command="{Binding ShowSubmittedByInUsersCommand}"
@@ -87,7 +87,7 @@
                         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
                             <i:Icon Value="{DynamicResource AppIcon.Entity.Desktop}"
                                     FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                    Foreground="{DynamicResource SemiGreen5Color}"
+                                    Foreground="{DynamicResource AppBrush.Success}"
                                     VerticalAlignment="Center"/>
                             <HyperlinkButton Content="{Binding Workspace}"
                                              Command="{Binding ShowWorkspaceDetailsCommand}"
@@ -102,7 +102,7 @@
                         <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
                             <i:Icon Value="{DynamicResource AppIcon.Entity.Calendar}"
                                     FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                    Foreground="{DynamicResource SemiOrange5Color}"
+                                    Foreground="{DynamicResource AppBrush.Accent.Interactive}"
                                     VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding SubmittedDate, Converter={StaticResource TimeAgoDateConverter}}"
                                        VerticalAlignment="Center"/>
@@ -121,11 +121,11 @@
             </Border>
 
             <Border Grid.Row="1"
-                    Background="{DynamicResource SemiColorBackground0}"
+                    Background="{DynamicResource AppBrush.Surface.Base}"
                     Padding="12"
                     MaxHeight="300"
                     IsVisible="{Binding HeaderVisible}"
-                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Default}"
                     BorderThickness="0,0,0,1"
                     VerticalAlignment="Stretch">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled"
@@ -166,7 +166,7 @@
                     </DataTemplate>
                     <DataTemplate x:Key="SizeCell" x:DataType="pcs:DescribeFile">
                         <TextBlock Text="{Binding FileSize, Converter={x:Static conv:CommonStaticConverters.ToSizeString}}"
-                                   Foreground="{DynamicResource SemiGrey6Color}"
+                                   Foreground="{DynamicResource AppBrush.Text.Subtle}"
                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                    VerticalAlignment="Center"/>
                     </DataTemplate>
@@ -176,3 +176,4 @@
     </u:LoadingContainer>
     </ContentPage>
 </UserControl>
+

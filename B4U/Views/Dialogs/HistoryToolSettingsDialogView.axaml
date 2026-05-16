@@ -32,7 +32,7 @@
         <!-- Settings body -->
         <Border Grid.Row="1"
                 Margin="0,16,0,0"
-                Background="{DynamicResource SemiColorBackground1}"
+                Background="{DynamicResource AppBrush.Surface.Primary}"
                 CornerRadius="8"
                 Padding="16">
             <StackPanel Spacing="12">
@@ -59,7 +59,7 @@
         <!-- Footer with buttons -->
         <Border Grid.Row="2"
                 Margin="0,16,0,0"
-                Background="{DynamicResource SemiColorBackground2}"
+                Background="{DynamicResource AppBrush.Surface.Secondary}"
                 Padding="16,12">
             <Grid ColumnDefinitions="*,Auto,Auto">
                 <Button Grid.Column="1"
@@ -76,4 +76,5 @@
         </Border>
     </Grid>
 </UserControl>
+
 

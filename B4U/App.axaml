@@ -26,6 +26,7 @@
                 <ResourceInclude Source="avares://Nodify/Themes/Generic.xaml" />
                 <ResourceInclude Source="avares://B4U/Styles/AppIconResources.axaml" />
                 <ResourceInclude Source="avares://B4U/Styles/AppVariableResources.axaml" />
+                <ResourceInclude Source="avares://B4U/Styles/AppColorResources.axaml" />
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">

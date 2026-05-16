@@ -29,7 +29,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <i:Icon Value="{DynamicResource AppIcon.Status.Running}"
                             FontSize="{DynamicResource AppVar.FontSize.H2}"
-                            Foreground="{DynamicResource SemiBlue5Color}"/>
+                            Foreground="{DynamicResource AppBrush.Entity.Account}"/>
                     <TextBlock Text="Progress Details"
                                FontSize="{DynamicResource AppVar.FontSize.H5}"
                                FontWeight="SemiBold"
@@ -72,7 +72,7 @@
                             VerticalAlignment="Center">
                     <i:Icon Value="{DynamicResource AppIcon.Status.SuccessOutline}"
                             FontSize="{DynamicResource AppVar.FontSize.H1}"
-                            Foreground="{DynamicResource SemiGreen4Color}"
+                            Foreground="{DynamicResource AppBrush.Success}"
                             HorizontalAlignment="Center"/>
                     <TextBlock Text="{Binding EmptyStateMessage}"
                                Opacity="0.78"
@@ -83,3 +83,4 @@
         </Grid>
     </ScrollViewer>
 </UserControl>
+

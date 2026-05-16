@@ -25,7 +25,7 @@
     <Grid RowDefinitions="Auto,Auto,*,Auto">
         <Border Grid.Row="0"
                 Padding="20 25 20 18"
-                Background="{DynamicResource SemiColorPrimaryLight}">
+                Background="{DynamicResource AppBrush.Accent.PrimaryLight}">
             <StackPanel Spacing="6">
                 <TextBlock Text="{Binding DialogTitle}"
                            FontSize="{DynamicResource AppVar.FontSize.H2}"
@@ -45,7 +45,7 @@
                     Margin="0,0,16,0"
                     Padding="16"
                     CornerRadius="8"
-                    Background="{DynamicResource SemiColorBackground1}">
+                    Background="{DynamicResource AppBrush.Surface.Primary}">
                 <StackPanel Spacing="10">
                     <TextBlock Text="Save To"
                                FontWeight="SemiBold"
@@ -59,7 +59,7 @@
                     Margin="0,0,16,0"
                     Padding="16"
                     CornerRadius="8"
-                    Background="{DynamicResource SemiColorBackground1}">
+                    Background="{DynamicResource AppBrush.Surface.Primary}">
                 <StackPanel Spacing="10">
                     <TextBlock Text="Source"
                                FontWeight="SemiBold"
@@ -113,7 +113,7 @@
             <Border Grid.Column="2"
                     Padding="16"
                     CornerRadius="8"
-                    Background="{DynamicResource SemiColorBackground1}">
+                    Background="{DynamicResource AppBrush.Surface.Primary}">
                 <StackPanel Spacing="10">
                     <TextBlock Text="Preview"
                                FontWeight="SemiBold"
@@ -225,9 +225,9 @@
 
         <Border Grid.Row="3"
                 Padding="16,14"
-                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                 BorderThickness="0,1,0,0"
-                Background="{DynamicResource SemiColorBackground1}">
+                Background="{DynamicResource AppBrush.Surface.Primary}">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="{Binding FooterText}"
                            VerticalAlignment="Center"
@@ -252,3 +252,4 @@
         </Border>
     </Grid>
 </UserControl>
+

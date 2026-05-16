@@ -8,7 +8,7 @@
              x:Class="B4U.Views.Dialogs.Settings.ContextMenuSettingsPageView"
              HorizontalAlignment="Stretch"
              VerticalAlignment="Top">
-    <Border Background="{DynamicResource SemiColorBackground2}"
+    <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
             CornerRadius="8"
             Padding="14"
             IsVisible="{Binding IsContextMenusPageSelected}">
@@ -37,8 +37,8 @@
             <ItemsControl ItemsSource="{Binding ContextMenuCommands}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ContextMenuCommandOption">
-                        <Border Background="{DynamicResource SemiColorBackground1}"
-                                BorderBrush="{DynamicResource SemiColorBorder}"
+                        <Border Background="{DynamicResource AppBrush.Surface.Primary}"
+                                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                                 BorderThickness="1"
                                 CornerRadius="6"
                                 Padding="10"
@@ -67,3 +67,4 @@
         </StackPanel>
     </Border>
 </UserControl>
+

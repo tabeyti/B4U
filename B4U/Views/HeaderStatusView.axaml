@@ -23,7 +23,6 @@
 					IsHitTestVisible="False"/>
             
 			<!--Background Animation-->
-            <!--<Border Background="{DynamicResource AppBrush.Surface.AppPrimary}" Grid.Row="1" IsHitTestVisible="False"/>-->
             <Panel Grid.Row="1" IsHitTestVisible="False">
 			    <ctrls:RibbonBackground Opacity="1"/>
                 <ctrls:EtherealBackground Opacity="1"/>
@@ -43,7 +42,7 @@
                                 HorizontalAlignment="Left"
                                 Padding="5">
                             <Border.Background>
-                                <SolidColorBrush Color="{DynamicResource SemiBackground0Color}" Opacity=".65" />
+                                <SolidColorBrush Color="{DynamicResource AppColor.Surface.Base}" Opacity=".65" />
                             </Border.Background>
                             <Grid ColumnDefinitions="Auto,Auto,Auto">
                                 <Image x:Name="HeaderIcon"
@@ -131,7 +130,7 @@
                                     CornerRadius="3"
                                     Padding="5,3">
                                 <Border.Background>
-                                    <SolidColorBrush Color="{DynamicResource SemiBackground0Color}" Opacity=".65" />
+                                    <SolidColorBrush Color="{DynamicResource AppColor.Surface.Base}" Opacity=".65" />
                                 </Border.Background>
                                 <StackPanel Orientation="Horizontal"
                                             Spacing="5"
@@ -249,3 +248,4 @@
         </Grid>
     </Grid>
 </UserControl>
+

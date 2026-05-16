@@ -23,7 +23,7 @@
     <UserControl.Resources>
         <DataTemplate x:Key="InlineReplyComposerTemplate" x:DataType="cr:CodeReviewThreadsViewModel">
             <Border Padding="10" Margin="0,4" CornerRadius="4"
-                    BorderBrush="{DynamicResource SemiColorPrimary}"
+                    BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
                     BorderThickness="1">
                 <StackPanel Spacing="6">
                     <TextBox Text="{Binding ComposerBody}"
@@ -74,8 +74,8 @@
         <Border Grid.Row="1"
                 IsVisible="{Binding ReviewDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Padding="12,8"
-                BorderBrush="{DynamicResource SemiColorBorder}"
-                Background="{DynamicResource SemiColorAIBackgroundTop}"
+                BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                Background="{DynamicResource AppBrush.Surface.AI.Header}"
                 BorderThickness="0,0,0,1">
             <StackPanel Spacing="0">
                 <Grid ColumnDefinitions="*,Auto">
@@ -91,7 +91,7 @@
                                    FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.5"
                                    VerticalAlignment="Center" />
                         <Border CornerRadius="10" Padding="10,3"
-                               Background="{DynamicResource SemiColorSurface}">
+                               Background="{DynamicResource AppBrush.Surface.Raised}">
                             <StackPanel Orientation="Horizontal" Spacing="4">
                                 <i:Icon Value="{Binding ReviewDetail.State, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}}"
                                         Foreground="{Binding ReviewDetail.State, Converter={x:Static conv:SwarmReviewStateForegroundConverter.Instance}}"
@@ -157,7 +157,7 @@
                             <!-- Summary cards -->
                             <WrapPanel Orientation="Horizontal">
                                 <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
-                                        Background="{DynamicResource SemiColorSurface}" MinWidth="110">
+                                        Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="110">
                                     <StackPanel>
                                         <TextBlock Text="Changelists" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
                                         <TextBlock Text="{Binding ReviewDetail.Changes.Count}"
@@ -165,7 +165,7 @@
                                     </StackPanel>
                                 </Border>
                                 <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
-                                        Background="{DynamicResource SemiColorSurface}" MinWidth="110">
+                                        Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="110">
                                     <StackPanel>
                                         <TextBlock Text="Comments" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
                                         <TextBlock Text="{Binding ReviewDetail.CommentCount}"
@@ -173,7 +173,7 @@
                                     </StackPanel>
                                 </Border>
                                 <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
-                                        Background="{DynamicResource SemiColorSurface}" MinWidth="110">
+                                        Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="110">
                                     <StackPanel>
                                         <TextBlock Text="Threads" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
                                         <TextBlock Text="{Binding ReviewDetail.Threads.Count}"
@@ -181,7 +181,7 @@
                                     </StackPanel>
                                 </Border>
                                 <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
-                                        Background="{DynamicResource SemiColorSurface}" MinWidth="110">
+                                        Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="110">
                                     <StackPanel>
                                         <TextBlock Text="Versions" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
                                         <TextBlock Text="{Binding ReviewDetail.Versions.Count}"
@@ -189,7 +189,7 @@
                                     </StackPanel>
                                 </Border>
                                 <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
-                                        Background="{DynamicResource SemiColorSurface}" MinWidth="110">
+                                        Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="110">
                                     <StackPanel>
                                         <TextBlock Text="Tests" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
                                         <TextBlock Text="{Binding ReviewDetail.TestStatus}"
@@ -197,7 +197,7 @@
                                     </StackPanel>
                                 </Border>
                                 <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6"
-                                        Background="{DynamicResource SemiColorSurface}" MinWidth="140"
+                                        Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="140"
                                         IsVisible="{Binding ReviewDetail.Tasks.HasTasks}">
                                     <StackPanel>
                                         <TextBlock Text="Tasks" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" />
@@ -237,14 +237,14 @@
 
                             <!-- Task list section (visible only when tasks exist) -->
                             <Border Padding="14" CornerRadius="6"
-                                    Background="{DynamicResource SemiColorSurface}"
+                                    Background="{DynamicResource AppBrush.Surface.Raised}"
                                     IsVisible="{Binding ReviewDetail.Tasks.HasTasks}">
                                 <StackPanel Spacing="8">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <TextBlock Text="Tasks" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" />
                                             <Border CornerRadius="8" Padding="6,1" VerticalAlignment="Center"
-                                                    Background="{DynamicResource SemiColorSurface}">
+                                                    Background="{DynamicResource AppBrush.Surface.Raised}">
                                                 <TextBlock Text="{Binding ReviewDetail.Tasks.ProgressLabel}"
                                                            FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.6" />
                                             </Border>
@@ -259,7 +259,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="crm:TaskItem">
                                                 <Border Padding="10,8" Margin="0,2" CornerRadius="4"
-                                                        BorderBrush="{DynamicResource SemiColorBorder}"
+                                                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
                                                         BorderThickness="1">
                                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                                                         <!-- State icon -->
@@ -335,7 +335,7 @@
 
                             <!-- Description card -->
                             <Border Padding="14" CornerRadius="6"
-                                    Background="{DynamicResource SemiColorSurface}">
+                                    Background="{DynamicResource AppBrush.Surface.Raised}">
                                 <StackPanel Spacing="8">
                                     <TextBlock Text="Description" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" />
                                     <md:MarkdownRenderer>
@@ -385,7 +385,7 @@
                                     <!-- Composer -->
                                     <Border IsVisible="{Binding IsStandaloneComposerOpen}"
                                             Padding="10" Margin="0,4" CornerRadius="4"
-                                            BorderBrush="{DynamicResource SemiColorPrimary}"
+                                            BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
                                             BorderThickness="1">
                                         <StackPanel Spacing="6">
                                             <TextBox Text="{Binding ComposerBody}"
@@ -419,7 +419,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="crm:CodeReviewActivity">
                                         <Border Padding="10,8" Margin="0,2" CornerRadius="4"
-                                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                                                 BorderThickness="0,0,0,1">
                                             <Grid ColumnDefinitions="Auto,*,Auto">
                                                 <i:Icon Value="{DynamicResource AppIcon.Entity.CircleSmall}" FontSize="{DynamicResource AppVar.FontSize.H5}"
@@ -463,8 +463,8 @@
 
                         <!-- Version selector bar -->
                         <Border Grid.Row="0" Padding="12,8"
-                                Background="{DynamicResource SemiColorSurface}"
-                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                Background="{DynamicResource AppBrush.Surface.Raised}"
+                                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                                 BorderThickness="0,0,0,1">
                             <StackPanel Orientation="Horizontal" Spacing="8"
                                         DataContext="{Binding FilesVm}"
@@ -541,7 +541,7 @@
                                     <DataTemplate x:Key="ActionCell" x:DataType="crm:CodeReviewFileChange">
                                         <Border CornerRadius="4" Padding="4,1" Margin="0,0,8,0"
                                                 VerticalAlignment="Center"
-                                                Background="{DynamicResource SemiColorSurface}">
+                                                Background="{DynamicResource AppBrush.Surface.Raised}">
                                             <TextBlock Text="{Binding Action}"
                                                        FontSize="{DynamicResource AppVar.FontSize.Small}"
                                                        FontWeight="SemiBold"
@@ -566,7 +566,7 @@
                                     <DataTemplate x:Key="CommentsCell" x:DataType="crm:CodeReviewFileChange">
                                         <Border CornerRadius="8" Padding="5,1"
                                                 Margin="6,0"
-                                                Background="{DynamicResource SemiColorAIGeneral}"
+                                                Background="{DynamicResource AppBrush.Surface.AI.General}"
                                                 IsVisible="{Binding CommentCount}"
                                                 VerticalAlignment="Center"
                                                 HorizontalAlignment="Center">
@@ -641,7 +641,7 @@
                                     <!-- Composer for file thread replies -->
                                     <Border IsVisible="{Binding IsStandaloneComposerOpen}"
                                             Padding="10" Margin="0,4" CornerRadius="4"
-                                            BorderBrush="{DynamicResource SemiColorPrimary}"
+                                            BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
                                             BorderThickness="1">
                                         <StackPanel Spacing="6">
                                             <TextBox Text="{Binding ComposerBody}"
@@ -671,7 +671,7 @@
 
             <!-- Right: Sidebar -->
             <Border Grid.Column="1" MinWidth="240"
-                    BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1,0,0,0">
+                    BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="1,0,0,0">
                 <ScrollViewer Padding="12,10">
                     <StackPanel Spacing="16">
 
@@ -691,17 +691,17 @@
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
                                                         VerticalAlignment="Center">
                                                 <Border CornerRadius="8" Padding="5,1"
-                                                        Background="{DynamicResource SemiColorSurface}">
+                                                        Background="{DynamicResource AppBrush.Surface.Raised}">
                                                     <TextBlock Text="{Binding Role}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" />
                                                 </Border>
                                             </StackPanel>
                                             <i:Icon Grid.Column="2" Value="{DynamicResource AppIcon.Action.ThumbUp}" FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                                    Foreground="{DynamicResource SemiColorSuccess}" IsVisible="{Binding HasVotedUp}" />
+                                                    Foreground="{DynamicResource AppBrush.Success}" IsVisible="{Binding HasVotedUp}" />
                                             <i:Icon Grid.Column="2" Value="{DynamicResource AppIcon.Action.ThumbDown}" FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                                    Foreground="{DynamicResource SemiColorDanger}" IsVisible="{Binding HasVotedDown}" />
+                                                    Foreground="{DynamicResource AppBrush.Danger}" IsVisible="{Binding HasVotedDown}" />
                                             <i:Icon Grid.Column="2" Value="{DynamicResource AppIcon.Status.RadioBlank}" FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                                     Opacity=".5"
-                                                    Foreground="{DynamicResource SemiColorTertiary}">
+                                                    Foreground="{DynamicResource AppBrush.Text.Tertiary}">
                                                 <i:Icon.IsVisible>
                                                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                                                         <Binding Path="!HasVotedUp" />
@@ -715,7 +715,7 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <Rectangle Height="1" Fill="{DynamicResource SemiColorBorder}" />
+                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Default}" />
 
                         <!-- Tasks progress section (sidebar) -->
                         <StackPanel Spacing="6"
@@ -754,7 +754,7 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <Rectangle Height="1" Fill="{DynamicResource SemiColorBorder}"
+                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Default}"
                                    IsVisible="{Binding ReviewDetail.Tasks.HasTasks}" />
 
                         <!-- Versions section -->
@@ -788,7 +788,7 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <Rectangle Height="1" Fill="{DynamicResource SemiColorBorder}" />
+                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Default}" />
 
                         <!-- Transitions / Actions section -->
                         <StackPanel Spacing="6">
@@ -872,7 +872,7 @@
                                          Margin="0,4,0,0" />
                         </StackPanel>
 
-                        <Rectangle Height="1" Fill="{DynamicResource SemiColorBorder}" />
+                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Default}" />
 
                         <!-- Projects/Groups section -->
                         <StackPanel Spacing="6"
@@ -882,7 +882,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,1">
-                                            <i:Icon Value="mdi-folder-outline" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.5" />
+                                            <i:Icon Value="{DynamicResource AppIcon.Entity.FolderOutline}" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.5" />
                                             <TextBlock Text="{Binding}" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
                                         </StackPanel>
                                     </DataTemplate>
@@ -897,3 +897,5 @@
         </Grid>
     </Grid>
 </UserControl>
+
+

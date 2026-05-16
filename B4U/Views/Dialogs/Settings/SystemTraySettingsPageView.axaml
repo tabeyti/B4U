@@ -16,7 +16,7 @@
              HorizontalAlignment="Stretch"
              VerticalAlignment="Top">
     <!-- System Tray Settings Page -->
-    <Border Background="{DynamicResource SemiColorBackground2}"
+    <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
             CornerRadius="8"
             Padding="14"
             IsVisible="{Binding IsSystemTrayPageSelected}">
@@ -55,4 +55,5 @@
         </StackPanel>
     </Border>
 </UserControl>
+
 

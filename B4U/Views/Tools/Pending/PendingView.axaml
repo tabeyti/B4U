@@ -248,13 +248,13 @@
                         <Setter Property="Background"
                                 Value="{DynamicResource AppBrush.Surface.AppPrimary}" />
                         <Setter Property="BorderBrush"
-                                Value="{DynamicResource SemiColorDisabledBorder}" />
+                                Value="{DynamicResource AppBrush.Border.Subtle}" />
                         <Setter Property="BorderThickness"
                                 Value="2" />
                     </Style>
                     <Style Selector="Border.PendingChangeRow.NonDefault">
                         <Setter Property="Background"
-                                Value="{DynamicResource SemiColorBackground1}" />
+                                Value="{DynamicResource AppBrush.Surface.Primary}" />
                         <Setter Property="BorderBrush"
                                 Value="Transparent" />
                         <Setter Property="BorderThickness"
@@ -262,7 +262,7 @@
                     </Style>
                     <Style Selector="TextBox.PendingChangeRow.Default">
                         <Setter Property="Foreground"
-                                Value="{DynamicResource SemiColorSecondary}" />
+                                Value="{DynamicResource AppBrush.Interaction.Secondary}" />
                     </Style>
                     <Style Selector="ListBoxItem:selected">
                         <Setter Property="Background"
@@ -302,11 +302,11 @@
                     </Style>
                     <Style Selector="Border.PendingGroupHeader:pointerover">
                         <Setter Property="BorderBrush"
-                                Value="{DynamicResource SemiWhiteBrush8}" />
+                                Value="{DynamicResource AppBrush.Text.Inverse}" />
                     </Style>
                     <Style Selector="Border.PendingGroupHeader:pressed">
                         <Setter Property="BorderBrush"
-                                Value="{DynamicResource SemiWhiteBrush9}" />
+                                Value="{DynamicResource AppBrush.Text.Inverse}" />
                         <Setter Property="RenderTransform"
                                 Value="scale(0.995)" />
                     </Style>
@@ -490,3 +490,4 @@
         </Grid>
     </Grid>
 </UserControl>
+

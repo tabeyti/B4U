@@ -1,0 +1,9 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Color tokens for properties that require Color (not Brush). -->
+    <StaticResource x:Key="AppColor.Surface.Base" ResourceKey="SemiBackground0Color" />
+    <StaticResource x:Key="AppColor.Danger.Subtle" ResourceKey="SemiRed0Color" />
+    <StaticResource x:Key="AppColor.Border.Emphasis.Subtle" ResourceKey="SemiPurple0Color" />
+
+</ResourceDictionary>

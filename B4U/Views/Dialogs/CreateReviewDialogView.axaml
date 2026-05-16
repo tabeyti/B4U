@@ -15,15 +15,15 @@
     <Grid RowDefinitions="Auto,*,Auto">
         <!-- Step Indicator Header -->
         <Border Grid.Row="0" 
-                Background="{DynamicResource SemiColorBackground1}"
+                Background="{DynamicResource AppBrush.Surface.Primary}"
                 Padding="16"
-                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                 BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="*,Auto,*">
                 <!-- Step 1 Indicator -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
                     <Border Width="32" Height="32" CornerRadius="16"
-                            Background="{DynamicResource SemiColorPrimary}"
+                            Background="{DynamicResource AppBrush.Accent.Primary}"
                             IsVisible="{Binding IsStep1}">
                         <TextBlock Text="1" 
                                    Foreground="White"
@@ -32,7 +32,7 @@
                                    VerticalAlignment="Center"/>
                     </Border>
                     <Border Width="32" Height="32" CornerRadius="16"
-                            Background="{DynamicResource SemiColorSuccess}"
+                            Background="{DynamicResource AppBrush.Success}"
                             IsVisible="{Binding !IsStep1}">
                         <i:Icon Value="{DynamicResource AppIcon.Status.CheckedOut}" Foreground="White" FontSize="{DynamicResource AppVar.FontSize.H5}"/>
                     </Border>
@@ -43,13 +43,13 @@
 
                 <!-- Connector -->
                 <Border Grid.Column="1" Width="60" Height="2" 
-                        Background="{DynamicResource SemiColorBorder}"
+                        Background="{DynamicResource AppBrush.Border.Default}"
                         VerticalAlignment="Center" Margin="16,0"/>
 
                 <!-- Step 2 Indicator -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
                     <Border Width="32" Height="32" CornerRadius="16"
-                            Background="{DynamicResource SemiColorPrimary}"
+                            Background="{DynamicResource AppBrush.Accent.Primary}"
                             IsVisible="{Binding IsStep2}">
                         <TextBlock Text="2" 
                                    Foreground="White"
@@ -58,10 +58,10 @@
                                    VerticalAlignment="Center"/>
                     </Border>
                     <Border Width="32" Height="32" CornerRadius="16"
-                            Background="{DynamicResource SemiColorBorder}"
+                            Background="{DynamicResource AppBrush.Border.Default}"
                             IsVisible="{Binding !IsStep2}">
                         <TextBlock Text="2" 
-                                   Foreground="{DynamicResource SemiColorTertiary}"
+                                   Foreground="{DynamicResource AppBrush.Text.Tertiary}"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Center" 
                                    VerticalAlignment="Center"/>
@@ -78,11 +78,11 @@
             <!-- Step 1: Review Contents -->
             <StackPanel IsVisible="{Binding IsStep1}" Spacing="16" Margin="10">
                 <!-- Changelist Info -->
-                <Border Background="{DynamicResource SemiColorBackground1}" 
+                <Border Background="{DynamicResource AppBrush.Surface.Primary}" 
                         CornerRadius="4" Padding="12">
                     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="Changelist:" FontWeight="SemiBold" Margin="0,0,12,4"/>
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ChangeId}" Foreground="{DynamicResource SemiColorPrimary}"/>
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ChangeId}" Foreground="{DynamicResource AppBrush.Accent.Primary}"/>
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="Workspace:" FontWeight="SemiBold" Margin="0,0,12,0"/>
                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Workspace}"/>
                     </Grid>
@@ -151,11 +151,11 @@
 
                 <!-- Conflict Warning -->
                 <Border IsVisible="{Binding HasConflicts}"
-                        Background="{DynamicResource SemiOrange1Color}"
-                        BorderBrush="{DynamicResource SemiOrange5Color}"
+                        Background="{DynamicResource AppBrush.Warning.Subtle}"
+                        BorderBrush="{DynamicResource AppBrush.Accent.Interactive}"
                         BorderThickness="1" CornerRadius="4" Padding="12">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <i:Icon Value="{DynamicResource AppIcon.Status.Alert}" Foreground="{DynamicResource SemiOrange5Color}" FontSize="{DynamicResource AppVar.FontSize.H4}"/>
+                        <i:Icon Value="{DynamicResource AppIcon.Status.Alert}" Foreground="{DynamicResource AppBrush.Accent.Interactive}" FontSize="{DynamicResource AppVar.FontSize.H4}"/>
                         <TextBlock Text="{Binding ConflictMessage}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
@@ -237,19 +237,19 @@
                         </Grid>
 
                         <!-- Reviewers List -->
-                        <Border Background="{DynamicResource SemiColorBackground0}" 
-                                BorderBrush="{DynamicResource SemiColorBorder}"
+                        <Border Background="{DynamicResource AppBrush.Surface.Base}" 
+                                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                                 BorderThickness="1" CornerRadius="4"
                                 MinHeight="100" MaxHeight="200">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding Reviewers}" Margin="4">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:ReviewerItem}">
-                                            <Border Background="{DynamicResource SemiColorBackground1}"
+                                            <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                                                     CornerRadius="4" Padding="8,4" Margin="2">
                                                 <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                                                     <i:Icon Grid.Column="0" Value="{DynamicResource AppIcon.Entity.Account}" 
-                                                            Foreground="{DynamicResource SemiColorPrimary}"
+                                                            Foreground="{DynamicResource AppBrush.Accent.Primary}"
                                                             FontSize="{DynamicResource AppVar.FontSize.H5}" Margin="0,0,8,0"/>
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding User}" FontWeight="SemiBold"/>
@@ -313,9 +313,9 @@
 
         <!-- Footer with Navigation Buttons -->
         <Border Grid.Row="2" 
-                Background="{DynamicResource SemiColorBackground1}"
+                Background="{DynamicResource AppBrush.Surface.Primary}"
                 Padding="16"
-                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                 BorderThickness="0,1,0,0">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <!-- Back Button -->
@@ -355,7 +355,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <i:Icon Value="{DynamicResource AppIcon.Action.Send}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                             <TextBlock Text="Request Review"
-									   Foreground="{DynamicResource SemiColorSuccess}"/>
+									   Foreground="{DynamicResource AppBrush.Success}"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -363,3 +363,4 @@
         </Border>
     </Grid>
 </UserControl>
+

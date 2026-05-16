@@ -26,7 +26,7 @@
         <!-- Mode toggle -->
         <Border Grid.Row="0" Padding="0 0 0 0"
                 HorizontalAlignment="Right"
-                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1">
+                BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="0,0,0,1">
             <u:SelectionList Classes="Compact"
                              SelectedItem="{Binding SelectedModeOption}"
                              ItemsSource="{Binding ModeOptions}">
@@ -124,7 +124,7 @@
                                 VerticalAlignment="Center">
                             <i:Icon Value="{DynamicResource AppIcon.Status.Error}"
                                     FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                    Foreground="{DynamicResource SemiRed4Color}"/>
+                                    Foreground="{DynamicResource AppBrush.Danger}"/>
                         </Button>
                     </StackPanel>
                 </DataTemplate>
@@ -138,11 +138,11 @@
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
                     <Setter Property="Background"
-                            Value="{DynamicResource SemiGrey0Color}" />
+                            Value="{DynamicResource AppBrush.Surface.Subtle}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background"
-                            Value="{DynamicResource SemiColorFill0}"/>
+                            Value="{DynamicResource AppBrush.Fill.Subtle}"/>
                 </Style>
             </TreeDataGrid.Styles>
         </TreeDataGrid>
@@ -204,11 +204,11 @@
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
                     <Setter Property="Background"
-                            Value="{DynamicResource SemiGrey0Color}" />
+                            Value="{DynamicResource AppBrush.Surface.Subtle}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background"
-                            Value="{DynamicResource SemiColorFill0}"/>
+                            Value="{DynamicResource AppBrush.Fill.Subtle}"/>
                 </Style>
             </TreeDataGrid.Styles>
         </TreeDataGrid>
@@ -220,7 +220,7 @@
                   Padding="0">
             <Border Padding="2"
                     BorderThickness="1"
-                    BorderBrush="{DynamicResource SemiBorderColor}">
+                    BorderBrush="{DynamicResource AppBrush.Border.Default}">
                 <TextBox IsReadOnly="True"
                          Height="220"
                          TextWrapping="NoWrap"
@@ -233,3 +233,4 @@
         </Expander>
     </Grid>
 </UserControl>
+

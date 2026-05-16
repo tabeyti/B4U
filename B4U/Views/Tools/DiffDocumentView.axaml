@@ -21,7 +21,7 @@
     <UserControl.Resources>
         <DataTemplate x:Key="InlineReplyComposerTemplate" x:DataType="cr:DiffCommentOverlayViewModel">
             <Border Padding="10" Margin="0,4" CornerRadius="4"
-                    BorderBrush="{DynamicResource SemiColorPrimary}"
+                    BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
                     BorderThickness="1">
                 <StackPanel Spacing="6">
                     <TextBox Text="{Binding ComposerBody}"
@@ -74,7 +74,7 @@
                             VerticalContentAlignment="Stretch"
                             HorizontalContentAlignment="Stretch">
             <Border Padding="3"
-                    BorderBrush="{DynamicResource SemiViolet0}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Emphasis.Subtle}"
                     BorderThickness=".5">
                 <Grid ColumnDefinitions="*,1,32">
                     <controls:CodeEditorSurface x:Name="DiffEditorSurface"
@@ -90,7 +90,7 @@
                             </ContextMenu>
                         </controls:CodeEditorSurface.ContextMenu>
                     </controls:CodeEditorSurface>
-                    <Border Grid.Column="1" Background="{DynamicResource SemiGrey3}"/>
+                    <Border Grid.Column="1" Background="{DynamicResource AppBrush.Border.Subtle}"/>
                     <common:Minimap x:Name="DiffMini"
                                     Grid.Column="2"
                                     Margin="0"
@@ -106,8 +106,8 @@
                 DataContext="{Binding CommentOverlay}"
                 x:DataType="cr:DiffCommentOverlayViewModel"
                 IsVisible="{Binding IsPanelOpen}"
-                Background="{DynamicResource SemiColorBackground0}"
-                BorderBrush="{DynamicResource SemiColorBorder}"
+                Background="{DynamicResource AppBrush.Surface.Base}"
+                BorderBrush="{DynamicResource AppBrush.Border.Default}"
                 BorderThickness="0,1,0,0"
                 MaxHeight="300">
             <Border.Transitions>
@@ -118,12 +118,12 @@
             <Grid RowDefinitions="Auto,*,Auto">
                 <!-- Header -->
                 <Border Grid.Row="0" Padding="10,6"
-                        BorderBrush="{DynamicResource SemiColorBorder}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
                         BorderThickness="0,0,0,1">
                     <Grid ColumnDefinitions="Auto,*,Auto">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <i:Icon Value="{DynamicResource AppIcon.Entity.Comments}" FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                    Foreground="{DynamicResource SemiColorPrimary}" />
+                                    Foreground="{DynamicResource AppBrush.Accent.Primary}" />
                             <TextBlock FontSize="{DynamicResource AppVar.FontSize.H6}" FontWeight="Bold"
                                        VerticalAlignment="Center"
                                        IsVisible="{Binding ExpandedGroup, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -176,13 +176,13 @@
                 <!-- Line comment composer -->
                 <Border Grid.Row="2" IsVisible="{Binding IsStandaloneComposerOpen}"
                         Padding="12,8"
-                        Background="{DynamicResource SemiColorSurface}"
-                        BorderBrush="{DynamicResource SemiColorBorder}"
+                        Background="{DynamicResource AppBrush.Surface.Raised}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
                         BorderThickness="0,1,0,0">
                     <StackPanel Spacing="6">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <i:Icon Value="{DynamicResource AppIcon.Action.CommentAdd}" FontSize="16"
-                                    Foreground="{DynamicResource SemiColorPrimary}" />
+                                    Foreground="{DynamicResource AppBrush.Accent.Primary}" />
                             <TextBlock FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold">
                                 <TextBlock.Text>
                                     <Binding Path="ComposerTargetLabel" StringFormat="Comment on {0}" />
@@ -210,3 +210,4 @@
     </Grid>
     </ContentPage>
 </UserControl>
+
