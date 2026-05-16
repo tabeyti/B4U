@@ -20,7 +20,7 @@ namespace B4U.ViewModels.Tools;
 /// <summary>
 /// Dockable host for submitted changelist details documents.
 /// </summary>
-public partial class ChangeDetailsToolViewModel : ToolViewModelBase
+public partial class ChangeDetailsToolViewModel : DocumentToolViewModelBase
 {
     public const string DefaultTitle = "Change Details";
     private const string LivePreviewDocumentId = "ChangeDetailsPreview";
@@ -34,11 +34,8 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
     private readonly UserSettings _userSettings;
     private readonly IToolNavigationService _toolNavigationService;
 
-    private Factory? _documentFactory;
     private string? _pendingPreviewChangeNumber;
     private ChangeDetailsViewModel? _livePreviewDocument;
-    private IRootDock? _documentLayout;
-    private IDocumentDock? _documentDock;
 
     public ChangeDetailsToolViewModel(
         ILogger logger,
@@ -74,30 +71,6 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
                     _ = ShowPreviewAsync(changeNumber);
                 }
             });
-    }
-
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public Factory? DocumentFactory
-    {
-        get => _documentFactory;
-        private set => this.RaiseAndSetIfChanged(ref _documentFactory, value);
-    }
-
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IRootDock? DocumentLayout
-    {
-        get => _documentLayout;
-        private set => this.RaiseAndSetIfChanged(ref _documentLayout, value);
-    }
-
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IDocumentDock? DocumentDock
-    {
-        get => _documentDock;
-        private set => this.RaiseAndSetIfChanged(ref _documentDock, value);
     }
 
     public ChangeDetailsViewModel? ActiveDocument => DocumentDock?.ActiveDockable as ChangeDetailsViewModel;
@@ -137,7 +110,7 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
     {
         EnsureDocumentDockInitialized();
 
-        if (DocumentDock == null || _documentFactory == null)
+        if (DocumentDock == null || DocumentFactory == null)
         {
             _logger.Warning("Change Details document dock is not initialized.");
             return;
@@ -155,7 +128,7 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
         }
 
         ChangeDetailsViewModel document = CreateDocument(isLivePreview: false);
-        _documentFactory.AddDockable(DocumentDock, document);
+        DocumentFactory.AddDockable(DocumentDock, document);
         ActivateDocument(document);
         await document.LoadChangeAsync(changeNumber);
     }
@@ -170,7 +143,7 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
 
             foreach (IDockable snapshot in snapshots)
             {
-                _documentFactory?.RemoveDockable(snapshot, collapse: false);
+                DocumentFactory?.RemoveDockable(snapshot, collapse: false);
             }
         }
 
@@ -178,7 +151,7 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
         if (DocumentDock != null && _livePreviewDocument != null)
         {
             DocumentDock.ActiveDockable = _livePreviewDocument;
-            _documentFactory?.SetFocusedDockable(DocumentDock, _livePreviewDocument);
+            DocumentFactory?.SetFocusedDockable(DocumentDock, _livePreviewDocument);
         }
 
         _pendingPreviewChangeNumber = null;
@@ -187,7 +160,7 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
     [ReactiveCommand]
     private void CloseActiveDocument()
     {
-        if (_documentFactory == null || DocumentDock == null)
+        if (DocumentFactory == null || DocumentDock == null)
         {
             return;
         }
@@ -197,7 +170,7 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
             return;
         }
 
-        _documentFactory.RemoveDockable(activeSnapshot, collapse: false);
+        DocumentFactory.RemoveDockable(activeSnapshot, collapse: false);
         ChangeDetailsViewModel? fallbackDocument = EnumerateSnapshotDocuments().LastOrDefault() ?? _livePreviewDocument;
         if (fallbackDocument != null)
         {
@@ -212,44 +185,21 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
             return;
         }
 
-        var documentFactory = new Factory();
-        var documentDock = new DocumentDock
-        {
-            Id = ChangeDetailsDocumentsDockGroup,
-            Title = "Change Details Documents",
-            DockGroup = ChangeDetailsDocumentsDockGroup,
-            CanCreateDocument = false,
-            CanClose = false,
-            CanFloat = true,
-            CanPin = false,
-            CanDockAsDocument = true,
-            CanCloseLastDockable = false,
-            EnableWindowDrag = true,
-            EnableGlobalDocking = false,
-            VisibleDockables = documentFactory.CreateList<IDockable>(),
-            EmptyContent = "No changelists open"
-        };
-
-        var documentLayout = documentFactory.CreateRootDock();
-        documentLayout.Id = "ChangeDetailsWorkspaceRoot";
-        documentLayout.Title = "Change Details Workspace";
-        documentLayout.DockGroup = ChangeDetailsDocumentsDockGroup;
-        documentLayout.IsCollapsable = false;
-        documentLayout.EnableGlobalDocking = false;
-        documentLayout.ActiveDockable = documentDock;
-        documentLayout.DefaultDockable = documentDock;
-        documentLayout.VisibleDockables = documentFactory.CreateList<IDockable>(documentDock);
-
-        DocumentFactory = documentFactory;
-        DocumentLayout = documentLayout;
-        DocumentDock = documentDock;
-        documentFactory.InitLayout(documentLayout);
-
-        _livePreviewDocument = CreateDocument(isLivePreview: true);
-        documentFactory.AddDockable(documentDock, _livePreviewDocument);
-        documentDock.ActiveDockable = _livePreviewDocument;
-        documentDock.DefaultDockable = _livePreviewDocument;
-        documentFactory.SetFocusedDockable(documentDock, _livePreviewDocument);
+        EnsureDocumentDockInitialized(
+            dockId: ChangeDetailsDocumentsDockGroup,
+            dockTitle: "Change Details Documents",
+            dockGroup: ChangeDetailsDocumentsDockGroup,
+            emptyContent: "No changelists open",
+            rootId: "ChangeDetailsWorkspaceRoot",
+            rootTitle: "Change Details Workspace",
+            initializeDocuments: (documentFactory, documentDock) =>
+            {
+                _livePreviewDocument = CreateDocument(isLivePreview: true);
+                documentFactory.AddDockable(documentDock, _livePreviewDocument);
+                documentDock.ActiveDockable = _livePreviewDocument;
+                documentDock.DefaultDockable = _livePreviewDocument;
+                documentFactory.SetFocusedDockable(documentDock, _livePreviewDocument);
+            });
     }
 
     private ChangeDetailsViewModel CreateDocument(bool isLivePreview)
@@ -272,9 +222,9 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
             IsLivePreview = isLivePreview
         };
 
-        if (_documentFactory != null && DocumentDock != null)
+        if (DocumentFactory != null && DocumentDock != null)
         {
-            _documentFactory.InitDockable(document, DocumentDock);
+            DocumentFactory.InitDockable(document, DocumentDock);
         }
 
         return document;
@@ -288,7 +238,7 @@ public partial class ChangeDetailsToolViewModel : ToolViewModelBase
         }
 
         DocumentDock.ActiveDockable = document;
-        _documentFactory?.SetFocusedDockable(DocumentDock, document);
+        DocumentFactory?.SetFocusedDockable(DocumentDock, document);
     }
 
     private ChangeDetailsViewModel? FindMatchingSnapshot(string changeNumber) =>

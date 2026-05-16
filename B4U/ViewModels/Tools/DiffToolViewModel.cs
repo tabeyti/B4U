@@ -22,7 +22,7 @@ namespace B4U.ViewModels.Tools;
 /// Dockable host for the diff workspace. It owns a nested document dock with a live preview
 /// document plus closable snapshot documents.
 /// </summary>
-public partial class DiffToolViewModel : ToolViewModelBase
+public partial class DiffToolViewModel : DocumentToolViewModelBase
 {
     public const string DefaultTitle = "Diff";
     private const string LivePreviewDocumentId = "DiffPreview";
@@ -33,7 +33,6 @@ public partial class DiffToolViewModel : ToolViewModelBase
     private readonly IClipboardService _clipboardService;
     private readonly INotificationService _notificationService;
 
-    private Factory? _documentFactory;
     private DockFactory? _dockFactory;
     private DiffRequest? _pendingRequest;
     private bool _hasPendingRequest;
@@ -44,8 +43,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
     /// </summary>
     public DiffDocumentViewModel? PreviewDocument => _livePreviewDocument;
 
-    private IRootDock? _documentLayout;
-    private IDocumentDock? _documentDock;
+    
 
     public DiffToolViewModel(
         ILogger logger,
@@ -78,30 +76,6 @@ public partial class DiffToolViewModel : ToolViewModelBase
     }
 
     public int NumberOfContextLines => GetReferenceDocument()?.NumberOfContextLines ?? DiffDocumentViewModel.DefaultNumberOfContextLines;
-
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public Factory? DocumentFactory
-    {
-        get => _documentFactory;
-        private set => this.RaiseAndSetIfChanged(ref _documentFactory, value);
-    }
-
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IRootDock? DocumentLayout
-    {
-        get => _documentLayout;
-        private set => this.RaiseAndSetIfChanged(ref _documentLayout, value);
-    }
-
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IDocumentDock? DocumentDock
-    {
-        get => _documentDock;
-        private set => this.RaiseAndSetIfChanged(ref _documentDock, value);
-    }
 
     public DiffDocumentViewModel? ActiveDocument => DocumentDock?.ActiveDockable as DiffDocumentViewModel;
 
@@ -137,7 +111,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
         EnsureDocumentDockInitialized();
         EnsureVisible();
 
-        if (DocumentDock == null || _documentFactory == null)
+        if (DocumentDock == null || DocumentFactory == null)
         {
             _logger.Warning("Diff document dock is not initialized; unable to open diff request as snapshot document.");
             return;
@@ -155,7 +129,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
             document.ApplyDisplayPreferencesFrom(referenceDocument);
         }
 
-        _documentFactory.AddDockable(DocumentDock, document);
+        DocumentFactory.AddDockable(DocumentDock, document);
         ActivateDocument(document);
         await document.ProcessDiffRequestAsync(request);
     }
@@ -195,7 +169,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
         }
 
         ownerDock.ActiveDockable = this;
-        _documentFactory?.SetFocusedDockable(ownerDock, this);
+            DocumentFactory?.SetFocusedDockable(ownerDock, this);
     }
 
     public void Reset()
@@ -208,7 +182,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
 
             foreach (IDockable snapshot in snapshots)
             {
-                _documentFactory?.RemoveDockable(snapshot, collapse: false);
+                DocumentFactory?.RemoveDockable(snapshot, collapse: false);
             }
         }
 
@@ -216,7 +190,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
         if (DocumentDock != null && _livePreviewDocument != null)
         {
             DocumentDock.ActiveDockable = _livePreviewDocument;
-            _documentFactory?.SetFocusedDockable(DocumentDock, _livePreviewDocument);
+            DocumentFactory?.SetFocusedDockable(DocumentDock, _livePreviewDocument);
         }
 
         _pendingRequest = null;
@@ -226,7 +200,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
     [ReactiveCommand]
     private void CloseActiveDocument()
     {
-        if (_documentFactory == null || DocumentDock == null)
+        if (DocumentFactory == null || DocumentDock == null)
         {
             return;
         }
@@ -236,7 +210,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
             return;
         }
 
-        _documentFactory.RemoveDockable(activeSnapshot, collapse: false);
+        DocumentFactory.RemoveDockable(activeSnapshot, collapse: false);
 
         DiffDocumentViewModel? fallbackDocument = EnumerateSnapshotDocuments().LastOrDefault() ?? _livePreviewDocument;
         if (fallbackDocument != null)
@@ -264,7 +238,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
         EnsureDocumentDockInitialized();
         EnsureVisible();
 
-        if (_documentFactory == null || DocumentDock == null)
+        if (DocumentFactory == null || DocumentDock == null)
         {
             _logger.Warning("Diff document dock is not initialized; unable to open snapshot document.");
             return;
@@ -286,7 +260,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
             document.ApplyDisplayPreferencesFrom(referenceDocument);
         }
 
-        _documentFactory.AddDockable(DocumentDock, document);
+        DocumentFactory.AddDockable(DocumentDock, document);
         ActivateDocument(document);
         await document.Update(diff, scrollToLine);
     }
@@ -298,45 +272,21 @@ public partial class DiffToolViewModel : ToolViewModelBase
             return;
         }
 
-        var documentFactory = new Factory();
-        var documentDock = new DocumentDock
-        {
-            Id = "DiffDocuments",
-            Title = "Diff Documents",
-            DockGroup = DiffDocumentsDockGroup,
-            CanCreateDocument = false,
-            CanClose = false,
-            CanFloat = true,
-            CanPin = false,
-            CanDockAsDocument = true,
-            CanCloseLastDockable = false,
-            EnableWindowDrag = true,
-            EnableGlobalDocking = false,
-            VisibleDockables = documentFactory.CreateList<IDockable>(),
-            EmptyContent = "No diffs open"
-        };
-
-        var documentLayout = documentFactory.CreateRootDock();
-        documentLayout.Id = "DiffWorkspaceRoot";
-        documentLayout.Title = "Diff Workspace";
-        documentLayout.DockGroup = DiffDocumentsDockGroup;
-        documentLayout.IsCollapsable = false;
-        documentLayout.EnableGlobalDocking = false;
-        documentLayout.ActiveDockable = documentDock;
-        documentLayout.DefaultDockable = documentDock;
-        documentLayout.VisibleDockables = documentFactory.CreateList<IDockable>(documentDock);
-
-        DocumentFactory = documentFactory;
-        DocumentLayout = documentLayout;
-        DocumentDock = documentDock;
-
-        documentFactory.InitLayout(documentLayout);
-
-        _livePreviewDocument = CreateDocument(isLivePreview: true);
-        documentFactory.AddDockable(documentDock, _livePreviewDocument);
-        documentDock.ActiveDockable = _livePreviewDocument;
-        documentDock.DefaultDockable = _livePreviewDocument;
-        documentFactory.SetFocusedDockable(documentDock, _livePreviewDocument);
+        EnsureDocumentDockInitialized(
+            dockId: "DiffDocuments",
+            dockTitle: "Diff Documents",
+            dockGroup: DiffDocumentsDockGroup,
+            emptyContent: "No diffs open",
+            rootId: "DiffWorkspaceRoot",
+            rootTitle: "Diff Workspace",
+            initializeDocuments: (documentFactory, documentDock) =>
+            {
+                _livePreviewDocument = CreateDocument(isLivePreview: true);
+                documentFactory.AddDockable(documentDock, _livePreviewDocument);
+                documentDock.ActiveDockable = _livePreviewDocument;
+                documentDock.DefaultDockable = _livePreviewDocument;
+                documentFactory.SetFocusedDockable(documentDock, _livePreviewDocument);
+            });
     }
 
     private DiffDocumentViewModel CreateDocument(bool isLivePreview)
@@ -357,9 +307,9 @@ public partial class DiffToolViewModel : ToolViewModelBase
         };
 
         document.SetOpenSnapshotAction(OpenSnapshotFromDocumentAsync);
-        if (_documentFactory != null && DocumentDock != null)
+        if (DocumentFactory != null && DocumentDock != null)
         {
-            _documentFactory.InitDockable(document, DocumentDock);
+            DocumentFactory.InitDockable(document, DocumentDock);
         }
 
         return document;
@@ -373,7 +323,7 @@ public partial class DiffToolViewModel : ToolViewModelBase
         }
 
         DocumentDock.ActiveDockable = document;
-        _documentFactory?.SetFocusedDockable(DocumentDock, document);
+        DocumentFactory?.SetFocusedDockable(DocumentDock, document);
     }
 
     private DiffDocumentViewModel? GetReferenceDocument()

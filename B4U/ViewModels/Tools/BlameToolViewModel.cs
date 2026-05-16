@@ -19,7 +19,7 @@ namespace B4U.ViewModels.Tools;
 /// <summary>
 /// Dockable host for the blame workspace.
 /// </summary>
-public partial class BlameToolViewModel : ToolViewModelBase
+public partial class BlameToolViewModel : DocumentToolViewModelBase
 {
     public const string DefaultTitle = "Blame";
     private const string LivePreviewDocumentId = "BlamePreview";
@@ -31,12 +31,9 @@ public partial class BlameToolViewModel : ToolViewModelBase
     private readonly INotificationService _notificationService;
     private readonly Func<string, Task> _openChangeAsync;
 
-    private Factory? _documentFactory;
     private BlameRequest? _pendingRequest;
     private bool _hasPendingRequest;
     private BlameDocumentViewModel? _livePreviewDocument;
-    private IRootDock? _documentLayout;
-    private IDocumentDock? _documentDock;
 
     public BlameToolViewModel(
         ILogger logger,
@@ -71,30 +68,6 @@ public partial class BlameToolViewModel : ToolViewModelBase
             });
     }
 
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public Factory? DocumentFactory
-    {
-        get => _documentFactory;
-        private set => this.RaiseAndSetIfChanged(ref _documentFactory, value);
-    }
-
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IRootDock? DocumentLayout
-    {
-        get => _documentLayout;
-        private set => this.RaiseAndSetIfChanged(ref _documentLayout, value);
-    }
-
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IDocumentDock? DocumentDock
-    {
-        get => _documentDock;
-        private set => this.RaiseAndSetIfChanged(ref _documentDock, value);
-    }
-
     public BlameDocumentViewModel? ActiveDocument => DocumentDock?.ActiveDockable as BlameDocumentViewModel;
 
     public void AttachDockFactory(DockFactory dockFactory)
@@ -119,7 +92,7 @@ public partial class BlameToolViewModel : ToolViewModelBase
     {
         EnsureDocumentDockInitialized();
 
-        if (DocumentDock == null || _documentFactory == null)
+        if (DocumentDock == null || DocumentFactory == null)
         {
             _logger.Warning("Blame document dock is not initialized.");
             return;
@@ -142,7 +115,7 @@ public partial class BlameToolViewModel : ToolViewModelBase
             document.ApplyDisplayPreferencesFrom(referenceDocument);
         }
 
-        _documentFactory.AddDockable(DocumentDock, document);
+        DocumentFactory.AddDockable(DocumentDock, document);
         ActivateDocument(document);
         await document.ProcessBlameRequestAsync(request);
     }
@@ -169,7 +142,7 @@ public partial class BlameToolViewModel : ToolViewModelBase
 
             foreach (IDockable snapshot in snapshots)
             {
-                _documentFactory?.RemoveDockable(snapshot, collapse: false);
+                DocumentFactory?.RemoveDockable(snapshot, collapse: false);
             }
         }
 
@@ -177,7 +150,7 @@ public partial class BlameToolViewModel : ToolViewModelBase
         if (DocumentDock != null && _livePreviewDocument != null)
         {
             DocumentDock.ActiveDockable = _livePreviewDocument;
-            _documentFactory?.SetFocusedDockable(DocumentDock, _livePreviewDocument);
+            DocumentFactory?.SetFocusedDockable(DocumentDock, _livePreviewDocument);
         }
 
         _pendingRequest = null;
@@ -187,7 +160,7 @@ public partial class BlameToolViewModel : ToolViewModelBase
     [ReactiveCommand]
     private void CloseActiveDocument()
     {
-        if (_documentFactory == null || DocumentDock == null)
+        if (DocumentFactory == null || DocumentDock == null)
         {
             return;
         }
@@ -197,7 +170,7 @@ public partial class BlameToolViewModel : ToolViewModelBase
             return;
         }
 
-        _documentFactory.RemoveDockable(activeSnapshot, collapse: false);
+        DocumentFactory.RemoveDockable(activeSnapshot, collapse: false);
         BlameDocumentViewModel? fallbackDocument = EnumerateSnapshotDocuments().LastOrDefault() ?? _livePreviewDocument;
         if (fallbackDocument != null)
         {
@@ -224,44 +197,21 @@ public partial class BlameToolViewModel : ToolViewModelBase
             return;
         }
 
-        var documentFactory = new Factory();
-        var documentDock = new DocumentDock
-        {
-            Id = BlameDocumentsDockGroup,
-            Title = "Blame Documents",
-            DockGroup = BlameDocumentsDockGroup,
-            CanCreateDocument = false,
-            CanClose = false,
-            CanFloat = true,
-            CanPin = false,
-            CanDockAsDocument = true,
-            CanCloseLastDockable = false,
-            EnableWindowDrag = true,
-            EnableGlobalDocking = false,
-            VisibleDockables = documentFactory.CreateList<IDockable>(),
-            EmptyContent = "No blame documents open"
-        };
-
-        var documentLayout = documentFactory.CreateRootDock();
-        documentLayout.Id = "BlameWorkspaceRoot";
-        documentLayout.Title = "Blame Workspace";
-        documentLayout.DockGroup = BlameDocumentsDockGroup;
-        documentLayout.IsCollapsable = false;
-        documentLayout.EnableGlobalDocking = false;
-        documentLayout.ActiveDockable = documentDock;
-        documentLayout.DefaultDockable = documentDock;
-        documentLayout.VisibleDockables = documentFactory.CreateList<IDockable>(documentDock);
-
-        DocumentFactory = documentFactory;
-        DocumentLayout = documentLayout;
-        DocumentDock = documentDock;
-        documentFactory.InitLayout(documentLayout);
-
-        _livePreviewDocument = CreateDocument(isLivePreview: true);
-        documentFactory.AddDockable(documentDock, _livePreviewDocument);
-        documentDock.ActiveDockable = _livePreviewDocument;
-        documentDock.DefaultDockable = _livePreviewDocument;
-        documentFactory.SetFocusedDockable(documentDock, _livePreviewDocument);
+        EnsureDocumentDockInitialized(
+            dockId: BlameDocumentsDockGroup,
+            dockTitle: "Blame Documents",
+            dockGroup: BlameDocumentsDockGroup,
+            emptyContent: "No blame documents open",
+            rootId: "BlameWorkspaceRoot",
+            rootTitle: "Blame Workspace",
+            initializeDocuments: (documentFactory, documentDock) =>
+            {
+                _livePreviewDocument = CreateDocument(isLivePreview: true);
+                documentFactory.AddDockable(documentDock, _livePreviewDocument);
+                documentDock.ActiveDockable = _livePreviewDocument;
+                documentDock.DefaultDockable = _livePreviewDocument;
+                documentFactory.SetFocusedDockable(documentDock, _livePreviewDocument);
+            });
     }
 
     private BlameDocumentViewModel CreateDocument(bool isLivePreview)
@@ -283,9 +233,9 @@ public partial class BlameToolViewModel : ToolViewModelBase
         };
 
         document.SetOpenSnapshotAction(OpenSnapshotFromDocumentAsync);
-        if (_documentFactory != null && DocumentDock != null)
+        if (DocumentFactory != null && DocumentDock != null)
         {
-            _documentFactory.InitDockable(document, DocumentDock);
+            DocumentFactory.InitDockable(document, DocumentDock);
         }
 
         return document;
@@ -299,7 +249,7 @@ public partial class BlameToolViewModel : ToolViewModelBase
         }
 
         DocumentDock.ActiveDockable = document;
-        _documentFactory?.SetFocusedDockable(DocumentDock, document);
+        DocumentFactory?.SetFocusedDockable(DocumentDock, document);
     }
 
     private BlameDocumentViewModel? GetReferenceDocument() => ActiveDocument ?? _livePreviewDocument;

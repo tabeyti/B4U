@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Dock.Model.Controls;
 using Dock.Model.Core;
-using Dock.Model.ReactiveUI;
 using Dock.Model.ReactiveUI.Controls;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
@@ -19,7 +18,7 @@ namespace B4U.ViewModels.Tools.CodeReview;
 /// where each opened review gets its own closable tab. Includes a listing view for
 /// discovering reviews. Opening the same review ID reuses the existing tab.
 /// </summary>
-public partial class CodeReviewToolViewModel : ToolViewModelBase
+public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
 {
     public const string DefaultTitle = "Code Review";
     private const string CodeReviewDocumentsDockGroup = "CodeReviewDocuments";
@@ -32,12 +31,8 @@ public partial class CodeReviewToolViewModel : ToolViewModelBase
     private readonly IToolNavigationService? _toolNavigationService;
     private readonly IUserCacheService _userCacheService;
 
-    private Factory? _documentFactory;
     private int? _pendingReviewId;
     private CodeReviewListingViewModel? _listingDocument;
-
-    private IRootDock? _documentLayout;
-    private IDocumentDock? _documentDock;
 
     public CodeReviewToolViewModel(
         ILogger logger,
@@ -75,30 +70,6 @@ public partial class CodeReviewToolViewModel : ToolViewModelBase
             });
     }
 
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public Factory? DocumentFactory
-    {
-        get => _documentFactory;
-        private set => this.RaiseAndSetIfChanged(ref _documentFactory, value);
-    }
-
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IRootDock? DocumentLayout
-    {
-        get => _documentLayout;
-        private set => this.RaiseAndSetIfChanged(ref _documentLayout, value);
-    }
-
-    [Newtonsoft.Json.JsonIgnore]
-    [System.Text.Json.Serialization.JsonIgnore]
-    public IDocumentDock? DocumentDock
-    {
-        get => _documentDock;
-        private set => this.RaiseAndSetIfChanged(ref _documentDock, value);
-    }
-
     public CodeReviewDocumentViewModel? ActiveDocument => DocumentDock?.ActiveDockable as CodeReviewDocumentViewModel;
 
     public void AttachDockFactory(DockFactory dockFactory)
@@ -131,7 +102,7 @@ public partial class CodeReviewToolViewModel : ToolViewModelBase
     {
         EnsureDocumentDockInitialized();
 
-        if (DocumentDock == null || _documentFactory == null)
+        if (DocumentDock == null || DocumentFactory == null)
         {
             _logger.Warning("Code Review document dock is not initialized.");
             return;
@@ -149,7 +120,7 @@ public partial class CodeReviewToolViewModel : ToolViewModelBase
         }
 
         CodeReviewDocumentViewModel document = CreateDocument();
-        _documentFactory.AddDockable(DocumentDock, document);
+        DocumentFactory.AddDockable(DocumentDock, document);
         ActivateDocument(document);
         await document.LoadReviewAsync(reviewId);
     }
@@ -165,14 +136,13 @@ public partial class CodeReviewToolViewModel : ToolViewModelBase
 
             foreach (IDockable snapshot in snapshots)
             {
-                _documentFactory?.RemoveDockable(snapshot, collapse: false);
+                DocumentFactory?.RemoveDockable(snapshot, collapse: false);
             }
         }
 
-        if (DocumentDock != null && _listingDocument != null)
+        if (_listingDocument != null)
         {
-            DocumentDock.ActiveDockable = _listingDocument;
-            _documentFactory?.SetFocusedDockable(DocumentDock, _listingDocument);
+            ActivateDocument(_listingDocument);
         }
 
         _pendingReviewId = null;
@@ -181,7 +151,7 @@ public partial class CodeReviewToolViewModel : ToolViewModelBase
     [ReactiveCommand]
     private void CloseActiveDocument()
     {
-        if (_documentFactory == null || DocumentDock == null)
+        if (DocumentFactory == null || DocumentDock == null)
         {
             return;
         }
@@ -191,78 +161,45 @@ public partial class CodeReviewToolViewModel : ToolViewModelBase
             return;
         }
 
-        _documentFactory.RemoveDockable(activeDocument, collapse: false);
+        DocumentFactory.RemoveDockable(activeDocument, collapse: false);
 
         IDockable? fallback = EnumerateReviewDocuments().LastOrDefault()
             ?? (IDockable?)_listingDocument;
 
         if (fallback != null)
         {
-            DocumentDock.ActiveDockable = fallback;
-            _documentFactory.SetFocusedDockable(DocumentDock, fallback);
+            ActivateDockable(fallback);
         }
     }
 
     private void EnsureDocumentDockInitialized()
     {
-        if (DocumentDock != null)
-        {
-            return;
-        }
-
-        var documentFactory = new Factory();
-        var documentDock = new DocumentDock
-        {
-            Id = "CodeReviewDocuments",
-            Title = "Code Review Documents",
-            DockGroup = CodeReviewDocumentsDockGroup,
-            CanCreateDocument = false,
-            CanClose = false,
-            CanFloat = true,
-            CanPin = false,
-            CanDockAsDocument = true,
-            CanCloseLastDockable = false,
-            EnableWindowDrag = true,
-            EnableGlobalDocking = false,
-            VisibleDockables = documentFactory.CreateList<IDockable>(),
-            EmptyContent = "No reviews open"
-        };
-
-        var documentLayout = documentFactory.CreateRootDock();
-        documentLayout.Id = "CodeReviewWorkspaceRoot";
-        documentLayout.Title = "Code Review Workspace";
-        documentLayout.DockGroup = CodeReviewDocumentsDockGroup;
-        documentLayout.IsCollapsable = false;
-        documentLayout.EnableGlobalDocking = false;
-        documentLayout.ActiveDockable = documentDock;
-        documentLayout.DefaultDockable = documentDock;
-        documentLayout.VisibleDockables = documentFactory.CreateList<IDockable>(documentDock);
-
-        DocumentFactory = documentFactory;
-        DocumentLayout = documentLayout;
-        DocumentDock = documentDock;
-        documentFactory.InitLayout(documentLayout);
-
-        // Create the listing (discovery) document — always first, unclosable
-        _listingDocument = new CodeReviewListingViewModel(_logger, _codeReviewService, _userCacheService)
-        {
-            Id = "CodeReviewListing",
-            DockGroup = CodeReviewDocumentsDockGroup,
-            CanClose = false,
-            CanFloat = false,
-            CanPin = false,
-            CanDockAsDocument = true
-        };
-        _listingDocument.SetOpenReviewAction(OnListingReviewSelected);
-        documentFactory.AddDockable(documentDock, _listingDocument);
-
-        // Start on the listing
-        documentDock.ActiveDockable = _listingDocument;
-        documentDock.DefaultDockable = _listingDocument;
-        documentFactory.SetFocusedDockable(documentDock, _listingDocument);
-
-        // Trigger initial listing load
-        _ = _listingDocument.LoadReviewsAsync();
+        EnsureDocumentDockInitialized(
+            dockId: "CodeReviewDocuments",
+            dockTitle: "Code Review Documents",
+            dockGroup: CodeReviewDocumentsDockGroup,
+            emptyContent: "No reviews open",
+            rootId: "CodeReviewWorkspaceRoot",
+            rootTitle: "Code Review Workspace",
+            initializeDocuments: (documentFactory, documentDock) =>
+            {
+                // Create the listing (discovery) document - always first, unclosable.
+                _listingDocument = new CodeReviewListingViewModel(_logger, _codeReviewService, _userCacheService)
+                {
+                    Id = "CodeReviewListing",
+                    DockGroup = CodeReviewDocumentsDockGroup,
+                    CanClose = false,
+                    CanFloat = false,
+                    CanPin = false,
+                    CanDockAsDocument = true
+                };
+                _listingDocument.SetOpenReviewAction(OnListingReviewSelected);
+                documentFactory.AddDockable(documentDock, _listingDocument);
+                documentDock.ActiveDockable = _listingDocument;
+                documentDock.DefaultDockable = _listingDocument;
+                documentFactory.SetFocusedDockable(documentDock, _listingDocument);
+                _ = _listingDocument.LoadReviewsAsync();
+            });
     }
 
     private void OnListingReviewSelected(int reviewId)
@@ -289,9 +226,9 @@ public partial class CodeReviewToolViewModel : ToolViewModelBase
             IsLivePreview = false
         };
 
-        if (_documentFactory != null && DocumentDock != null)
+        if (DocumentFactory != null && DocumentDock != null)
         {
-            _documentFactory.InitDockable(document, DocumentDock);
+            DocumentFactory.InitDockable(document, DocumentDock);
         }
 
         return document;
@@ -299,16 +236,12 @@ public partial class CodeReviewToolViewModel : ToolViewModelBase
 
     private void ActivateDocument(CodeReviewDocumentViewModel document)
     {
-        if (DocumentDock == null) return;
-        DocumentDock.ActiveDockable = document;
-        _documentFactory?.SetFocusedDockable(DocumentDock, document);
+        ActivateDockable(document);
     }
 
     private void ActivateDocument(CodeReviewListingViewModel document)
     {
-        if (DocumentDock == null) return;
-        DocumentDock.ActiveDockable = document;
-        _documentFactory?.SetFocusedDockable(DocumentDock, document);
+        ActivateDockable(document);
     }
 
     private CodeReviewDocumentViewModel? FindMatchingDocument(int reviewId) =>
