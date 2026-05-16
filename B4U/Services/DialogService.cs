@@ -274,18 +274,10 @@ namespace B4U.Services
                     Value = defaultValue ?? string.Empty
                 };
                 
-                var options = new DialogOptions
-                {
-                    Title = title,
-                    Mode = DialogMode.None,
-                    Button = DialogButton.None,
-                    CanResize = false,
-                    StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
-                };
-
-                await ShowModalAsync<InputDialog, InputDialogViewModel>(viewModel, options);
-                
-                var result = viewModel.DialogResult == true ? viewModel.Value : null;
+                var result = await ShowDialogWithResultAsync<InputDialog, InputDialogViewModel, string?>(
+                    viewModel,
+                    CreateDialogOptions(title, canResize: false),
+                    vm => vm.Value).ConfigureAwait(false);
                 _logger.Debug("Input dialog result: {Result}", result);
                 return result;
             }
@@ -306,29 +298,20 @@ namespace B4U.Services
                 var viewModel = new ChangeGroupDialogViewModel(
                     _logger, _notificationService, titleValidator);
 
-                var options = new OverlayDialogOptions
-                {
-                    Title = "Create Change Group",
-                    HorizontalAnchor = HorizontalPosition.Center,
-                    VerticalAnchor = VerticalPosition.Center,
-                    CanLightDismiss = true,
-                    CanDragMove = true,
-                    IsCloseButtonVisible = true
-                };
-
-                await ShowOverlayModalAsync<ChangeGroupDialogView, ChangeGroupDialogViewModel>(
-                    viewModel, "LocalHost", options);
-
-                if (viewModel.DialogResult == true)
-                {
-                    var result = new ChangeGroupDialogResult
+                var result = await ShowOverlayDialogWithResultAsync<ChangeGroupDialogView, ChangeGroupDialogViewModel, ChangeGroupDialogResult?>(
+                    viewModel,
+                    "LocalHost",
+                    CreateCenteredOverlayOptions("Create Change Group"),
+                    vm => new ChangeGroupDialogResult
                     {
                         IsConfirmed = true,
-                        GroupName = viewModel.GroupName,
-                        Description = viewModel.Description,
-                        IsDefault = viewModel.IsDefault,
-                        GroupColor = viewModel.GroupColor
-                    };
+                        GroupName = vm.GroupName,
+                        Description = vm.Description,
+                        IsDefault = vm.IsDefault,
+                        GroupColor = vm.GroupColor
+                    }).ConfigureAwait(false);
+                if (result != null)
+                {
                     _logger.Debug("Create change group dialog confirmed: {GroupName}, Color: {Color}", result.GroupName, result.GroupColor);
                     return result;
                 }
@@ -358,29 +341,20 @@ namespace B4U.Services
                     _logger, _notificationService, titleValidator);
                 viewModel.PopulateForEdit(groupId, groupName, description, borderColor);
 
-                var options = new OverlayDialogOptions
-                {
-                    Title = "Edit Change Group",
-                    HorizontalAnchor = HorizontalPosition.Center,
-                    VerticalAnchor = VerticalPosition.Center,
-                    CanLightDismiss = true,
-                    CanDragMove = true,
-                    IsCloseButtonVisible = true
-                };
-
-                await ShowOverlayModalAsync<ChangeGroupDialogView, ChangeGroupDialogViewModel>(
-                    viewModel, "LocalHost", options);
-
-                if (viewModel.DialogResult == true)
-                {
-                    var result = new ChangeGroupDialogResult
+                var result = await ShowOverlayDialogWithResultAsync<ChangeGroupDialogView, ChangeGroupDialogViewModel, ChangeGroupDialogResult?>(
+                    viewModel,
+                    "LocalHost",
+                    CreateCenteredOverlayOptions("Edit Change Group"),
+                    vm => new ChangeGroupDialogResult
                     {
                         IsConfirmed = true,
-                        GroupName = viewModel.GroupName,
-                        Description = viewModel.Description,
-                        IsDefault = viewModel.IsDefault,
-                        GroupColor = viewModel.GroupColor
-                    };
+                        GroupName = vm.GroupName,
+                        Description = vm.Description,
+                        IsDefault = vm.IsDefault,
+                        GroupColor = vm.GroupColor
+                    }).ConfigureAwait(false);
+                if (result != null)
+                {
                     _logger.Debug("Edit change group dialog confirmed: {GroupName}, Color: {Color}", result.GroupName, result.GroupColor);
                     return result;
                 }
@@ -486,31 +460,21 @@ namespace B4U.Services
 
                 var viewModel = new LayoutEditorDialogViewModel(
                     _logger, _notificationService, nameValidator);
-
-                var options = new OverlayDialogOptions
-                {
-                    Title = "Create Layout",
-                    HorizontalAnchor = HorizontalPosition.Center,
-                    VerticalAnchor = VerticalPosition.Center,
-                    CanLightDismiss = true,
-                    CanDragMove = true,
-                    IsCloseButtonVisible = true
-                };
-
-                await ShowOverlayModalAsync<LayoutEditorDialogView, LayoutEditorDialogViewModel>(
-                    viewModel, "LocalHost", options);
-
-                if (viewModel.DialogResult == true)
-                {
-                    var result = new LayoutEditorDialogResult
+                var result = await ShowOverlayDialogWithResultAsync<LayoutEditorDialogView, LayoutEditorDialogViewModel, LayoutEditorDialogResult?>(
+                    viewModel,
+                    "LocalHost",
+                    CreateCenteredOverlayOptions("Create Layout"),
+                    vm => new LayoutEditorDialogResult
                     {
                         IsConfirmed = true,
-                        LayoutName = viewModel.LayoutName,
-                        Description = viewModel.Description,
-                        IconKey = viewModel.SelectedIconKey,
-                        IconColor = viewModel.IconColor,
-                        IsDefault = viewModel.IsDefault
-                    };
+                        LayoutName = vm.LayoutName,
+                        Description = vm.Description,
+                        IconKey = vm.SelectedIconKey,
+                        IconColor = vm.IconColor,
+                        IsDefault = vm.IsDefault
+                    }).ConfigureAwait(false);
+                if (result != null)
+                {
                     _logger.Debug("Create layout dialog confirmed: {LayoutName}, Icon: {IconKey}", result.LayoutName, result.IconKey);
                     return result;
                 }
@@ -542,31 +506,21 @@ namespace B4U.Services
                 var viewModel = new LayoutEditorDialogViewModel(
                     _logger, _notificationService, nameValidator);
                 viewModel.PopulateForEdit(layout);
-
-                var options = new OverlayDialogOptions
-                {
-                    Title = "Edit Layout",
-                    HorizontalAnchor = HorizontalPosition.Center,
-                    VerticalAnchor = VerticalPosition.Center,
-                    CanLightDismiss = true,
-                    CanDragMove = true,
-                    IsCloseButtonVisible = true
-                };
-
-                await ShowOverlayModalAsync<LayoutEditorDialogView, LayoutEditorDialogViewModel>(
-                    viewModel, "LocalHost", options);
-
-                if (viewModel.DialogResult == true)
-                {
-                    var result = new LayoutEditorDialogResult
+                var result = await ShowOverlayDialogWithResultAsync<LayoutEditorDialogView, LayoutEditorDialogViewModel, LayoutEditorDialogResult?>(
+                    viewModel,
+                    "LocalHost",
+                    CreateCenteredOverlayOptions("Edit Layout"),
+                    vm => new LayoutEditorDialogResult
                     {
                         IsConfirmed = true,
-                        LayoutName = viewModel.LayoutName,
-                        Description = viewModel.Description,
-                        IconKey = viewModel.SelectedIconKey,
-                        IconColor = viewModel.IconColor,
-                        IsDefault = viewModel.IsDefault
-                    };
+                        LayoutName = vm.LayoutName,
+                        Description = vm.Description,
+                        IconKey = vm.SelectedIconKey,
+                        IconColor = vm.IconColor,
+                        IsDefault = vm.IsDefault
+                    }).ConfigureAwait(false);
+                if (result != null)
+                {
                     _logger.Debug("Edit layout dialog confirmed: {LayoutName}, Icon: {IconKey}", result.LayoutName, result.IconKey);
                     return result;
                 }
@@ -610,31 +564,15 @@ namespace B4U.Services
             try
             {
                 var viewModel = new WorkspaceEditorDialogViewModel(_logger, _notificationService, defaultOwner, defaultHost);
-                var options = new OverlayDialogOptions
-                {
-                    Title = "Create Workspace",
-                    HorizontalAnchor = HorizontalPosition.Center,
-                    VerticalAnchor = VerticalPosition.Center,
-                    CanLightDismiss = true,
-                    CanDragMove = true,
-                    IsCloseButtonVisible = true
-                };
-
-                await ShowOverlayModalAsync<WorkspaceEditorDialogView, WorkspaceEditorDialogViewModel>(
+                return await ShowOverlayDialogWithResultAsync<WorkspaceEditorDialogView, WorkspaceEditorDialogViewModel, WorkspaceEditorDialogResult?>(
                     viewModel,
                     "LocalHost",
-                    options);
-
-                if (viewModel.DialogResult == true)
-                {
-                    return new WorkspaceEditorDialogResult
+                    CreateCenteredOverlayOptions("Create Workspace"),
+                    vm => new WorkspaceEditorDialogResult
                     {
                         IsConfirmed = true,
-                        WorkspaceSpec = viewModel.BuildSpec()
-                    };
-                }
-
-                return null;
+                        WorkspaceSpec = vm.BuildSpec()
+                    }).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -653,32 +591,15 @@ namespace B4U.Services
                     workspaceSpec.Owner,
                     workspaceSpec.Host);
                 viewModel.PopulateForEdit(workspaceSpec);
-
-                var options = new OverlayDialogOptions
-                {
-                    Title = $"Edit Workspace: {workspaceSpec.Client}",
-                    HorizontalAnchor = HorizontalPosition.Center,
-                    VerticalAnchor = VerticalPosition.Center,
-                    CanLightDismiss = true,
-                    CanDragMove = true,
-                    IsCloseButtonVisible = true
-                };
-
-                await ShowOverlayModalAsync<WorkspaceEditorDialogView, WorkspaceEditorDialogViewModel>(
+                return await ShowOverlayDialogWithResultAsync<WorkspaceEditorDialogView, WorkspaceEditorDialogViewModel, WorkspaceEditorDialogResult?>(
                     viewModel,
                     "LocalHost",
-                    options);
-
-                if (viewModel.DialogResult == true)
-                {
-                    return new WorkspaceEditorDialogResult
+                    CreateCenteredOverlayOptions($"Edit Workspace: {workspaceSpec.Client}"),
+                    vm => new WorkspaceEditorDialogResult
                     {
                         IsConfirmed = true,
-                        WorkspaceSpec = viewModel.BuildSpec()
-                    };
-                }
-
-                return null;
+                        WorkspaceSpec = vm.BuildSpec()
+                    }).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -694,25 +615,11 @@ namespace B4U.Services
             {
                 var viewModel = new HistoryToolSettingsDialogViewModel(_logger, _notificationService);
                 viewModel.Initialize(currentSettings);
-
-                var options = new OverlayDialogOptions
-                {
-                    Title = viewModel.SettingsTitle,
-                    HorizontalAnchor = HorizontalPosition.Center,
-                    VerticalAnchor = VerticalPosition.Center,
-                    CanLightDismiss = true,
-                    CanDragMove = true,
-                    IsCloseButtonVisible = true
-                };
-
-                await ShowOverlayModalAsync<HistoryToolSettingsDialogView, HistoryToolSettingsDialogViewModel>(
+                return await ShowOverlayDialogWithResultAsync<HistoryToolSettingsDialogView, HistoryToolSettingsDialogViewModel, Configuration.HistoryToolSettings?>(
                     viewModel,
                     "LocalHost",
-                    options);
-
-                return viewModel.DialogResult == true
-                    ? viewModel.BuildResultSettings()
-                    : null;
+                    CreateCenteredOverlayOptions(viewModel.SettingsTitle),
+                    vm => vm.BuildResultSettings()).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -740,21 +647,14 @@ namespace B4U.Services
                 // Initialize the dialog with changelist data
                 await viewModel.InitializeAsync(changeId, description, workspace);
 
-                var options = new DialogOptions
-                {
-                    Mode = DialogMode.None,
-                    Button = DialogButton.None,
-                    CanResize = true,
-                    CanDragMove = true,
-                    StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
-                };
-
-                await ShowModalAsync<CreateReviewDialogView, CreateReviewDialogViewModel>(viewModel, options);
-
-                if (viewModel.DialogResult == true)
+                var result = await ShowDialogWithResultAsync<CreateReviewDialogView, CreateReviewDialogViewModel, CreateReviewDialogResult?>(
+                    viewModel,
+                    CreateDialogOptions(canResize: true, canDragMove: true),
+                    _ => new CreateReviewDialogResult { IsConfirmed = true }).ConfigureAwait(false);
+                if (result != null)
                 {
                     _logger.Debug("Create review dialog confirmed");
-                    return new CreateReviewDialogResult { IsConfirmed = true };
+                    return result;
                 }
 
                 _logger.Debug("Create review dialog cancelled");
@@ -779,22 +679,10 @@ namespace B4U.Services
                     _notificationService,
                     request);
 
-                var options = new DialogOptions
-                {
-                    Mode = DialogMode.None,
-                    Button = DialogButton.None,
-                    CanResize = false,
-                    CanDragMove = true,
-                    StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
-                };
-
-                await ShowModalAsync<SubmitConfirmationDialogView, SubmitConfirmationDialogViewModel>(
+                return await ShowDialogWithResultAsync<SubmitConfirmationDialogView, SubmitConfirmationDialogViewModel, SubmitConfirmationDialogResult?>(
                     viewModel,
-                    options);
-
-                return viewModel.DialogResult == true
-                    ? new SubmitConfirmationDialogResult { Confirmed = true }
-                    : null;
+                    CreateDialogOptions(canResize: false, canDragMove: true),
+                    _ => new SubmitConfirmationDialogResult { Confirmed = true }).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -857,30 +745,16 @@ namespace B4U.Services
 
                 var viewModel = new GetRevisionDialogViewModel(_logger, _notificationService, _perforceService);
                 viewModel.Initialize(paths, isFromHistory, historyChangeId);
-
-                var options = new DialogOptions
-                {
-                    Mode = DialogMode.None,
-                    Button = DialogButton.None,
-                    CanResize = true,
-                    CanDragMove = true,
-                    StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
-                };
-
-                await ShowModalAsync<GetRevisionDialogView, GetRevisionDialogViewModel>(viewModel, options);
-
-                if (viewModel.DialogResult == true)
-                {
-                    return new GetRevisionDialogResult
+                return await ShowDialogWithResultAsync<GetRevisionDialogView, GetRevisionDialogViewModel, GetRevisionDialogResult?>(
+                    viewModel,
+                    CreateDialogOptions(canResize: true, canDragMove: true),
+                    vm => new GetRevisionDialogResult
                     {
                         Confirmed = true,
-                        Revision = viewModel.ResultRevision,
-                        Options = viewModel.ResultOptions,
+                        Revision = vm.ResultRevision,
+                        Options = vm.ResultOptions,
                         Paths = paths
-                    };
-                }
-
-                return null;
+                    }).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -976,19 +850,14 @@ namespace B4U.Services
                         viewModel.Close();
                     }
                 });
-
-                await ShowModalAsync<ChangeUndoDialogView, ChangeUndoDialogViewModel>(viewModel, options);
-
-                if (viewModel.DialogResult == true)
-                {
-                    return new ChangeUndoDialogResult
+                return await ShowDialogWithResultAsync<ChangeUndoDialogView, ChangeUndoDialogViewModel, ChangeUndoDialogResult?>(
+                    viewModel,
+                    options,
+                    vm => new ChangeUndoDialogResult
                     {
                         Confirmed = true,
-                        Request = viewModel.ResultRequest
-                    };
-                }
-
-                return null;
+                        Request = vm.ResultRequest
+                    }).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -1032,19 +901,14 @@ namespace B4U.Services
                         viewModel.Close();
                     }
                 });
-
-                await ShowModalAsync<ChangeUndoDialogView, ChangeUndoDialogViewModel>(viewModel, options);
-
-                if (viewModel.DialogResult == true)
-                {
-                    return new ChangeUndoDialogResult
+                return await ShowDialogWithResultAsync<ChangeUndoDialogView, ChangeUndoDialogViewModel, ChangeUndoDialogResult?>(
+                    viewModel,
+                    options,
+                    vm => new ChangeUndoDialogResult
                     {
                         Confirmed = true,
-                        Request = viewModel.ResultRequest
-                    };
-                }
-
-                return null;
+                        Request = vm.ResultRequest
+                    }).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -1075,14 +939,10 @@ namespace B4U.Services
                     Mode = DialogMode.None,
                     Button = DialogButton.None
                 };
-
-                await ShowModalAsync<PendingChangelistPickerDialogView, PendingChangelistPickerDialogViewModel>(
+                return await ShowDialogWithResultAsync<PendingChangelistPickerDialogView, PendingChangelistPickerDialogViewModel, PendingChangelistPickerResult?>(
                     viewModel,
-                    options);
-
-                return viewModel.DialogResult == true
-                    ? viewModel.Result
-                    : null;
+                    options,
+                    vm => vm.Result).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -1203,6 +1063,55 @@ namespace B4U.Services
         }
 
         #endregion
+
+        private static DialogOptions CreateDialogOptions(string? title = null, bool canResize = false, bool canDragMove = false)
+        {
+            return new DialogOptions
+            {
+                Title = title,
+                Mode = DialogMode.None,
+                Button = DialogButton.None,
+                CanResize = canResize,
+                CanDragMove = canDragMove,
+                StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
+            };
+        }
+
+        private static OverlayDialogOptions CreateCenteredOverlayOptions(string title)
+        {
+            return new OverlayDialogOptions
+            {
+                Title = title,
+                HorizontalAnchor = HorizontalPosition.Center,
+                VerticalAnchor = VerticalPosition.Center,
+                CanLightDismiss = true,
+                CanDragMove = true,
+                IsCloseButtonVisible = true
+            };
+        }
+
+        private async Task<TResult?> ShowDialogWithResultAsync<TView, TViewModel, TResult>(
+            TViewModel viewModel,
+            DialogOptions options,
+            Func<TViewModel, TResult> mapResult)
+            where TView : UserControl, new()
+            where TViewModel : DialogViewModelBase
+        {
+            await ShowModalAsync<TView, TViewModel>(viewModel, options).ConfigureAwait(false);
+            return viewModel.DialogResult == true ? mapResult(viewModel) : default;
+        }
+
+        private async Task<TResult?> ShowOverlayDialogWithResultAsync<TView, TViewModel, TResult>(
+            TViewModel viewModel,
+            string? hostId,
+            OverlayDialogOptions options,
+            Func<TViewModel, TResult> mapResult)
+            where TView : UserControl, new()
+            where TViewModel : DialogViewModelBase
+        {
+            await ShowOverlayModalAsync<TView, TViewModel>(viewModel, hostId, options).ConfigureAwait(false);
+            return viewModel.DialogResult == true ? mapResult(viewModel) : default;
+        }
 
         #region File Pickers
 
