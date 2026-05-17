@@ -29,10 +29,10 @@
                             TextWrapping="Wrap"
                             FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                 <StackPanel Spacing="8" Margin="0,8,0,0">
-                    <RadioButton IsChecked="{Binding UseP4Merge}"
+                    <RadioButton IsChecked="{Binding UseP4Merge, Mode=TwoWay}"
                                     Content="P4Merge"
                                     GroupName="MergeApp"/>
-                    <RadioButton IsChecked="{Binding !UseP4Merge}"
+                    <RadioButton IsChecked="{Binding !UseP4Merge, Mode=OneWay}"
                                     Content="Other application"
                                     GroupName="MergeApp"/>
                 </StackPanel>

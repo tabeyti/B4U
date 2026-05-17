@@ -42,7 +42,7 @@
                                 HorizontalAlignment="Left"
                                 Padding="5">
                             <Border.Background>
-                                <SolidColorBrush Color="{DynamicResource AppColor.Surface.Primary}" Opacity=".65" />
+                                <DynamicResource ResourceKey="AppBrush.Surface.ConnectionPanel" />
                             </Border.Background>
                             <Grid ColumnDefinitions="Auto,Auto,Auto">
                                 <Image x:Name="HeaderIcon"
@@ -130,7 +130,7 @@
                                     CornerRadius="3"
                                     Padding="5,3">
                                 <Border.Background>
-                                    <SolidColorBrush Color="{DynamicResource AppColor.Surface.AppPrimary}" Opacity=".65" />
+                                    <DynamicResource ResourceKey="AppBrush.Surface.ConnectionPanel" />
                                 </Border.Background>
                                 <StackPanel Orientation="Horizontal"
                                             Spacing="5"
@@ -222,9 +222,10 @@
                         </Button>
                         
                         <!-- User Avatar (always shows - either from provider or generated initials) -->
-                        <Border Width="24"
-                                Height="24"
-                                CornerRadius="18"
+                        <Border x:Name="UserAvatarBadge"
+                                Width="32"
+                                Height="32"
+                                CornerRadius="16"
                                 HorizontalAlignment="Right"
                                 ClipToBounds="True"
                                 BorderThickness="2"
@@ -238,7 +239,12 @@
                                 <!-- Loading indicator overlay -->
                                 <Border Background="#80000000"
                                         IsVisible="{Binding IsLoadingAvatar}">
-                                    <ProgressBar Width="20" Height="20" IsIndeterminate="True" ShowProgressText="False" Theme="{DynamicResource ProgressRing}"/>
+                                    <ProgressBar x:Name="UserAvatarLoading"
+                                                 Width="24"
+                                                 Height="24"
+                                                 IsIndeterminate="True"
+                                                 ShowProgressText="False"
+                                                 Theme="{DynamicResource ProgressRing}"/>
                                 </Border>
                             </Panel>
                         </Border>

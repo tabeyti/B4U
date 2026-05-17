@@ -16,6 +16,7 @@
     <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette2" Color="#A76431" />
     <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette3" Color="#C07939" />
     <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette4" Color="#DA9345" />
+    <SolidColorBrush x:Key="AppBrush.Surface.ConnectionPanel" Color="#40FFF3E8" />
 
     <!-- Backward compatibility aliases -->
     <StaticResource x:Key="RibbonBackgroundColor" ResourceKey="AppBrush.Surface.AppPrimary" />

@@ -67,6 +67,25 @@
         <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H6}"/>
     </Style>
 
+    <Style Selector="views|HeaderStatusView Border#UserAvatarBadge">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="CornerRadius" Value="16" />
+    </Style>
+    <Style Selector="views|HeaderStatusView:compact Border#UserAvatarBadge">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector="views|HeaderStatusView ProgressBar#UserAvatarLoading">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+    </Style>
+    <Style Selector="views|HeaderStatusView:compact ProgressBar#UserAvatarLoading">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+    </Style>
+
 	<!-- Layouts Bar Styles -->
 	<!--Compact buttons and icons: 24px normal, 14px compact -->
 	<Style Selector="views|LayoutSidebarView Button">
