@@ -10,11 +10,13 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace B4U.Services;
 
@@ -457,6 +459,151 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
     private static string GetConnectionKey(ConnectionInfo connection) =>
         $"{connection.Port}|{connection.User}|{connection.Client}";
 
+    /// <summary>
+    /// Tries to resolve the default P4V connection settings file path.
+    /// </summary>
+    public string? GetDefaultP4VConnectionsPath()
+    {
+        string userFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (string.IsNullOrWhiteSpace(userFolder))
+        {
+            return null;
+        }
+
+        string[] candidates =
+        [
+            Path.Combine(userFolder, ".p4qt", "ApplicationSettings.xml"),
+            Path.Combine(userFolder, ".p4qt", "applicationSettings.xml"),
+        ];
+
+        return candidates.FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>
+    /// Imports connections from a P4V settings XML file.
+    /// </summary>
+    public ConnectionImportResult ImportConnectionsFromP4V(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            return ConnectionImportResult.Failed("File path is required.");
+        }
+
+        if (!File.Exists(filePath))
+        {
+            return ConnectionImportResult.Failed($"File not found: {filePath}");
+        }
+
+        var imported = new List<ConnectionInfo>();
+        var warnings = new List<string>();
+
+        try
+        {
+            XDocument document = XDocument.Load(filePath);
+            IEnumerable<XElement> elements = document.Descendants();
+
+            foreach (XElement element in elements)
+            {
+                string? port = GetNamedValue(element, "port", "P4PORT");
+                string? user = GetNamedValue(element, "user", "P4USER");
+                string? client = GetNamedValue(element, "client", "workspace", "P4CLIENT");
+
+                if (string.IsNullOrWhiteSpace(port) || string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(client))
+                {
+                    continue;
+                }
+
+                string name = GetNamedValue(element, "name", "description")
+                              ?? $"{user}@{port} ({client})";
+
+                var candidate = new ConnectionInfo(
+                    name.Trim(),
+                    port.Trim(),
+                    user.Trim(),
+                    client.Trim(),
+                    password: null);
+
+                bool alreadyInImport = imported.Any(existing =>
+                    string.Equals(GetConnectionKey(existing), GetConnectionKey(candidate), StringComparison.OrdinalIgnoreCase));
+
+                if (alreadyInImport)
+                {
+                    continue;
+                }
+
+                imported.Add(candidate);
+            }
+
+            if (imported.Count == 0)
+            {
+                return ConnectionImportResult.Failed("No connections were found in the selected P4V settings file.");
+            }
+
+            int addedCount = 0;
+            foreach (ConnectionInfo candidate in imported)
+            {
+                bool exists = AvailableConnections.Any(existing =>
+                    string.Equals(GetConnectionKey(existing), GetConnectionKey(candidate), StringComparison.OrdinalIgnoreCase));
+
+                if (exists)
+                {
+                    warnings.Add($"Skipped duplicate connection: {candidate.User}@{candidate.Port} ({candidate.Client})");
+                    continue;
+                }
+
+                AvailableConnections.Add(candidate);
+                addedCount++;
+            }
+
+            if (addedCount > 0)
+            {
+                SaveConnectionsToSettings();
+            }
+
+            return ConnectionImportResult.Succeeded(addedCount, warnings);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to import connections from P4V file: {FilePath}", filePath);
+            return ConnectionImportResult.Failed($"Failed to parse file: {ex.Message}");
+        }
+    }
+
+    private static string? GetNamedValue(XElement element, params string[] keys)
+    {
+        foreach (string key in keys)
+        {
+            XAttribute? direct = element.Attribute(key);
+            if (direct != null && !string.IsNullOrWhiteSpace(direct.Value))
+            {
+                return direct.Value;
+            }
+
+            XElement? directChild = element.Element(key);
+            if (directChild != null && !string.IsNullOrWhiteSpace(directChild.Value))
+            {
+                return directChild.Value;
+            }
+
+            IEnumerable<XElement> namedChildren = element.Elements()
+                .Where(child =>
+                    string.Equals((string?)child.Attribute("name"), key, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals((string?)child.Attribute("key"), key, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals((string?)child.Attribute("varName"), key, StringComparison.OrdinalIgnoreCase));
+
+            foreach (XElement child in namedChildren)
+            {
+                string? value = (string?)child.Attribute("value") ?? child.Value;
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    return value;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private static bool IsAuthenticationFailure(string? message)
     {
         if (string.IsNullOrWhiteSpace(message))
@@ -516,4 +663,16 @@ public record ConnectionTestResult(bool IsSuccess, string? ErrorMessage = null)
 {
     public static ConnectionTestResult Success() => new(true);
     public static ConnectionTestResult Failure(string error) => new(false, error);
+}
+
+/// <summary>
+/// Result from importing connection settings.
+/// </summary>
+public record ConnectionImportResult(bool Success, int AddedCount, IReadOnlyList<string> Warnings, string? ErrorMessage = null)
+{
+    public static ConnectionImportResult Succeeded(int addedCount, IReadOnlyList<string> warnings) =>
+        new(true, addedCount, warnings, null);
+
+    public static ConnectionImportResult Failed(string errorMessage) =>
+        new(false, 0, Array.Empty<string>(), errorMessage);
 }

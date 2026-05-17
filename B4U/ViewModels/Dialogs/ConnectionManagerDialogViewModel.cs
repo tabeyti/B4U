@@ -4,6 +4,7 @@ using B4U.ViewModels.Dialogs.Base;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
+using Ursa.Controls;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -18,6 +19,7 @@ namespace B4U.ViewModels.Dialogs;
 public partial class ConnectionManagerDialogViewModel : DialogViewModelBase
 {
     private readonly ConnectionManager _connectionManager;
+    private readonly IDialogService _dialogService;
 
     [Reactive] private ConnectionInfo? _selectedConnection;
     [Reactive] private string _connectionName = string.Empty;
@@ -39,14 +41,17 @@ public partial class ConnectionManagerDialogViewModel : DialogViewModelBase
     public ReactiveCommand<Unit, Unit> TestConnectionCommand { get; }
     public ReactiveCommand<Unit, Unit> RemoveConnectionCommand { get; }
     public ReactiveCommand<Unit, Unit> ActivateConnectionCommand { get; }
+    public ReactiveCommand<Unit, Unit> ImportFromP4VCommand { get; }
 
     public ConnectionManagerDialogViewModel(
         ILogger logger,
         INotificationService notificationService,
-        ConnectionManager connectionManager)
+        ConnectionManager connectionManager,
+        IDialogService dialogService)
         : base(logger, notificationService)
     {
         _connectionManager = connectionManager;
+        _dialogService = dialogService;
 
         var canExecuteWhenIdle = this.WhenAnyValue(x => x.IsWorking, working => !working);
         AddConnectionCommand = ReactiveCommand.CreateFromTask(AddConnectionAsync, canExecuteWhenIdle);
@@ -54,6 +59,7 @@ public partial class ConnectionManagerDialogViewModel : DialogViewModelBase
         TestConnectionCommand = ReactiveCommand.CreateFromTask(TestConnectionAsync, canExecuteWhenIdle);
         RemoveConnectionCommand = ReactiveCommand.CreateFromTask(RemoveConnectionAsync, canExecuteWhenIdle);
         ActivateConnectionCommand = ReactiveCommand.CreateFromTask(ActivateConnectionAsync, canExecuteWhenIdle);
+        ImportFromP4VCommand = ReactiveCommand.CreateFromTask(ImportFromP4VAsync, canExecuteWhenIdle);
 
         this.WhenAnyValue(x => x.SelectedConnection)
             .Subscribe(OnSelectedConnectionChanged);
@@ -248,6 +254,73 @@ public partial class ConnectionManagerDialogViewModel : DialogViewModelBase
         this.RaisePropertyChanged(nameof(ActiveConnection));
         this.RaisePropertyChanged(nameof(ActiveConnectionDisplay));
         return Task.CompletedTask;
+    }
+
+    private async Task ImportFromP4VAsync()
+    {
+        string? defaultPath = _connectionManager.GetDefaultP4VConnectionsPath();
+        string? selectedPath = null;
+
+        if (!string.IsNullOrWhiteSpace(defaultPath))
+        {
+            bool useDefault = await _dialogService.ShowConfirmationAsync(
+                $"Found P4V settings at:\n{defaultPath}\n\nUse this file? (No to browse for another)",
+                "P4V Settings Detected",
+                MessageBoxIcon.Success);
+
+            if (useDefault)
+            {
+                selectedPath = defaultPath;
+            }
+            else
+            {
+                selectedPath = await _dialogService.ShowOpenFileDialogAsync(
+                    "Select P4V Settings File",
+                    new[] { "*.xml" });
+            }
+        }
+        else
+        {
+            selectedPath = await _dialogService.ShowOpenFileDialogAsync(
+                "Select P4V Settings File",
+                new[] { "*.xml" });
+        }
+
+        if (string.IsNullOrWhiteSpace(selectedPath))
+        {
+            return;
+        }
+
+        ConnectionImportResult result = _connectionManager.ImportConnectionsFromP4V(selectedPath);
+        if (!result.Success)
+        {
+            IsStatusError = true;
+            StatusMessage = result.ErrorMessage ?? "Failed to import connections.";
+            return;
+        }
+
+        if (result.AddedCount == 0)
+        {
+            IsStatusError = true;
+            StatusMessage = "Import completed, but all connections already existed.";
+            return;
+        }
+
+        IsStatusError = false;
+        StatusMessage = $"Imported {result.AddedCount} connection(s) from P4V.";
+
+        if (result.Warnings.Count > 0)
+        {
+            string warningSummary = string.Join("\n", result.Warnings.Take(5));
+            await _notificationService.NotifyWarning(
+                result.Warnings.Count > 5
+                    ? $"{warningSummary}\n...and {result.Warnings.Count - 5} more."
+                    : warningSummary);
+        }
+
+        SelectedConnection = Connections.LastOrDefault();
+        this.RaisePropertyChanged(nameof(ActiveConnection));
+        this.RaisePropertyChanged(nameof(ActiveConnectionDisplay));
     }
 
 }

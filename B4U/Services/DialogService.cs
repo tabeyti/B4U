@@ -413,7 +413,7 @@ namespace B4U.Services
                     StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
                 };
 
-                await ShowModalAsync<SettingsDialogView, SettingsDialogViewModel, bool>(viewModel, options);
+                await ShowModalAsync<SettingsDialogView, SettingsDialogViewModel>(viewModel, options);
 
                 var result = viewModel.DialogResult == true;
                 _logger.Debug("Settings dialog closed, saved: {Result}", result);
@@ -432,7 +432,7 @@ namespace B4U.Services
             {
                 _logger.Debug("Showing connection manager dialog");
 
-                var viewModel = new ConnectionManagerDialogViewModel(_logger, _notificationService, _connectionManager);
+                var viewModel = new ConnectionManagerDialogViewModel(_logger, _notificationService, _connectionManager, this);
 
                 var options = new DialogOptions
                 {

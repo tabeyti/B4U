@@ -71,6 +71,13 @@
                     <Button Content="Remove"
                             Command="{Binding RemoveConnectionCommand}"
                             MinWidth="90"/>
+                    <Button Command="{Binding ImportFromP4VCommand}"
+                            ToolTip.Tip="Import from P4V settings"
+                            Theme="{DynamicResource BorderlessButton}">
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Import}"
+                                FontSize="{DynamicResource AppVar.FontSize.H4}"
+                                Foreground="{DynamicResource AppBrush.Accent.Interactive}" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>

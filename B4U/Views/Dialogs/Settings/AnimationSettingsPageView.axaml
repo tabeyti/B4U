@@ -600,6 +600,11 @@
                             <TextBlock Grid.Column="1" Text="{Binding EtherealBandSoftness, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                             <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealBandSoftness, Mode=TwoWay}" Minimum="{Binding MinEtherealBandSoftness}" Maximum="{Binding MaxEtherealBandSoftness}" TickFrequency="0.01" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
                         </Grid>
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Light Center X" Classes="Subtitle"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EtherealLightCenterX, StringFormat='{}{0:P0}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding EtherealLightCenterX, Mode=TwoWay}" Minimum="{Binding MinEtherealLightCenterX}" Maximum="{Binding MaxEtherealLightCenterX}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                        </Grid>
                     </StackPanel>
                 </Border>
                 <Border Background="{DynamicResource AppBrush.Surface.Primary}"
