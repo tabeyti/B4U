@@ -450,6 +450,21 @@ public partial class TopBarAnimationSettings : ViewModelBase
     public const double MaxEtherealBandSoftness = 0.5;
 
     /// <summary>
+    /// Default horizontal center for ethereal light concentration (0 = left, 1 = right).
+    /// </summary>
+    public const double DefaultEtherealLightCenterX = 0.5;
+
+    /// <summary>
+    /// Minimum horizontal center for ethereal light concentration.
+    /// </summary>
+    public const double MinEtherealLightCenterX = 0.0;
+
+    /// <summary>
+    /// Maximum horizontal center for ethereal light concentration.
+    /// </summary>
+    public const double MaxEtherealLightCenterX = 1.0;
+
+    /// <summary>
     /// Default red tint weighting for ethereal color.
     /// </summary>
     public const double DefaultEtherealTintRed = 1.5;
@@ -595,6 +610,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     [Reactive] private double _etherealFalloff = DefaultEtherealFalloff;
     [Reactive] private double _etherealBandHeight = DefaultEtherealBandHeight;
     [Reactive] private double _etherealBandSoftness = DefaultEtherealBandSoftness;
+    [Reactive] private double _etherealLightCenterX = DefaultEtherealLightCenterX;
     [Reactive] private double _etherealTintRed = DefaultEtherealTintRed;
     [Reactive] private double _etherealTintGreen = DefaultEtherealTintGreen;
     [Reactive] private double _etherealTintBlue = DefaultEtherealTintBlue;
@@ -635,6 +651,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
             EtherealFalloff = EtherealFalloff,
             EtherealBandHeight = EtherealBandHeight,
             EtherealBandSoftness = EtherealBandSoftness,
+            EtherealLightCenterX = EtherealLightCenterX,
             EtherealTintRed = EtherealTintRed,
             EtherealTintGreen = EtherealTintGreen,
             EtherealTintBlue = EtherealTintBlue

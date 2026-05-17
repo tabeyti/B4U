@@ -198,16 +198,16 @@ namespace B4U.Configurations
     public partial class WindowLayout : ViewModelBase
     {
         [Reactive]
-        public int Width { get; set; } = 800;
+        private int _width = 800;
 
         [Reactive]
-        public int Height { get; set; } = 1000;
+        private int _height = 1000;
 
         [Reactive]
-        public WindowState State { get; set; } = WindowState.Normal;
+        private WindowState _state = WindowState.Normal;
 
         [Reactive]
-        public Position? Position { get; set; } = default;
+        private Position? _position = default;
 
         public WindowLayout()
         {
@@ -221,10 +221,10 @@ namespace B4U.Configurations
     public partial class Position : ViewModelBase
     {
         [Reactive]
-        public int X { get; set; } = 0;
+        private int _x = 0;
 
         [Reactive]
-        public int Y { get; set; } = 0;
+        private int _y = 0;
 
         public Position() { }
 

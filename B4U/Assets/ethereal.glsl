@@ -19,6 +19,7 @@ uniform vec3  u_eth_color_tint;      // rgb weighting, ~vec3(1.5, 0.5, 3.0)
 
 uniform float u_eth_band_height;     // fraction of screen height shown, ~0.6
 uniform float u_eth_band_softness;   // band edge fade width, ~0.15
+uniform float u_eth_light_center_x;  // horizontal light center, 0=left, 1=right, ~0.5
 
 #define iResolution vec3(u_resolution, 1.0)
 #define iTime u_time
@@ -47,7 +48,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float t = iTime * u_eth_speed;
 
     // Normalize to height-centered coords, then swap axes so streaks run horizontally.
-    vec2 u = (fragCoord - iResolution.xy * 0.5) / iResolution.y;
+    vec2 center = vec2(iResolution.x * u_eth_light_center_x, iResolution.y * 0.5);
+    vec2 u = (fragCoord - center) / iResolution.y;
     u = u.yx;
     u.x *= u_eth_vertical_squash;
 

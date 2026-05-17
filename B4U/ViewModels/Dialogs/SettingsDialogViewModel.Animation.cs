@@ -28,6 +28,8 @@ public class AnimationPatternOption
 
 public partial class SettingsDialogViewModel
 {
+    private bool _isApplyingAnimationSnapshot;
+
     private TopBarAnimationPattern _originalAnimationPattern;
     private int _originalRibbonCount;
     private double _originalEdgeGlowStrength;
@@ -57,6 +59,7 @@ public partial class SettingsDialogViewModel
     private double _originalEtherealFalloff;
     private double _originalEtherealBandHeight;
     private double _originalEtherealBandSoftness;
+    private double _originalEtherealLightCenterX;
     private double _originalEtherealTintRed;
     private double _originalEtherealTintGreen;
     private double _originalEtherealTintBlue;
@@ -200,6 +203,10 @@ public partial class SettingsDialogViewModel
     public double MinEtherealBandSoftness => TopBarAnimationSettings.MinEtherealBandSoftness;
     public double MaxEtherealBandSoftness => TopBarAnimationSettings.MaxEtherealBandSoftness;
 
+    [Reactive] private double _etherealLightCenterX = TopBarAnimationSettings.DefaultEtherealLightCenterX;
+    public double MinEtherealLightCenterX => TopBarAnimationSettings.MinEtherealLightCenterX;
+    public double MaxEtherealLightCenterX => TopBarAnimationSettings.MaxEtherealLightCenterX;
+
     [Reactive] private double _etherealTintRed = TopBarAnimationSettings.DefaultEtherealTintRed;
     public double MinEtherealTintRed => TopBarAnimationSettings.MinEtherealTintRed;
     public double MaxEtherealTintRed => TopBarAnimationSettings.MaxEtherealTintRed;
@@ -243,6 +250,7 @@ public partial class SettingsDialogViewModel
         _originalEtherealFalloff = settings.EtherealFalloff;
         _originalEtherealBandHeight = settings.EtherealBandHeight;
         _originalEtherealBandSoftness = settings.EtherealBandSoftness;
+        _originalEtherealLightCenterX = settings.EtherealLightCenterX;
         _originalEtherealTintRed = settings.EtherealTintRed;
         _originalEtherealTintGreen = settings.EtherealTintGreen;
         _originalEtherealTintBlue = settings.EtherealTintBlue;
@@ -280,6 +288,7 @@ public partial class SettingsDialogViewModel
         EtherealFalloff = settings.EtherealFalloff;
         EtherealBandHeight = settings.EtherealBandHeight;
         EtherealBandSoftness = settings.EtherealBandSoftness;
+        EtherealLightCenterX = settings.EtherealLightCenterX;
         EtherealTintRed = settings.EtherealTintRed;
         EtherealTintGreen = settings.EtherealTintGreen;
         EtherealTintBlue = settings.EtherealTintBlue;
@@ -291,6 +300,11 @@ public partial class SettingsDialogViewModel
             .Skip(1)
             .Subscribe(_ =>
             {
+                if (_isApplyingAnimationSnapshot)
+                {
+                    return;
+                }
+
                 this.RaisePropertyChanged(nameof(IsRibbonPatternSelected));
                 this.RaisePropertyChanged(nameof(IsEtherealPatternSelected));
                 ApplyTopBarAnimation();
@@ -326,11 +340,17 @@ public partial class SettingsDialogViewModel
                 this.WhenAnyValue(x => x.EtherealFalloff).Select(_ => Unit.Default),
                 this.WhenAnyValue(x => x.EtherealBandHeight).Select(_ => Unit.Default),
                 this.WhenAnyValue(x => x.EtherealBandSoftness).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.EtherealLightCenterX).Select(_ => Unit.Default),
                 this.WhenAnyValue(x => x.EtherealTintRed).Select(_ => Unit.Default),
                 this.WhenAnyValue(x => x.EtherealTintGreen).Select(_ => Unit.Default),
                 this.WhenAnyValue(x => x.EtherealTintBlue).Select(_ => Unit.Default))
             .Subscribe(_ =>
             {
+                if (_isApplyingAnimationSnapshot)
+                {
+                    return;
+                }
+
                 ApplyTopBarAnimation();
                 UpdateHasChanges();
             });
@@ -367,6 +387,7 @@ public partial class SettingsDialogViewModel
                HasChanged(EtherealFalloff, _originalEtherealFalloff) ||
                HasChanged(EtherealBandHeight, _originalEtherealBandHeight) ||
                HasChanged(EtherealBandSoftness, _originalEtherealBandSoftness) ||
+               HasChanged(EtherealLightCenterX, _originalEtherealLightCenterX) ||
                HasChanged(EtherealTintRed, _originalEtherealTintRed) ||
                HasChanged(EtherealTintGreen, _originalEtherealTintGreen) ||
                HasChanged(EtherealTintBlue, _originalEtherealTintBlue);
@@ -404,6 +425,7 @@ public partial class SettingsDialogViewModel
         settings.EtherealFalloff = Math.Clamp(EtherealFalloff, TopBarAnimationSettings.MinEtherealFalloff, TopBarAnimationSettings.MaxEtherealFalloff);
         settings.EtherealBandHeight = Math.Clamp(EtherealBandHeight, TopBarAnimationSettings.MinEtherealBandHeight, TopBarAnimationSettings.MaxEtherealBandHeight);
         settings.EtherealBandSoftness = Math.Clamp(EtherealBandSoftness, TopBarAnimationSettings.MinEtherealBandSoftness, TopBarAnimationSettings.MaxEtherealBandSoftness);
+        settings.EtherealLightCenterX = Math.Clamp(EtherealLightCenterX, TopBarAnimationSettings.MinEtherealLightCenterX, TopBarAnimationSettings.MaxEtherealLightCenterX);
         settings.EtherealTintRed = Math.Clamp(EtherealTintRed, TopBarAnimationSettings.MinEtherealTintRed, TopBarAnimationSettings.MaxEtherealTintRed);
         settings.EtherealTintGreen = Math.Clamp(EtherealTintGreen, TopBarAnimationSettings.MinEtherealTintGreen, TopBarAnimationSettings.MaxEtherealTintGreen);
         settings.EtherealTintBlue = Math.Clamp(EtherealTintBlue, TopBarAnimationSettings.MinEtherealTintBlue, TopBarAnimationSettings.MaxEtherealTintBlue);
@@ -447,6 +469,7 @@ public partial class SettingsDialogViewModel
             _originalEtherealFalloff,
             _originalEtherealBandHeight,
             _originalEtherealBandSoftness,
+            _originalEtherealLightCenterX,
             _originalEtherealTintRed,
             _originalEtherealTintGreen,
             _originalEtherealTintBlue);
@@ -482,43 +505,56 @@ public partial class SettingsDialogViewModel
         double etherealFalloff,
         double etherealBandHeight,
         double etherealBandSoftness,
+        double etherealLightCenterX,
         double etherealTintRed,
         double etherealTintGreen,
         double etherealTintBlue)
     {
-        SelectedAnimationPattern = AnimationPatternOptions.FirstOrDefault(t => t.Pattern == pattern)
-                                   ?? AnimationPatternOptions[0];
-        RibbonCount = ribbonCount;
-        EdgeGlowStrength = edgeGlowStrength;
-        AnimationSpeed = animationSpeed;
-        WaveAmplitude = waveAmplitude;
-        WaveFrequency = waveFrequency;
-        WaveDetail = waveDetail;
-        RibbonThickness = ribbonThickness;
-        LayerSpacing = layerSpacing;
-        ShadowStrength = shadowStrength;
-        EdgeFadeWidth = edgeFadeWidth;
-        EdgeFadeStrength = edgeFadeStrength;
-        ParallaxStrength = parallaxStrength;
-        ParallaxSpeed = parallaxSpeed;
-        SheenStrength = sheenStrength;
-        SheenWidth = sheenWidth;
-        SheenSpeed = sheenSpeed;
-        SheenFrequency = sheenFrequency;
-        EtherealSpeed = etherealSpeed;
-        EtherealFlowSpeed = etherealFlowSpeed;
-        EtherealBrightness = etherealBrightness;
-        EtherealIterations = etherealIterations;
-        EtherealStepBase = etherealStepBase;
-        EtherealStepGrowth = etherealStepGrowth;
-        EtherealDetailStrength = etherealDetailStrength;
-        EtherealVerticalSquash = etherealVerticalSquash;
-        EtherealFalloff = etherealFalloff;
-        EtherealBandHeight = etherealBandHeight;
-        EtherealBandSoftness = etherealBandSoftness;
-        EtherealTintRed = etherealTintRed;
-        EtherealTintGreen = etherealTintGreen;
-        EtherealTintBlue = etherealTintBlue;
+        _isApplyingAnimationSnapshot = true;
+        try
+        {
+            SelectedAnimationPattern = AnimationPatternOptions.FirstOrDefault(t => t.Pattern == pattern)
+                                       ?? AnimationPatternOptions[0];
+            RibbonCount = ribbonCount;
+            EdgeGlowStrength = edgeGlowStrength;
+            AnimationSpeed = animationSpeed;
+            WaveAmplitude = waveAmplitude;
+            WaveFrequency = waveFrequency;
+            WaveDetail = waveDetail;
+            RibbonThickness = ribbonThickness;
+            LayerSpacing = layerSpacing;
+            ShadowStrength = shadowStrength;
+            EdgeFadeWidth = edgeFadeWidth;
+            EdgeFadeStrength = edgeFadeStrength;
+            ParallaxStrength = parallaxStrength;
+            ParallaxSpeed = parallaxSpeed;
+            SheenStrength = sheenStrength;
+            SheenWidth = sheenWidth;
+            SheenSpeed = sheenSpeed;
+            SheenFrequency = sheenFrequency;
+            EtherealSpeed = etherealSpeed;
+            EtherealFlowSpeed = etherealFlowSpeed;
+            EtherealBrightness = etherealBrightness;
+            EtherealIterations = etherealIterations;
+            EtherealStepBase = etherealStepBase;
+            EtherealStepGrowth = etherealStepGrowth;
+            EtherealDetailStrength = etherealDetailStrength;
+            EtherealVerticalSquash = etherealVerticalSquash;
+            EtherealFalloff = etherealFalloff;
+            EtherealBandHeight = etherealBandHeight;
+            EtherealBandSoftness = etherealBandSoftness;
+            EtherealLightCenterX = etherealLightCenterX;
+            EtherealTintRed = etherealTintRed;
+            EtherealTintGreen = etherealTintGreen;
+            EtherealTintBlue = etherealTintBlue;
+        }
+        finally
+        {
+            _isApplyingAnimationSnapshot = false;
+        }
+
+        this.RaisePropertyChanged(nameof(IsRibbonPatternSelected));
+        this.RaisePropertyChanged(nameof(IsEtherealPatternSelected));
         ApplyTopBarAnimation();
     }
 

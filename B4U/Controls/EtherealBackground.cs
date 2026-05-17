@@ -39,6 +39,7 @@ public class EtherealBackground : Control
     private float _falloff = (float)TopBarAnimationSettings.DefaultEtherealFalloff;
     private float _bandHeight = (float)TopBarAnimationSettings.DefaultEtherealBandHeight;
     private float _bandSoftness = (float)TopBarAnimationSettings.DefaultEtherealBandSoftness;
+    private float _lightCenterX = (float)TopBarAnimationSettings.DefaultEtherealLightCenterX;
     private float[] _colorTint =
     [
         (float)TopBarAnimationSettings.DefaultEtherealTintRed,
@@ -62,6 +63,7 @@ uniform float u_eth_falloff;
 uniform vec3 u_eth_color_tint;
 uniform float u_eth_band_height;
 uniform float u_eth_band_softness;
+uniform float u_eth_light_center_x;
 
 const int MAX_MARCH = 80;
 const int MAX_DETAIL = 6;
@@ -75,7 +77,8 @@ vec4 main(vec2 fragCoord) {
     vec2 screenUV = fragCoord / u_resolution.xy;
     float t = u_time * u_eth_speed;
 
-    vec2 u = (fragCoord - u_resolution.xy * 0.5) / max(u_resolution.y, 0.0001);
+    vec2 center = vec2(u_resolution.x * u_eth_light_center_x, u_resolution.y * 0.5);
+    vec2 u = (fragCoord - center) / max(u_resolution.y, 0.0001);
     u = u.yx;
     u.x *= u_eth_vertical_squash;
 
@@ -180,7 +183,8 @@ vec4 main(vec2 fragCoord) {
             _falloff,
             _colorTint,
             _bandHeight,
-            _bandSoftness));
+            _bandSoftness,
+            _lightCenterX));
     }
 
     private void SubscribeToSettings()
@@ -221,6 +225,7 @@ vec4 main(vec2 fragCoord) {
         _falloff = (float)Math.Clamp(settings.EtherealFalloff, TopBarAnimationSettings.MinEtherealFalloff, TopBarAnimationSettings.MaxEtherealFalloff);
         _bandHeight = (float)Math.Clamp(settings.EtherealBandHeight, TopBarAnimationSettings.MinEtherealBandHeight, TopBarAnimationSettings.MaxEtherealBandHeight);
         _bandSoftness = (float)Math.Clamp(settings.EtherealBandSoftness, TopBarAnimationSettings.MinEtherealBandSoftness, TopBarAnimationSettings.MaxEtherealBandSoftness);
+        _lightCenterX = (float)Math.Clamp(settings.EtherealLightCenterX, TopBarAnimationSettings.MinEtherealLightCenterX, TopBarAnimationSettings.MaxEtherealLightCenterX);
         _colorTint =
         [
             (float)Math.Clamp(settings.EtherealTintRed, TopBarAnimationSettings.MinEtherealTintRed, TopBarAnimationSettings.MaxEtherealTintRed),
@@ -291,6 +296,7 @@ vec4 main(vec2 fragCoord) {
         private readonly float[] _colorTint;
         private readonly float _bandHeight;
         private readonly float _bandSoftness;
+        private readonly float _lightCenterX;
 
         public EtherealOp(
             Rect rect,
@@ -308,7 +314,8 @@ vec4 main(vec2 fragCoord) {
             float falloff,
             float[] colorTint,
             float bandHeight,
-            float bandSoftness)
+            float bandSoftness,
+            float lightCenterX)
         {
             _rect = rect;
             _effect = effect;
@@ -326,6 +333,7 @@ vec4 main(vec2 fragCoord) {
             _colorTint = colorTint;
             _bandHeight = bandHeight;
             _bandSoftness = bandSoftness;
+            _lightCenterX = lightCenterX;
         }
 
         public Rect Bounds => _rect;
@@ -368,6 +376,7 @@ vec4 main(vec2 fragCoord) {
             uniforms["u_eth_color_tint"] = _colorTint;
             uniforms["u_eth_band_height"] = _bandHeight;
             uniforms["u_eth_band_softness"] = _bandSoftness;
+            uniforms["u_eth_light_center_x"] = _lightCenterX;
 
             using var shader = _effect.ToShader(uniforms);
             using var paint = new SKPaint { Shader = shader };
