@@ -56,6 +56,12 @@ public sealed class BlameAnnotationMargin : LineNumberMargin
             return;
         }
 
+        FontFamily fontFamily = GetValue(TextBlock.FontFamilyProperty) ?? FontFamily.Default;
+        FontStyle fontStyle = GetValue(TextBlock.FontStyleProperty);
+        FontWeight fontWeight = GetValue(TextBlock.FontWeightProperty);
+        Typeface typeface = new(fontFamily, fontStyle, fontWeight);
+        double fontSize = TextElement.GetFontSize(this);
+
         IBrush foreground = GetValue(TextBlock.ForegroundProperty) ?? Brushes.Gray;
         IBrush subtleForeground = ThemeResourceResolver.ResolveBrush("AppBrush.Text.Subtle", Brushes.Gray);
         IBrush selectedBrush = ThemeResourceResolver.ResolveBrushWithOpacity("AppBrush.Warning.Subtle", 0.22, new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)));
@@ -92,11 +98,11 @@ public sealed class BlameAnnotationMargin : LineNumberMargin
                 string label = string.IsNullOrWhiteSpace(blameLine.User)
                     ? change
                     : $"{change}  {blameLine.User}";
-                DrawText(ctx, label, foreground, PaddingX, y);
+                DrawText(ctx, label, foreground, PaddingX, y, typeface, fontSize, Bounds.Width - PaddingX);
             }
             else
             {
-                DrawText(ctx, change, subtleForeground, PaddingX, y);
+                DrawText(ctx, change, subtleForeground, PaddingX, y, typeface, fontSize, Bounds.Width - PaddingX);
             }
 
             previousChange = change;
@@ -201,16 +207,33 @@ public sealed class BlameAnnotationMargin : LineNumberMargin
         };
     }
 
-    private static void DrawText(DrawingContext ctx, string text, IBrush foreground, double x, double y)
+    private static void DrawText(
+        DrawingContext ctx,
+        string text,
+        IBrush foreground,
+        double x,
+        double y,
+        Typeface typeface,
+        double fontSize,
+        double clipRight)
     {
         var formatted = new FormattedText(
             text,
             CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight,
-            new Typeface("Consolas"),
-            11,
+            typeface,
+            fontSize,
             foreground);
-        ctx.DrawText(formatted, new Point(x, y));
+        double clipWidth = clipRight - x;
+        if (clipWidth <= 0)
+        {
+            return;
+        }
+
+        using (ctx.PushClip(new Rect(x, y, clipWidth, formatted.Height)))
+        {
+            ctx.DrawText(formatted, new Point(x, y));
+        }
     }
 
     private static Color ColorForChange(string change)
