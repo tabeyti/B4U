@@ -26,129 +26,132 @@
                 FontWeight="SemiBold"
                 VerticalAlignment="Center" />
         </StackPanel>
-
+        <Border Grid.Row="1" 
+                Background="{DynamicResource AppBrush.Surface.Primary}" 
+                Padding="10" CornerRadius="8" Margin="0 0 0 10">
         <!-- Content -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <u:Form LabelPosition="Top" Margin="0,0,0,24" Width="450">
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <u:Form LabelPosition="Top" Margin="0,0,0,24" Width="450">
 
-                <u:FormItem Label="Layout Name" IsRequired="True">
-                    <TextBox
-                        Text="{Binding LayoutName}"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        PlaceholderText="Enter layout name..."
-                        u:FocusHelper.DialogFocusHint="True"
-                        MaxLength="50" />
-                </u:FormItem>
+                    <u:FormItem Label="Layout Name" IsRequired="True">
+                        <TextBox
+                            Text="{Binding LayoutName}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            PlaceholderText="Enter layout name..."
+                            u:FocusHelper.DialogFocusHint="True"
+                            MaxLength="50" />
+                    </u:FormItem>
 
-                <u:FormItem Label="Description" Margin="0,12,0,0">
-                    <TextBox
-                        Text="{Binding Description}"
-                        PlaceholderText="Optional description..."
-                        AcceptsReturn="True"
-                        TextWrapping="Wrap"
-                        MinHeight="60"
-                        MaxHeight="100" />
-                </u:FormItem>
+                    <u:FormItem Label="Description" Margin="0,12,0,0">
+                        <TextBox
+                            Text="{Binding Description}"
+                            PlaceholderText="Optional description..."
+                            AcceptsReturn="True"
+                            TextWrapping="Wrap"
+                            Padding="3"
+                            VerticalContentAlignment="Top"
+                            MinHeight="60"
+                            MaxHeight="100" />
+                    </u:FormItem>
 
 
-				<u:FormItem Label="Icon and Color" Margin="0,12,0,0">
-					<StackPanel Orientation="Horizontal" Spacing="12">
-						<!-- Icon Picker Button with Flyout -->
-						<Button HorizontalContentAlignment="Left"
-								Command="{Binding OpenIconPickerCommand}"
-								HorizontalAlignment="Left">
-							<i:Icon Value="{Binding SelectedIconKey, Converter={StaticResource IconResourceKeyConverter}}" FontSize="{DynamicResource AppVar.FontSize.H1}" />
-							<Button.Flyout>
-								<Flyout IsOpen="{Binding IsIconPickerOpen, Mode=TwoWay}" Placement="Bottom">
-									<Border Width="360" Height="430" Padding="8">
-										<Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
-											<!-- Search Box -->
-											<TextBox
-												Grid.Row="0"
-												Text="{Binding IconSearchQuery}"
-												PlaceholderText="Search icons..."
-												Margin="0,0,0,8">
-												<TextBox.InnerLeftContent>
-													<i:Icon Value="{DynamicResource AppIcon.Tool.Search}" Margin="8,0,0,0" />
-												</TextBox.InnerLeftContent>
-											</TextBox>
+				    <u:FormItem Label="Icon and Color" Margin="0,12,0,0">
+					    <StackPanel Orientation="Horizontal" Spacing="12">
+						    <!-- Icon Picker Button with Flyout -->
+						    <Button HorizontalContentAlignment="Left"
+								    Command="{Binding OpenIconPickerCommand}"
+								    HorizontalAlignment="Left">
+							    <i:Icon Value="{Binding SelectedIconKey, Converter={StaticResource IconResourceKeyConverter}}" FontSize="{DynamicResource AppVar.FontSize.H1}" />
+							    <Button.Flyout>
+								    <Flyout IsOpen="{Binding IsIconPickerOpen, Mode=TwoWay}" Placement="Bottom">
+									    <Border Width="360" Height="430" Padding="8">
+										    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+											    <!-- Search Box -->
+											    <TextBox
+												    Grid.Row="0"
+												    Text="{Binding IconSearchQuery}"
+												    PlaceholderText="Search icons..."
+												    Margin="0,0,0,8">
+												    <TextBox.InnerLeftContent>
+													    <i:Icon Value="{DynamicResource AppIcon.Tool.Search}" Margin="8,0,0,0" />
+												    </TextBox.InnerLeftContent>
+											    </TextBox>
 
-											<!-- Icon Grid -->
-											<ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-												<ItemsControl ItemsSource="{Binding PagedIcons}">
-													<ItemsControl.ItemsPanel>
-														<ItemsPanelTemplate>
-															<WrapPanel Orientation="Horizontal" />
-														</ItemsPanelTemplate>
-													</ItemsControl.ItemsPanel>
-													<ItemsControl.ItemTemplate>
-														<DataTemplate x:DataType="x:String">
-															<Button
-																Width="40"
-																Height="40"
-																Padding="0"
-																Margin="2"
-																Theme="{DynamicResource BorderlessButton}"
-																ToolTip.Tip="{Binding}"
-																Command="{Binding $parent[UserControl].((vm:LayoutEditorDialogViewModel)DataContext).SelectIconCommand}"
-																CommandParameter="{Binding}">
-																<i:Icon Value="{Binding}" FontSize="{DynamicResource AppVar.FontSize.H3}" />
-															</Button>
-														</DataTemplate>
-													</ItemsControl.ItemTemplate>
-												</ItemsControl>
-											</ScrollViewer>
+											    <!-- Icon Grid -->
+											    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+												    <ItemsControl ItemsSource="{Binding PagedIcons}">
+													    <ItemsControl.ItemsPanel>
+														    <ItemsPanelTemplate>
+															    <WrapPanel Orientation="Horizontal" />
+														    </ItemsPanelTemplate>
+													    </ItemsControl.ItemsPanel>
+													    <ItemsControl.ItemTemplate>
+														    <DataTemplate x:DataType="x:String">
+															    <Button
+																    Width="40"
+																    Height="40"
+																    Padding="0"
+																    Margin="2"
+																    Theme="{DynamicResource BorderlessButton}"
+																    ToolTip.Tip="{Binding}"
+																    Command="{Binding $parent[UserControl].((vm:LayoutEditorDialogViewModel)DataContext).SelectIconCommand}"
+																    CommandParameter="{Binding}">
+																    <i:Icon Value="{Binding}" FontSize="{DynamicResource AppVar.FontSize.H3}" />
+															    </Button>
+														    </DataTemplate>
+													    </ItemsControl.ItemTemplate>
+												    </ItemsControl>
+											    </ScrollViewer>
 
-											<u:Pagination Grid.Row="2"
-															HorizontalAlignment="Right"
-															PageSize="{Binding PageSize}"
-															CurrentPage="{Binding CurrentPage}"
-															ShowQuickJump="True"
-															ShowPageSizeSelector="True"
-															Theme="{DynamicResource TinyPagination}"
-															Command="{Binding LoadPageCommand}"
-															CommandParameter="{Binding $self.CurrentPage}"
-															TotalCount="{Binding TotalCount}" />
-										</Grid>
-									</Border>
-								</Flyout>
-							</Button.Flyout>
-						</Button>
-						<ColorPicker
-							HorizontalAlignment="Left"
-							Width="32"
-							Height="32"
-							MinWidth="32"
-							x:Name="IconColorPicker"
-							HsvColor="{Binding HsvColor, Mode=TwoWay}">
-							<ColorPicker.Content>
-								<Border Margin="1"
-										Width="32"
-										Background="{Binding HsvColor, Converter={StaticResource ToBrushConverter}}"
-										CornerRadius="3" />
-							</ColorPicker.Content>
-							<ColorPicker.Styles>
+											    <u:Pagination Grid.Row="2"
+															    HorizontalAlignment="Right"
+															    PageSize="{Binding PageSize}"
+															    CurrentPage="{Binding CurrentPage}"
+															    ShowQuickJump="True"
+															    ShowPageSizeSelector="True"
+															    Theme="{DynamicResource TinyPagination}"
+															    Command="{Binding LoadPageCommand}"
+															    CommandParameter="{Binding $self.CurrentPage}"
+															    TotalCount="{Binding TotalCount}" />
+										    </Grid>
+									    </Border>
+								    </Flyout>
+							    </Button.Flyout>
+						    </Button>
+						    <ColorPicker
+							    HorizontalAlignment="Left"
+							    Width="32"
+							    Height="32"
+							    MinWidth="32"                            
+							    x:Name="IconColorPicker"
+							    HsvColor="{Binding HsvColor, Mode=TwoWay}">
+							    <ColorPicker.Content>
+								    <Border Margin="1"
+										    Width="42"
+										    Background="{Binding HsvColor, Converter={StaticResource ToBrushConverter}}"
+										    CornerRadius="" />
+							    </ColorPicker.Content>
+							    <ColorPicker.Styles>
+								    <Style Selector="DropDownButton">
+									    <Setter Property="Padding" Value="0" />
+									    <Style Selector="^ /template/ PathIcon">
+										    <Setter Property="IsVisible" Value="False" />
+									    </Style>
+								    </Style>
+							    </ColorPicker.Styles>
+						    </ColorPicker>
+						    <TextBlock Text="{Binding SelectedIconKey}" Classes="Secondary" VerticalAlignment="Center" />
+					    </StackPanel>
+				    </u:FormItem>
 
-								<Style Selector="DropDownButton">
-									<Setter Property="Padding" Value="0" />
-									<Style Selector="^ /template/ PathIcon">
-										<Setter Property="IsVisible" Value="False" />
-									</Style>
-								</Style>
-							</ColorPicker.Styles>
-						</ColorPicker>
-						<TextBlock Text="{Binding SelectedIconKey}" Classes="Secondary" VerticalAlignment="Center" />
-					</StackPanel>
-				</u:FormItem>
-
-                <u:FormItem Label="Options" Margin="0,16,0,0">
-                    <CheckBox IsChecked="{Binding IsDefault}" Content="Set as default layout (loaded on startup)"
-							  Margin="0 3"/>
-                </u:FormItem>
-            </u:Form>
-        </ScrollViewer>
-
+                    <u:FormItem Label="Options" Margin="0,16,0,0">
+                        <CheckBox IsChecked="{Binding IsDefault}" Content="Set as default layout (loaded on startup)"
+							      Margin="0 3"/>
+                    </u:FormItem>
+                </u:Form>
+            </ScrollViewer>
+        </Border>
         <!-- Buttons -->
         <StackPanel
             Grid.Row="2"

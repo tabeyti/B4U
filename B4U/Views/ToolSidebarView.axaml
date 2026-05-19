@@ -20,9 +20,9 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ToolViewModelBase">
                         <Button Theme="{DynamicResource BorderlessButton}"
-                                Width="32"
-                                Height="32"
+                                HorizontalAlignment="Stretch"
                                 Padding="0"
+                                Width="32" Height="32"
                                 Margin="2 3"
                                 CornerRadius="0"
                                 ToolTip.Tip="{Binding Title}"
@@ -43,7 +43,7 @@
                                 Width="32"
                                 Height="32"
                                 Padding="0"
-                                Margin="2 3"
+                                Margin="2 0"
                                 CornerRadius="0"
                                 ToolTip.Tip="{Binding Title}"
                                 Command="{Binding $parent[UserControl].((vm:ToolSidebarViewModel)DataContext).ActivateExternalToolCommand}"

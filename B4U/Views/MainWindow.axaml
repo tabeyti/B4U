@@ -112,7 +112,7 @@
                         </Grid>
                     </Border>
                     <!-- Middle Content -->
-                    <Grid ColumnDefinitions="Auto,*,42"
+                    <Grid ColumnDefinitions="Auto,*,Auto"
                           Grid.Row="4">
                         <views:LayoutSidebarView Grid.Column="0"
                                                  DataContext="{Binding LayoutSidebar}" />

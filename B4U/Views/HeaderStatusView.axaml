@@ -31,9 +31,9 @@
             <Border Grid.Row="1"
                     Padding="10"
                     Margin="10 0 0 0">
-                <Grid ColumnDefinitions="Auto,Auto">
+                <Grid ColumnDefinitions="Auto,Auto,*">
 					<!-- Connection area -->
-                    <StackPanel Grid.Column="0">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <!-- Full connection info box (normal mode) -->
                         <Border x:Name="ConnectionInfoBox"
                                 BorderBrush="{DynamicResource AppBrush.Border.Emphasis}"
@@ -220,35 +220,35 @@
                                 HorizontalAlignment="Left">
                             <i:Icon Value="{DynamicResource AppIcon.Refresh}"/>
                         </Button>
-                        
-                        <!-- User Avatar (always shows - either from provider or generated initials) -->
-                        <Border x:Name="UserAvatarBadge"
-                                Width="32"
-                                Height="32"
-                                CornerRadius="16"
-                                HorizontalAlignment="Right"
-                                ClipToBounds="True"
-                                BorderThickness="2"
-                                BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
-                                ToolTip.Tip="{Binding ConnManager.ActiveConnection.User}"
-                                IsVisible="{Binding ConnManager.ActiveConnection, Converter={x:Static conv:CommonStaticConverters.IsNotNull}}">
-                            <Panel>
-                                <!-- Avatar image (always available - either real or generated) -->
-                                <Image Source="{Binding CurrentUserAvatar}"
-                                       Stretch="UniformToFill"/>
-                                <!-- Loading indicator overlay -->
-                                <Border Background="#80000000"
-                                        IsVisible="{Binding IsLoadingAvatar}">
-                                    <ProgressBar x:Name="UserAvatarLoading"
-                                                 Width="24"
-                                                 Height="24"
-                                                 IsIndeterminate="True"
-                                                 ShowProgressText="False"
-                                                 Theme="{DynamicResource ProgressRing}"/>
-                                </Border>
-                            </Panel>
-                        </Border>
                     </StackPanel>
+                    <!-- User Avatar (always shows - either from provider or generated initials) -->
+                    <Border x:Name="UserAvatarBadge"
+                            Grid.Column="2"
+                            Width="48"
+                            Height="48"
+                            CornerRadius="9999"
+                            HorizontalAlignment="Right"
+                            ClipToBounds="True"
+                            BorderThickness="2"
+                            BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                            ToolTip.Tip="{Binding ConnManager.ActiveConnection.User}"
+                            IsVisible="{Binding ConnManager.ActiveConnection, Converter={x:Static conv:CommonStaticConverters.IsNotNull}}">
+                        <Panel>
+                            <!-- Avatar image (always available - either real or generated) -->
+                            <Image Source="{Binding CurrentUserAvatar}"
+                                    Stretch="UniformToFill"/>
+                            <!-- Loading indicator overlay -->
+                            <Border Background="#80000000"
+                                    IsVisible="{Binding IsLoadingAvatar}">
+                                <ProgressBar x:Name="UserAvatarLoading"
+                                                Width="24"
+                                                Height="24"
+                                                IsIndeterminate="True"
+                                                ShowProgressText="False"
+                                                Theme="{DynamicResource ProgressRing}"/>
+                            </Border>
+                        </Panel>
+                    </Border>
                 </Grid>
             </Border>
         </Grid>
