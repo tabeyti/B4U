@@ -1,4 +1,5 @@
 #include "perforce_native_shared.h"
+#include "native_logging.h"
 #include "pool.h"
 #include "single_connection.h"
 #include "ticket_utils.h"
@@ -128,6 +129,7 @@ extern "C" {
 DLL_EXPORT void
 p4_free_string(char* ptr)
 {
+    native_logging::Log(native_logging::Level::Debug, "Exports", 0, "p4_free_string");
     if (ptr)
     {
         std::free(ptr);
@@ -138,6 +140,14 @@ DLL_EXPORT int
 p4_get_ticket(const char* port, const char* user, const char* ticketFilePath,
               char** ticketOut, char** errOut)
 {
+    native_logging::Logf(
+        native_logging::Level::Info,
+        "Exports",
+        0,
+        "p4_get_ticket port=%s user=%s ticketFile=%s",
+        port ? port : "",
+        user ? user : "",
+        ticketFilePath ? ticketFilePath : "");
     return p4_get_ticket_impl(port, user, ticketFilePath, ticketOut, errOut);
 }
 
@@ -145,6 +155,15 @@ DLL_EXPORT P4Handle
 p4_open(const char* port, const char* user,
         const char* client, const char* passwd, char** errOut)
 {
+    native_logging::Logf(
+        native_logging::Level::Info,
+        "Exports",
+        0,
+        "p4_open port=%s user=%s client=%s hasPassword=%d",
+        port ? port : "",
+        user ? user : "",
+        client ? client : "",
+        (passwd && passwd[0] != '\0') ? 1 : 0);
     return p4_open_impl(port, user, client, passwd, errOut);
 }
 
@@ -152,19 +171,28 @@ DLL_EXPORT int
 p4_run(P4Handle h, const char* cmd, int argc,
        const char* const* argv, P4OutputCb cb, void* ud)
 {
+    native_logging::Logf(native_logging::Level::Info, "Exports", 0, "p4_run cmd=%s argc=%d", cmd ? cmd : "", argc);
     return p4_run_impl(h, cmd, argc, argv, cb, ud);
 }
 
 DLL_EXPORT void
 p4_close(P4Handle h)
 {
+    native_logging::Log(native_logging::Level::Info, "Exports", 0, "p4_close");
     p4_close_impl(h);
 }
 
 DLL_EXPORT P4PoolHandle
 p4_pool_create()
 {
+    native_logging::Log(native_logging::Level::Info, "Exports", 0, "p4_pool_create");
     return p4_pool_create_impl();
+}
+
+DLL_EXPORT void
+p4_configure_logging(int enabled, int includePayloads, const char* logFilePath)
+{
+    native_logging::Configure(enabled != 0, includePayloads != 0, logFilePath);
 }
 
 DLL_EXPORT int
@@ -250,12 +278,14 @@ p4_pool_run_with_input_async_ex(P4PoolHandle poolHandle,
 DLL_EXPORT int
 p4_pool_cancel(P4PoolHandle poolHandle, uint64_t requestId)
 {
+    native_logging::Logf(native_logging::Level::Warning, "Exports", requestId, "p4_pool_cancel");
     return p4_pool_cancel_impl(poolHandle, requestId);
 }
 
 DLL_EXPORT void
 p4_pool_destroy(P4PoolHandle poolHandle)
 {
+    native_logging::Log(native_logging::Level::Info, "Exports", 0, "p4_pool_destroy");
     p4_pool_destroy_impl(poolHandle);
 }
 
@@ -266,6 +296,7 @@ BOOL APIENTRY DllMain(HMODULE, DWORD reason, LPVOID)
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
+        native_logging::Log(native_logging::Level::Info, "DllMain", 0, "DLL_PROCESS_ATTACH");
         if (!g_vectoredExceptionHandler)
         {
             g_vectoredExceptionHandler = AddVectoredExceptionHandler(1, B4UNativeVectoredExceptionHandler);
@@ -273,6 +304,7 @@ BOOL APIENTRY DllMain(HMODULE, DWORD reason, LPVOID)
     }
     else if (reason == DLL_PROCESS_DETACH)
     {
+        native_logging::Log(native_logging::Level::Info, "DllMain", 0, "DLL_PROCESS_DETACH");
         if (g_vectoredExceptionHandler)
         {
             RemoveVectoredExceptionHandler(g_vectoredExceptionHandler);

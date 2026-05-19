@@ -5,6 +5,7 @@
 class JsonProgress : public ClientProgress
 {
     std::shared_ptr<class CallbackSink> _sink;
+    uint64_t _requestId = 0;
     int _progressType;
     int _units = 0;
     long _total = 0;
@@ -15,7 +16,7 @@ class JsonProgress : public ClientProgress
     void Emit(bool done = false, int fail = 0);
 
 public:
-    JsonProgress(int progressType, std::shared_ptr<CallbackSink> sink, long long fileSize = 0);
+    JsonProgress(uint64_t requestId, int progressType, std::shared_ptr<CallbackSink> sink, long long fileSize = 0);
 
     void Description(const StrPtr* desc, int units) override;
     void Total(long total) override;
@@ -25,6 +26,7 @@ public:
 
 class CallbackSink
 {
+    uint64_t _requestId;
     P4OutputCb _outputCb;
     P4ProgressCb _progressCb;
     P4InputCb _inputCb;
@@ -33,17 +35,21 @@ class CallbackSink
     std::condition_variable _cv;
     int _inFlight = 0;
     bool _accepting = true;
+    uint64_t _outputInvokeCount = 0;
+    uint64_t _progressInvokeCount = 0;
+    uint64_t _inputInvokeCount = 0;
 
     bool BeginInvoke();
     void EndInvoke();
 
 public:
-    CallbackSink(P4OutputCb outputCb, P4ProgressCb progressCb, P4InputCb inputCb, void* userData);
+    CallbackSink(uint64_t requestId, P4OutputCb outputCb, P4ProgressCb progressCb, P4InputCb inputCb, void* userData);
     CallbackSink(const CallbackSink&) = delete;
     CallbackSink& operator=(const CallbackSink&) = delete;
 
     bool HasProgress() const;
     bool HasInput() const;
+    uint64_t RequestId() const;
     void InvokeOutput(const char* utf8Json);
     void InvokeProgress(const char* utf8Json);
     void InvokeInput(char* buffer, int maxLen);
@@ -60,7 +66,7 @@ class JsonUser : public ClientUser
     void AddEsc(const char* key, char level);
 
 public:
-    JsonUser(P4OutputCb cb, void* ud, P4ProgressCb progressCb = nullptr, P4InputCb inputCb = nullptr);
+    JsonUser(uint64_t requestId, P4OutputCb cb, void* ud, P4ProgressCb progressCb = nullptr, P4InputCb inputCb = nullptr);
     ~JsonUser() override;
 
     int CanParallelProgress() override;

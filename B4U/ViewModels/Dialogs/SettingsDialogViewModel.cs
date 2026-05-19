@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using B4U;
 using B4U.Common;
 using B4U.Configuration;
+using B4U.Perforce;
 using B4U.Models.ContextMenus;
 using B4U.Services.Base;
 using B4U.ViewModels.Dialogs.Base;
@@ -121,6 +122,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private readonly IAutoRefreshService _autoRefreshService;
     private readonly IContextMenuRegistry _contextMenuRegistry;
     private readonly IContextMenuSettingsService _contextMenuSettingsService;
+    private readonly PerforceService _perforceService;
     private ThemeMode _originalTheme;
     private bool _originalIsCompactMode;
     private bool _originalAutoRefreshEnabled;
@@ -131,6 +133,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private bool _originalStartMinimizedToTray;
     private TrayCloseBehavior _originalTrayCloseBehavior;
     private TrayMinimizeBehavior _originalTrayMinimizeBehavior;
+    private bool _originalNativeLoggingEnabled;
+    private bool _originalIncludeRawNativePayloads;
     private ContextMenuSettings _workingContextMenuSettings = new();
     private string _originalContextMenuSettingsJson = "{}";
 
@@ -338,6 +342,16 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// </summary>
     [Reactive] private TrayMinimizeBehavior _trayMinimizeBehavior = TrayMinimizeBehavior.MinimizeToTaskbar;
 
+    /// <summary>
+    /// Whether native Perforce diagnostics are enabled.
+    /// </summary>
+    [Reactive] private bool _nativeLoggingEnabled;
+
+    /// <summary>
+    /// Whether raw native payloads are included in diagnostics output.
+    /// </summary>
+    [Reactive] private bool _includeRawNativePayloads;
+
     // Original values for merge change tracking
     private bool _originalUseP4Merge;
     private string _originalExternalMergeApplication = string.Empty;
@@ -444,6 +458,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     public SettingsDialogViewModel(
         UserSettings userSettings, 
         IAutoRefreshService autoRefreshService,
+        PerforceService perforceService,
         IContextMenuRegistry contextMenuRegistry,
         IContextMenuSettingsService contextMenuSettingsService,
         INotificationService notificationService, 
@@ -452,6 +467,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     {
         _userSettings = userSettings;
         _autoRefreshService = autoRefreshService;
+        _perforceService = perforceService;
         _contextMenuRegistry = contextMenuRegistry;
         _contextMenuSettingsService = contextMenuSettingsService;
         _originalTheme = userSettings.Theme;
@@ -465,6 +481,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalStartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
         _originalTrayCloseBehavior = userSettings.SystemTray?.CloseBehavior ?? TrayCloseBehavior.MinimizeToTray;
         _originalTrayMinimizeBehavior = userSettings.SystemTray?.MinimizeBehavior ?? TrayMinimizeBehavior.MinimizeToTaskbar;
+        _originalNativeLoggingEnabled = userSettings.NativeLogging?.IsEnabled ?? false;
+        _originalIncludeRawNativePayloads = userSettings.NativeLogging?.IncludeRawPayloads ?? false;
         _originalUseExternalDiff = userSettings.ExternalDiff.UseExternalDiff;
         _originalExternalDiffApplication = userSettings.ExternalDiff.Application;
         _originalExternalDiffArguments = userSettings.ExternalDiff.Arguments;
@@ -488,6 +506,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         StartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
         TrayCloseBehavior = userSettings.SystemTray?.CloseBehavior ?? TrayCloseBehavior.MinimizeToTray;
         TrayMinimizeBehavior = userSettings.SystemTray?.MinimizeBehavior ?? TrayMinimizeBehavior.MinimizeToTaskbar;
+        NativeLoggingEnabled = userSettings.NativeLogging?.IsEnabled ?? false;
+        IncludeRawNativePayloads = userSettings.NativeLogging?.IncludeRawPayloads ?? false;
         UseExternalDiff = userSettings.ExternalDiff.UseExternalDiff;
         ExternalDiffApplication = userSettings.ExternalDiff.Application;
         ExternalDiffArguments = userSettings.ExternalDiff.Arguments;
@@ -556,6 +576,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
 
+        this.WhenAnyValue(x => x.NativeLoggingEnabled, x => x.IncludeRawNativePayloads)
+            .Skip(1)
+            .Subscribe(_ => UpdateHasChanges());
+
         this.WhenAnyValue(x => x.SelectedContextMenuContext)
             .Subscribe(_ => ReloadContextMenuCommands());
     }
@@ -580,6 +604,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      (StartMinimizedToTray != _originalStartMinimizedToTray) ||
                      (TrayCloseBehavior != _originalTrayCloseBehavior) ||
                      (TrayMinimizeBehavior != _originalTrayMinimizeBehavior) ||
+                     (NativeLoggingEnabled != _originalNativeLoggingEnabled) ||
+                     (IncludeRawNativePayloads != _originalIncludeRawNativePayloads) ||
                      !string.Equals(currentContextMenuSettingsJson, _originalContextMenuSettingsJson, StringComparison.Ordinal);
     }
 
@@ -742,13 +768,18 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalStartMinimizedToTray = StartMinimizedToTray;
         _originalTrayCloseBehavior = TrayCloseBehavior;
         _originalTrayMinimizeBehavior = TrayMinimizeBehavior;
+        _userSettings.NativeLogging.IsEnabled = NativeLoggingEnabled;
+        _userSettings.NativeLogging.IncludeRawPayloads = IncludeRawNativePayloads;
+        _originalNativeLoggingEnabled = NativeLoggingEnabled;
+        _originalIncludeRawNativePayloads = IncludeRawNativePayloads;
+        _perforceService.ConfigureNativeLogging(NativeLoggingEnabled, IncludeRawNativePayloads);
         _userSettings.ContextMenus = _workingContextMenuSettings.Clone();
         _originalContextMenuSettingsJson = System.Text.Json.JsonSerializer.Serialize(_workingContextMenuSettings);
 
         _userSettings.Save();
         HasChanges = false;
-        _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}", 
-            SelectedTheme?.Mode, AutoRefreshEnabled, AutoRefreshIntervalMinutes, DefaultPageSize, FontScale, UseExternalDiff, UseP4Merge);
+        _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}, NativeLogging: {NativeLoggingEnabled}, RawNativePayloads: {IncludeRawNativePayloads}", 
+            SelectedTheme?.Mode, AutoRefreshEnabled, AutoRefreshIntervalMinutes, DefaultPageSize, FontScale, UseExternalDiff, UseP4Merge, NativeLoggingEnabled, IncludeRawNativePayloads);
         
         return base.OnOKAsync();
     }

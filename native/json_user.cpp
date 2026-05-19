@@ -1,4 +1,5 @@
 #include "json_user.h"
+#include "native_logging.h"
 
 void
 JsonProgress::Emit(bool done, int fail)
@@ -7,6 +8,20 @@ JsonProgress::Emit(bool done, int fail)
     {
         return;
     }
+
+    native_logging::Logf(
+        native_logging::Level::Debug,
+        "JsonProgress",
+        _requestId,
+        "emit type=%d units=%d current=%ld total=%ld fileSize=%lld done=%d fail=%d desc=%s",
+        _progressType,
+        _units,
+        _current,
+        _total,
+        _fileSize,
+        done ? 1 : 0,
+        fail,
+        _description.c_str());
 
     std::string buf;
     buf.reserve(256);
@@ -31,8 +46,8 @@ JsonProgress::Emit(bool done, int fail)
     _sink->InvokeProgress(buf.c_str());
 }
 
-JsonProgress::JsonProgress(int progressType, std::shared_ptr<CallbackSink> sink, long long fileSize)
-    : _sink(std::move(sink)), _progressType(progressType), _fileSize(fileSize)
+JsonProgress::JsonProgress(uint64_t requestId, int progressType, std::shared_ptr<CallbackSink> sink, long long fileSize)
+    : _sink(std::move(sink)), _requestId(requestId), _progressType(progressType), _fileSize(fileSize)
 {
 }
 
@@ -85,9 +100,17 @@ void JsonUser::AddEsc(const char* key, char level)
     _buf += "\",";
 }
 
-CallbackSink::CallbackSink(P4OutputCb outputCb, P4ProgressCb progressCb, P4InputCb inputCb, void* userData)
-    : _outputCb(outputCb), _progressCb(progressCb), _inputCb(inputCb), _userData(userData)
+CallbackSink::CallbackSink(uint64_t requestId, P4OutputCb outputCb, P4ProgressCb progressCb, P4InputCb inputCb, void* userData)
+    : _requestId(requestId), _outputCb(outputCb), _progressCb(progressCb), _inputCb(inputCb), _userData(userData)
 {
+    native_logging::Logf(
+        native_logging::Level::Debug,
+        "CallbackSink",
+        _requestId,
+        "created hasOutput=%d hasProgress=%d hasInput=%d",
+        _outputCb != nullptr ? 1 : 0,
+        _progressCb != nullptr ? 1 : 0,
+        _inputCb != nullptr ? 1 : 0);
 }
 
 bool CallbackSink::BeginInvoke()
@@ -95,6 +118,7 @@ bool CallbackSink::BeginInvoke()
     std::lock_guard<std::mutex> lock(_mutex);
     if (!_accepting)
     {
+        native_logging::Log(native_logging::Level::Warning, "CallbackSink", _requestId, "callback rejected because sink is stopping");
         return false;
     }
 
@@ -126,6 +150,11 @@ bool CallbackSink::HasInput() const
     return _inputCb != nullptr;
 }
 
+uint64_t CallbackSink::RequestId() const
+{
+    return _requestId;
+}
+
 void CallbackSink::InvokeOutput(const char* utf8Json)
 {
     if (!_outputCb || !BeginInvoke())
@@ -133,6 +162,9 @@ void CallbackSink::InvokeOutput(const char* utf8Json)
         return;
     }
 
+    ++_outputInvokeCount;
+    native_logging::Logf(native_logging::Level::Debug, "CallbackSink", _requestId, "InvokeOutput count=%llu", static_cast<unsigned long long>(_outputInvokeCount));
+    native_logging::LogPayload(native_logging::Level::Debug, "CallbackSink", _requestId, "output", utf8Json);
     _outputCb(utf8Json, _userData);
     EndInvoke();
 }
@@ -144,6 +176,9 @@ void CallbackSink::InvokeProgress(const char* utf8Json)
         return;
     }
 
+    ++_progressInvokeCount;
+    native_logging::Logf(native_logging::Level::Debug, "CallbackSink", _requestId, "InvokeProgress count=%llu", static_cast<unsigned long long>(_progressInvokeCount));
+    native_logging::LogPayload(native_logging::Level::Debug, "CallbackSink", _requestId, "progress", utf8Json);
     _progressCb(utf8Json, _userData);
     EndInvoke();
 }
@@ -160,6 +195,8 @@ void CallbackSink::InvokeInput(char* buffer, int maxLen)
         return;
     }
 
+    ++_inputInvokeCount;
+    native_logging::Logf(native_logging::Level::Info, "CallbackSink", _requestId, "input callback requested maxLen=%d", maxLen);
     _inputCb(buffer, maxLen, _userData);
     EndInvoke();
 }
@@ -167,15 +204,25 @@ void CallbackSink::InvokeInput(char* buffer, int maxLen)
 void CallbackSink::StopAndWait()
 {
     std::unique_lock<std::mutex> lock(_mutex);
+    native_logging::Logf(native_logging::Level::Info, "CallbackSink", _requestId, "StopAndWait begin inFlight=%d", _inFlight);
     _accepting = false;
     _cv.wait(lock, [this] { return _inFlight == 0; });
+    native_logging::Logf(
+        native_logging::Level::Info,
+        "CallbackSink",
+        _requestId,
+        "StopAndWait complete output=%llu progress=%llu input=%llu",
+        static_cast<unsigned long long>(_outputInvokeCount),
+        static_cast<unsigned long long>(_progressInvokeCount),
+        static_cast<unsigned long long>(_inputInvokeCount));
 }
 
-JsonUser::JsonUser(P4OutputCb cb, void* ud, P4ProgressCb progressCb, P4InputCb inputCb)
-    : _sink(std::make_shared<CallbackSink>(cb, progressCb, inputCb, ud))
+JsonUser::JsonUser(uint64_t requestId, P4OutputCb cb, void* ud, P4ProgressCb progressCb, P4InputCb inputCb)
+    : _sink(std::make_shared<CallbackSink>(requestId, cb, progressCb, inputCb, ud))
 {
     _buf.reserve(256);
     SetQuiet();
+    native_logging::Log(native_logging::Level::Debug, "JsonUser", requestId, "constructed");
 }
 
 JsonUser::~JsonUser()
@@ -203,7 +250,7 @@ ClientProgress* JsonUser::CreateProgress(int progressType, P4INT64 fileSize)
         return nullptr;
     }
 
-    return new JsonProgress(progressType, _sink, static_cast<long long>(fileSize));
+    return new JsonProgress(_sink->RequestId(), progressType, _sink, static_cast<long long>(fileSize));
 }
 
 ClientProgress* JsonUser::CreateProgress(int progressType)
@@ -213,7 +260,7 @@ ClientProgress* JsonUser::CreateProgress(int progressType)
         return nullptr;
     }
 
-    return new JsonProgress(progressType, _sink);
+    return new JsonProgress(_sink->RequestId(), progressType, _sink);
 }
 
 void JsonUser::OutputInfo(char level, const char* data)

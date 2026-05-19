@@ -5,6 +5,7 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using B4U.Perforce.Models;
+using Serilog;
 
 namespace B4U.Perforce.Native;
 
@@ -70,6 +71,12 @@ public sealed class PerforceConnection : IDisposable
        // Connection Pool API
        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
        public static extern IntPtr p4_pool_create();
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern void p4_configure_logging(
+           int enabled,
+           int includePayloads,
+           string? logFilePath);
 
        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
        public static extern int p4_pool_run_async(
@@ -242,37 +249,53 @@ public sealed class PerforceConnection : IDisposable
 
    /* =======  callback plumbing  ================================= */
 
-   public sealed class CallbackState
+   internal sealed class CallbackState
    {
        public readonly List<JsonElement> Sink;
        public readonly List<string> Warnings;
        private readonly Action<Exception> _signalError;
        private readonly Action<PerforceProgressUpdate>? _signalProgress;
+       private readonly PerforceNativeCommandLogger? _nativeLogger;
 
        public CallbackState(
            List<JsonElement> sink,
            List<string> warnings,
            Action<Exception> signalError,
-           Action<PerforceProgressUpdate>? signalProgress = null)
+           Action<PerforceProgressUpdate>? signalProgress = null,
+           PerforceNativeCommandLogger? nativeLogger = null)
        {
            Sink = sink;
            Warnings = warnings;
            _signalError = signalError;
            _signalProgress = signalProgress;
+           _nativeLogger = nativeLogger;
        }
 
-       public void Error(Exception ex) => _signalError(ex);
+       public void Error(Exception ex)
+       {
+           _nativeLogger?.LogCallbackException(ex, "managed-callback");
+           _signalError(ex);
+       }
 
        public void Warning(string message)
        {
            if (!string.IsNullOrWhiteSpace(message))
            {
                Warnings.Add(message);
+               _nativeLogger?.LogWarning(message);
            }
        }
 
-       public void Progress(PerforceProgressUpdate update) => _signalProgress?.Invoke(update);
-   }
+       public void RecordOutputEnvelope(string? code, string payload) => _nativeLogger?.LogOutputEnvelope(code, payload);
+
+       public void Progress(PerforceProgressUpdate update, string payload)
+       {
+           _nativeLogger?.LogProgressUpdate(update, payload);
+           _signalProgress?.Invoke(update);
+       }
+
+       public void InputRequested() => _nativeLogger?.LogInputRequested();
+    }
 
    public static void Callback(IntPtr jsonUtf8, IntPtr userData)
    {
@@ -288,6 +311,7 @@ public sealed class PerforceConnection : IDisposable
            using var doc = JsonDocument.Parse(json);
            var root = doc.RootElement;
            string code = root.GetProperty("code").GetString() ?? "";
+           state.RecordOutputEnvelope(code, json);
 
            switch (code)
            {
@@ -407,7 +431,7 @@ public sealed class PerforceConnection : IDisposable
                payload = data;
            }
            
-           state.Progress(new PerforceProgressUpdate
+           var update = new PerforceProgressUpdate
            {
                Type = payload.TryGetProperty("type", out JsonElement type) ? ParseInt(type) : 0,
                Units = payload.TryGetProperty("units", out JsonElement units) ? ParseInt(units) : 0,
@@ -419,7 +443,9 @@ public sealed class PerforceConnection : IDisposable
                Description = payload.TryGetProperty("description", out JsonElement description)
                    ? description.GetString() ?? string.Empty
                    : string.Empty
-           });
+           };
+
+           state.Progress(update, json);
        }
        catch (Exception ex)
        {
@@ -451,6 +477,8 @@ public sealed class PerforceConnection : IDisposable
 public class PerforceConnectionPool : IDisposable
 {
     private readonly IntPtr _poolHandle;
+    private readonly ILogger _logger;
+    private readonly PerforceNativeLoggingOptions _nativeLoggingOptions;
     private bool _disposed = false;
 
     /// <summary>
@@ -459,8 +487,10 @@ public class PerforceConnectionPool : IDisposable
     /// </summary>
     private readonly ConcurrentDictionary<Guid, ulong> _activeNativeRequests = new();
 
-    public PerforceConnectionPool()
+    public PerforceConnectionPool(ILogger logger, PerforceNativeLoggingOptions nativeLoggingOptions)
     {
+        _logger = logger;
+        _nativeLoggingOptions = nativeLoggingOptions;
         _poolHandle = PerforceConnection.Native.p4_pool_create();
         if (_poolHandle == IntPtr.Zero)
             throw new InvalidOperationException("Failed to create connection pool");
@@ -503,6 +533,10 @@ public class PerforceConnectionPool : IDisposable
     private PerforceCommandResult InvokePooledCommand(
         string nativeEntryPointName,
         Guid commandId,
+        string port,
+        string user,
+        string client,
+        string cmd,
         string[] args,
         Action<PerforceProgressUpdate>? progressHandler,
         Func<NativeArgumentArray, NativeCallbackRegistration, ulong, int> invokeNative,
@@ -512,11 +546,20 @@ public class PerforceConnectionPool : IDisposable
     {
         ThrowIfDisposed();
 
+        var nativeCommandLogger = new PerforceNativeCommandLogger(
+            _logger,
+            _nativeLoggingOptions,
+            commandId,
+            nativeEntryPointName,
+            PerforceNativeCommandLogger.BuildCommandText(cmd, args),
+            PerforceNativeCommandLogger.BuildConnectionKey(port, user, client));
         using var nativeArgs = new NativeArgumentArray(args);
-        using var callback = new NativeCallbackRegistration(progressHandler);
+        using var callback = new NativeCallbackRegistration(progressHandler, nativeCommandLogger);
         using var requestRegistration = new NativeRequestRegistration(_activeNativeRequests, commandId);
 
+        nativeCommandLogger.LogStart();
         int rc = invokeNative(nativeArgs, callback, requestRegistration.NativeRequestId);
+        nativeCommandLogger.LogInvokeReturned(rc);
         if (supportsCancellation && rc == -2)
         {
             throw new OperationCanceledException("Command was cancelled by user");
@@ -584,13 +627,19 @@ public class PerforceConnectionPool : IDisposable
         public Exception? CapturedException => _capturedException;
         public IntPtr UserData => (IntPtr)_handle;
 
-        public NativeCallbackRegistration(Action<PerforceProgressUpdate>? progressHandler = null)
+        private readonly PerforceNativeCommandLogger? _nativeLogger;
+
+        public NativeCallbackRegistration(
+            Action<PerforceProgressUpdate>? progressHandler = null,
+            PerforceNativeCommandLogger? nativeLogger = null)
         {
+            _nativeLogger = nativeLogger;
             var state = new PerforceConnection.CallbackState(
                 Results,
                 Warnings,
                 ex => _capturedException = ex,
-                progressHandler);
+                progressHandler,
+                nativeLogger);
             _handle = GCHandle.Alloc(state);
         }
 
@@ -600,6 +649,7 @@ public class PerforceConnectionPool : IDisposable
             {
                 try
                 {
+                    _nativeLogger?.LogInputRequested();
                     string input = inputProvider();
                     byte[] bytes = System.Text.Encoding.UTF8.GetBytes(input);
                     int copyLen = Math.Min(bytes.Length, maxLen - 1);
@@ -617,6 +667,7 @@ public class PerforceConnectionPool : IDisposable
 
         public void Dispose()
         {
+            _nativeLogger?.LogCompletion(Results.Count, Warnings.Count, _capturedException);
             if (_handle.IsAllocated)
             {
                 _handle.Free();
@@ -815,6 +866,10 @@ public class PerforceConnectionPool : IDisposable
         return InvokePooledCommand(
             nativeEntryPointName: nameof(PerforceConnection.Native.p4_pool_run_async_ex),
             commandId: commandId,
+            port: port,
+            user: user,
+            client: client,
+            cmd: cmd,
             args: args,
             progressHandler: null,
             invokeNative: (nativeArgs, callback, nativeRequestId) => PerforceConnection.Native.p4_pool_run_async_ex(
@@ -860,6 +915,10 @@ public class PerforceConnectionPool : IDisposable
         return InvokePooledCommand(
             nativeEntryPointName: nameof(PerforceConnection.Native.p4_pool_run_async_with_progress_ex),
             commandId: commandId,
+            port: port,
+            user: user,
+            client: client,
+            cmd: cmd,
             args: args,
             progressHandler: progressHandler,
             invokeNative: (nativeArgs, callback, nativeRequestId) => PerforceConnection.Native.p4_pool_run_async_with_progress_ex(
@@ -1005,6 +1064,10 @@ public class PerforceConnectionPool : IDisposable
         return InvokePooledCommand(
             nativeEntryPointName: nameof(PerforceConnection.Native.p4_pool_run_raw_async_ex),
             commandId: commandId,
+            port: port,
+            user: user,
+            client: client,
+            cmd: cmd,
             args: args,
             progressHandler: null,
             invokeNative: (nativeArgs, callback, nativeRequestId) => PerforceConnection.Native.p4_pool_run_raw_async_ex(
@@ -1113,6 +1176,10 @@ public class PerforceConnectionPool : IDisposable
         return InvokePooledCommand(
             nativeEntryPointName: nameof(PerforceConnection.Native.p4_pool_run_with_input_async),
             commandId: Guid.Empty,
+            port: port,
+            user: user,
+            client: client,
+            cmd: cmd,
             args: args,
             progressHandler: null,
             invokeNative: (nativeArgs, callback, _) =>

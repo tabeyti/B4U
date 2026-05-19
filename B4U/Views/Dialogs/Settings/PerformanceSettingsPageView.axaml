@@ -52,6 +52,37 @@
                     <TextBlock Text="minutes" VerticalAlignment="Center"/>
                 </StackPanel>
             </Grid>
+
+            <Separator Margin="0,6,0,6"/>
+
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
+                    <TextBlock Text="Native Perforce diagnostics" Classes="Subtitle"/>
+                    <TextBlock Text="Log native command lifecycle and callback activity to help diagnose sync and progress hangs."
+                                Classes="Tertiary"
+                                TextWrapping="Wrap"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" Grid.Row="0"
+                              IsChecked="{Binding NativeLoggingEnabled}"
+                              VerticalAlignment="Center"
+                              OnContent=""
+                              OffContent=""/>
+
+                <StackPanel Grid.Column="0"
+                            Grid.ColumnSpan="2"
+                            Grid.Row="1"
+                            Spacing="4"
+                            Margin="0,12,0,0"
+                            IsEnabled="{Binding NativeLoggingEnabled}">
+                    <CheckBox Content="Include raw native JSON payloads"
+                              IsChecked="{Binding IncludeRawNativePayloads}"/>
+                    <TextBlock Text="Raw payload logging is much noisier, but it captures the exact callback envelopes coming from the native bridge."
+                                Classes="Tertiary"
+                                TextWrapping="Wrap"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                </StackPanel>
+            </Grid>
         </StackPanel>
     </Border>
 </UserControl>

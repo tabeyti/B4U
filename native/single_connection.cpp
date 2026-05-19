@@ -66,7 +66,7 @@ p4_run_impl(P4Handle h, const char* cmd, int argc,
     auto* ctx = static_cast<P4ClientCtx*>(h);
     std::lock_guard<std::mutex> lock(ctx->runMtx);
 
-    JsonUser ju(cb, ud);
+    JsonUser ju(0, cb, ud);
     ctx->api.SetArgv(argc, const_cast<char* const*>(argv));
     ctx->api.Run(cmd, &ju);
     return 0;

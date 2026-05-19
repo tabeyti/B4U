@@ -130,6 +130,14 @@ public partial class App : Application
             ApplyFontScale(userSettings.FontScale);
         }
 
+        var perforceService = Locator.Current.GetService<PerforceService>();
+        if (userSettings?.NativeLogging != null && perforceService != null)
+        {
+            perforceService.ConfigureNativeLogging(
+                userSettings.NativeLogging.IsEnabled,
+                userSettings.NativeLogging.IncludeRawPayloads);
+        }
+
         var uiCustomizationService = Locator.Current.GetService<IUiCustomizationService>();
         uiCustomizationService?.ApplyOverrides();
 
@@ -169,7 +177,12 @@ public partial class App : Application
 
         // Set our logs folder path environment variable for Serilog to use within
         // it's file sink configuration.
+        Directory.CreateDirectory(LogsFolderPath);
         Environment.SetEnvironmentVariable("LOGSFOLDER", LogsFolderPath);
+        Environment.SetEnvironmentVariable("B4U_NATIVE_LOG_DIR", LogsFolderPath);
+        Environment.SetEnvironmentVariable("B4U_NATIVE_LOG_FILE", Path.Combine(LogsFolderPath, "native-perforce.log"));
+        Environment.SetEnvironmentVariable("B4U_NATIVE_LOG_ENABLED", "0");
+        Environment.SetEnvironmentVariable("B4U_NATIVE_LOG_INCLUDE_PAYLOADS", "0");
 
         try
         {
@@ -259,6 +272,14 @@ public partial class App : Application
         if (authService != null && perforceService != null)
         {
             authService.Initialize(perforceService);
+            var userSettings = Locator.Current.GetService<UserSettings>();
+            if (userSettings?.NativeLogging != null)
+            {
+                perforceService.ConfigureNativeLogging(
+                    userSettings.NativeLogging.IsEnabled,
+                    userSettings.NativeLogging.IncludeRawPayloads);
+            }
+
             Log.Logger.Information("Perforce authentication service initialized");
         }
         else

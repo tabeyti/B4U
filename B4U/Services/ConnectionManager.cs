@@ -45,7 +45,7 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
     {
         _logger = logger;
         _appState = appState;
-        _connectionPool = new PerforceConnectionPool();
+        _connectionPool = new PerforceConnectionPool(logger, perforceService.NativeLoggingOptions);
         _perforceService = perforceService;
         _userSettings = userSettings;
 

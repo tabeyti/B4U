@@ -452,6 +452,9 @@ public sealed class PerforceAuthenticationFunctionalTests
         public Task ShowIconEditorDialogAsync() =>
             throw new NotSupportedException();
 
+        public Task<B4U.Models.Onboarding.OnboardingCompletionResult?> ShowOnboardingDialogAsync(bool isStartup, int initialStepIndex = 0) =>
+            throw new NotSupportedException();
+
         public Task<string?> ShowOpenFileDialogAsync(string title, IReadOnlyList<string>? filters = null) =>
             throw new NotSupportedException();
 

@@ -400,6 +400,7 @@ namespace B4U.Services
                 var viewModel = new SettingsDialogViewModel(
                     _userSettings,
                     autoRefreshService,
+                    _perforceService,
                     contextMenuRegistry,
                     contextMenuSettingsService,
                     _notificationService,

@@ -118,6 +118,7 @@ $sourceFiles = @(
     "perforce_native.cpp",
     "perforce_native_shared.cpp",
     "json_user.cpp",
+    "native_logging.cpp",
     "single_connection.cpp",
     "ticket_utils.cpp",
     "pool.cpp"

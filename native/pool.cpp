@@ -1,9 +1,11 @@
 #include "pool.h"
 
 #include "json_user.h"
+#include "native_logging.h"
 
 #include <algorithm>
 #include <chrono>
+#include <sstream>
 #include <stdexcept>
 
 namespace
@@ -125,6 +127,7 @@ size_t DetermineWorkerCount()
 
 void SignalCancelled(const PendingRequest& request)
 {
+    native_logging::Log(native_logging::Level::Warning, "Pool", request.requestId, "signalling managed cancellation");
     if (!request.callback)
     {
         return;
@@ -146,6 +149,27 @@ std::vector<std::string> BuildArgs(int argc, const char* const* argv)
     return args;
 }
 
+std::string BuildArgsSummary(const std::vector<std::string>& args)
+{
+    if (args.empty())
+    {
+        return "<none>";
+    }
+
+    std::ostringstream stream;
+    for (size_t i = 0; i < args.size(); ++i)
+    {
+        if (i > 0)
+        {
+            stream << ' ';
+        }
+
+        stream << args[i];
+    }
+
+    return stream.str();
+}
+
 void FinalizeConnection(std::unique_ptr<PooledConnection> connection)
 {
     if (!connection)
@@ -163,6 +187,15 @@ void FinalizeConnection(std::unique_ptr<PooledConnection> connection)
 
 std::unique_ptr<PooledConnection> CreateConnection(const PendingRequest& request)
 {
+    native_logging::Logf(
+        native_logging::Level::Info,
+        "Pool",
+        request.requestId,
+        "CreateConnection begin port=%s user=%s client=%s raw=%d",
+        request.port.c_str(),
+        request.user.c_str(),
+        request.client.c_str(),
+        request.useRawOutput ? 1 : 0);
     auto connection = std::make_unique<PooledConnection>(request.connectionKey, !request.useRawOutput);
 
     if (!request.port.empty())
@@ -193,10 +226,19 @@ std::unique_ptr<PooledConnection> CreateConnection(const PendingRequest& request
     connection->api.Init(&connection->initErr);
     if (connection->initErr.Test())
     {
+        StrBuf errorText;
+        connection->initErr.Fmt(&errorText, EF_PLAIN);
+        native_logging::Logf(
+            native_logging::Level::Error,
+            "Pool",
+            request.requestId,
+            "CreateConnection init failed: %s",
+            errorText.Text());
         return nullptr;
     }
 
     connection->isInitialized = true;
+    native_logging::Log(native_logging::Level::Info, "Pool", request.requestId, "CreateConnection success");
     return connection;
 }
 
@@ -224,9 +266,11 @@ struct P4ConnectionPool
 
     P4ConnectionPool()
     {
+        native_logging::Log(native_logging::Level::Info, "Pool", 0, "creating native connection pool");
         P4Libraries::Initialize(P4LIBRARIES_INIT_ALL, &librariesInitErr);
         if (librariesInitErr.Test())
         {
+            native_logging::Log(native_logging::Level::Error, "Pool", 0, "failed to initialize Perforce libraries");
             throw std::runtime_error("Failed to initialize Perforce libraries for connection pool");
         }
 
@@ -238,10 +282,13 @@ struct P4ConnectionPool
         {
             workerThreads.emplace_back(&P4ConnectionPool::ProcessRequests, this);
         }
+
+        native_logging::Logf(native_logging::Level::Info, "Pool", 0, "connection pool created workerCount=%zu", workerCount);
     }
 
     ~P4ConnectionPool()
     {
+        native_logging::Log(native_logging::Level::Info, "Pool", 0, "destroying native connection pool");
         shutdown = true;
         queueCv.notify_all();
         capacityCv.notify_all();
@@ -285,6 +332,8 @@ struct P4ConnectionPool
             P4Libraries::Shutdown(P4LIBRARIES_INIT_ALL, &shutdownErr);
             librariesInitialized = false;
         }
+
+        native_logging::Log(native_logging::Level::Info, "Pool", 0, "native connection pool destroyed");
     }
 
     std::vector<std::shared_ptr<ConnectionBucket>> SnapshotBuckets()
@@ -328,6 +377,14 @@ struct P4ConnectionPool
         std::unique_lock<std::mutex> capacityLock(capacityMutex);
         while (!shutdown && !request.cancelled.load() && (liveHandleCount + reservedHandleCount) >= MaxTotalHandles)
         {
+            native_logging::Logf(
+                native_logging::Level::Debug,
+                "Pool",
+                request.requestId,
+                "waiting for global capacity live=%zu reserved=%zu max=%zu",
+                liveHandleCount,
+                reservedHandleCount,
+                MaxTotalHandles);
             capacityCv.wait_for(capacityLock, WaitPollInterval);
         }
 
@@ -337,6 +394,13 @@ struct P4ConnectionPool
         }
 
         ++reservedHandleCount;
+        native_logging::Logf(
+            native_logging::Level::Debug,
+            "Pool",
+            request.requestId,
+            "reserved global handle slot live=%zu reserved=%zu",
+            liveHandleCount,
+            reservedHandleCount);
         return true;
     }
 
@@ -378,6 +442,14 @@ struct P4ConnectionPool
     {
         CheckedOutConnection checkedOut;
         checkedOut.bucket = GetOrCreateBucket(request);
+        native_logging::Logf(
+            native_logging::Level::Info,
+            "Pool",
+            request.requestId,
+            "checkout start key=%s command=%s args=%s",
+            request.connectionKey.c_str(),
+            request.command.c_str(),
+            BuildArgsSummary(request.args).c_str());
 
         while (!shutdown)
         {
@@ -395,15 +467,38 @@ struct P4ConnectionPool
                     checkedOut.connection = std::move(checkedOut.bucket->idleConnections.back());
                     checkedOut.bucket->idleConnections.pop_back();
                     ++checkedOut.bucket->inUseCount;
+                    native_logging::Logf(
+                        native_logging::Level::Info,
+                        "Pool",
+                        request.requestId,
+                        "reused idle connection handleCount=%zu inUse=%zu idle=%zu",
+                        checkedOut.bucket->handleCount,
+                        checkedOut.bucket->inUseCount,
+                        checkedOut.bucket->idleConnections.size());
                     return checkedOut;
                 }
 
                 if ((checkedOut.bucket->handleCount + checkedOut.bucket->creatingCount) < MaxHandlesPerKey)
                 {
                     ++checkedOut.bucket->creatingCount;
+                    native_logging::Logf(
+                        native_logging::Level::Debug,
+                        "Pool",
+                        request.requestId,
+                        "creating new connection bucketHandles=%zu creating=%zu",
+                        checkedOut.bucket->handleCount,
+                        checkedOut.bucket->creatingCount);
                 }
                 else
                 {
+                    native_logging::Logf(
+                        native_logging::Level::Debug,
+                        "Pool",
+                        request.requestId,
+                        "waiting for bucket capacity handleCount=%zu inUse=%zu creating=%zu",
+                        checkedOut.bucket->handleCount,
+                        checkedOut.bucket->inUseCount,
+                        checkedOut.bucket->creatingCount);
                     checkedOut.bucket->cv.wait_for(bucketLock, WaitPollInterval);
                     continue;
                 }
@@ -425,6 +520,7 @@ struct P4ConnectionPool
             std::unique_ptr<PooledConnection> connection = CreateConnection(request);
             if (!connection)
             {
+                native_logging::Log(native_logging::Level::Error, "Pool", request.requestId, "CreateConnection failed");
                 ReleaseReservedHandleSlot();
                 std::lock_guard<std::mutex> bucketLock(checkedOut.bucket->mutex);
                 if (checkedOut.bucket->creatingCount > 0)
@@ -460,6 +556,13 @@ struct P4ConnectionPool
             }
 
             PromoteReservedHandleSlot();
+            native_logging::Logf(
+                native_logging::Level::Info,
+                "Pool",
+                request.requestId,
+                "created new connection cancelledBeforeReturn=%d bucketHandleCount=%zu",
+                cancelledBeforeReturn ? 1 : 0,
+                checkedOut.bucket->handleCount);
 
             if (cancelledBeforeReturn)
             {
@@ -490,6 +593,15 @@ struct P4ConnectionPool
 
         bucket->idleConnections.push_back(std::move(connection));
         bucket->cv.notify_one();
+        native_logging::Logf(
+            native_logging::Level::Debug,
+            "Pool",
+            0,
+            "returned connection key=%s handleCount=%zu inUse=%zu idle=%zu",
+            bucket->connectionKey.c_str(),
+            bucket->handleCount,
+            bucket->inUseCount,
+            bucket->idleConnections.size());
     }
 
     void DiscardConnection(const std::shared_ptr<ConnectionBucket>& bucket, std::unique_ptr<PooledConnection> connection)
@@ -519,6 +631,14 @@ struct P4ConnectionPool
 
         FinalizeConnection(std::move(connection));
         ReleaseLiveHandleSlot();
+        native_logging::Logf(
+            native_logging::Level::Warning,
+            "Pool",
+            0,
+            "discarded connection key=%s handleCount=%zu inUse=%zu",
+            bucket->connectionKey.c_str(),
+            bucket->handleCount,
+            bucket->inUseCount);
     }
 
     int ExecuteRequest(PendingRequest& request)
@@ -537,11 +657,18 @@ struct P4ConnectionPool
 
         CancellableKeepAlive keepAlive(&request.cancelled);
         checkedOut.connection->api.SetBreak(&keepAlive);
+        native_logging::Logf(
+            native_logging::Level::Info,
+            "Pool",
+            request.requestId,
+            "api.Run begin command=%s args=%s",
+            request.command.c_str(),
+            BuildArgsSummary(request.args).c_str());
 
         // Keep JsonUser (and its callback sink) alive only for the Run call, and ensure
         // its destructor has drained in-flight callbacks before any connection teardown.
         {
-            JsonUser ju(request.callback, request.userData, request.progressCallback, request.inputCallback);
+            JsonUser ju(request.requestId, request.callback, request.userData, request.progressCallback, request.inputCallback);
 
             std::vector<char*> argv;
             argv.reserve(request.args.size());
@@ -553,6 +680,12 @@ struct P4ConnectionPool
             checkedOut.connection->api.SetArgv(static_cast<int>(argv.size()), argv.data());
             checkedOut.connection->api.Run(request.command.c_str(), &ju);
         }
+        native_logging::Logf(
+            native_logging::Level::Info,
+            "Pool",
+            request.requestId,
+            "api.Run end cancelled=%d",
+            request.cancelled.load() ? 1 : 0);
 
         if (request.cancelled.load())
         {
@@ -587,6 +720,14 @@ struct P4ConnectionPool
                 requestQueue.pop();
             }
 
+            native_logging::Logf(
+                native_logging::Level::Info,
+                "Pool",
+                request->requestId,
+                "dequeued request command=%s key=%s",
+                request->command.c_str(),
+                request->connectionKey.c_str());
+
             int result = 0;
             try
             {
@@ -604,8 +745,14 @@ struct P4ConnectionPool
                     }
                 }
             }
+            catch (const std::exception& ex)
+            {
+                native_logging::Logf(native_logging::Level::Error, "Pool", request->requestId, "ExecuteRequest threw std::exception: %s", ex.what());
+                result = -1;
+            }
             catch (...)
             {
+                native_logging::Log(native_logging::Level::Error, "Pool", request->requestId, "ExecuteRequest threw unknown exception");
                 result = -1;
             }
 
@@ -615,12 +762,23 @@ struct P4ConnectionPool
             }
 
             request->result.set_value(result);
+            native_logging::Logf(native_logging::Level::Info, "Pool", request->requestId, "request completed result=%d", result);
         }
     }
 };
 
 int EnqueueRequest(P4ConnectionPool* pool, std::unique_ptr<PendingRequest> request)
 {
+    native_logging::Logf(
+        native_logging::Level::Info,
+        "Pool",
+        request->requestId,
+        "enqueue request command=%s key=%s hasProgress=%d hasInput=%d raw=%d",
+        request->command.c_str(),
+        request->connectionKey.c_str(),
+        request->progressCallback != nullptr ? 1 : 0,
+        request->inputCallback != nullptr ? 1 : 0,
+        request->useRawOutput ? 1 : 0);
     auto future = request->result.get_future();
 
     {
@@ -783,10 +941,12 @@ int p4_pool_cancel_impl(P4PoolHandle poolHandle, uint64_t requestId)
     auto it = pool->activeRequests.find(requestId);
     if (it == pool->activeRequests.end())
     {
+        native_logging::Logf(native_logging::Level::Warning, "Pool", requestId, "cancel requested but request not found");
         return -1;
     }
 
     it->second->cancelled = true;
+    native_logging::Log(native_logging::Level::Warning, "Pool", requestId, "cancel flag set");
     return 0;
 }
 

@@ -117,6 +117,11 @@ namespace B4U.Configuration
         public OnboardingSettings Onboarding { get; set; } = new();
 
         /// <summary>
+        /// Diagnostics settings for native Perforce command execution.
+        /// </summary>
+        public NativeLoggingSettings NativeLogging { get; set; } = new();
+
+        /// <summary>
         /// Settings for visibility and ordering of context menu commands.
         /// </summary>
         public ContextMenuSettings ContextMenus { get; set; } = new();
@@ -222,6 +227,7 @@ namespace B4U.Configuration
             TopBarAnimation = userSettings.TopBarAnimation?.Clone() ?? new TopBarAnimationSettings();
             SystemTray = userSettings.SystemTray?.Clone() ?? new SystemTraySettings();
             Onboarding = userSettings.Onboarding?.Clone() ?? new OnboardingSettings();
+            NativeLogging = userSettings.NativeLogging?.Clone() ?? new NativeLoggingSettings();
             ContextMenus = userSettings.ContextMenus?.Clone() ?? new ContextMenuSettings();
         }
 

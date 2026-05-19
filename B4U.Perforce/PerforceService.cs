@@ -25,6 +25,7 @@ public class PerforceService
     internal ILogger Logger => _logger;
     internal JsonSerializerOptions SerializerOptions => JsonOptions;
     internal PerforceConnectionPool ConnectionPool => _connectionPool;
+    public PerforceNativeLoggingOptions NativeLoggingOptions { get; } = new();
 
     private readonly PerforceConnectionPool _connectionPool;
     private readonly PerforceCommandTextFormatter _commandTextFormatter;
@@ -61,7 +62,7 @@ public class PerforceService
     public PerforceService(ILogger logger)
     {
         _logger = logger;
-        _connectionPool = new PerforceConnectionPool();
+        _connectionPool = new PerforceConnectionPool(_logger, NativeLoggingOptions);
         _commandTextFormatter = new PerforceCommandTextFormatter();
 
         var nativeBaseExecutor = new NativePerforceCommandExecutor(_connectionPool);
@@ -87,6 +88,44 @@ public class PerforceService
             _commandTextFormatter,
             EmitCommandStarted,
             EmitCommandCompleted);
+    }
+
+    /// <summary>
+    /// Updates runtime native logging behavior for the Perforce bridge.
+    /// </summary>
+    public void ConfigureNativeLogging(bool enabled, bool includeRawPayloads)
+    {
+        NativeLoggingOptions.Enabled = enabled;
+        NativeLoggingOptions.IncludeRawPayloads = includeRawPayloads;
+        Environment.SetEnvironmentVariable("B4U_NATIVE_LOG_ENABLED", enabled ? "1" : "0");
+        Environment.SetEnvironmentVariable("B4U_NATIVE_LOG_INCLUDE_PAYLOADS", includeRawPayloads ? "1" : "0");
+
+        string? nativeLogFile = Environment.GetEnvironmentVariable("B4U_NATIVE_LOG_FILE");
+        try
+        {
+            PerforceConnection.Native.p4_configure_logging(
+                enabled ? 1 : 0,
+                includeRawPayloads ? 1 : 0,
+                nativeLogFile);
+        }
+        catch (DllNotFoundException ex)
+        {
+            _logger.Warning(ex, "Native Perforce logging could not be configured because the native library was not found");
+        }
+        catch (EntryPointNotFoundException ex)
+        {
+            _logger.Warning(ex, "Native Perforce logging could not be configured because the native library does not expose p4_configure_logging");
+        }
+        catch (BadImageFormatException ex)
+        {
+            _logger.Warning(ex, "Native Perforce logging could not be configured because the native library could not be loaded");
+        }
+
+        _logger.Information(
+            "Native Perforce logging configured. Enabled={Enabled}, IncludeRawPayloads={IncludeRawPayloads}, NativeLogFile={NativeLogFile}",
+            enabled,
+            includeRawPayloads,
+            nativeLogFile);
     }
 
     /// <summary>

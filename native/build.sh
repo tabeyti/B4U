@@ -111,6 +111,7 @@ source_files=(
     "${SCRIPT_DIR}/perforce_native.cpp"
     "${SCRIPT_DIR}/perforce_native_shared.cpp"
     "${SCRIPT_DIR}/json_user.cpp"
+    "${SCRIPT_DIR}/native_logging.cpp"
     "${SCRIPT_DIR}/single_connection.cpp"
     "${SCRIPT_DIR}/ticket_utils.cpp"
     "${SCRIPT_DIR}/pool.cpp"
