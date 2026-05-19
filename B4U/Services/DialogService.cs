@@ -1068,10 +1068,26 @@ namespace B4U.Services
             {
                 _logger.Debug("Showing onboarding dialog (startup: {IsStartup}, step: {Step})", isStartup, initialStepIndex);
 
+                var onboardingConnectionManagerViewModel = new ConnectionManagerViewModel(_logger, _notificationService, _connectionManager, this)
+                {
+                    IsEmbeddedHost = true
+                };
+
+                var onboardingExternalToolsViewModel = new ExternalToolsViewModel(
+                    _logger,
+                    _notificationService,
+                    Locator.Current.GetService<IExternalToolService>()!,
+                    this)
+                {
+                    IsEmbeddedHost = true
+                };
+
                 var viewModel = new OnboardingDialogViewModel(
                     _logger,
                     _notificationService,
-                    new ConnectionManagerViewModel(_logger, _notificationService, _connectionManager, this),
+                    _userSettings,
+                    onboardingConnectionManagerViewModel,
+                    onboardingExternalToolsViewModel,
                     Locator.Current.GetService<IDocumentationService>()!,
                     isStartup,
                     initialStepIndex);

@@ -3,15 +3,23 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:dialogs="using:B4U.ViewModels.Dialogs"
+             xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              x:Class="B4U.Views.Dialogs.OnboardingDialogView"
+             x:Name="Root"
              x:DataType="dialogs:OnboardingDialogViewModel"
              mc:Ignorable="d"
-             d:DesignWidth="900"
-             d:DesignHeight="620"
-             MinWidth="860"
-             MinHeight="580"
+             d:DesignWidth="1024"
+             d:DesignHeight="769"
+             Width="1024"
+             Height="768"
              Background="{DynamicResource AppBrush.Surface.AppPrimary}">
+
+    <UserControl.Styles>
+        <Style Selector="u|SelectionListItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+    </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,*,Auto"
           ColumnDefinitions="*"
@@ -19,44 +27,76 @@
           RowSpacing="12">
         <Border Grid.Row="0"
                 CornerRadius="8"
-                Padding="12"
-                Background="{DynamicResource AppBrush.Surface.Primary}">
+                Padding="12">
             <Grid ColumnDefinitions="Auto,*,Auto"
                   ColumnSpacing="10">
-                <i:Icon Grid.Column="0"
-                        Value="{DynamicResource AppIcon.Status.Help}"
-                        FontSize="{DynamicResource AppVar.FontSize.H4}"
-                        Foreground="{DynamicResource AppBrush.Info}" />
-                <StackPanel Grid.Column="1"
-                            Spacing="4">
+                 <Image Source="/Assets/icon.ico"
+                        Width="32"
+                        VerticalAlignment="Center"
+                        Grid.Column="0"
+                        Opacity="0.8"
+                        Margin="0,0,10,0" />
+                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                     <TextBlock Text="Welcome To B4U"
                                FontSize="{DynamicResource AppVar.FontSize.H5}"
                                FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding CurrentStepTitle}"
-                               Classes="Tertiary" />
+                    <TextBlock Text="{Binding CurrentStepTitle}" Classes="Tertiary" />
                 </StackPanel>
-                <Button Grid.Column="2"
-                        Theme="{DynamicResource BorderlessButton}"
-                        Command="{Binding SkipCommand}"
-                        Content="Skip" />
             </Grid>
         </Border>
 
         <Grid Grid.Row="1"
-              ColumnDefinitions="220,*"
+              ColumnDefinitions="260,*"
               ColumnSpacing="12">
             <Border Grid.Column="0"
                     Background="{DynamicResource AppBrush.Surface.Primary}"
                     CornerRadius="8"
                     Padding="10">
-                <ListBox ItemsSource="{Binding Steps}"
-                         SelectedIndex="{Binding StepIndex, Mode=TwoWay}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="x:String">
-                            <TextBlock Text="{Binding .}" />
+                <u:SelectionList ItemsSource="{Binding Steps}"
+                                 SelectedItem="{Binding SelectedStep}">
+                    <u:SelectionList.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Vertical" HorizontalAlignment="Stretch"/>
+                        </ItemsPanelTemplate>
+                    </u:SelectionList.ItemsPanel>
+                    <u:SelectionList.Indicator>
+                        <Border Padding="0"
+                                Opacity=".5"
+                                HorizontalAlignment="Stretch"
+                                Background="{DynamicResource SystemAccentColor}"/>
+                    </u:SelectionList.Indicator>
+                    <u:SelectionList.ItemTemplate>
+                        <DataTemplate x:DataType="dialogs:OnboardingStepViewModel">
+                            <Border Padding="8"
+                                    CornerRadius="6"
+                                    HorizontalAlignment="Stretch">
+                                <Grid ColumnDefinitions="Auto,*,Auto"
+                                      ColumnSpacing="8">
+                                    <i:Icon Grid.Column="0"
+                                            Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                            FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                            VerticalAlignment="Top"
+                                            Foreground="{DynamicResource AppBrush.Accent.Interactive}" />
+                                    <StackPanel Grid.Column="1"
+                                                Spacing="2">
+                                        <TextBlock Text="{Binding Title}"
+                                                   FontWeight="SemiBold"
+                                                   Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}" />
+                                        <TextBlock Text="{Binding Description}"
+                                                   TextWrapping="Wrap"
+                                                   Classes="Tertiary" />
+                                    </StackPanel>
+                                    <i:Icon Grid.Column="2"
+                                            HorizontalAlignment="Right"
+                                            Value="{Binding StatusIconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                            Foreground="{Binding StatusIconKey, Converter={StaticResource IconStatusBrushConverter}}"
+                                            FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                            VerticalAlignment="Top" />
+                                </Grid>
+                            </Border>
                         </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                    </u:SelectionList.ItemTemplate>
+                </u:SelectionList>
             </Border>
 
             <Border Grid.Column="1"
@@ -70,30 +110,138 @@
                                FontWeight="SemiBold" />
 
                     <Grid Grid.Row="1">
-                        <StackPanel Spacing="8"
+                        <!--Welcome step-->
+                        <StackPanel Spacing="10"
                                     IsVisible="{Binding IsWelcomeStep}">
-                            <TextBlock Text="B4U is a modern desktop client for Perforce workflows." />
-                            <TextBlock Text="This setup helps you connect, learn the shell, and find docs quickly." />
+                            <TextBlock Text="Import your P4V setup, verify connection details, and learn where core workflows live." />
+                            <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
+                                    CornerRadius="8"
+                                    Padding="12">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="Jump To Step"
+                                               FontWeight="SemiBold" />
+                                    <ItemsControl ItemsSource="{Binding QuickJumpSteps}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="dialogs:OnboardingStepViewModel">
+                                                <Button Content="{Binding Title}"
+                                                        Margin="5"
+                                                        Command="{Binding DataContext.SelectStepCommand, ElementName=Root}"
+                                                        CommandParameter="{Binding .}"
+                                                        HorizontalAlignment="Left" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="8">
+                                <Button Content="Start Setup"
+                                        Classes="Primary"
+                                        Command="{Binding StartSetupCommand}" />
+                                <Button Content="Open Quick Start"
+                                        Command="{Binding OpenQuickStartCommand}" />
+                            </StackPanel>
                         </StackPanel>
 
+                        <!--Connection step-->
                         <StackPanel Spacing="10"
-                                    IsVisible="{Binding IsConnectStep}">
-                            <TextBlock Text="Connection setup" FontWeight="SemiBold" />
-                            <TextBlock Text="Create or import a Perforce connection before continuing." />
+                                    IsVisible="{Binding IsConnectionStep}">
+                            <TextBlock Text="Already using P4V? Import recent connections and workspaces from ApplicationSettings.xml." />
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="8">
+                                <Button Content="Import P4V Connections"
+                                        Classes="Primary"
+                                        Command="{Binding ImportConnectionsFromP4VCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding ActiveConnectionDisplay, StringFormat='Active connection: {0}'}"
+                                       Classes="Tertiary" />
+                            <TextBlock Text="{Binding SavedConnectionCount, StringFormat='Saved connections: {0}'}"
+                                       Classes="Tertiary" />
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                           VerticalScrollBarVisibility="Auto">
                                 <ContentControl Content="{Binding ConnectionManager}" />
                             </ScrollViewer>
                         </StackPanel>
 
+                        <!--External Tools step-->
+                        <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsExternalToolsStep}">                            
+                            <StackPanel Grid.Row="0" Orientation="Vertical" Spacing="8">
+                                <TextBlock Text="Import P4V customtools.xml and tune your tool actions before finishing setup." />
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="8">
+                                    <Button Content="Import P4V Custom Tools"
+                                            Classes="Primary"
+                                            Command="{Binding ImportExternalToolsFromP4VCommand}" />
+                                    <Button Content="Add Tool"
+                                            Command="{Binding AddExternalToolCommand}" />
+                                    <Button Content="Skip External Tools"
+                                            Command="{Binding SkipExternalToolsCommand}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding ExternalToolCount, StringFormat='Current tool count: {0}'}"
+                                            Classes="Tertiary" />
+                            </StackPanel>
+                            <ContentControl Grid.Row="1"
+                                            Margin="0 10 0 0"
+                                            MinHeight="0"
+                                            Content="{Binding ExternalTools}" />
+                        </Grid>
+
+                        <!--Settings Import-->
+                        <StackPanel Spacing="10" IsVisible="{Binding IsSettingsImportsStep}">
+                            <TextBlock Text="Import external diff and merge defaults for P4Merge in one step." />
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="8">
+                                <Button Content="Import P4 Diff/Merge Settings"
+                                        Classes="Primary"
+                                        Command="{Binding ImportDiffMergeSettingsCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding DiffMergeImportSummary}"
+                                       Classes="Tertiary"
+                                       TextWrapping="Wrap" />
+                            <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
+                                    CornerRadius="8"
+                                    Padding="10">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Planned: Context menu profile import" />
+                                    <TextBlock Text="Planned: Refresh behavior profile import" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!--Guided Help-->
+                        <StackPanel Spacing="10"
+                                    IsVisible="{Binding IsGuidedHelpStep}">
+                            <TextBlock Text="Use these docs to learn the shell and core workflows." />
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="8">
+                                <Button Content="Open Quick Start"
+                                        Command="{Binding OpenQuickStartCommand}" />
+                                <Button Content="Open Tools Guide"
+                                        Command="{Binding OpenToolsGuideCommand}" />
+                                <Button Content="Open Features Guide"
+                                        Command="{Binding OpenFeaturesGuideCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+
                         <StackPanel Spacing="10"
                                     IsVisible="{Binding IsFinishStep}">
-                            <TextBlock Text="You're ready to start." />
+                            <TextBlock Text="You are ready to start."
+                                       FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding ActiveConnectionDisplay, StringFormat='Active connection: {0}'}"
+                                       Classes="Tertiary" />
+                            <TextBlock Text="{Binding SavedConnectionCount, StringFormat='Saved connections: {0}'}"
+                                       Classes="Tertiary" />
+                            <TextBlock Text="{Binding ExternalToolCount, StringFormat='External tools: {0}'}"
+                                       Classes="Tertiary" />
                             <CheckBox Content="Start guided shell tour when available"
                                       IsChecked="{Binding StartGuidedTour, Mode=TwoWay}" />
-                            <Button Content="Open Quick Start"
-                                    Command="{Binding OpenQuickStartCommand}"
-                                    HorizontalAlignment="Left" />
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="8">
+                                <Button Content="Open Quick Start"
+                                        Command="{Binding OpenQuickStartCommand}" />
+                                <Button Content="Open Features Guide"
+                                        Command="{Binding OpenFeaturesGuideCommand}" />
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </Grid>

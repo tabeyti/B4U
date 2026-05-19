@@ -1,6 +1,10 @@
 using System.Collections.ObjectModel;
 using System;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
+using B4U.Common;
+using B4U.Configuration;
 using B4U.Models.Onboarding;
 using B4U.Services.Base;
 using B4U.ViewModels.Dialogs.Base;
@@ -17,11 +21,17 @@ namespace B4U.ViewModels.Dialogs;
 public partial class OnboardingDialogViewModel : DialogViewModelBase
 {
     private readonly IDocumentationService _documentationService;
-    public ConnectionManagerViewModel ConnectionManager { get; }
+    private readonly UserSettings _userSettings;
+    private bool _externalToolsSkipped;
+    private bool _diffMergeSettingsImported;
 
-    [Reactive] private int _stepIndex;
+    public ConnectionManagerViewModel ConnectionManager { get; }
+    public ExternalToolsViewModel ExternalTools { get; }
+
+    [Reactive] private OnboardingStepViewModel _selectedStep = null!;
     [Reactive] private bool _startGuidedTour;
     [Reactive] private bool _showOnStartup;
+    [Reactive] private string _diffMergeImportSummary = "Not imported yet.";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OnboardingDialogViewModel"/> class.
@@ -29,35 +39,56 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     public OnboardingDialogViewModel(
         ILogger logger,
         INotificationService notificationService,
+        UserSettings userSettings,
         ConnectionManagerViewModel connectionManagerViewModel,
+        ExternalToolsViewModel externalToolsViewModel,
         IDocumentationService documentationService,
         bool isStartup,
         int initialStepIndex = 0)
         : base(logger, notificationService)
     {
+        _userSettings = userSettings;
         ConnectionManager = connectionManagerViewModel;
+        ExternalTools = externalToolsViewModel;
         _documentationService = documentationService;
         ShowOnStartup = isStartup;
         Steps =
         [
-            "Welcome",
-            "Connect",
-            "Finish"
+            new OnboardingStepViewModel(OnboardingStepId.Welcome, "Welcome", "Overview and jump links", AppIconKeys.StatusHelp),
+            new OnboardingStepViewModel(OnboardingStepId.Connection, "Connection", "Import or add Perforce connections", AppIconKeys.ConnectionManager),
+            new OnboardingStepViewModel(OnboardingStepId.ExternalTools, "External Tools", "Import and edit P4V custom tools", AppIconKeys.ExternalTools),
+            new OnboardingStepViewModel(OnboardingStepId.SettingsImports, "Settings Imports", "Other import-ready settings", AppIconKeys.Settings),
+            new OnboardingStepViewModel(OnboardingStepId.GuidedHelp, "Guided Help", "Core shell and workflow map", AppIconKeys.StatusInfoOutline),
+            new OnboardingStepViewModel(OnboardingStepId.Finish, "Finish", "Summary and launch actions", AppIconKeys.StatusSuccessOutline)
         ];
 
-        StepIndex = Math.Clamp(initialStepIndex, 0, Steps.Count - 1);
+        QuickJumpSteps = new ObservableCollection<OnboardingStepViewModel>(Steps.Where(static step => step.Id != OnboardingStepId.Welcome));
+
+        SelectedStep = Steps[Math.Clamp(initialStepIndex, 0, Steps.Count - 1)];
+        this.WhenAnyValue(x => x.SelectedStep)
+            .Subscribe(_ => RefreshStepState());
         RefreshStepState();
     }
 
     /// <summary>
     /// Wizard steps.
     /// </summary>
-    public ObservableCollection<string> Steps { get; }
+    public ObservableCollection<OnboardingStepViewModel> Steps { get; }
+
+    /// <summary>
+    /// Welcome-page cards that jump directly into setup pages.
+    /// </summary>
+    public ObservableCollection<OnboardingStepViewModel> QuickJumpSteps { get; }
 
     /// <summary>
     /// Completion payload consumed by onboarding service.
     /// </summary>
     public OnboardingCompletionResult? Result { get; private set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the Back action is enabled.
+    /// </summary>
+    public int StepIndex => Math.Max(0, Steps.IndexOf(SelectedStep));
 
     /// <summary>
     /// Gets a value indicating whether the Back action is enabled.
@@ -72,27 +103,48 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     /// <summary>
     /// Gets a value indicating whether the wizard can finish.
     /// </summary>
-    public bool CanFinish => StepIndex == Steps.Count - 1;
+    public bool CanFinish => SelectedStep.Id == OnboardingStepId.Finish;
 
     /// <summary>
     /// Gets the current step title.
     /// </summary>
-    public string CurrentStepTitle => Steps[StepIndex];
+    public string CurrentStepTitle => SelectedStep.Title;
 
     /// <summary>
     /// Gets a value indicating whether the Welcome step is active.
     /// </summary>
-    public bool IsWelcomeStep => StepIndex == 0;
+    public bool IsWelcomeStep => SelectedStep.Id == OnboardingStepId.Welcome;
 
     /// <summary>
     /// Gets a value indicating whether the Connect step is active.
     /// </summary>
-    public bool IsConnectStep => StepIndex == 1;
+    public bool IsConnectionStep => SelectedStep.Id == OnboardingStepId.Connection;
 
     /// <summary>
     /// Gets a value indicating whether the Finish step is active.
     /// </summary>
-    public bool IsFinishStep => StepIndex == 2;
+    public bool IsExternalToolsStep => SelectedStep.Id == OnboardingStepId.ExternalTools;
+
+    /// <summary>
+    /// Gets a value indicating whether the Settings Imports step is active.
+    /// </summary>
+    public bool IsSettingsImportsStep => SelectedStep.Id == OnboardingStepId.SettingsImports;
+
+    /// <summary>
+    /// Gets a value indicating whether the Guided Help step is active.
+    /// </summary>
+    public bool IsGuidedHelpStep => SelectedStep.Id == OnboardingStepId.GuidedHelp;
+
+    /// <summary>
+    /// Gets a value indicating whether the Finish step is active.
+    /// </summary>
+    public bool IsFinishStep => SelectedStep.Id == OnboardingStepId.Finish;
+
+    public int SavedConnectionCount => ConnectionManager.Connections.Count;
+
+    public string ActiveConnectionDisplay => ConnectionManager.ActiveConnectionDisplay;
+
+    public int ExternalToolCount => ExternalTools.Tools.Count;
 
     /// <summary>
     /// Gets the action label for the primary button.
@@ -100,22 +152,32 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     public string PrimaryActionLabel => CanFinish ? "Finish" : "Next";
 
     [ReactiveCommand]
-    private void Back()
+    private async Task Back()
     {
         if (!CanGoBack)
         {
             return;
         }
 
-        StepIndex--;
+        if (!await PersistStepIfNeededAsync().ConfigureAwait(false))
+        {
+            return;
+        }
+
+        SelectedStep = Steps[StepIndex - 1];
         RefreshStepState();
     }
 
     [ReactiveCommand]
-    private void PrimaryAction()
+    private async Task PrimaryAction()
     {
         if (CanFinish)
         {
+            if (!await PersistStepIfNeededAsync().ConfigureAwait(false))
+            {
+                return;
+            }
+
             Result = new OnboardingCompletionResult
             {
                 Completed = true,
@@ -126,7 +188,12 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
             return;
         }
 
-        StepIndex++;
+        if (!await PersistStepIfNeededAsync().ConfigureAwait(false))
+        {
+            return;
+        }
+
+        SelectedStep = Steps[StepIndex + 1];
         RefreshStepState();
     }
 
@@ -147,15 +214,191 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         await _documentationService.OpenAsync("docfx/articles/quick-start.md");
     }
 
+    [ReactiveCommand]
+    private void StartSetup()
+    {
+        SelectedStep = GetStep(OnboardingStepId.Connection);
+        RefreshStepState();
+    }
+
+    [ReactiveCommand]
+    private void SelectStep(OnboardingStepViewModel? step)
+    {
+        if (step == null || ReferenceEquals(step, SelectedStep))
+        {
+            return;
+        }
+
+        SelectedStep = step;
+        RefreshStepState();
+    }
+
+    [ReactiveCommand]
+    private Task ImportConnectionsFromP4V()
+    {
+        ConnectionManager.ImportFromP4VCommand.Execute().Subscribe();
+        RefreshStepState();
+        return Task.CompletedTask;
+    }
+
+    [ReactiveCommand]
+    private Task ImportExternalToolsFromP4V()
+    {
+        ExternalTools.ImportFromP4VCommand.Execute().Subscribe();
+        _externalToolsSkipped = false;
+        RefreshStepState();
+        return Task.CompletedTask;
+    }
+
+    [ReactiveCommand]
+    private void AddExternalTool()
+    {
+        ExternalTools.AddToolCommand.Execute().Subscribe();
+        _externalToolsSkipped = false;
+        RefreshStepState();
+    }
+
+    [ReactiveCommand]
+    private void SkipExternalTools()
+    {
+        _externalToolsSkipped = true;
+        RefreshStepState();
+    }
+
+    [ReactiveCommand]
+    private async Task OpenToolsGuide()
+    {
+        await _documentationService.OpenAsync("docfx/articles/tools/README.md");
+    }
+
+    [ReactiveCommand]
+    private async Task OpenFeaturesGuide()
+    {
+        await _documentationService.OpenAsync("docfx/articles/features/README.md");
+    }
+
+    [ReactiveCommand]
+    private async Task OpenCommandLogGuide()
+    {
+        await _documentationService.OpenAsync("docfx/articles/features/command-log.md");
+    }
+
+    [ReactiveCommand]
+    private async Task ImportDiffMergeSettings()
+    {
+        string? detectedP4MergePath = DetectP4MergePath();
+        if (string.IsNullOrWhiteSpace(detectedP4MergePath))
+        {
+            await _notificationService.NotifyWarning("P4Merge executable was not auto-detected. Install P4Merge or configure paths manually in Settings.");
+            DiffMergeImportSummary = "P4Merge not found. No changes applied.";
+            return;
+        }
+
+        _userSettings.ExternalDiff.UseExternalDiff = true;
+        _userSettings.ExternalDiff.Application = detectedP4MergePath;
+        _userSettings.ExternalDiff.Arguments = "%1 %2";
+
+        _userSettings.ExternalMerge.UseP4Merge = true;
+        _userSettings.ExternalMerge.P4MergeToolPath = detectedP4MergePath;
+        _userSettings.ExternalMerge.Application = string.Empty;
+        _userSettings.ExternalMerge.Arguments = "%b %1 %2 %r";
+
+        _userSettings.Save();
+        _diffMergeSettingsImported = true;
+        DiffMergeImportSummary = $"Imported diff/merge settings using: {detectedP4MergePath}";
+        await _notificationService.NotifySuccess("Diff and merge settings imported from detected P4Merge path.");
+        RefreshStepState();
+    }
+
+    private OnboardingStepViewModel GetStep(OnboardingStepId id)
+    {
+        return Steps.First(step => step.Id == id);
+    }
+
+    private async Task<bool> PersistStepIfNeededAsync()
+    {
+        if (SelectedStep.Id != OnboardingStepId.ExternalTools)
+        {
+            return true;
+        }
+
+        return await ExternalTools.SaveAsync().ConfigureAwait(false);
+    }
+
     private void RefreshStepState()
     {
+        foreach (OnboardingStepViewModel step in Steps)
+        {
+            step.IsSelected = ReferenceEquals(step, SelectedStep);
+            step.IsComplete = IsStepComplete(step.Id);
+            step.StatusIconKey = GetStepStatusIconKey(step.Id, step.IsComplete);
+        }
+
         this.RaisePropertyChanged(nameof(CanGoBack));
         this.RaisePropertyChanged(nameof(CanGoNext));
         this.RaisePropertyChanged(nameof(CanFinish));
         this.RaisePropertyChanged(nameof(CurrentStepTitle));
         this.RaisePropertyChanged(nameof(PrimaryActionLabel));
+        this.RaisePropertyChanged(nameof(StepIndex));
         this.RaisePropertyChanged(nameof(IsWelcomeStep));
-        this.RaisePropertyChanged(nameof(IsConnectStep));
+        this.RaisePropertyChanged(nameof(IsConnectionStep));
+        this.RaisePropertyChanged(nameof(IsExternalToolsStep));
+        this.RaisePropertyChanged(nameof(IsSettingsImportsStep));
+        this.RaisePropertyChanged(nameof(IsGuidedHelpStep));
         this.RaisePropertyChanged(nameof(IsFinishStep));
+        this.RaisePropertyChanged(nameof(SavedConnectionCount));
+        this.RaisePropertyChanged(nameof(ActiveConnectionDisplay));
+        this.RaisePropertyChanged(nameof(ExternalToolCount));
+        this.RaisePropertyChanged(nameof(DiffMergeImportSummary));
+    }
+
+    private bool IsStepComplete(OnboardingStepId id)
+    {
+        return id switch
+        {
+            OnboardingStepId.Welcome => true,
+            OnboardingStepId.Connection => ConnectionManager.Connections.Count > 0,
+            OnboardingStepId.ExternalTools => _externalToolsSkipped || ExternalTools.Tools.Count > 0,
+            OnboardingStepId.SettingsImports => _diffMergeSettingsImported,
+            OnboardingStepId.GuidedHelp => StepIndex > Steps.IndexOf(GetStep(OnboardingStepId.GuidedHelp)),
+            OnboardingStepId.Finish => false,
+            _ => false
+        };
+    }
+
+    private string GetStepStatusIconKey(OnboardingStepId id, bool isComplete)
+    {
+        if (isComplete)
+        {
+            return AppIconKeys.StatusApproved;
+        }
+
+        if (id == OnboardingStepId.Connection || id == OnboardingStepId.SettingsImports)
+        {
+            return AppIconKeys.StatusAlert;
+        }
+
+        return AppIconKeys.StatusInfoOutline;
+    }
+
+    private static string? DetectP4MergePath()
+    {
+        string[] candidates =
+        [
+            @"C:\Program Files\Perforce\p4merge.exe",
+            @"C:\Program Files (x86)\Perforce\p4merge.exe",
+            @"C:\Program Files\Perforce\Helix Visual Client\p4merge.exe",
+            @"C:\Program Files (x86)\Perforce\Helix Visual Client\p4merge.exe"
+        ];
+
+        foreach (string candidate in candidates)
+        {
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 }

@@ -45,6 +45,7 @@
             <conv:BoolToStringConverter x:Key="BoolToStringConverter"/>
             <conv:BoolToIconConverter x:Key="BoolToIconConverter"/>
             <conv:IconResourceKeyConverter x:Key="IconResourceKeyConverter"/>
+            <conv:IconStatusBrushConverter x:Key="IconStatusBrushConverter"/>
             <conv:StringToBrushConverter x:Key="StringToBrushConverter"/>
             <ControlRecycling x:Key="ControlRecyclingKey" />
             

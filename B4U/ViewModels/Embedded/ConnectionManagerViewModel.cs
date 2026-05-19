@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
+using Avalonia;
 using B4U.Services;
 using B4U.Services.Base;
 using B4U.ViewModels;
@@ -31,6 +32,7 @@ public partial class ConnectionManagerViewModel : ViewModelBase
     [Reactive] private string? _statusMessage;
     [Reactive] private bool _isStatusError;
     [Reactive] private bool _isWorking;
+    [Reactive] private bool _isEmbeddedHost;
 
     /// <summary>
     /// Gets the live connection list managed by the connection manager service.
@@ -46,6 +48,16 @@ public partial class ConnectionManagerViewModel : ViewModelBase
     /// Gets a display string for the active connection.
     /// </summary>
     public string ActiveConnectionDisplay => ActiveConnection?.DisplayName ?? "None";
+
+    /// <summary>
+    /// Gets root margin used by host contexts such as onboarding.
+    /// </summary>
+    public Thickness RootMargin => IsEmbeddedHost ? new Thickness(0, 8, 0, 0) : new Thickness(0);
+
+    /// <summary>
+    /// Gets header spacing tuned for host context.
+    /// </summary>
+    public Thickness HeaderPadding => IsEmbeddedHost ? new Thickness(0, 6, 0, 10) : new Thickness(0, 0, 0, 4);
 
     /// <summary>
     /// Adds a new connection using the fields from the editor panel.
@@ -100,6 +112,13 @@ public partial class ConnectionManagerViewModel : ViewModelBase
 
         this.WhenAnyValue(x => x.SelectedConnection)
             .Subscribe(OnSelectedConnectionChanged);
+
+        this.WhenAnyValue(x => x.IsEmbeddedHost)
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(RootMargin));
+                this.RaisePropertyChanged(nameof(HeaderPadding));
+            });
 
         _connectionManager.WhenAnyValue(x => x.ActiveConnection)
             .Subscribe(_ =>
@@ -359,4 +378,5 @@ public partial class ConnectionManagerViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(ActiveConnection));
         this.RaisePropertyChanged(nameof(ActiveConnectionDisplay));
     }
+
 }

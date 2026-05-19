@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Svg.Skia;
@@ -60,6 +61,17 @@ public partial class ExternalToolsViewModel : ViewModelBase
     /// True while the content is persisting changes.
     /// </summary>
     [Reactive] private bool _isWorking;
+    [Reactive] private bool _isEmbeddedHost;
+
+    /// <summary>
+    /// Gets root margin used by host contexts such as onboarding.
+    /// </summary>
+    public Thickness RootMargin => IsEmbeddedHost ? new Thickness(0, 8, 0, 0) : new Thickness(0);
+
+    /// <summary>
+    /// Gets title spacing tuned for host context.
+    /// </summary>
+    public Thickness HeaderMargin => IsEmbeddedHost ? new Thickness(0, 6, 0, 14) : new Thickness(0, 0, 0, 20);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ExternalToolsViewModel"/> class.
@@ -86,6 +98,13 @@ public partial class ExternalToolsViewModel : ViewModelBase
 
         this.WhenAnyValue(x => x.SubmitOverrideTool)
             .Subscribe(_ => UpdateSubmitOverrideFlags());
+
+        this.WhenAnyValue(x => x.IsEmbeddedHost)
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(RootMargin));
+                this.RaisePropertyChanged(nameof(HeaderMargin));
+            });
 
         this.WhenAnyValue(
                 x => x.SelectedTool,
@@ -532,6 +551,7 @@ public partial class ExternalToolsViewModel : ViewModelBase
 
         return Task.FromResult(true);
     }
+
 }
 
 /// <summary>

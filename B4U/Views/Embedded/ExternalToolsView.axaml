@@ -9,62 +9,71 @@
     xmlns:conv="using:B4U.Converters"
     xmlns:u="https://irihi.tech/ursa"
     xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+    Padding="10"
+    CornerRadius="10"
     d:DesignHeight="650"
     d:DesignWidth="900"
     x:DataType="vm:ExternalToolsViewModel"
     mc:Ignorable="d">
 
-    <Grid RowDefinitions="Auto, *" Margin="0">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+    <Grid RowDefinitions="Auto, *">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="{Binding HeaderMargin}">
             <i:Icon Value="{DynamicResource AppIcon.Tool.Default}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="{DynamicResource SystemAccentColor}" />
             <TextBlock Text="External Tools" FontSize="{DynamicResource AppVar.FontSize.H5}" FontWeight="SemiBold" VerticalAlignment="Center" />
         </StackPanel>
 
-        <Grid Grid.Row="1" ColumnDefinitions="250, 16, *">
+        <Grid Grid.Row="1" ColumnDefinitions="250, 16, *" RowDefinitions="*">
             <Border Grid.Column="0"
                     BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
                     Background="{DynamicResource AppBrush.Surface.Primary}"
                     BorderThickness="1"
-                    CornerRadius="4">
+                    CornerRadius="4"
+                    MinHeight="0">
                 <Grid RowDefinitions="*, Auto, Auto">
-                    <ListBox Grid.Row="0"
-                             ItemsSource="{Binding Tools}"
-                             SelectedItem="{Binding SelectedTool}"
-                             Padding="4">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ExternalToolItemViewModel">
-                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="4">
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                        <ContentControl Content="{Binding}"
-                                                        IsVisible="{Binding HasCustomIcon}"
-                                                        Width="16" Height="16">
-                                            <ContentControl.ContentTemplate>
-                                                <DataTemplate x:DataType="vm:ExternalToolItemViewModel">
-                                                    <Image Source="{Binding IconSource}"
-                                                           Width="16" Height="16"
-                                                           Stretch="Uniform" />
-                                                </DataTemplate>
-                                            </ContentControl.ContentTemplate>
-                                        </ContentControl>
-                                        <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}" FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                                IsVisible="{Binding !HasCustomIcon}" />
-                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                                        <i:Icon Value="{DynamicResource AppIcon.Action.TogglePreview}" FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                                IsVisible="{Binding !IsEnabled}"
-                                                Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                                ToolTip.Tip="Disabled" />
-                                    </StackPanel>
-                                    <i:Icon Grid.Column="2"
-                                            Value="{DynamicResource AppIcon.Entity.Commit}"
-                                            FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                            Foreground="{DynamicResource SystemAccentColor}"
-                                            ToolTip.Tip="Submit Override"
-                                            IsVisible="{Binding IsSubmitOverride}"
-                                            VerticalAlignment="Center" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <ScrollViewer Grid.Row="0"
+                                  MinHeight="0"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <ListBox ItemsSource="{Binding Tools}"
+                                 SelectedItem="{Binding SelectedTool}"
+                                 Padding="4"
+                                 ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ExternalToolItemViewModel">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="4">
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                                            <ContentControl Content="{Binding}"
+                                                            IsVisible="{Binding HasCustomIcon}"
+                                                            Width="16" Height="16">
+                                                <ContentControl.ContentTemplate>
+                                                    <DataTemplate x:DataType="vm:ExternalToolItemViewModel">
+                                                        <Image Source="{Binding IconSource}"
+                                                               Width="16" Height="16"
+                                                               Stretch="Uniform" />
+                                                    </DataTemplate>
+                                                </ContentControl.ContentTemplate>
+                                            </ContentControl>
+                                            <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}" FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                                    IsVisible="{Binding !HasCustomIcon}" />
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                            <i:Icon Value="{DynamicResource AppIcon.Action.TogglePreview}" FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                                    IsVisible="{Binding !IsEnabled}"
+                                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                                    ToolTip.Tip="Disabled" />
+                                        </StackPanel>
+                                        <i:Icon Grid.Column="2"
+                                                Value="{DynamicResource AppIcon.Entity.Commit}"
+                                                FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                                Foreground="{DynamicResource SystemAccentColor}"
+                                                ToolTip.Tip="Submit Override"
+                                                IsVisible="{Binding IsSubmitOverride}"
+                                                VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </ScrollViewer>
 
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" Margin="4">
                         <Button Command="{Binding AddToolCommand}"
@@ -135,9 +144,11 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Column="2" Background="{DynamicResource AppBrush.Surface.Primary}" CornerRadius="4" Padding="10">
+            <Border Grid.Column="2" Background="{DynamicResource AppBrush.Surface.Primary}" CornerRadius="4" Padding="10" MinHeight="0">
                 <ScrollViewer Grid.Column="2"
-                              VerticalScrollBarVisibility="Visible"
+                              MinHeight="0"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
                               IsVisible="{Binding HasSelection}">
                     <u:Form LabelPosition="Top" Margin="0,0,8,0">
                         <u:FormItem Label="Name" IsRequired="True">
