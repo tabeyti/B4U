@@ -2,9 +2,9 @@ using System.Collections.ObjectModel;
 using System;
 using System.Threading.Tasks;
 using B4U.Models.Onboarding;
-using B4U.Services;
 using B4U.Services.Base;
 using B4U.ViewModels.Dialogs.Base;
+using B4U.ViewModels.Embedded;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
@@ -16,14 +16,12 @@ namespace B4U.ViewModels.Dialogs;
 /// </summary>
 public partial class OnboardingDialogViewModel : DialogViewModelBase
 {
-    private readonly ConnectionManager _connectionManager;
     private readonly IDocumentationService _documentationService;
-    private readonly bool _isStartup;
+    public ConnectionManagerViewModel ConnectionManager { get; }
 
     [Reactive] private int _stepIndex;
     [Reactive] private bool _startGuidedTour;
     [Reactive] private bool _showOnStartup;
-    [Reactive] private string _activeConnectionDisplay = "No active connection";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OnboardingDialogViewModel"/> class.
@@ -31,15 +29,14 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     public OnboardingDialogViewModel(
         ILogger logger,
         INotificationService notificationService,
-        ConnectionManager connectionManager,
+        ConnectionManagerViewModel connectionManagerViewModel,
         IDocumentationService documentationService,
         bool isStartup,
         int initialStepIndex = 0)
         : base(logger, notificationService)
     {
-        _connectionManager = connectionManager;
+        ConnectionManager = connectionManagerViewModel;
         _documentationService = documentationService;
-        _isStartup = isStartup;
         ShowOnStartup = isStartup;
         Steps =
         [
@@ -49,7 +46,6 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         ];
 
         StepIndex = Math.Clamp(initialStepIndex, 0, Steps.Count - 1);
-        RefreshConnectionDisplay();
         RefreshStepState();
     }
 
@@ -146,30 +142,9 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     }
 
     [ReactiveCommand]
-    private async Task OpenConnectionManager()
-    {
-        Result = new OnboardingCompletionResult
-        {
-            OpenConnectionManager = true,
-            ResumeStepIndex = StepIndex
-        };
-        DialogResult = false;
-        Close();
-        await Task.CompletedTask;
-    }
-
-    [ReactiveCommand]
     private async Task OpenQuickStart()
     {
         await _documentationService.OpenAsync("docfx/articles/quick-start.md");
-    }
-
-    private void RefreshConnectionDisplay()
-    {
-        ConnectionInfo? active = _connectionManager.ActiveConnection;
-        ActiveConnectionDisplay = active == null
-            ? "No active connection"
-            : $"{active.Name} ({active.User}@{active.Client})";
     }
 
     private void RefreshStepState()

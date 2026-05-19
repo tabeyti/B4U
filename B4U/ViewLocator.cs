@@ -12,10 +12,12 @@ using B4U.Views.Tools.Pending;
 using B4U.ViewModels.Tools.Pending;
 using B4U.ViewModels.Dialogs;
 using B4U.ViewModels.Dialogs.Base;
+using B4U.ViewModels.Embedded;
 using B4U.ViewModels.Tools.CodeReview;
 using B4U.ViewModels.Tools.MergeCopy;
 using B4U.Views.Dialogs;
 using B4U.Views.Dialogs.Base;
+using B4U.Views.Embedded;
 using B4U.Views.Tools.CodeReview;
 using B4U.Views.Tools.MergeCopy;
 
@@ -59,6 +61,12 @@ public partial class ViewLocator : IDataTemplate
         { typeof(ChangeGroupDialogViewModel), () => new ChangeGroupDialogView() },
         { typeof(PasswordDialogViewModel), () => new PasswordDialogView() },
         { typeof(ConnectionManagerDialogViewModel), () => new ConnectionManagerDialogView() },
+
+        // Embedded content
+        { typeof(ConnectionManagerViewModel), () => new ConnectionManagerView() },
+        { typeof(ExternalToolsViewModel), () => new ExternalToolsView() },
+        { typeof(WorkspaceEditorViewModel), () => new WorkspaceEditorView() },
+        { typeof(WorkspaceDetailsViewModel), () => new WorkspaceDetailsView() },
         
         // Icon Editor
         { typeof(IconEditorDialogViewModel), () => new IconEditorDialogView() },

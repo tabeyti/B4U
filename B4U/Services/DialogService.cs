@@ -11,6 +11,7 @@ using B4U.Services.Base;
 using B4U.ViewModels;
 using B4U.ViewModels.Dialogs;
 using B4U.ViewModels.Dialogs.Base;
+using B4U.ViewModels.Embedded;
 using B4U.ViewModels.Tools;
 using B4U.Views.Dialogs;
 using B4U.Views.Dialogs.Base;
@@ -432,7 +433,8 @@ namespace B4U.Services
             {
                 _logger.Debug("Showing connection manager dialog");
 
-                var viewModel = new ConnectionManagerDialogViewModel(_logger, _notificationService, _connectionManager, this);
+                var content = new ConnectionManagerViewModel(_logger, _notificationService, _connectionManager, this);
+                var viewModel = new ConnectionManagerDialogViewModel(_logger, _notificationService, content);
 
                 var options = new DialogOptions
                 {
@@ -550,7 +552,7 @@ namespace B4U.Services
                     viewModel,
                     options);
 
-                return viewModel.EditRequested;
+                return viewModel.Content.EditRequested;
             }
             catch (Exception ex)
             {
@@ -563,16 +565,13 @@ namespace B4U.Services
         {
             try
             {
-                var viewModel = new WorkspaceEditorDialogViewModel(_logger, _notificationService, defaultOwner, defaultHost);
+                var content = new WorkspaceEditorViewModel(defaultOwner, defaultHost);
+                var viewModel = new WorkspaceEditorDialogViewModel(_logger, _notificationService, content);
                 return await ShowOverlayDialogWithResultAsync<WorkspaceEditorDialogView, WorkspaceEditorDialogViewModel, WorkspaceEditorDialogResult?>(
                     viewModel,
                     "LocalHost",
                     CreateCenteredOverlayOptions("Create Workspace"),
-                    vm => new WorkspaceEditorDialogResult
-                    {
-                        IsConfirmed = true,
-                        WorkspaceSpec = vm.BuildSpec()
-                    }).ConfigureAwait(false);
+                    vm => vm.BuildResult()).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -585,21 +584,17 @@ namespace B4U.Services
         {
             try
             {
+                var content = new WorkspaceEditorViewModel(workspaceSpec.Owner, workspaceSpec.Host);
+                content.PopulateForEdit(workspaceSpec);
                 var viewModel = new WorkspaceEditorDialogViewModel(
                     _logger,
                     _notificationService,
-                    workspaceSpec.Owner,
-                    workspaceSpec.Host);
-                viewModel.PopulateForEdit(workspaceSpec);
+                    content);
                 return await ShowOverlayDialogWithResultAsync<WorkspaceEditorDialogView, WorkspaceEditorDialogViewModel, WorkspaceEditorDialogResult?>(
                     viewModel,
                     "LocalHost",
                     CreateCenteredOverlayOptions($"Edit Workspace: {workspaceSpec.Client}"),
-                    vm => new WorkspaceEditorDialogResult
-                    {
-                        IsConfirmed = true,
-                        WorkspaceSpec = vm.BuildSpec()
-                    }).ConfigureAwait(false);
+                    vm => vm.BuildResult()).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -705,11 +700,16 @@ namespace B4U.Services
                     return false;
                 }
 
-                var viewModel = new ExternalToolsDialogViewModel(
+                var content = new ExternalToolsViewModel(
                     _logger,
                     _notificationService,
                     externalToolService,
                     this);
+
+                var viewModel = new ExternalToolsDialogViewModel(
+                    _logger,
+                    _notificationService,
+                    content);
 
                 var options = new DialogOptions
                 {
@@ -1071,7 +1071,7 @@ namespace B4U.Services
                 var viewModel = new OnboardingDialogViewModel(
                     _logger,
                     _notificationService,
-                    _connectionManager,
+                    new ConnectionManagerViewModel(_logger, _notificationService, _connectionManager, this),
                     Locator.Current.GetService<IDocumentationService>()!,
                     isStartup,
                     initialStepIndex);

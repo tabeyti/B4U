@@ -1,0 +1,137 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Embedded"
+             xmlns:models="using:B4U.ViewModels"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             x:Class="B4U.Views.Embedded.ConnectionManagerView"
+             x:DataType="vm:ConnectionManagerViewModel"
+             mc:Ignorable="d"
+             d:DesignWidth="820"
+             d:DesignHeight="560"
+             Background="{DynamicResource AppBrush.Surface.AppPrimary}">
+
+    <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="2*,3*" Margin="0" ColumnSpacing="12" RowSpacing="12">
+        <Border Grid.Row="0" Grid.ColumnSpan="2"
+                Background="Transparent"
+                Padding="0,0,0,4"
+                CornerRadius="8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <i:Icon Value="{DynamicResource AppIcon.ConnectionManager}" FontSize="{DynamicResource AppVar.FontSize.H4}" Foreground="{DynamicResource SystemAccentColor}"/>
+                <TextBlock Text="Connection Manager" VerticalAlignment="Center"
+                           FontSize="{DynamicResource AppVar.FontSize.H5}" FontWeight="SemiBold" Classes="H1" />
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="1" Grid.Column="0"
+                Background="{DynamicResource AppBrush.Surface.Primary}"
+                Padding="12"
+                CornerRadius="8">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                <TextBlock Text="Saved Connections" Classes="Subtitle"/>
+
+                <ListBox Grid.Row="1"
+                         ItemsSource="{Binding Connections}"
+                         SelectedItem="{Binding SelectedConnection, Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:ConnectionInfo">
+                            <StackPanel Margin="0,2">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding Name}"
+                                               FontWeight="SemiBold"/>
+                                    <i:Icon Grid.Column="1"
+                                            Value="{DynamicResource AppIcon.Status.Approved}"
+                                            IsVisible="{Binding IsActive}"
+                                            FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                            Foreground="{DynamicResource AppBrush.Success}"
+                                            VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock Text="{Binding User}" Classes="Tertiary"/>
+                                <TextBlock Text="{Binding Port}" Classes="Tertiary"/>
+                                <TextBlock Text="{Binding Client}" Classes="Tertiary"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+                    <Button Content="Activate"
+                            Command="{Binding ActivateConnectionCommand}"
+                            Classes="Primary"
+                            MinWidth="90"/>
+                    <Button Content="Remove"
+                            Command="{Binding RemoveConnectionCommand}"
+                            MinWidth="90"/>
+                    <Button Command="{Binding ImportFromP4VCommand}"
+                            ToolTip.Tip="Import from P4V settings"
+                            Theme="{DynamicResource BorderlessButton}">
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Import}"
+                                FontSize="{DynamicResource AppVar.FontSize.H4}"
+                                Foreground="{DynamicResource AppBrush.Accent.Interactive}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Grid.Column="1"
+                Background="{DynamicResource AppBrush.Surface.Primary}"
+                Padding="12"
+                CornerRadius="8">
+            <StackPanel Spacing="10" HorizontalAlignment="Stretch">
+                <TextBlock Text="Connection Details" Classes="Subtitle"/>
+
+                <u:Form LabelPosition="Top">
+                    <u:FormItem Label="Name" IsRequired="True" HorizontalAlignment="Stretch">
+                        <TextBox Text="{Binding ConnectionName, Mode=TwoWay}"
+                                 PlaceholderText="Friendly connection name"
+                                 MinWidth="400"/>
+                    </u:FormItem>
+
+                    <u:FormItem Label="Server" IsRequired="True">
+                        <TextBox Text="{Binding Port, Mode=TwoWay}" PlaceholderText="ssl:server:1666"/>
+                    </u:FormItem>
+
+                    <u:FormItem Label="User" IsRequired="True">
+                        <TextBox Text="{Binding User, Mode=TwoWay}"/>
+                    </u:FormItem>
+
+                    <u:FormItem Label="Workspace" IsRequired="True">
+                        <TextBox Text="{Binding Client, Mode=TwoWay}"/>
+                    </u:FormItem>
+
+                    <u:FormItem Label="Password (optional)">
+                        <TextBox Text="{Binding Password, Mode=TwoWay}"
+                                 PasswordChar="*"
+                                 RevealPassword="False"/>
+                    </u:FormItem>
+                </u:Form>
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Test"
+                            Command="{Binding TestConnectionCommand}"
+                            MinWidth="90"/>
+                    <Button Content="Add"
+                            Command="{Binding AddConnectionCommand}"
+                            Classes="Primary"
+                            MinWidth="90"/>
+                    <Button Content="Update"
+                            Command="{Binding UpdateConnectionCommand}"
+                            IsEnabled="{Binding SelectedConnection, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            MinWidth="90"/>
+                </StackPanel>
+
+                <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
+                        Padding="8"
+                        CornerRadius="6"
+                        IsVisible="{Binding StatusMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="{Binding StatusMessage}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource AppBrush.Accent.Interactive}"/>
+                </Border>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -11,70 +11,12 @@
              d:DesignHeight="640"
              mc:Ignorable="d">
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="20" RowSpacing="12">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
-            <i:Icon Value="{DynamicResource AppIcon.Entity.Workspace}" FontSize="{DynamicResource AppVar.FontSize.H6}"
-					Foreground="{DynamicResource SystemAccentColor}"/>
-            <TextBlock Text="{Binding WorkspaceName}" FontSize="{DynamicResource AppVar.FontSize.H5}" FontWeight="SemiBold"/>
-        </StackPanel>
+    <Grid RowDefinitions="*,Auto" Margin="20" RowSpacing="12">
+        <ContentControl Content="{Binding Content}" />
 
-		<Border  Grid.Row="1" Background="{DynamicResource AppBrush.Surface.Primary}" Padding="20" CornerRadius="8">
-
-			<ScrollViewer VerticalScrollBarVisibility="Auto">
-				<u:Form LabelPosition="Top">
-					<u:FormItem Label="Owner">
-						<TextBox Text="{Binding Owner}" IsReadOnly="True"/>
-					</u:FormItem>
-					<u:FormItem Label="Host">
-						<TextBox Text="{Binding Host}" IsReadOnly="True"/>
-					</u:FormItem>
-					<u:FormItem Label="Root">
-						<TextBox Text="{Binding Root}" IsReadOnly="True"/>
-					</u:FormItem>
-					<u:FormItem Label="Stream">
-						<TextBox Text="{Binding Stream}" IsReadOnly="True"/>
-					</u:FormItem>
-					<u:FormItem Label="Options">
-						<ItemsControl ItemsSource="{Binding Options}">
-							<ItemsControl.ItemsPanel>
-								<ItemsPanelTemplate>
-									<WrapPanel ItemSpacing="8"/>
-								</ItemsPanelTemplate>
-							</ItemsControl.ItemsPanel>
-							<ItemsControl.ItemTemplate>
-								<DataTemplate x:DataType="x:String">
-									<Label Theme="{StaticResource TagLabel}"
-										   Classes="Solid Violet"
-										   Content="{Binding}"/>
-								</DataTemplate>
-							</ItemsControl.ItemTemplate>
-						</ItemsControl>
-						<!--<TextBox Text="{Binding Options}" IsReadOnly="True"/>-->
-					</u:FormItem>
-					<u:FormItem Label="Submit Options">
-						<TextBox Text="{Binding SubmitOptions}" IsReadOnly="True"/>
-					</u:FormItem>
-					<u:FormItem Label="Line End">
-						<TextBox Text="{Binding LineEnd}" IsReadOnly="True"/>
-					</u:FormItem>
-					<u:FormItem Label="Description">
-						<TextBox Text="{Binding Description}" IsReadOnly="True"
-								 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"
-								 VerticalContentAlignment="Top" Padding="5"/>
-					</u:FormItem>
-					<u:FormItem Label="View">
-						<TextBox Text="{Binding ViewText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="130" FontFamily="Consolas"
-								 VerticalContentAlignment="Top" Padding="5"/>
-					</u:FormItem>
-				</u:Form>
-			</ScrollViewer>
-		</Border>
-
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
             <Button Content="Close" Command="{Binding CancelCommand}" MinWidth="90" Classes="Tertiary"/>
             <Button Content="Edit" Command="{Binding EditCommand}" MinWidth="90" Classes="Primary"/>
         </StackPanel>
     </Grid>
 </UserControl>
-
-

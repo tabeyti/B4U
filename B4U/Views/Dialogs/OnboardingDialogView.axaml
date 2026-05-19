@@ -79,11 +79,11 @@
                         <StackPanel Spacing="10"
                                     IsVisible="{Binding IsConnectStep}">
                             <TextBlock Text="Connection setup" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding ActiveConnectionDisplay}" />
-                            <Button Content="Open Connection Manager"
-                                    Command="{Binding OpenConnectionManagerCommand}"
-                                    Classes="Primary"
-                                    HorizontalAlignment="Left" />
+                            <TextBlock Text="Create or import a Perforce connection before continuing." />
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                          VerticalScrollBarVisibility="Auto">
+                                <ContentControl Content="{Binding ConnectionManager}" />
+                            </ScrollViewer>
                         </StackPanel>
 
                         <StackPanel Spacing="10"

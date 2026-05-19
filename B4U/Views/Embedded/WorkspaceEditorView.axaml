@@ -1,0 +1,51 @@
+<UserControl Background="{DynamicResource AppBrush.Surface.AppPrimary}" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Embedded"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:conv="using:B4U.Converters"
+             x:Class="B4U.Views.Embedded.WorkspaceEditorView"
+             x:DataType="vm:WorkspaceEditorViewModel"
+             d:DesignWidth="560"
+             d:DesignHeight="460"
+             mc:Ignorable="d">
+
+    <Grid RowDefinitions="Auto,*" RowSpacing="12">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
+            <i:Icon Value="{Binding IsEditMode, Converter={StaticResource BoolToIconConverter},
+                                ConverterParameter=mdi-pencil|mdi-plus-circle}"
+                    FontSize="{DynamicResource AppVar.FontSize.H2}"
+                    Foreground="{DynamicResource SystemAccentColor}"/>
+            <TextBlock Text="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Edit Workspace|Create Workspace}"
+                       FontSize="{DynamicResource AppVar.FontSize.H5}"
+                       FontWeight="SemiBold"/>
+        </StackPanel>
+
+        <u:Form Grid.Row="1" LabelPosition="Top">
+            <u:FormItem Label="Workspace Name" IsRequired="True">
+                <TextBox Text="{Binding WorkspaceName}"
+                         IsReadOnly="{Binding IsEditMode}"
+                         MinWidth="400"/>
+            </u:FormItem>
+            <u:FormItem Label="Owner">
+                <TextBox Text="{Binding Owner}"/>
+            </u:FormItem>
+            <u:FormItem Label="Host">
+                <TextBox Text="{Binding Host}"/>
+            </u:FormItem>
+            <u:FormItem Label="Root" IsRequired="True">
+                <TextBox Text="{Binding Root}"/>
+            </u:FormItem>
+            <u:FormItem Label="Description">
+                <TextBox Text="{Binding Description}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         MinHeight="100"
+                         VerticalContentAlignment="Top"
+                         Padding="5"/>
+            </u:FormItem>
+        </u:Form>
+    </Grid>
+</UserControl>

@@ -1,77 +1,55 @@
 using B4U.Perforce.Records;
 using B4U.Services.Base;
 using B4U.ViewModels.Dialogs.Base;
-using ReactiveUI.SourceGenerators;
+using B4U.ViewModels.Embedded;
 using Serilog;
+using System;
 using System.Threading.Tasks;
 
 namespace B4U.ViewModels.Dialogs;
 
 /// <summary>
-/// Dialog for creating or editing a workspace spec.
+/// Dialog shell for the reusable workspace editor content.
 /// </summary>
 public partial class WorkspaceEditorDialogViewModel : DialogViewModelBase
 {
-    [Reactive] private bool _isEditMode;
-    [Reactive] private string _workspaceName = string.Empty;
-    [Reactive] private string _owner = string.Empty;
-    [Reactive] private string _host = string.Empty;
-    [Reactive] private string _root = string.Empty;
-    [Reactive] private string _description = string.Empty;
+    /// <summary>
+    /// Gets the embeddable workspace editor content.
+    /// </summary>
+    public WorkspaceEditorViewModel Content { get; }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WorkspaceEditorDialogViewModel"/> class.
+    /// </summary>
     public WorkspaceEditorDialogViewModel(
         ILogger logger,
         INotificationService notificationService,
-        string defaultOwner,
-        string defaultHost)
+        WorkspaceEditorViewModel content)
         : base(logger, notificationService)
     {
-        Owner = defaultOwner;
-        Host = defaultHost;
+        Content = content ?? throw new ArgumentNullException(nameof(content));
     }
 
-    public void PopulateForEdit(WorkspaceSpecRecord spec)
+    /// <summary>
+    /// Creates a dialog result from the current content state.
+    /// </summary>
+    public WorkspaceEditorDialogResult BuildResult()
     {
-        IsEditMode = true;
-        WorkspaceName = spec.Client;
-        Owner = spec.Owner;
-        Host = spec.Host;
-        Root = spec.Root;
-        Description = spec.Description;
-    }
-
-    public WorkspaceSpecRecord BuildSpec()
-    {
-        return new WorkspaceSpecRecord
+        return new WorkspaceEditorDialogResult
         {
-            Client = WorkspaceName.Trim(),
-            Owner = Owner.Trim(),
-            Host = Host.Trim(),
-            Root = Root.Trim(),
-            Description = Description ?? string.Empty
+            IsConfirmed = DialogResult == true,
+            WorkspaceSpec = Content.BuildSpec()
         };
     }
 
-    protected override Task<bool> ValidateAsync()
+    /// <inheritdoc />
+    protected override async Task<bool> OnOKAsync()
     {
-        if (string.IsNullOrWhiteSpace(WorkspaceName))
+        if (!await Content.ValidateAsync(_notificationService).ConfigureAwait(false))
         {
-            _ = _notificationService.NotifyWarning("Workspace name is required.");
-            return Task.FromResult(false);
+            return false;
         }
 
-        if (string.IsNullOrWhiteSpace(Root))
-        {
-            _ = _notificationService.NotifyWarning("Workspace root is required.");
-            return Task.FromResult(false);
-        }
-
-        return Task.FromResult(true);
+        return await base.OnOKAsync().ConfigureAwait(false);
     }
-}
-
-public class WorkspaceEditorDialogResult
-{
-    public bool IsConfirmed { get; set; }
-    public WorkspaceSpecRecord WorkspaceSpec { get; set; } = new();
 }
