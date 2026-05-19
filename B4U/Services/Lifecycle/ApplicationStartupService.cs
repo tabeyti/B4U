@@ -16,6 +16,7 @@ public class ApplicationStartupService : IApplicationStartupService
     private readonly ConnectionManager _connectionManager;
     private readonly PendingViewModel _pendingViewModel;
     private readonly NavToolViewModel _navToolViewModel;
+    private readonly IOnboardingService _onboardingService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ApplicationStartupService"/> class.
@@ -24,26 +25,31 @@ public class ApplicationStartupService : IApplicationStartupService
         ILogger logger,
         ConnectionManager connectionManager,
         PendingViewModel pendingViewModel,
-        NavToolViewModel navToolViewModel)
+        NavToolViewModel navToolViewModel,
+        IOnboardingService onboardingService)
     {
         _logger = logger;
         _connectionManager = connectionManager;
         _pendingViewModel = pendingViewModel;
         _navToolViewModel = navToolViewModel;
+        _onboardingService = onboardingService;
     }
 
     /// <inheritdoc />
     public async Task StartAsync()
     {
         await _connectionManager.InitializeAsync();
-        if (_connectionManager.ActiveConnection == null)
+        if (_connectionManager.ActiveConnection != null)
+        {
+            var pendingViewTask = _pendingViewModel.Initialize();
+            var depotTreeTask = _navToolViewModel.Initialize();
+            await Task.WhenAll(pendingViewTask, depotTreeTask);
+        }
+        else
         {
             _logger.Information("No active Perforce connection configured at startup");
-            return;
         }
 
-        var pendingViewTask = _pendingViewModel.Initialize();
-        var depotTreeTask = _navToolViewModel.Initialize();
-        await Task.WhenAll(pendingViewTask, depotTreeTask);
+        await _onboardingService.ShowStartupOnboardingAsync();
     }
 }

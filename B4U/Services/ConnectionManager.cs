@@ -495,43 +495,75 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
         }
 
         var imported = new List<ConnectionInfo>();
+        var importedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var warnings = new List<string>();
 
         try
         {
             XDocument document = XDocument.Load(filePath);
-            IEnumerable<XElement> elements = document.Descendants();
 
-            foreach (XElement element in elements)
+            IEnumerable<XElement> connectionSettings = document
+                .Descendants("PropertyList")
+                .Where(element => string.Equals(
+                    (string?)element.Attribute("varName"),
+                    "Connection",
+                    StringComparison.OrdinalIgnoreCase));
+
+            foreach (XElement connectionSetting in connectionSettings)
             {
-                string? port = GetNamedValue(element, "port", "P4PORT");
-                string? user = GetNamedValue(element, "user", "P4USER");
-                string? client = GetNamedValue(element, "client", "workspace", "P4CLIENT");
+                IEnumerable<string> openWorkspaceEntries = connectionSetting
+                    .Elements("StringList")
+                    .Where(element => string.Equals((string?)element.Attribute("varName"), "OpenWorkspaces", StringComparison.OrdinalIgnoreCase))
+                    .Elements("String")
+                    .Select(element => (element.Value ?? string.Empty).Trim())
+                    .Where(value => !string.IsNullOrWhiteSpace(value));
 
-                if (string.IsNullOrWhiteSpace(port) || string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(client))
+                foreach (string entry in openWorkspaceEntries)
                 {
-                    continue;
+                    if (!TryParseP4VConnectionTuple(entry, out string port, out string user, out string client))
+                    {
+                        warnings.Add($"Skipped unsupported OpenWorkspaces entry: {entry}");
+                        continue;
+                    }
+
+                    AddImportedConnection(imported, importedKeys, port, user, client);
                 }
 
-                string name = GetNamedValue(element, "name", "description")
-                              ?? $"{user}@{port} ({client})";
+                IEnumerable<string> recentConnectionEntries = connectionSetting
+                    .Elements("StringList")
+                    .Where(element => string.Equals((string?)element.Attribute("varName"), "RecentConnections", StringComparison.OrdinalIgnoreCase))
+                    .Elements("String")
+                    .Select(element => (element.Value ?? string.Empty).Trim())
+                    .Where(value => !string.IsNullOrWhiteSpace(value));
 
-                var candidate = new ConnectionInfo(
-                    name.Trim(),
-                    port.Trim(),
-                    user.Trim(),
-                    client.Trim(),
-                    password: null);
-
-                bool alreadyInImport = imported.Any(existing =>
-                    string.Equals(GetConnectionKey(existing), GetConnectionKey(candidate), StringComparison.OrdinalIgnoreCase));
-
-                if (alreadyInImport)
+                foreach (string entry in recentConnectionEntries)
                 {
-                    continue;
-                }
+                    if (!TryParseP4VConnectionTuple(entry, out string port, out string user, out string client))
+                    {
+                        warnings.Add($"Skipped unsupported RecentConnections entry: {entry}");
+                        continue;
+                    }
 
-                imported.Add(candidate);
+                    AddImportedConnection(imported, importedKeys, port, user, client);
+                }
+            }
+
+            if (imported.Count == 0)
+            {
+                IEnumerable<XElement> elements = document.Descendants();
+                foreach (XElement element in elements)
+                {
+                    string? port = GetNamedValue(element, "port", "P4PORT");
+                    string? user = GetNamedValue(element, "user", "P4USER");
+                    string? client = GetNamedValue(element, "client", "workspace", "P4CLIENT");
+
+                    if (string.IsNullOrWhiteSpace(port) || string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(client))
+                    {
+                        continue;
+                    }
+
+                    AddImportedConnection(imported, importedKeys, port, user, client);
+                }
             }
 
             if (imported.Count == 0)
@@ -567,6 +599,58 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
             _logger.Error(ex, "Failed to import connections from P4V file: {FilePath}", filePath);
             return ConnectionImportResult.Failed($"Failed to parse file: {ex.Message}");
         }
+    }
+
+    private static void AddImportedConnection(
+        List<ConnectionInfo> imported,
+        HashSet<string> importedKeys,
+        string port,
+        string user,
+        string client)
+    {
+        var candidate = new ConnectionInfo(
+            $"{user}@{port} ({client})",
+            port.Trim(),
+            user.Trim(),
+            client.Trim(),
+            password: null);
+
+        string key = GetConnectionKey(candidate);
+        if (importedKeys.Contains(key))
+        {
+            return;
+        }
+
+        imported.Add(candidate);
+        importedKeys.Add(key);
+    }
+
+    private static bool TryParseP4VConnectionTuple(
+        string entry,
+        out string port,
+        out string user,
+        out string client)
+    {
+        port = string.Empty;
+        user = string.Empty;
+        client = string.Empty;
+
+        string[] parts = entry
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Trim())
+            .ToArray();
+
+        if (parts.Length < 3)
+        {
+            return false;
+        }
+
+        port = parts[0];
+        user = parts[1];
+        client = parts[2];
+        return !string.IsNullOrWhiteSpace(port)
+            && !string.IsNullOrWhiteSpace(user)
+            && !string.IsNullOrWhiteSpace(client);
     }
 
     private static string? GetNamedValue(XElement element, params string[] keys)

@@ -1036,7 +1036,7 @@ namespace B4U.Services
                         IsCloseButtonVisible = true
                     };
 
-                    await ShowModalAsync<ProgressQueueDialogView, ProgressQueueDialogViewModel>(
+                    Show<ProgressQueueDialogView, ProgressQueueDialogViewModel>(
                         viewModel,
                         options);
                 }
@@ -1059,6 +1059,35 @@ namespace B4U.Services
                         _activeProgressDialogQueue = null;
                     }
                 }
+            }
+        }
+
+        public async Task<B4U.Models.Onboarding.OnboardingCompletionResult?> ShowOnboardingDialogAsync(bool isStartup, int initialStepIndex = 0)
+        {
+            try
+            {
+                _logger.Debug("Showing onboarding dialog (startup: {IsStartup}, step: {Step})", isStartup, initialStepIndex);
+
+                var viewModel = new OnboardingDialogViewModel(
+                    _logger,
+                    _notificationService,
+                    _connectionManager,
+                    Locator.Current.GetService<IDocumentationService>()!,
+                    isStartup,
+                    initialStepIndex);
+
+                await ShowOverlayModalAsync<OnboardingDialogView, OnboardingDialogViewModel>(
+                    viewModel,
+                    MainWindowViewModel.LocalHost,
+                    CreateCenteredOverlayOptions("Welcome To B4U")).ConfigureAwait(false);
+
+                return viewModel.Result;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error showing onboarding dialog");
+                await _notificationService.NotifyError(ex, "Failed to show onboarding");
+                return null;
             }
         }
 

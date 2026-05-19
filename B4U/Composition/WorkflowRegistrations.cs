@@ -61,6 +61,7 @@ public static class WorkflowRegistrations
             () => Locator.Current.GetService<B4U.ViewModels.Tools.CodeReview.CodeReviewToolViewModel>()!),
             typeof(IToolNavigationService));
         SplatRegistrations.RegisterLazySingleton<IResolveWorkflowService, ResolveWorkflowService>();
+        SplatRegistrations.RegisterLazySingleton<IOnboardingService, OnboardingService>();
         SplatRegistrations.RegisterLazySingleton<IApplicationStartupService, ApplicationStartupService>();
         SplatRegistrations.RegisterLazySingleton<IConnectionSessionCoordinator, ConnectionSessionCoordinator>();
         SplatRegistrations.RegisterLazySingleton<ISyncWorkflowService, SyncWorkflowService>();

@@ -96,8 +96,8 @@
 										IsVisible="{Binding IsViewingOtherUser}"
 										VerticalAlignment="Center">
 									<TextBlock Text="{Binding SelectedUser}"
-												FontSize="{DynamicResource AppVar.FontSize.H4}"
-												Foreground="{DynamicResource AppBrush.Text.Inverse}" />
+											   FontSize="{DynamicResource AppVar.FontSize.H6}"
+											   Foreground="{DynamicResource AppBrush.Text.Inverse}" />
 								</Border>
 							</StackPanel>
 						</Grid>

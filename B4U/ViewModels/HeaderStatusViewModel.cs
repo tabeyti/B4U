@@ -27,6 +27,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
     private readonly IUserAvatarService _avatarService;
     private readonly UserSettings _userSettings;
     private readonly IRefreshCoordinator _refreshCoordinator;
+    private readonly IOnboardingService _onboardingService;
 
     public HeaderStatusViewModel(
         ILogger logger,
@@ -36,7 +37,8 @@ public partial class HeaderStatusViewModel : ViewModelBase
         INotificationService notificationService,
         IDialogService dialogService,
         IUserAvatarService avatarService,
-        IRefreshCoordinator refreshCoordinator)
+        IRefreshCoordinator refreshCoordinator,
+        IOnboardingService onboardingService)
     {
         _logger = logger;
         _notificationService = notificationService;
@@ -44,6 +46,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
         _avatarService = avatarService;
         _userSettings = userSettings;
         _refreshCoordinator = refreshCoordinator;
+        _onboardingService = onboardingService;
         AppState = appState;
         ConnManager = connectionManager;
 
@@ -102,6 +105,12 @@ public partial class HeaderStatusViewModel : ViewModelBase
     private async Task OpenExternalToolsManager()
     {
         await _dialogService.ShowExternalToolsDialogAsync();
+    }
+
+    [ReactiveCommand]
+    private async Task OpenGettingStarted()
+    {
+        await _onboardingService.ShowOnboardingAsync(force: true);
     }
 
     [ReactiveCommand]

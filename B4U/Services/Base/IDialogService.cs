@@ -276,6 +276,11 @@ namespace B4U.Services.Base
         /// </summary>
         Task ShowIconEditorDialogAsync();
 
+        /// <summary>
+        /// Shows onboarding and first-run setup.
+        /// </summary>
+        Task<B4U.Models.Onboarding.OnboardingCompletionResult?> ShowOnboardingDialogAsync(bool isStartup, int initialStepIndex = 0);
+
         #endregion
 
         #region File Pickers

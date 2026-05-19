@@ -190,20 +190,26 @@
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft"
                                             x:DataType="vm:HeaderStatusViewModel">
-                                    <MenuItem Header="Manage Connections"
-                                              Command="{Binding OpenConnectionManagerCommand}">
-                                        <MenuItem.Icon>
-                                            <i:Icon Value="{DynamicResource AppIcon.ConnectionManager}" />
-                                        </MenuItem.Icon>
-                                    </MenuItem>
                                     <MenuItem Header="Manage External Tools"
                                               Command="{Binding OpenExternalToolsManagerCommand}">
                                         <MenuItem.Icon>
                                             <i:Icon Value="{DynamicResource AppIcon.ExternalTools}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <MenuItem Header="Manage Connections"
+                                              Command="{Binding OpenConnectionManagerCommand}">
+                                        <MenuItem.Icon>
+                                            <i:Icon Value="{DynamicResource AppIcon.ConnectionManager}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
 									<Separator/>
-									<MenuItem Header="Settings"
+                                    <MenuItem Header="Getting Started"
+                                              Command="{Binding OpenGettingStartedCommand}">
+                                        <MenuItem.Icon>
+                                            <i:Icon Value="{DynamicResource AppIcon.Status.Help}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Settings"
                                               Command="{Binding OpenSettingsCommand}">
                                         <MenuItem.Icon>
                                             <i:Icon Value="{DynamicResource AppIcon.Settings}" />

@@ -12,6 +12,7 @@ public static class InfrastructureRegistrations
     public static void Register()
     {
         SplatRegistrations.RegisterLazySingleton<INotificationService, NotificationService>();
+        SplatRegistrations.RegisterLazySingleton<IDocumentationService, DocumentationService>();
         SplatRegistrations.RegisterLazySingleton<ITrayIconService, TrayIconService>();
         SplatRegistrations.RegisterLazySingleton<ITrayWindowService, TrayWindowService>();
         SplatRegistrations.RegisterLazySingleton<IClipboardService, ClipboardService>();

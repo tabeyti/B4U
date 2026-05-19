@@ -112,6 +112,11 @@ namespace B4U.Configuration
         public SystemTraySettings SystemTray { get; set; } = new();
 
         /// <summary>
+        /// First-run onboarding and setup wizard state.
+        /// </summary>
+        public OnboardingSettings Onboarding { get; set; } = new();
+
+        /// <summary>
         /// Settings for visibility and ordering of context menu commands.
         /// </summary>
         public ContextMenuSettings ContextMenus { get; set; } = new();
@@ -216,6 +221,7 @@ namespace B4U.Configuration
             };
             TopBarAnimation = userSettings.TopBarAnimation?.Clone() ?? new TopBarAnimationSettings();
             SystemTray = userSettings.SystemTray?.Clone() ?? new SystemTraySettings();
+            Onboarding = userSettings.Onboarding?.Clone() ?? new OnboardingSettings();
             ContextMenus = userSettings.ContextMenus?.Clone() ?? new ContextMenuSettings();
         }
 
