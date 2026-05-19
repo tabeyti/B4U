@@ -82,14 +82,8 @@ public partial class App : Application
         ?? "DefaultAppName";
 
     // Our source of truth for where we store our user configurations.
-    // This location is NOT configurable nor do we want it to be.
-#if DEBUG
-    private static readonly string UserDataFolder = Path.Combine(
-      Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".b4u", "dev");
-#else
-    private static readonly string UserDataFolder = Path.Combine(
-      Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".b4u");
-#endif
+    // Default remains profile-based, but test runs can opt into an isolated folder.
+    private static readonly string UserDataFolder = ResolveUserDataFolder();
 
     private static readonly string LayoutSettingsPath = Path.Combine(
         UserDataFolder, "layoutsettings.json");
@@ -117,6 +111,7 @@ public partial class App : Application
         var configuration = CreateConfiguration();
         if (null == configuration) { return; }
         RegisterServices(configuration);
+        Log.Logger.Information("Using user data folder: {UserDataFolder}", UserDataFolder);
 
         // Configure Dock drag preview to show a screenshot of the tool content
         DockSettings.ShowDockablePreviewOnDrag = true;
@@ -191,6 +186,59 @@ public partial class App : Application
             Log.Logger.Error(e, "Failed configuration creation.");
             return null;
         }
+    }
+
+    private static string ResolveUserDataFolder()
+    {
+        string? envOverride = Environment.GetEnvironmentVariable("B4U_CONFIG_DIR");
+        if (!string.IsNullOrWhiteSpace(envOverride))
+        {
+            return Path.GetFullPath(envOverride);
+        }
+
+        string[] args = Environment.GetCommandLineArgs();
+        for (int i = 1; i < args.Length; i++)
+        {
+            string arg = args[i];
+
+            if (arg.StartsWith("--config-dir=", StringComparison.OrdinalIgnoreCase))
+            {
+                string value = arg.Substring("--config-dir=".Length).Trim();
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    return Path.GetFullPath(value);
+                }
+            }
+
+            if (arg.Equals("--config-dir", StringComparison.OrdinalIgnoreCase)
+                && i + 1 < args.Length)
+            {
+                string value = args[i + 1].Trim();
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    return Path.GetFullPath(value);
+                }
+            }
+
+            if (arg.Equals("--fresh-config", StringComparison.OrdinalIgnoreCase))
+            {
+                string runId = DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff");
+                string uniqueFolder = Path.Combine(
+                    Path.GetTempPath(),
+                    "b4u",
+                    "fresh-config",
+                    $"{runId}-{Guid.NewGuid():N}");
+                return uniqueFolder;
+            }
+        }
+
+#if DEBUG
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".b4u", "dev");
+#else
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".b4u");
+#endif
     }
 
     private void RegisterServices(IConfiguration configuration)

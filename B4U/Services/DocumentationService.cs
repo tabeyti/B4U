@@ -62,8 +62,59 @@ public sealed class DocumentationService : IDocumentationService
             return target;
         }
 
+        if (TryResolveBundledDocTarget(target, out string? bundledTarget))
+        {
+            return bundledTarget;
+        }
+
         string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         return Path.GetFullPath(Path.Combine(repoRoot, target));
     }
-}
 
+    private static bool TryResolveBundledDocTarget(string target, out string? resolvedTarget)
+    {
+        resolvedTarget = null;
+
+        string bundledDocsRoot = Path.Combine(AppContext.BaseDirectory, "docs");
+        if (!Directory.Exists(bundledDocsRoot))
+        {
+            return false;
+        }
+
+        string normalizedTarget = target.Replace('\\', '/');
+        if (normalizedTarget.StartsWith("docfx/", StringComparison.OrdinalIgnoreCase))
+        {
+            normalizedTarget = normalizedTarget.Substring("docfx/".Length);
+        }
+
+        string candidateRelativePath = normalizedTarget;
+        if (candidateRelativePath.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+        {
+            candidateRelativePath = Path.ChangeExtension(candidateRelativePath, ".html");
+        }
+
+        string candidatePath = Path.Combine(
+            bundledDocsRoot,
+            candidateRelativePath.Replace('/', Path.DirectorySeparatorChar));
+        if (File.Exists(candidatePath))
+        {
+            resolvedTarget = candidatePath;
+            return true;
+        }
+
+        if (candidateRelativePath.EndsWith("README.html", StringComparison.OrdinalIgnoreCase))
+        {
+            string indexCandidate = Path.Combine(
+                bundledDocsRoot,
+                candidateRelativePath.Replace("README.html", "index.html", StringComparison.OrdinalIgnoreCase)
+                    .Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(indexCandidate))
+            {
+                resolvedTarget = indexCandidate;
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
