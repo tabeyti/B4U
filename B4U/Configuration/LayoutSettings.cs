@@ -204,7 +204,7 @@ namespace B4U.Configurations
         private int _height = 1000;
 
         [Reactive]
-        private WindowState _state = WindowState.Normal;
+        private WindowState _state = WindowState.Maximized;
 
         [Reactive]
         private Position? _position = default;
