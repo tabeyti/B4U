@@ -16,6 +16,10 @@ namespace B4U.ViewModels.Tools.CodeReview;
 /// </summary>
 public partial class DiffCommentOverlayViewModel : ReactiveObject
 {
+    public const double DefaultPanelHeight = 240;
+    public const double MinPanelHeight = 140;
+    public const double MaxPanelHeight = 520;
+
     private readonly ILogger _logger;
 
     [Reactive] private DiffReviewContext? _reviewContext;
@@ -32,6 +36,7 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     /// Whether the comment panel should be visible (expanded group or composer open).
     /// </summary>
     [Reactive] private bool _isPanelOpen;
+    [Reactive] private double _panelHeight = DefaultPanelHeight;
 
     /// <summary>
     /// Lines that have at least one comment thread anchored to them.
@@ -103,6 +108,7 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
         ComposerBody = string.Empty;
         IsComposerOpen = true;
         ExpandedGroup = null;
+        EnsurePanelHeightInRange();
         RaiseComposerModePropertiesChanged();
     }
 
@@ -159,6 +165,7 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
         else
         {
             ExpandedGroup = group;
+            EnsurePanelHeightInRange();
         }
     }
 
@@ -348,6 +355,16 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(IsStandaloneComposerOpen));
         this.RaisePropertyChanged(nameof(IsBottomComposerOpen));
         this.RaisePropertyChanged(nameof(ActiveInlineComposerCommentId));
+    }
+
+    public void ResizePanelBy(double deltaHeight)
+    {
+        PanelHeight = Math.Clamp(PanelHeight + deltaHeight, MinPanelHeight, MaxPanelHeight);
+    }
+
+    private void EnsurePanelHeightInRange()
+    {
+        PanelHeight = Math.Clamp(PanelHeight, MinPanelHeight, MaxPanelHeight);
     }
 }
 

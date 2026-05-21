@@ -21,6 +21,9 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
     private readonly DiffLineNumberMargin _diffLineNumberMargin = new();
     private readonly CommentGutterMargin _commentGutterMargin = new();
     private DiffMinimapAdapter? _minimapAdapter;
+    private bool _isResizingCommentPanel;
+    private double _resizeStartY;
+    private double _resizeStartHeight;
 
     public DiffDocumentView()
     {
@@ -294,5 +297,47 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
     private void OnCommentThreadEditRequested(object? sender, CommentEventArgs e)
     {
         ViewModel?.CommentOverlay.BeginEditComment(e.Comment);
+    }
+
+    private void OnCommentPanelResizeHandlePressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not InputElement inputElement || ViewModel?.CommentOverlay == null)
+        {
+            return;
+        }
+
+        _isResizingCommentPanel = true;
+        _resizeStartY = e.GetPosition(this).Y;
+        _resizeStartHeight = ViewModel.CommentOverlay.PanelHeight;
+        e.Pointer.Capture(inputElement);
+        e.Handled = true;
+    }
+
+    private void OnCommentPanelResizeHandleMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_isResizingCommentPanel || ViewModel?.CommentOverlay == null)
+        {
+            return;
+        }
+
+        double currentY = e.GetPosition(this).Y;
+        double deltaY = _resizeStartY - currentY;
+        double targetHeight = _resizeStartHeight + deltaY;
+        ViewModel.CommentOverlay.PanelHeight = Math.Clamp(
+            targetHeight,
+            DiffCommentOverlayViewModel.MinPanelHeight,
+            DiffCommentOverlayViewModel.MaxPanelHeight);
+        e.Handled = true;
+    }
+
+    private void OnCommentPanelResizeHandleReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (sender is InputElement inputElement)
+        {
+            e.Pointer.Capture(null);
+        }
+
+        _isResizingCommentPanel = false;
+        e.Handled = true;
     }
 }

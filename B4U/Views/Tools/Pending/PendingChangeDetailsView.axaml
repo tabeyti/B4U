@@ -82,14 +82,6 @@
                                             Foreground="{DynamicResource AppBrush.Status.Shelved}" />
                                 </StackPanel>
                             </Button>
-                            <Button ToolTip.Tip="Show changelist in Swarm"
-                                    Classes="Small"
-                                    Padding="0"
-                                    Command="{Binding OpenSwarmChangeCommand}"
-                                    Theme="{DynamicResource BorderlessButton}">
-                                <i:Icon Value="{DynamicResource AppIcon.Entity.Web}"
-                                        FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                            </Button>
                         </StackPanel>
                         <!-- Created By -->
                         <TextBlock Grid.Row="1"
