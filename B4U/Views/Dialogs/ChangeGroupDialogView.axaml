@@ -7,16 +7,18 @@
     xmlns:vm="using:B4U.ViewModels.Dialogs"
     xmlns:u="https://irihi.tech/ursa"
     xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
-    d:DesignHeight="800"
-    d:DesignWidth="600"
-	MinWidth="500"
-	Padding="20"
+    d:DesignHeight="640"
+    d:DesignWidth="800"
+	
+	
     x:DataType="vm:ChangeGroupDialogViewModel"
     mc:Ignorable="d">
 
-    <Grid RowDefinitions="Auto, *, Auto" Margin="10" ColumnDefinitions="Auto">
+    <Grid RowDefinitions="Auto, *, Auto" 
+          ColumnDefinitions="Auto" 
+          RowSpacing="8" Margin="24">
         <!-- Header -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,10">
             <i:Icon
                 Value="{Binding IsEditMode, Converter={StaticResource BoolToIconConverter}, ConverterParameter=mdi-pencil|mdi-plus-circle}"
                 FontSize="{DynamicResource AppVar.FontSize.H2}"
@@ -29,57 +31,60 @@
         </StackPanel>
 
         <!-- Content -->
-        <u:Form Grid.Row="1" LabelPosition="Top" Margin="0,0,0,24" Width="400">
+        <Border Grid.Row="1"
+                Background="{DynamicResource AppBrush.Surface.Primary}"
+                CornerRadius="8"
+                Padding="12">
+            <u:Form Grid.Row="1" LabelPosition="Top" Margin="0,0,0,24" Width="400">
 
-            <u:FormItem Label="Group Name" IsRequired="True" >
-                <TextBox
-                    Text="{Binding GroupName}"
-					HorizontalAlignment="Stretch"
-					HorizontalContentAlignment="Stretch"
-                    PlaceholderText="Enter group name..."
-                    u:FocusHelper.DialogFocusHint="True"
-                    MaxLength="50" />
-            </u:FormItem>
+                <u:FormItem Label="Group Name" IsRequired="True" >
+                    <TextBox
+                        Text="{Binding GroupName}"
+					    HorizontalAlignment="Stretch"
+					    HorizontalContentAlignment="Stretch"
+                        PlaceholderText="Enter group name..."
+                        u:FocusHelper.DialogFocusHint="True"
+                        MaxLength="50" />
+                </u:FormItem>
 
-            <u:FormItem Label="Description" Margin="0,12,0,0">
-                <TextBox
-                    Text="{Binding Description}"
-                    PlaceholderText="Optional description..."
-                    AcceptsReturn="True"
-                    TextWrapping="Wrap"
-                    MinHeight="60"
-                    MaxHeight="100" />
-            </u:FormItem>
+                <u:FormItem Label="Description" Margin="0,12,0,0">
+                    <TextBox
+                        Text="{Binding Description}"
+                        PlaceholderText="Optional description..."
+                        AcceptsReturn="True"
+                        TextWrapping="Wrap"
+                        MinHeight="60"
+                        MaxHeight="100" />
+                </u:FormItem>
 
-            <u:FormItem Label="Group Color" Margin="0,12,0,0">
+                <u:FormItem Label="Group Color" Margin="0,12,0,0">
 
-                    <ColorPicker
-						HorizontalAlignment="Left"
-						Width="32"
-						Height="32"
-						MinWidth="32"
-                        x:Name="IconColorPicker"
-                        HsvColor="{Binding HsvColor, Mode=TwoWay}">
-						<ColorPicker.Content>
-							<Border Margin="1"
-									Width="32"
-									Background="{Binding HsvColor, Converter={StaticResource ToBrushConverter}}"
-									CornerRadius="3" />
-						</ColorPicker.Content>
-						<ColorPicker.Styles>
+                        <ColorPicker
+						    HorizontalAlignment="Left"
+						    Width="32"
+						    Height="32"
+						    MinWidth="32"
+                            x:Name="IconColorPicker"
+                            HsvColor="{Binding HsvColor, Mode=TwoWay}">
+						    <ColorPicker.Content>
+							    <Border Margin="1"
+									    Width="42"
+									    Background="{Binding HsvColor, Converter={StaticResource ToBrushConverter}}"/>
+						    </ColorPicker.Content>
+						    <ColorPicker.Styles>
 
-							<Style Selector="DropDownButton">
-								<Setter Property="Padding" Value="0" />
-								<Style Selector="^ /template/ PathIcon">
-									<Setter Property="IsVisible" Value="False" />
-								</Style>
-							</Style>
-						</ColorPicker.Styles>
-					</ColorPicker>
+							    <Style Selector="DropDownButton">
+								    <Setter Property="Padding" Value="0" />
+								    <Style Selector="^ /template/ PathIcon">
+									    <Setter Property="IsVisible" Value="False" />
+								    </Style>
+							    </Style>
+						    </ColorPicker.Styles>
+					    </ColorPicker>
 
-            </u:FormItem>
-        </u:Form>
-
+                </u:FormItem>
+            </u:Form>
+        </Border>
         <!-- Buttons -->
         <StackPanel
             Grid.Row="2"

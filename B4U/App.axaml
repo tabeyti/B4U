@@ -131,6 +131,11 @@
             <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}" />
         </Style>
 
+        <Style Selector="TextBox[AcceptsReturn=true]">
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.Tight}" />
+        </Style>
+
 		<Style Selector="SelectableTextBlock">
             <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}" />
         </Style>

@@ -24,23 +24,24 @@
     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
         <!-- Mode toggle -->
-        <Border Grid.Row="0" Padding="0 0 0 0"
-                HorizontalAlignment="Right"
-                BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="0,0,0,1">
-            <u:SelectionList Classes="Compact"
-                             SelectedItem="{Binding SelectedModeOption}"
-                             ItemsSource="{Binding ModeOptions}">
-                <u:SelectionList.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </u:SelectionList.ItemsPanel>
-                <u:SelectionList.Indicator>
-                    <Border Background="{DynamicResource SystemAccentColor}" MaxHeight="25" />
-                </u:SelectionList.Indicator>                
-            </u:SelectionList>
+        <Border Grid.Row="0" Background="{DynamicResource AppBrush.Surface.AI.Header}">
+            <Border Grid.Row="0" Padding="0 0 0 0"
+                    HorizontalAlignment="Right"
+                    BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="0,0,0,1">
+                <u:SelectionList Classes="Compact"
+                                 SelectedItem="{Binding SelectedModeOption}"
+                                 ItemsSource="{Binding ModeOptions}">
+                    <u:SelectionList.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </u:SelectionList.ItemsPanel>
+                    <u:SelectionList.Indicator>
+                        <Border Background="{DynamicResource SystemAccentColor}" MaxHeight="25" />
+                    </u:SelectionList.Indicator>                
+                </u:SelectionList>
+            </Border>
         </Border>
-
         <!-- Filter -->
         <Expander Grid.Row="1"
 				  Header="Filter"

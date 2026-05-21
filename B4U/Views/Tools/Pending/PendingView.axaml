@@ -24,20 +24,20 @@
     </UserControl.Resources>
 
     <Grid RowDefinitions="Auto,*">
-        <Grid Grid.Row="0"
-              ColumnDefinitions="*,Auto">
-            <u:SelectionList Grid.Column="1"
-                Classes="Compact"
-                ItemsSource="{Binding LayoutModeOptions}"
-                SelectedItem="{Binding SelectedLayoutModeOption}">
-                <u:SelectionList.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </u:SelectionList.ItemsPanel>
-            </u:SelectionList>
-        </Grid>
-
+        <Border Grid.Row="0" Background="{DynamicResource AppBrush.Surface.AI.Header}">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <u:SelectionList Grid.Column="1"
+                    Classes="Compact"
+                    ItemsSource="{Binding LayoutModeOptions}"
+                    SelectedItem="{Binding SelectedLayoutModeOption}">
+                    <u:SelectionList.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </u:SelectionList.ItemsPanel>
+                </u:SelectionList>
+            </Grid>
+        </Border>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="0.36*" MinWidth="300" />
@@ -49,6 +49,7 @@
               RowDefinitions="Auto,Auto,1,*"
               IsVisible="{Binding ShowChangelistPane}">
             
+
 			<DockPanel Grid.Row="0" Margin="0,0,0,10">
 				<StackPanel Orientation="Horizontal"
 							DockPanel.Dock="Left"
@@ -229,6 +230,7 @@
             <!-- Unified List showing Groups + Changes -->
             <ListBox ItemsSource="{Binding UnifiedPendingList}"
                         Grid.Row="3"
+                        SelectionMode="Multiple"
                         SelectedItem="{Binding SelectedListItem}">
                 <Interaction.Behaviors>
                     <behav:ListBoxSmoothScrollBehavior />
@@ -364,10 +366,10 @@
                                 </Border.ContextFlyout>
                                 <Interaction.Behaviors>
                                     <behav:DropTargetBehavior AcceptedTypes="PendingChangeViewModel"
-                                                                ShowDropZoneIndicator="True"
+                                                                ShowDropZoneIndicator="{Binding $parent[UserControl].((vmp:PendingViewModel)DataContext).ShowChangelistPane}"
                                                                 DropZoneBackground="{DynamicResource AppBrush.Interaction.Secondary.PointerOver}"
-                                                                DropZoneBorderBrush="{DynamicResource AppBrush.Interaction.Secondary.PointerOver}"
-                                                                DropZoneOpacity="0.15" />
+                                                                DropZoneBorderBrush="{DynamicResource AppBrush.Interaction.Secondary}"
+                                                                DropZoneOpacity="0.45" />
                                 </Interaction.Behaviors>
                                 <DockPanel HorizontalAlignment="Stretch">
                                     <i:Icon Value="{DynamicResource AppIcon.ChevronDown}"
@@ -410,10 +412,10 @@
                             <Interaction.Behaviors>
                                 <behav:PendingChangelistContextMenuBehavior/>
                                 <behav:DropTargetBehavior AcceptedTypes="PendingFileViewModel"
-                                                            ShowDropZoneIndicator="True"
+                                                            ShowDropZoneIndicator="{Binding $parent[UserControl].((vmp:PendingViewModel)DataContext).ShowChangelistPane}"
                                                             DropZoneBackground="{DynamicResource AppBrush.Interaction.Secondary.PointerOver}"
-                                                            DropZoneBorderBrush="{DynamicResource AppBrush.Interaction.Secondary.PointerOver}"
-                                                            DropZoneOpacity="0.15" />
+                                                            DropZoneBorderBrush="{DynamicResource AppBrush.Interaction.Secondary}"
+                                                            DropZoneOpacity="0.45" />
                             </Interaction.Behaviors>
                             <Grid ColumnDefinitions="75,*,Auto"
                                     HorizontalAlignment="Stretch">

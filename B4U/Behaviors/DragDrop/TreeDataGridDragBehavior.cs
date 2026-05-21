@@ -352,9 +352,9 @@ public sealed class TreeDataGridDragBehavior : Behavior<TreeDataGrid>
             IsHitTestVisible = false
         };
 
-        // Add text indicator showing count of selected items
-        var itemCount = _selectedItems.Count;
-        var text = itemCount > 1 ? $"Moving {itemCount} rows..." : "Moving row...";
+        // Add text indicator showing count of dragged rows.
+        var itemCount = Math.Max(1, _selectedItems.Count);
+        var text = itemCount == 1 ? "Moving 1 row..." : $"Moving {itemCount} rows...";
         
         var textBlock = new TextBlock
         {

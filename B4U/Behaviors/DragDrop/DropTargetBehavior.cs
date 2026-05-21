@@ -193,6 +193,11 @@ public class DropTargetBehavior : Behavior<Control>
 
     private void ShowDropZoneIndicatorVisual()
     {
+        if (AssociatedObject == null || !IsActuallyVisible(AssociatedObject))
+        {
+            return;
+        }
+
         // Lazily resolve adorner layer in case OnAttached ran before visual tree attachment
         if (_adornerLayer == null)
             TryResolveAdornerLayer();
@@ -415,5 +420,26 @@ public class DropTargetBehavior : Behavior<Control>
         }
 
         return brush;
+    }
+
+    private static bool IsActuallyVisible(Control control)
+    {
+        if (!control.IsVisible)
+        {
+            return false;
+        }
+
+        Visual? current = control;
+        while (current != null)
+        {
+            if (current is Visual v && !v.IsVisible)
+            {
+                return false;
+            }
+
+            current = current.GetVisualParent();
+        }
+
+        return true;
     }
 }

@@ -129,8 +129,7 @@
 							    <ColorPicker.Content>
 								    <Border Margin="1"
 										    Width="42"
-										    Background="{Binding HsvColor, Converter={StaticResource ToBrushConverter}}"
-										    CornerRadius="" />
+										    Background="{Binding HsvColor, Converter={StaticResource ToBrushConverter}}"/>
 							    </ColorPicker.Content>
 							    <ColorPicker.Styles>
 								    <Style Selector="DropDownButton">

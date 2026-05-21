@@ -342,9 +342,9 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
             IsHitTestVisible = false
         };
 
-        // Add text indicator showing count of selected items
-        var itemCount = _selectedItems.Count;
-        var text = itemCount > 1 ? $"Moving {itemCount} items..." : "Moving item...";
+        // Add text indicator showing count of actual dragged payload items.
+        var itemCount = Math.Max(1, GetSelectedItems().Length);
+        var text = itemCount == 1 ? "Moving 1 item..." : $"Moving {itemCount} items...";
 
         var textBlock = new TextBlock
         {

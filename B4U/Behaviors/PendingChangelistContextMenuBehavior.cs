@@ -1,10 +1,13 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
 using Avalonia.Xaml.Interactivity;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools.Pending;
 using Splat;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace B4U.Behaviors;
 
@@ -55,11 +58,55 @@ public class PendingChangelistContextMenuBehavior : Behavior<Control>
             return;
         }
 
-        pendingViewModel.SelectedListItem = pendingItem;
+        IReadOnlyList<object> selectedItems = ResolveSelectedItems(AssociatedObject, pendingItem, pendingViewModel);
+        var firstSelectedItem = selectedItems.OfType<ChangelistBrowserEntry>().FirstOrDefault();
+        if (firstSelectedItem != null)
+        {
+            pendingViewModel.SelectedListItem = firstSelectedItem;
+        }
 
-        var flyout = service.BuildFor(pendingViewModel, [pendingItem]);
+        var flyout = service.BuildFor(pendingViewModel, selectedItems);
         flyout.ShowAt(AssociatedObject, true);
         e.Handled = true;
     }
-}
 
+    private static IReadOnlyList<object> ResolveSelectedItems(
+        Control rowControl,
+        ChangelistBrowserEntry pendingItem,
+        PendingViewModel pendingViewModel)
+    {
+        if (rowControl.FindAncestorOfType<ListBox>() is not { } listBox)
+        {
+            pendingViewModel.SelectedListItem = pendingItem;
+            return [pendingItem];
+        }
+
+        if (listBox.SelectedItems == null)
+        {
+            pendingViewModel.SelectedListItem = pendingItem;
+            return [pendingItem];
+        }
+
+        bool clickedItemIsAlreadySelected = listBox.SelectedItems.Contains(pendingItem);
+        if (!clickedItemIsAlreadySelected)
+        {
+            listBox.SelectedItems.Clear();
+            listBox.SelectedItems.Add(pendingItem);
+            pendingViewModel.SelectedListItem = pendingItem;
+            return [pendingItem];
+        }
+
+        List<object> selectedChangelists = listBox.SelectedItems
+            .OfType<ChangelistBrowserEntry>()
+            .Cast<object>()
+            .ToList();
+
+        if (selectedChangelists.Count == 0)
+        {
+            pendingViewModel.SelectedListItem = pendingItem;
+            return [pendingItem];
+        }
+
+        return selectedChangelists;
+    }
+}
