@@ -119,7 +119,7 @@
                     <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseOut" />
                 </Transitions>
             </Border.Transitions>
-            <Grid RowDefinitions="Auto,Auto,*,Auto">
+            <Grid RowDefinitions="Auto,Auto,*">
                 <Border Grid.Row="0"
                         Height="10"
                         Background="{DynamicResource AppBrush.Surface.Raised}"
@@ -169,7 +169,7 @@
 
                 <!-- Scrollable comment threads -->
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
-                              IsVisible="{Binding ExpandedGroup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                              IsVisible="{Binding IsThreadPanelVisible}"
                               Padding="12,6,12,8">
                     <ItemsControl ItemsSource="{Binding ExpandedGroup.Threads}">
                         <ItemsControl.ItemTemplate>
@@ -195,13 +195,14 @@
                 </ScrollViewer>
 
                 <!-- Line comment composer -->
-                <Border Grid.Row="3" IsVisible="{Binding IsBottomComposerOpen}"
+                <Border Grid.Row="2" IsVisible="{Binding IsBottomComposerOpen}"
+                        VerticalAlignment="Stretch"
                         Padding="12,8"
                         Background="{DynamicResource AppBrush.Surface.Raised}"
                         BorderBrush="{DynamicResource AppBrush.Border.Default}"
                         BorderThickness="0,1,0,0">
-                    <StackPanel Spacing="6">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
                             <i:Icon Value="{DynamicResource AppIcon.Action.CommentAdd}" FontSize="16"
                                     Foreground="{DynamicResource AppBrush.Accent.Primary}" />
                             <TextBlock FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold">
@@ -210,21 +211,22 @@
                                 </TextBlock.Text>
                             </TextBlock>
                         </StackPanel>
-                        <TextBox Text="{Binding ComposerBody}"
+                        <TextBox Grid.Row="1" Text="{Binding ComposerBody}"
                                  PlaceholderText="Write a line comment..."
                                  AcceptsReturn="True"
                                  VerticalContentAlignment="Top"
-                                 MinHeight="60" MaxHeight="150"
+                                 VerticalAlignment="Stretch"
+                                 MinHeight="60"
                                  TextWrapping="Wrap"
                                  Padding="8"
                                  FontSize="{DynamicResource AppVar.FontSize.Regular}" />
-                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
                             <Button Classes="Flat" Content="Cancel" Padding="12,4"
                                     Command="{Binding CloseComposerCommand}" />
                             <Button Classes="Primary" Content="Submit" Padding="12,4"
                                     Command="{Binding SubmitLineCommentCommand}" />
                         </StackPanel>
-                    </StackPanel>
+                    </Grid>
                 </Border>
             </Grid>
         </Border>

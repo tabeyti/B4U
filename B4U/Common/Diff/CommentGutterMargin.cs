@@ -157,7 +157,7 @@ public sealed class CommentGutterMargin : AbstractMargin
 
             CodeReviewLineAnchor? commentAnchor = GetCommentAnchor(mappedLine.Value);
             bool hasComment = commentAnchor.HasValue;
-            bool isActive = hasComment && _activeLineAnchor == commentAnchor;
+            bool isActive = IsMappedLineActive(mappedLine.Value, commentAnchor);
 
             if (hasComment)
             {
@@ -183,6 +183,22 @@ public sealed class CommentGutterMargin : AbstractMargin
                     ctx.DrawGeometry(fill, BubbleOutlinePen, BubbleGeometry);
                     ctx.DrawGeometry(BubbleIconBrush, null, DotsGeometry);
                 }
+            }
+            else if (isActive)
+            {
+                ctx.FillRectangle(ActiveLineBg, new Rect(0, y, Bounds.Width, lineHeight));
+
+                double radius = Math.Min(lineHeight / 2 - 2, 7);
+                ctx.DrawEllipse(ActiveBubbleFill, BubbleOutlinePen, new Point(cx, cy), radius, radius);
+
+                var ft = new FormattedText(
+                    "+",
+                    System.Globalization.CultureInfo.CurrentCulture,
+                    FlowDirection.LeftToRight,
+                    new Typeface("Segoe UI", FontStyle.Normal, FontWeight.Bold),
+                    10,
+                    BubbleIconBrush);
+                ctx.DrawText(ft, new Point(cx - ft.Width / 2, cy - ft.Height / 2));
             }
             else if (docLine == _hoveredDocLine)
             {
@@ -301,5 +317,26 @@ public sealed class CommentGutterMargin : AbstractMargin
         }
 
         return null;
+    }
+
+    private bool IsMappedLineActive(DiffLineMapper.MappedLine mappedLine, CodeReviewLineAnchor? commentAnchor)
+    {
+        if (!_activeLineAnchor.HasValue || mappedLine.IsHeader)
+        {
+            return false;
+        }
+
+        if (commentAnchor.HasValue)
+        {
+            return _activeLineAnchor.Value == commentAnchor.Value;
+        }
+
+        CodeReviewLineAnchor active = _activeLineAnchor.Value;
+        return active.Side switch
+        {
+            CodeReviewLineSide.Left => mappedLine.OldLine.HasValue && mappedLine.OldLine.Value == active.Line,
+            CodeReviewLineSide.Right => mappedLine.NewLine.HasValue && mappedLine.NewLine.Value == active.Line,
+            _ => false
+        };
     }
 }

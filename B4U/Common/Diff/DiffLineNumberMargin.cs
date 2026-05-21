@@ -6,10 +6,10 @@ using Avalonia.Media.TextFormatting;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using AvaloniaEdit.Utils;
+using B4U.Models.CodeReview;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 
 namespace B4U.Common;
 
@@ -21,7 +21,10 @@ public class DiffLineNumberMargin : LineNumberMargin
     const double Gap = 8; // spacing between left and right number columns (in px)
     const double SidePadding = 6; // symmetric padding on both sides
 
-    private List<LineNumberMap> _lineMaps = [];
+    private static readonly IBrush ActiveLineBg = new SolidColorBrush(Color.FromArgb(28, 255, 183, 77));
+
+    private List<DiffLineMapper.MappedLine> _lineMaps = [];
+    private CodeReviewLineAnchor? _activeLineAnchor;
 
     public DiffLineNumberMargin()
     {
@@ -29,7 +32,19 @@ public class DiffLineNumberMargin : LineNumberMargin
 
     public void UpdateMapping(string doc)
     {
-        _lineMaps = MapDocumentLines(doc.Split("\n").Select(l => l.Trim()).ToArray());
+        _lineMaps = DiffLineMapper.BuildMap(doc);
+        InvalidateVisual();
+    }
+
+    public void SetActiveLine(CodeReviewLineAnchor? anchor)
+    {
+        if (_activeLineAnchor == anchor)
+        {
+            return;
+        }
+
+        _activeLineAnchor = anchor;
+        InvalidateVisual();
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -92,6 +107,10 @@ public class DiffLineNumberMargin : LineNumberMargin
             // Center both columns around the middle, separated by Gap
             double xLeft = centerX - halfGap - ftLeft.Width; // right-align left numbers to the left of center
             double xRight = centerX + halfGap;               // left-align right numbers to the right of center
+            if (IsActiveMappedLine(map))
+            {
+                ctx.FillRectangle(ActiveLineBg, new Rect(0, y, Bounds.Width, vLine.Height));
+            }
 
             if (map.IsHeader)
             {
@@ -107,73 +126,20 @@ public class DiffLineNumberMargin : LineNumberMargin
         }
     }
 
-    record LineNumberMap(int? OldLine, int? NewLine, bool IsHeader);
-
-    List<LineNumberMap> MapDocumentLines(string[] lines)
+    private bool IsActiveMappedLine(DiffLineMapper.MappedLine mappedLine)
     {
-        var maps = new List<LineNumberMap>(lines.Length);
-        int? oldNo = null, newNo = null;
-        bool inChunk = false;
-
-        for (int i = 0; i < lines.Length; i++)
+        if (!_activeLineAnchor.HasValue || mappedLine.IsHeader)
         {
-            string line = lines[i];
-            if (line.StartsWith("@@"))
-            {
-                // parse @@ -a,b +c,d @@ header
-                try
-                {
-                    var parts = line.Split(new[] { ' ', ',', '+', '-' }, StringSplitOptions.RemoveEmptyEntries);
-                    oldNo = int.Parse(parts[1]);
-                    newNo = int.Parse(parts[3]);
-                    inChunk = true;
-                }
-                catch
-                {
-                    oldNo = null;
-                    newNo = null;
-                    inChunk = false;
-                }
-                maps.Add(new LineNumberMap(null, null, true));
-                continue;
-            }
-
-            // Lines before any chunk header (file headers like ---/+++) are treated as headers
-            if (!inChunk || oldNo is null || newNo is null)
-            {
-                maps.Add(new LineNumberMap(null, null, false));
-                continue;
-            }
-
-            // Inside a chunk - check first character for diff markers
-            if (line.Length == 0)
-            {
-                // Empty line inside chunk treated as context
-                maps.Add(new LineNumberMap(oldNo, newNo, false));
-                oldNo++; newNo++;
-            }
-            else if (line[0] == '+')
-            {
-                maps.Add(new LineNumberMap(null, newNo, false));
-                newNo++;
-            }
-            else if (line[0] == '-')
-            {
-                maps.Add(new LineNumberMap(oldNo, null, false));
-                oldNo++;
-            }
-            else if (line[0] == '\\') // e.g., "\\ No newline at end of file"
-            {
-                maps.Add(new LineNumberMap(null, null, false));
-            }
-            else
-            {
-                // Context line (space or other)
-                maps.Add(new LineNumberMap(oldNo, newNo, false));
-                oldNo++; newNo++;
-            }
+            return false;
         }
-        return maps;
+
+        CodeReviewLineAnchor active = _activeLineAnchor.Value;
+        return active.Side switch
+        {
+            CodeReviewLineSide.Left => mappedLine.OldLine.HasValue && mappedLine.OldLine.Value == active.Line,
+            CodeReviewLineSide.Right => mappedLine.NewLine.HasValue && mappedLine.NewLine.Value == active.Line,
+            _ => false
+        };
     }
 
     static int LineCountDigits(int n) => (int)Math.Log10(Math.Max(1, n)) + 1;
@@ -223,5 +189,3 @@ static class TextFormatterFactory
             foreground);
     }
 }
-
-record LineNumberMap(int? OldLine, int? NewLine, bool IsHeader);

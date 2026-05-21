@@ -20,6 +20,7 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
 {
     private readonly DiffLineNumberMargin _diffLineNumberMargin = new();
     private readonly CommentGutterMargin _commentGutterMargin = new();
+    private readonly ActiveCommentLineBackgroundRenderer _activeCommentLineBackgroundRenderer = new();
     private DiffMinimapAdapter? _minimapAdapter;
     private bool _isResizingCommentPanel;
     private double _resizeStartY;
@@ -58,8 +59,14 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
             d(viewModel.CommentOverlay.WhenAnyValue(o => o.ReviewContext)
                 .Subscribe(_ => UpdateCommentGutter()));
 
-            d(viewModel.CommentOverlay.WhenAnyValue(o => o.ExpandedGroup)
-                .Subscribe(group => _commentGutterMargin.SetActiveLine(group?.Anchor)));
+            d(viewModel.CommentOverlay.WhenAnyValue(o => o.ActiveLineAnchor)
+                .Subscribe(anchor =>
+                {
+                    _commentGutterMargin.SetActiveLine(anchor);
+                    _diffLineNumberMargin.SetActiveLine(anchor);
+                    _activeCommentLineBackgroundRenderer.SetActiveLine(anchor);
+                    DiffEditorSurface.Editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+                }));
 
             RenderCurrentDiff(preserveViewport: true);
         });
@@ -69,6 +76,7 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
 
         DiffEditorSurface.Editor.TextArea.TextView.ElementGenerators.Insert(0, new DiffMarkerHiderElementGenerator());
         DiffEditorSurface.Editor.TextArea.TextView.BackgroundRenderers.Add(new DiffLineBackgroundRenderer());
+        DiffEditorSurface.Editor.TextArea.TextView.BackgroundRenderers.Add(_activeCommentLineBackgroundRenderer);
         DiffEditorSurface.Editor.TextArea.TextView.ElementGenerators.Add(new DiffHeaderElementGenerator());
         DiffEditorSurface.Editor.TextArea.LeftMargins.Insert(0, _diffLineNumberMargin);
         DiffEditorSurface.Editor.TextArea.LeftMargins.Insert(0, _commentGutterMargin);
@@ -255,6 +263,7 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
         DiffEditorSurface.RenderText(diffText, ViewModel.FileDiff.Extension, preserveViewport, targetLine);
         _diffLineNumberMargin.UpdateMapping(diffText);
         _commentGutterMargin.UpdateLineMap(diffText);
+        _activeCommentLineBackgroundRenderer.UpdateLineMap(diffText);
         UpdateCommentGutter();
     }
 

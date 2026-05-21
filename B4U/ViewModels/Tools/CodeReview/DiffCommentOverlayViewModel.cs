@@ -64,7 +64,18 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
             .Subscribe(open => IsPanelOpen = open);
 
         this.WhenAnyValue(vm => vm.ComposerAnchor)
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(ComposerTargetLabel)));
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(ComposerTargetLabel));
+                this.RaisePropertyChanged(nameof(ActiveLineAnchor));
+            });
+
+        this.WhenAnyValue(vm => vm.ExpandedGroup)
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(IsThreadPanelVisible));
+                this.RaisePropertyChanged(nameof(ActiveLineAnchor));
+            });
     }
 
     /// <summary>
@@ -144,6 +155,8 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
     /// True when the bottom composer should be shown for a new line comment.
     /// </summary>
     public bool IsBottomComposerOpen => IsComposerOpen && !ReplyToCommentId.HasValue && !EditingCommentId.HasValue;
+    public bool IsThreadPanelVisible => ExpandedGroup != null && !IsBottomComposerOpen;
+    public CodeReviewLineAnchor? ActiveLineAnchor => ExpandedGroup?.Anchor ?? (IsBottomComposerOpen ? ComposerAnchor : null);
 
     /// <summary>
     /// Active comment id for inline reply or edit composer rendering.
@@ -164,6 +177,7 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
         }
         else
         {
+            CloseComposer();
             ExpandedGroup = group;
             EnsurePanelHeightInRange();
         }
@@ -354,7 +368,9 @@ public partial class DiffCommentOverlayViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(IsInlineReplyComposerOpen));
         this.RaisePropertyChanged(nameof(IsStandaloneComposerOpen));
         this.RaisePropertyChanged(nameof(IsBottomComposerOpen));
+        this.RaisePropertyChanged(nameof(IsThreadPanelVisible));
         this.RaisePropertyChanged(nameof(ActiveInlineComposerCommentId));
+        this.RaisePropertyChanged(nameof(ActiveLineAnchor));
     }
 
     public void ResizePanelBy(double deltaHeight)
