@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:cr="using:B4U.ViewModels.Tools.CodeReview"
+             xmlns:crm="using:B4U.Models.CodeReview"
+             xmlns:ctl="using:B4U.Controls"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             xmlns:Interaction="using:Avalonia.Xaml.Interactivity"
+             mc:Ignorable="d"
+             x:DataType="cr:CodeReviewDocumentViewModel"
+             x:Class="B4U.Views.Tools.CodeReview.CodeReviewOverviewView">
+    <UserControl.Resources>
+        <DataTemplate x:Key="InlineReplyComposerTemplate" x:DataType="cr:CodeReviewThreadsViewModel">
+            <Border Padding="10" Margin="0,4" CornerRadius="4"
+                    BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                    BorderThickness="1">
+                <StackPanel Spacing="6">
+                    <TextBox Text="{Binding ComposerBody}" AcceptsReturn="True" Padding="10"
+                             VerticalContentAlignment="Top" MinHeight="60"
+                             FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                        <Button Content="Cancel" Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Command="{Binding CloseComposerCommand}" />
+                        <Button Content="Submit" Padding="10,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Command="{Binding SubmitCommentCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <ScrollViewer Padding="16,12">
+        <StackPanel Spacing="16">
+            <WrapPanel Orientation="Horizontal">
+                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="110"><StackPanel><TextBlock Text="Changelists" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" /><TextBlock Text="{Binding ReviewDetail.Changes.Count}" FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H3}" Margin="0,2,0,0" /></StackPanel></Border>
+                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="110"><StackPanel><TextBlock Text="Comments" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" /><TextBlock Text="{Binding ReviewDetail.CommentCount}" FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H3}" Margin="0,2,0,0" /></StackPanel></Border>
+                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="110"><StackPanel><TextBlock Text="Threads" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" /><TextBlock Text="{Binding ReviewDetail.Threads.Count}" FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H3}" Margin="0,2,0,0" /></StackPanel></Border>
+                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="110"><StackPanel><TextBlock Text="Versions" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" /><TextBlock Text="{Binding ReviewDetail.Versions.Count}" FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H3}" Margin="0,2,0,0" /></StackPanel></Border>
+                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="110"><StackPanel><TextBlock Text="Tests" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" /><TextBlock Text="{Binding ReviewDetail.TestStatus}" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Margin="0,4,0,0" /></StackPanel></Border>
+                <Border Padding="14,10" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource AppBrush.Surface.Raised}" MinWidth="140" IsVisible="{Binding ReviewDetail.Tasks.HasTasks}"><StackPanel><TextBlock Text="Tasks" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.55" /><StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0"><TextBlock Text="{Binding ReviewDetail.Tasks.ProgressLabel}" FontWeight="Bold" FontSize="{DynamicResource AppVar.FontSize.H6}" /></StackPanel><StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0"><StackPanel Orientation="Horizontal" Spacing="3" IsVisible="{Binding ReviewDetail.Tasks.Open}"><Border Width="8" Height="8" CornerRadius="4" Background="#F57C00" VerticalAlignment="Center" /><TextBlock Text="{Binding ReviewDetail.Tasks.Open}" FontSize="{DynamicResource AppVar.FontSize.Small}" FontWeight="SemiBold" /><TextBlock Text="open" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.55" /></StackPanel><StackPanel Orientation="Horizontal" Spacing="3" IsVisible="{Binding ReviewDetail.Tasks.Addressed}"><Border Width="8" Height="8" CornerRadius="4" Background="#1976D2" VerticalAlignment="Center" /><TextBlock Text="{Binding ReviewDetail.Tasks.Addressed}" FontSize="{DynamicResource AppVar.FontSize.Small}" FontWeight="SemiBold" /><TextBlock Text="addressed" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.55" /></StackPanel><StackPanel Orientation="Horizontal" Spacing="3" IsVisible="{Binding ReviewDetail.Tasks.Verified}"><Border Width="8" Height="8" CornerRadius="4" Background="#388E3C" VerticalAlignment="Center" /><TextBlock Text="{Binding ReviewDetail.Tasks.Verified}" FontSize="{DynamicResource AppVar.FontSize.Small}" FontWeight="SemiBold" /><TextBlock Text="verified" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.55" /></StackPanel></StackPanel></StackPanel></Border>
+            </WrapPanel>
+            <Border Padding="14" CornerRadius="6" Background="{DynamicResource AppBrush.Surface.Raised}" IsVisible="{Binding ReviewDetail.Tasks.HasTasks}">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto"><StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="Tasks" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" /><Border CornerRadius="8" Padding="6,1" VerticalAlignment="Center" Background="{DynamicResource AppBrush.Surface.Raised}"><TextBlock Text="{Binding ReviewDetail.Tasks.ProgressLabel}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.6" /></Border></StackPanel></Grid>
+                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding ReviewDetail.Tasks.Progress}" Height="4" CornerRadius="2" Foreground="#388E3C" />
+                    <ItemsControl ItemsSource="{Binding TaskItems}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="crm:TaskItem"><Border Padding="10,8" Margin="0,2" CornerRadius="4" BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="1"><Grid ColumnDefinitions="Auto,*,Auto,Auto"><i:Icon Value="{Binding TaskState, Converter={x:Static conv:TaskStateIconConverter.Instance}}" Foreground="{Binding TaskState, Converter={x:Static conv:TaskStateBrushConverter.Instance}}" FontSize="{DynamicResource AppVar.FontSize.H5}" VerticalAlignment="Center" Margin="0,0,8,0" /><StackPanel Grid.Column="1" Spacing="2"><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{Binding Comment.Author}" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" /><TextBlock Text="{Binding LocationLabel}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center" /><Border CornerRadius="8" Padding="6,1" Background="{Binding TaskState, Converter={x:Static conv:TaskStateBrushConverter.Instance}}" VerticalAlignment="Center"><TextBlock Text="{Binding StateLabel}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="White" FontWeight="SemiBold" /></Border></StackPanel><TextBlock Text="{Binding Comment.Body}" FontSize="{DynamicResource AppVar.FontSize.Regular}" TextTrimming="CharacterEllipsis" MaxLines="2" Opacity="0.8" /></StackPanel><StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="8,0,0,0"><Button Classes="Flat" Padding="6,3" FontSize="{DynamicResource AppVar.FontSize.Small}" Content="&#x2713; Address" Tag="{Binding}" Click="OnTaskAddressClicked" ToolTip.Tip="Mark as addressed"><Button.IsVisible><Binding Path="TaskState" Converter="{x:Static conv:TaskStateVisibilityConverter.IsOpen}" /></Button.IsVisible></Button><Button Classes="Flat" Padding="6,3" FontSize="{DynamicResource AppVar.FontSize.Small}" Content="&#x2713; Verify" Tag="{Binding}" Click="OnTaskVerifyClicked" ToolTip.Tip="Mark as verified"><Button.IsVisible><Binding Path="TaskState" Converter="{x:Static conv:TaskStateVisibilityConverter.IsAddressed}" /></Button.IsVisible></Button><Button Classes="Flat" Padding="6,3" FontSize="{DynamicResource AppVar.FontSize.Small}" Content="&#x21BB; Reopen" Tag="{Binding}" Click="OnTaskReopenClicked" ToolTip.Tip="Reopen task"><Button.IsVisible><Binding Path="TaskState" Converter="{x:Static conv:TaskStateVisibilityConverter.IsVerified}" /></Button.IsVisible></Button></StackPanel></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </StackPanel>
+            </Border>
+            <Border Padding="14" CornerRadius="6" Background="{DynamicResource AppBrush.Surface.Raised}">
+                <StackPanel Spacing="8"><TextBlock Text="Description" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" /><md:MarkdownRenderer><Interaction.Behaviors><behav:MarkdownTextBehavior Text="{Binding ReviewDetail.Description}" /></Interaction.Behaviors></md:MarkdownRenderer></StackPanel>
+            </Border>
+            <Border Padding="14" CornerRadius="6" BorderBrush="{DynamicResource AppBrush.Fill.Subtle}" BorderThickness="1" DataContext="{Binding ThreadsVm}" x:DataType="cr:CodeReviewThreadsViewModel">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Discussion" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" /><Button Grid.Column="1" Classes="Flat" Padding="6,3" FontSize="{DynamicResource AppVar.FontSize.Regular}" Content="Add Comment" Command="{Binding OpenReviewComposerCommand}" /></Grid>
+                    <ItemsControl ItemsSource="{Binding ReviewThreads}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="crm:CodeReviewThread"><ctl:CommentThreadControl Thread="{Binding}" ShowReactions="False" ShowReplyButton="True" ShowTaskBadge="True" ShowLineBadge="False" ShowCommentActions="True" ReplyCommand="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).OpenReplyComposerCommand}" ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).ActiveInlineComposerCommentId}" ActiveEditingCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).EditingCommentId}" InlineComposerContext="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext)}" InlineComposerTemplate="{StaticResource InlineReplyComposerTemplate}" NavigateToUserCommand="{Binding $parent[UserControl].((cr:CodeReviewDocumentViewModel)DataContext).NavigateToUserCommand}" EditRequested="OnCommentThreadEditRequested"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                    <TextBlock IsVisible="{Binding !ReviewThreads.Count}" Text="No review-level comments yet" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.45" HorizontalAlignment="Center" Margin="0,8" />
+                    <Border IsVisible="{Binding IsBottomComposerOpen}" Padding="10" Margin="0,4" CornerRadius="4" BorderBrush="{DynamicResource AppBrush.Accent.Primary}" BorderThickness="1"><StackPanel Spacing="6"><TextBox Text="{Binding ComposerBody}" AcceptsReturn="True" Padding="10" VerticalContentAlignment="Top" MinHeight="60" FontSize="{DynamicResource AppVar.FontSize.Regular}" /><StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right"><Button Content="Cancel" Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" Command="{Binding CloseComposerCommand}" /><Button Content="Submit" Padding="10,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" Command="{Binding SubmitCommentCommand}" /></StackPanel></StackPanel></Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

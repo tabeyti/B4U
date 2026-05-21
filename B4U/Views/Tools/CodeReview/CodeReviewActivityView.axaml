@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:cr="using:B4U.ViewModels.Tools.CodeReview"
+             xmlns:crm="using:B4U.Models.CodeReview"
+             mc:Ignorable="d"
+             x:DataType="cr:CodeReviewDocumentViewModel"
+             x:Class="B4U.Views.Tools.CodeReview.CodeReviewActivityView">
+    <ScrollViewer Padding="16,12">
+        <StackPanel Spacing="4">
+            <TextBlock Text="Activity" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding Activities}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="crm:CodeReviewActivity">
+                        <Border Padding="10,8" Margin="0,2" CornerRadius="4"
+                                BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                                BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.CircleSmall}" FontSize="{DynamicResource AppVar.FontSize.H5}" Opacity="0.4" Margin="0,0,6,0" VerticalAlignment="Top" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding User}" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                        <TextBlock Text="{Binding Action}" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.6" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8" LineHeight="18" IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding TimestampUtc, StringFormat='{}{0:MMM dd, HH:mm}'}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.45" VerticalAlignment="Top" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock IsVisible="{Binding !Activities.Count}" Text="No activity loaded yet" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.5" Margin="0,32" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

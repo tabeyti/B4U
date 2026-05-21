@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:cr="using:B4U.ViewModels.Tools.CodeReview"
+             xmlns:crm="using:B4U.Models.CodeReview"
+             xmlns:ctl="using:B4U.Controls"
+             xmlns:conv="using:B4U.Converters"
+             mc:Ignorable="d"
+             x:DataType="cr:CodeReviewDocumentViewModel"
+             x:Class="B4U.Views.Tools.CodeReview.CodeReviewFilesChangedView">
+    <UserControl.Resources>
+        <DataTemplate x:Key="InlineReplyComposerTemplate" x:DataType="cr:CodeReviewThreadsViewModel">
+            <Border Padding="10" Margin="0,4" CornerRadius="4"
+                    BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                    BorderThickness="1">
+                <StackPanel Spacing="6">
+                    <TextBox Text="{Binding ComposerBody}" AcceptsReturn="True" Padding="10"
+                             VerticalContentAlignment="Top" MinHeight="60"
+                             FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                        <Button Content="Cancel" Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Command="{Binding CloseComposerCommand}" />
+                        <Button Content="Submit" Padding="10,4" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Command="{Binding SubmitCommentCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
+        <Border Grid.Row="0" Padding="12,8" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal" Spacing="8" DataContext="{Binding FilesVm}" x:DataType="cr:CodeReviewFilesViewModel">
+                <TextBlock Text="From:" VerticalAlignment="Center" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.7" />
+                <ComboBox ItemsSource="{Binding FromVersionOptions}" SelectedItem="{Binding SelectedFromOption}" MinWidth="160" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                <TextBlock Text="To:" VerticalAlignment="Center" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.7" />
+                <ComboBox ItemsSource="{Binding ToVersionOptions}" SelectedItem="{Binding SelectedToOption}" MinWidth="160" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                <Button Classes="" Padding="8,4" Command="{Binding SwitchVersionPairCommand}" Theme="{DynamicResource BorderlessButton}" FontSize="{DynamicResource AppVar.FontSize.Regular}"><i:Icon Value="{DynamicResource AppIcon.Refresh}" FontSize="{DynamicResource AppVar.FontSize.H4}" /></Button>
+                <TextBlock Text="{Binding ActiveVersionPair.DisplayLabel}" VerticalAlignment="Center" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.5" Margin="8,0,0,0" />
+                <TextBlock Text="{Binding FilesVm.Files.Count, StringFormat='{}{0} files'}" VerticalAlignment="Center" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.45" Margin="8,0,0,0" DataContext="{Binding $parent[Grid].DataContext}" x:DataType="cr:CodeReviewDocumentViewModel" />
+            </StackPanel>
+        </Border>
+        <Border Grid.Row="1" Padding="10,6" Background="#FFF3CD" IsVisible="{Binding FilesVm.IsLimited}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><i:Icon Value="{DynamicResource AppIcon.Status.Alert}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="#856404" /><TextBlock Text="File list is truncated by the server. Some files may not be shown." FontSize="{DynamicResource AppVar.FontSize.Regular}" Foreground="#856404" /></StackPanel>
+        </Border>
+        <Grid Grid.Row="3" RowDefinitions="*,Auto">
+            <ctl:FlatFileGridControl Grid.Row="0" DataContext="{Binding FilesVm}" x:DataType="cr:CodeReviewFilesViewModel">
+                <ctl:FlatFileGridControl.Resources>
+                    <DataTemplate x:Key="ActionsCell" x:DataType="crm:CodeReviewFileChange"><StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Center"><Button Command="{Binding $parent[ctl:FlatFileGridControl].((cr:CodeReviewFilesViewModel)DataContext).ToggleFileReadCommand}" CommandParameter="{Binding}" IsEnabled="{Binding !IsReadToggleBusy}" ToolTip.Tip="Mark read or unread" Padding="4" Theme="{DynamicResource BorderlessButton}"><Grid><i:Icon Value="{DynamicResource AppIcon.Action.MarkRead}" IsVisible="{Binding !IsRead}" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.72" /><i:Icon Value="{DynamicResource AppIcon.Action.MarkReadDone}" IsVisible="{Binding IsRead}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="{DynamicResource AppBrush.Success}" /></Grid></Button></StackPanel></DataTemplate>
+                    <DataTemplate x:Key="ActionCell" x:DataType="crm:CodeReviewFileChange"><Border CornerRadius="4" Padding="4,1" Margin="0,0,8,0" VerticalAlignment="Center" Background="{DynamicResource AppBrush.Surface.Raised}"><TextBlock Text="{Binding Action}" FontSize="{DynamicResource AppVar.FontSize.Small}" FontWeight="SemiBold" Opacity="0.7" VerticalAlignment="Center" HorizontalAlignment="Center" /></Border></DataTemplate>
+                    <DataTemplate x:Key="PathCell" x:DataType="crm:CodeReviewFileChange"><TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DepotPath}"><TextBlock.Text><MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}"><Binding Path="DepotPath" /><Binding Path="DisplayFileNameOnly" RelativeSource="{RelativeSource AncestorType=ctl:FlatFileGridControl}" /></MultiBinding></TextBlock.Text></TextBlock></DataTemplate>
+                    <DataTemplate x:Key="CommentsCell" x:DataType="crm:CodeReviewFileChange"><Border CornerRadius="8" Padding="5,1" Margin="6,0" Background="{DynamicResource AppBrush.Surface.AI.General}" IsVisible="{Binding CommentCount}" VerticalAlignment="Center" HorizontalAlignment="Center"><StackPanel Orientation="Horizontal" Spacing="3"><i:Icon Value="{DynamicResource AppIcon.Entity.CommentOutline}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="White" VerticalAlignment="Center" /><TextBlock Text="{Binding CommentCount}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" /></StackPanel></Border></DataTemplate>
+                    <DataTemplate x:Key="TypeCell" x:DataType="crm:CodeReviewFileChange"><StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"><Border CornerRadius="4" Padding="4,1" Background="#E57373" IsVisible="{Binding IsBinary}"><TextBlock Text="binary" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="White" FontWeight="SemiBold" /></Border><TextBlock Text="{Binding FileType}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center" /></StackPanel></DataTemplate>
+                </ctl:FlatFileGridControl.Resources>
+            </ctl:FlatFileGridControl>
+            <Border Grid.Row="1" DataContext="{Binding ThreadsVm}" x:DataType="cr:CodeReviewThreadsViewModel" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="1" CornerRadius="8" Margin="10,0" Padding="12,8" MaxHeight="300" IsVisible="{Binding FileThreads.Count}">
+                <ScrollViewer>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="File Comments" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.65" />
+                        <ItemsControl ItemsSource="{Binding FileThreads}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="crm:CodeReviewThread">
+                                    <ctl:CommentThreadControl Thread="{Binding}" ShowReactions="True" ShowReplyButton="True" ShowTaskBadge="True" ShowLineBadge="True" ShowCommentActions="True" Cursor="Hand" Tag="{Binding}" PointerPressed="OnFileThreadClicked" ReplyCommand="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).OpenReplyComposerCommand}" ActiveComposerCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).ActiveInlineComposerCommentId}" ActiveEditingCommentId="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext).EditingCommentId}" InlineComposerContext="{Binding $parent[ItemsControl].((cr:CodeReviewThreadsViewModel)DataContext)}" InlineComposerTemplate="{StaticResource InlineReplyComposerTemplate}" ReactionToggled="OnCommentThreadReactionToggled" ReactionPicked="OnCommentThreadReactionPicked" EditRequested="OnCommentThreadEditRequested" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border IsVisible="{Binding IsBottomComposerOpen}" Padding="10" Margin="0,4" CornerRadius="4" BorderBrush="{DynamicResource AppBrush.Accent.Primary}" BorderThickness="1"><StackPanel Spacing="6"><TextBox Text="{Binding ComposerBody}" AcceptsReturn="True" Padding="10" VerticalContentAlignment="Top" MinHeight="60" FontSize="{DynamicResource AppVar.FontSize.Regular}" /><StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right"><Button Content="Cancel" Classes="Flat" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" Command="{Binding CloseComposerCommand}" /><Button Content="Submit" Padding="10,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" Command="{Binding SubmitCommentCommand}" /></StackPanel></StackPanel></Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

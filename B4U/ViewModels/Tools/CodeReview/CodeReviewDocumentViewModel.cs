@@ -166,6 +166,10 @@ public partial class CodeReviewDocumentViewModel : Document
                 }
                 else
                 {
+                    // Reset lazy-load gates so refresh reloads data for the active tab.
+                    _isActivityLoaded = false;
+                    _isFilesLoaded = false;
+
                     ReviewDetail = detail;
                     LastRefreshedUtc = DateTime.UtcNow;
                     FilesVm.Initialize(detail.ReviewId, detail.Versions);
