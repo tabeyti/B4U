@@ -149,8 +149,9 @@ public sealed class CommentGutterMargin : AbstractMargin
             DiffLineMapper.MappedLine? mappedLine = GetMappedLine(docLine);
             if (mappedLine == null || mappedLine.Value.IsHeader) continue;
 
-            double y = vLine.GetTextLineVisualYPosition(
-                vLine.TextLines[0], VisualYPosition.TextTop) - tv.VerticalOffset;
+            // Keep Y/height in the same coordinate space as AvaloniaEdit's visual line box.
+            // Mixing TextTop with full VisualLine height causes a zoom-dependent vertical drift.
+            double y = vLine.VisualTop - tv.VerticalOffset;
             double lineHeight = vLine.Height;
             double cx = Bounds.Width / 2;
             double cy = y + lineHeight / 2;

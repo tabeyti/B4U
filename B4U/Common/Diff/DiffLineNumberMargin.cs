@@ -101,8 +101,9 @@ public class DiffLineNumberMargin : LineNumberMargin
             var ftLeft = TextFormatterFactory.CreateFormattedText(this, leftText, Typeface, TextElement.GetFontSize(this), foreground);
             var ftRight = TextFormatterFactory.CreateFormattedText(this, rightText, Typeface, TextElement.GetFontSize(this), foreground);
 
-            double y = vLine.GetTextLineVisualYPosition(
-                vLine.TextLines[0], VisualYPosition.TextTop) - tv.VerticalOffset;
+            // Keep Y/height in the same coordinate space as AvaloniaEdit's visual line box.
+            // Mixing TextTop with full VisualLine height causes a zoom-dependent vertical drift.
+            double y = vLine.VisualTop - tv.VerticalOffset;
 
             // Center both columns around the middle, separated by Gap
             double xLeft = centerX - halfGap - ftLeft.Width; // right-align left numbers to the left of center

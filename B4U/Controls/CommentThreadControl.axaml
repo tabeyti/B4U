@@ -224,6 +224,101 @@
                                 FontSize="{DynamicResource AppVar.FontSize.Small}"
                                 Command="{Binding #Root.ReplyCommand}"
                                 CommandParameter="{Binding RootComment.CommentId}" />
+                        <ItemsControl ItemsSource="{Binding RootComment.Reactions}" VerticalAlignment="Center">
+                            <ItemsControl.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="RootComment.ReactionCount" />
+                                    <Binding Path="#Root.ShowReactions" />
+                                </MultiBinding>
+                            </ItemsControl.IsVisible>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="crm:CommentReaction">
+                                    <Button Classes="Flat" Padding="2,0" Margin="0"
+                                            Tag="{Binding Emoji}"
+                                            Theme="{StaticResource BorderlessButton}"
+                                            Click="OnReactionBadgeClicked"
+                                            ToolTip.Tip="{Binding Emoji}">
+                                        <Border CornerRadius="6" Padding="3,0"
+                                                Background="{DynamicResource AppBrush.Surface.Raised}">
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <ctl:EmojiImage Emoji="{Binding ImageCode}"
+                                                                Width="{DynamicResource AppVar.IconSize.Medium}"
+                                                                Height="{DynamicResource AppVar.IconSize.Medium}"
+                                                                Stretch="Uniform" />
+                                                <TextBlock Text="{Binding Users.Count}" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Classes="Flat" Padding="2,0" Margin="2,0" VerticalAlignment="Center"
+                                Theme="{StaticResource BorderlessButton}"
+                                ToolTip.Tip="Add reaction"
+                                IsVisible="{Binding #Root.ShowReactions}">
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                    Opacity="0.5" />
+                            <Button.Flyout>
+                                <Flyout Placement="Bottom" ShowMode="TransientWithDismissOnPointerMoveAway" Opened="OnReactionPickerOpened">
+                                    <Border Width="360" Padding="8">
+                                        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
+                                            <TextBox Grid.Row="0"
+                                                     Text="{Binding #Root.ReactionPickerSearchQuery}"
+                                                     PlaceholderText="Search reactions...">
+                                                <TextBox.InnerLeftContent>
+                                                    <i:Icon Value="{DynamicResource AppIcon.Tool.Search}" Margin="8,0,0,0" />
+                                                </TextBox.InnerLeftContent>
+                                            </TextBox>
+                                            <TextBlock Grid.Row="1"
+                                                       Text="Loading reactions..."
+                                                       FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                       Opacity="0.65"
+                                                       IsVisible="{Binding #Root.IsReactionPickerLoading}" />
+                                            <ScrollViewer Grid.Row="2"
+                                                          HorizontalScrollBarVisibility="Disabled"
+                                                          VerticalScrollBarVisibility="Auto">
+                                                <ItemsControl ItemsSource="{Binding #Root.PagedReactionPickerEmojis}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel Orientation="Horizontal" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="crm:ReactionPickerEmoji">
+                                                            <Button Tag="{Binding Emoji}" Click="OnReactionPickerItemClicked"
+                                                                    Theme="{StaticResource BorderlessButton}" Padding="5"
+                                                                    ToolTip.Tip="{Binding Label}">
+                                                                <ctl:EmojiImage Emoji="{Binding ImageCode}"
+                                                                                Width="{DynamicResource AppVar.IconSize.Large}"
+                                                                                Height="{DynamicResource AppVar.IconSize.Large}"
+                                                                                Stretch="Uniform" />
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                            <u:Pagination Grid.Row="3"
+                                                          HorizontalAlignment="Right"
+                                                          PageSize="{Binding #Root.ReactionPickerPageSize}"
+                                                          CurrentPage="{Binding #Root.ReactionPickerCurrentPage}"
+                                                          ShowQuickJump="False"
+                                                          ShowPageSizeSelector="False"
+                                                          Theme="{DynamicResource TinyPagination}"
+                                                          Command="{Binding #Root.LoadReactionPickerPageCommand}"
+                                                          CommandParameter="{Binding $self.CurrentPage}"
+                                                          TotalCount="{Binding #Root.ReactionPickerTotalCount}" />
+                                        </Grid>
+                                    </Border>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
                         <Button Classes="Flat" Padding="4,0"
                                 Theme="{StaticResource BorderlessButton}"
                                 ToolTip.Tip="Edit comment"
