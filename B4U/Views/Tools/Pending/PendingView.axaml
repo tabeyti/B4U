@@ -40,7 +40,7 @@
         </Border>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="0.36*" MinWidth="300" />
+                <ColumnDefinition Width="0.36*" MinWidth="480" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -49,173 +49,162 @@
               RowDefinitions="Auto,Auto,1,*"
               IsVisible="{Binding ShowChangelistPane}">
             
+            <Border Grid.Row="0"
+                    BorderThickness="1"
+                    CornerRadius="5"
+                    Margin="5">
+                <Border.BorderBrush>
+                    <SolidColorBrush Color="{DynamicResource SemiViolet4Color}" Opacity=".5" />
+                </Border.BorderBrush>
 
-			<DockPanel Grid.Row="0" Margin="0,0,0,10">
-				<StackPanel Orientation="Horizontal"
-							DockPanel.Dock="Left"
-							Spacing="6"
-							IsVisible="{Binding !IsViewingOtherUser}">
-					<Button Command="{Binding CreateNewChangelistCommand}"
-							Classes="Small"
-							Theme="{DynamicResource BorderlessButton}"
-							ToolTip.Tip="Create New Changelist"
-							HorizontalContentAlignment="Center"
-							FontSize="{DynamicResource AppVar.FontSize.H6}">
-						<StackPanel Orientation="Horizontal"
-									HorizontalAlignment="Center">
-							<i:Icon Value="{DynamicResource AppIcon.Action.Add}"
-									FontSize="{DynamicResource AppVar.FontSize.H6}" />
-							<i:Icon Value="{DynamicResource AppIcon.Entity.Triangle}"
-									FontSize="{DynamicResource AppVar.FontSize.H6}" />
-						</StackPanel>
-					</Button>
-					<Button Command="{Binding ChangeGroups.NewChangeGroupCommand}"
-							ToolTip.Tip="Create New Groupie"
-							Theme="{DynamicResource BorderlessButton}"
-							HorizontalContentAlignment="Center"
-							Classes="Small">
-						<StackPanel Orientation="Horizontal"
-									HorizontalAlignment="Center">
-							<i:Icon Value="{DynamicResource AppIcon.Action.Add}"
-									FontSize="{DynamicResource AppVar.FontSize.H6}" />
-							<i:Icon Value="{DynamicResource AppIcon.Entity.Group}"
-									FontSize="{DynamicResource AppVar.FontSize.H6}" />
-						</StackPanel>
-					</Button>
-				</StackPanel>
-				<Button Classes="Small"
-					Theme="{DynamicResource BorderlessButton}"
-					ToolTip.Tip="Refresh Pending"
-					HorizontalAlignment="Right"
-					DockPanel.Dock="Right"
-					Command="{Binding RefreshPendingListCommand}">
-				<i:Icon Value="{DynamicResource AppIcon.Refresh}"
-						FontSize="{DynamicResource AppVar.FontSize.H6}" />
-				</Button>
-			</DockPanel>
+                <StackPanel Orientation="Vertical"
+                            Spacing="8"
+                            VerticalAlignment="Center"
+                            Margin="6">
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,*"
+                                ColumnSpacing="6"
+                                IsVisible="{Binding !IsViewingOtherUser}">
+                        <Button Command="{Binding CreateNewChangelistCommand}"
+                                Classes="Small"
+                                Grid.Column="0"
+                                Theme="{DynamicResource BorderlessButton}"
+                                ToolTip.Tip="Create New Changelist"
+                                HorizontalContentAlignment="Center"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}">
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+                                        FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.Triangle}"
+                                        FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding ChangeGroups.NewChangeGroupCommand}"
+                                ToolTip.Tip="Create New Group"
+                                Grid.Column="1"
+                                Theme="{DynamicResource BorderlessButton}"
+                                HorizontalContentAlignment="Center"
+                                Classes="Small">
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+                                        FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.Group}"
+                                        FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Small"
+                                Grid.Column="2"
+                                Theme="{DynamicResource BorderlessButton}"
+                                ToolTip.Tip="Refresh Pending"
+                                Command="{Binding RefreshPendingListCommand}">
+                            <i:Icon Value="{DynamicResource AppIcon.Refresh}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                        </Button>
+                         <TextBox Grid.Column="3"
+                                 Classes="Bordered Small ClearButton"
+                                 Text="{Binding DescriptionFilter}"
+                                 PlaceholderText="Filter changelists..." />
+                    </Grid>
 
-			<Expander Header="Options" Grid.Row="1">
-				<Grid RowDefinitions="Auto,Auto,Auto">
-					<!-- User Switching Section -->
-					<Border Grid.Row="0"
-							Margin="0,0,0,8"
-							Padding="8"
-							CornerRadius="4">
-						<Grid ColumnDefinitions="Auto,*,Auto">
-							<StackPanel Grid.Column="0"
-										Orientation="Horizontal"
-										Spacing="8"
-										VerticalAlignment="Center">
-								<i:Icon Value="{DynamicResource AppIcon.Entity.Account}"
-										FontSize="{DynamicResource AppVar.FontSize.H6}"
-										Foreground="{DynamicResource AppBrush.Entity.Account}" />
-								<TextBlock Text="User:"
-											VerticalAlignment="Center"
-											FontWeight="SemiBold" />
-							</StackPanel>
-							<AutoCompleteBox Grid.Column="1"
-												Margin="8,0"
-												Text="{Binding UserSearchText, Mode=TwoWay}"
-												ItemsSource="{Binding UserSuggestions}"
-												SelectedItem="{Binding SelectedUser}"
-												PlaceholderText="Search users (blank is current user)"
-												FilterMode="Contains"
-												MinimumPrefixLength="1">
-								<AutoCompleteBox.KeyBindings>
-									<KeyBinding Gesture="Enter" Command="{Binding SwitchUserCommand}" CommandParameter="{Binding SelectedUser}"/>
-								</AutoCompleteBox.KeyBindings>
-							</AutoCompleteBox>
-							<StackPanel Grid.Column="2"
-										Orientation="Horizontal"
-										Spacing="4">
-								<Button Classes="Small"
-										Theme="{DynamicResource BorderlessButton}"
-										ToolTip.Tip="Reset to current user"
-										Command="{Binding ResetToCurrentUserCommand}"
-										IsVisible="{Binding IsViewingOtherUser}">
-									<i:Icon Value="{DynamicResource AppIcon.Action.AccountReturn}"
-											FontSize="{DynamicResource AppVar.FontSize.H6}" />
-								</Button>
-								<Border Background="{DynamicResource AppBrush.Status.Shelved}"
-										CornerRadius="4"
-										Padding="6,2"
-										IsVisible="{Binding IsViewingOtherUser}"
-										VerticalAlignment="Center">
-									<TextBlock Text="{Binding SelectedUser}"
-											   FontSize="{DynamicResource AppVar.FontSize.H6}"
-											   Foreground="{DynamicResource AppBrush.Text.Inverse}" />
-								</Border>
-							</StackPanel>
-						</Grid>
-					</Border>
-					
-					<!-- Sorting and Filtering Controls -->
-					<Border Grid.Row="2"
-							Margin="0,0,0,8"
-							Padding="8"
-							Background="{DynamicResource AppBrush.Border.Default}"
-							CornerRadius="4">
-						<Grid ColumnDefinitions="*,Auto,Auto,Auto">
-							<!-- Filter TextBox -->
-							<TextBox Grid.Column="0"
-										Classes="Bordered Small ClearButton"
-										Text="{Binding DescriptionFilter}"
-										PlaceholderText="Filter by description or CL number..."
-										Margin="0,0,8,0" />
-							<StackPanel Grid.Column="1"
-										Orientation="Horizontal"
-										Spacing="6"
-										Margin="0,0,12,0"
-										VerticalAlignment="Center"
-										IsVisible="{Binding !IsViewingOtherUser}">
-								<CheckBox IsChecked="{Binding ShowGroups}"
-											ToolTip.Tip="Toggle grouped vs flat changelist display"
-											Classes="Small">
-									<StackPanel Orientation="Horizontal" Spacing="4">
-										<i:Icon Value="{DynamicResource AppIcon.Entity.List}"
-												FontSize="{DynamicResource AppVar.FontSize.Regular}"
-												VerticalAlignment="Center" />
-										<TextBlock Text="Show Groups" VerticalAlignment="Center" />
-									</StackPanel>
-								</CheckBox>
-							</StackPanel>
-							<!-- Workspace Filter Toggle -->
-							<StackPanel Grid.Column="2"
-										Orientation="Horizontal"
-										Spacing="6"
-										Margin="0,0,12,0"
-										VerticalAlignment="Center">
-								<CheckBox IsChecked="{Binding FilterByCurrentWorkspace}"
-											ToolTip.Tip="Only show changelists from the current workspace"
-											Classes="Small">
-									<StackPanel Orientation="Horizontal" Spacing="4">
-										<i:Icon Value="{DynamicResource AppIcon.Entity.Desktop}"
-												ToolTip.Tip="Only show changelists from the current workspace"
-												FontSize="{DynamicResource AppVar.FontSize.Regular}"
-												VerticalAlignment="Center" />
-										<TextBlock Text="Current Workspace" VerticalAlignment="Center" />
-									</StackPanel>
-								</CheckBox>
-							</StackPanel>
-							<!-- Sort Mode ComboBox -->
-							<StackPanel Grid.Column="3"
-										Orientation="Horizontal"
-										Spacing="6">
-								<TextBlock Text="Sort:"
-											VerticalAlignment="Center"
-											Classes="Tertiary" />
-								<ComboBox SelectedIndex="{Binding SortMode, Converter={x:Static conv:EnumToIndexConverter.Instance}}"
-											Classes="Small"
-											MinWidth="140">
-									<ComboBoxItem Content="Alphabetical" />
-									<ComboBoxItem Content="Date (Newest)" />
-									<ComboBoxItem Content="Date (Oldest)" />
-								</ComboBox>
-							</StackPanel>
-						</Grid>
-					</Border>
-				</Grid>
-				</Expander>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <CheckBox IsChecked="{Binding ShowGroups}"
+                                  ToolTip.Tip="Toggle grouped vs flat changelist display"
+                                  Classes="Small"
+                                  VerticalAlignment="Center"
+                                  IsVisible="{Binding !IsViewingOtherUser}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.List}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center" />
+                                <TextBlock Text="Groups" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </CheckBox>
+
+                        <CheckBox IsChecked="{Binding FilterByCurrentWorkspace}"
+                                  ToolTip.Tip="Only show changelists from the current workspace"
+                                  VerticalAlignment="Center"
+                                  Classes="Small">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.Desktop}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center" />
+                                <TextBlock Text="Current Workspace" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </CheckBox>
+
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="Sort:" VerticalAlignment="Center" Classes="Tertiary" />
+                            <ComboBox SelectedIndex="{Binding SortMode, Converter={x:Static conv:EnumToIndexConverter.Instance}}"
+                                      Classes="Small"
+                                      MinWidth="140">
+                                <ComboBoxItem Content="Alphabetical" />
+                                <ComboBoxItem Content="Date (Newest)" />
+                                <ComboBoxItem Content="Date (Oldest)" />
+                            </ComboBox>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Expander Header="Options"
+                      Grid.Row="1"
+                      Margin="5,0,5,5">
+                <Grid RowDefinitions="Auto">
+                    <Border Grid.Row="0"
+                            Padding="8"
+                            CornerRadius="4">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <StackPanel Grid.Column="0"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.Account}"
+                                        FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                        Foreground="{DynamicResource AppBrush.Entity.Account}" />
+                                <TextBlock Text="User:"
+                                           VerticalAlignment="Center"
+                                           FontWeight="SemiBold" />
+                            </StackPanel>
+                            <AutoCompleteBox Grid.Column="1"
+                                             Margin="8,0"
+                                             Text="{Binding UserSearchText, Mode=TwoWay}"
+                                             ItemsSource="{Binding UserSuggestions}"
+                                             SelectedItem="{Binding SelectedUser}"
+                                             PlaceholderText="Search users (blank is current user)"
+                                             FilterMode="Contains"
+                                             MinimumPrefixLength="1">
+                                <AutoCompleteBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter"
+                                                Command="{Binding SwitchUserCommand}"
+                                                CommandParameter="{Binding SelectedUser}" />
+                                </AutoCompleteBox.KeyBindings>
+                            </AutoCompleteBox>
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="4">
+                                <Button Classes="Small"
+                                        Theme="{DynamicResource BorderlessButton}"
+                                        ToolTip.Tip="Reset to current user"
+                                        Command="{Binding ResetToCurrentUserCommand}"
+                                        IsVisible="{Binding IsViewingOtherUser}">
+                                    <i:Icon Value="{DynamicResource AppIcon.Action.AccountReturn}"
+                                            FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                                </Button>
+                                <Border Background="{DynamicResource AppBrush.Status.Shelved}"
+                                        CornerRadius="4"
+                                        Padding="6,2"
+                                        IsVisible="{Binding IsViewingOtherUser}"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding SelectedUser}"
+                                               FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                               Foreground="{DynamicResource AppBrush.Text.Inverse}" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Expander>
 
 			<Border Grid.Row="2" Height="1">
 				<ProgressBar IsIndeterminate="True"

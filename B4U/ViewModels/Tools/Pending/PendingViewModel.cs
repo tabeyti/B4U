@@ -96,8 +96,8 @@ public partial class PendingViewModel : ToolViewModelBase
     /// </summary>
     public IReadOnlyList<SelectionListOption> LayoutModeOptions { get; } =
     [
-        new SelectionListOption("Split", PendingLayoutMode.Split, AppIconKeys.PendingLayoutSplit),
         new SelectionListOption("Changelists", PendingLayoutMode.Changelists, AppIconKeys.PendingLayoutChangelists),
+        new SelectionListOption("Split", PendingLayoutMode.Split, AppIconKeys.PendingLayoutSplit),
         new SelectionListOption("Details", PendingLayoutMode.Details, AppIconKeys.PendingLayoutDetails)
     ];
 
