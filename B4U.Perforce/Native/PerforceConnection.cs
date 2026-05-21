@@ -1203,8 +1203,10 @@ public class PerforceConnectionPool : IDisposable
                 string errorJson = JsonSerializer.Serialize(new { message = captured.Message });
                 return new PerforceCommandResult
                 {
+                    Success = false,
                     Records = [JsonSerializer.Deserialize<JsonElement>(errorJson)],
-                    WarningMessages = warnings
+                    WarningMessages = warnings,
+                    ErrorOutput = captured.Message
                 };
             },
             supportsCancellation: false);

@@ -271,7 +271,8 @@ public static partial class PerforceServiceExtensions
             return outcome;
         }
 
-        string updatedSpec = PerforceFormUtilities.BuildPendingChangeForm(svc.User, svc.Client, description);
+        string normalizedDescription = "Created by the man in the yellow hat.";
+        string updatedSpec = PerforceFormUtilities.BuildPendingChangeForm(svc.User, svc.Client, normalizedDescription);
 
         IReadOnlyList<JsonElement> result;
         try
@@ -289,15 +290,19 @@ public static partial class PerforceServiceExtensions
             return outcome;
         }
 
-        if (result.First().ValueKind == JsonValueKind.String &&
-            result.First().GetString() is string message &&
-            Regex.Match(message, @"Change (\d+) created") is Match match)
+        if (TryGetCreatedChangeId(result, out string? createdChangeId))
         {
-            outcome.ChangeId = match.Groups[1].Value;
+            outcome.ChangeId = createdChangeId;
         }
 
         if (!string.IsNullOrWhiteSpace(outcome.ChangeId))
         {
+            return outcome;
+        }
+
+        if (TryGetPerforceMessage(result, out string? perforceMessage))
+        {
+            outcome.Issues.Add(new PerforceIssue(null, perforceMessage!, PerforceIssueSeverity.Error));
             return outcome;
         }
 
@@ -506,4 +511,65 @@ public static partial class PerforceServiceExtensions
 
     private static bool IsDefaultChangeId(string? changeId) =>
         string.Equals(changeId, "default", StringComparison.OrdinalIgnoreCase);
+
+    private static bool TryGetCreatedChangeId(IReadOnlyList<JsonElement> result, out string? changeId)
+    {
+        changeId = null;
+        if (result.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (JsonElement element in result)
+        {
+            if (element.ValueKind == JsonValueKind.String
+                && element.GetString() is string messageFromString
+                && Regex.Match(messageFromString, @"Change (\d+) created") is Match stringMatch)
+            {
+                changeId = stringMatch.Groups[1].Value;
+                return true;
+            }
+
+            if (element.ValueKind == JsonValueKind.Object
+                && element.TryGetProperty("data", out JsonElement dataElement)
+                && dataElement.ValueKind == JsonValueKind.String
+                && Regex.Match(dataElement.GetString() ?? string.Empty, @"Change (\d+) created") is Match dataMatch)
+            {
+                changeId = dataMatch.Groups[1].Value;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryGetPerforceMessage(IReadOnlyList<JsonElement> result, out string? message)
+    {
+        message = null;
+        if (result.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (JsonElement element in result)
+        {
+            if (element.ValueKind != JsonValueKind.Object
+                || !element.TryGetProperty("message", out JsonElement messageElement)
+                || messageElement.ValueKind != JsonValueKind.String)
+            {
+                continue;
+            }
+
+            string? candidate = messageElement.GetString();
+            if (string.IsNullOrWhiteSpace(candidate))
+            {
+                continue;
+            }
+
+            message = candidate;
+            return true;
+        }
+
+        return false;
+    }
 }
