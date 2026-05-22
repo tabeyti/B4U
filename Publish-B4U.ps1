@@ -85,6 +85,50 @@ if (-not $NoDocsBuild) {
     }
 }
 
+function Test-RestoreTargetExists {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$AssetsPath,
+        [Parameter(Mandatory = $true)]
+        [string]$TargetFramework,
+        [Parameter(Mandatory = $true)]
+        [string]$Rid
+    )
+
+    if (-not (Test-Path -LiteralPath $AssetsPath)) {
+        return $false
+    }
+
+    try {
+        $assets = Get-Content -LiteralPath $AssetsPath -Raw | ConvertFrom-Json
+        $targetKey = "$TargetFramework/$Rid"
+        return $null -ne $assets.targets.$targetKey
+    }
+    catch {
+        return $false
+    }
+}
+
+$assetsFilePath = Join-Path $repoRoot "B4U\obj\project.assets.json"
+$hasRidAssets = Test-RestoreTargetExists -AssetsPath $assetsFilePath -TargetFramework "net10.0" -Rid $RuntimeIdentifier
+$shouldRunRestore = $Restore -or (-not $NoBuild -and -not $hasRidAssets)
+
+if ($shouldRunRestore) {
+    Write-Host "Restoring B4U for runtime '$RuntimeIdentifier'..." -ForegroundColor Cyan
+    $restoreArgs = @(
+        "restore", $projectPath,
+        "--disable-build-servers",
+        "-m:1",
+        "-p:UsedAvaloniaProducts=",
+        "-r", $RuntimeIdentifier
+    )
+    Write-Host "dotnet $($restoreArgs -join ' ')" -ForegroundColor DarkGray
+    & dotnet @restoreArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet restore failed with exit code $LASTEXITCODE."
+    }
+}
+
 $publishArgs = @(
     "publish", $projectPath,
     "-c", $Configuration,
@@ -102,7 +146,7 @@ $publishArgs = @(
 if ($NoBuild) {
     $publishArgs += "--no-build"
 }
-if (-not $Restore) {
+if (-not $shouldRunRestore) {
     $publishArgs += "--no-restore"
 }
 

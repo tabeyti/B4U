@@ -201,10 +201,11 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     }
 
     [ReactiveCommand]
-    private async Task OpenB4UVsP4VGuide()
-    {
-        await _documentationService.OpenAsync("docfx/articles/b4u-vs-p4v.html");
-    }
+    private Task OpenB4UVsP4VGuide() => _documentationService.OpenAsync("docfx/articles/b4u-vs-p4v.html");
+
+    [ReactiveCommand]
+    private Task OpenB4UDocs() => _documentationService.OpenAsync("docfx/index.html");
+
 
     [ReactiveCommand]
     private void StartSetup()

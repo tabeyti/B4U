@@ -3,7 +3,13 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using B4U.Services.Base;
+using B4U.ViewModels;
+using B4U.ViewModels.Dialogs;
+using B4U.Views.Dialogs;
+using Splat;
 using Serilog;
+using Ursa.Controls;
+using ILogger = Serilog.ILogger;
 
 namespace B4U.Services;
 
@@ -36,17 +42,53 @@ public sealed class DocumentationService : IDocumentationService
         try
         {
             string resolvedTarget = ResolveTarget(target);
-            Process.Start(new ProcessStartInfo
+            if (TryCreateWebViewUri(resolvedTarget, out Uri? webViewUri))
             {
-                FileName = resolvedTarget,
-                UseShellExecute = true
-            });
+                IDialogService? dialogService = Locator.Current.GetService<IDialogService>();
+                if (dialogService != null)
+                {
+                    try
+                    {
+                        string title = GetDocumentationTitle(target, webViewUri);
+                        var viewModel = new DocumentationWebViewDialogViewModel(_logger, _notificationService, webViewUri, title);
+                        dialogService.Show<DocumentationWebViewDialogView, DocumentationWebViewDialogViewModel>(
+                            viewModel,
+                            new DialogOptions
+                            {
+                                Mode = DialogMode.None,
+                                CanResize = true,
+                                CanDragMove = true,
+                                StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
+                            });
+                        return;
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        _logger.Warning(ex, "WebView unavailable for docs target {Target}. Falling back to shell.", target);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Warning(ex, "Failed showing docs in WebView for target {Target}. Falling back to shell.", target);
+                    }
+                }
+            }
+
+            OpenViaShell(resolvedTarget);
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "Failed opening documentation target {Target}", target);
             await _notificationService.NotifyError(ex, "Failed to open documentation");
         }
+    }
+
+    private static void OpenViaShell(string resolvedTarget)
+    {
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = resolvedTarget,
+            UseShellExecute = true
+        });
     }
 
     private static string ResolveTarget(string target)
@@ -85,6 +127,60 @@ public sealed class DocumentationService : IDocumentationService
         }
 
         return repoTargetPath;
+    }
+
+    private static bool TryCreateWebViewUri(string resolvedTarget, out Uri? uri)
+    {
+        uri = null;
+
+        if (Uri.TryCreate(resolvedTarget, UriKind.Absolute, out Uri? absoluteUri))
+        {
+            if (absoluteUri.IsFile)
+            {
+                string extension = Path.GetExtension(absoluteUri.LocalPath);
+                if (extension.Equals(".html", StringComparison.OrdinalIgnoreCase)
+                    || extension.Equals(".htm", StringComparison.OrdinalIgnoreCase))
+                {
+                    uri = absoluteUri;
+                    return true;
+                }
+
+                return false;
+            }
+
+            if (absoluteUri.Scheme == Uri.UriSchemeHttp || absoluteUri.Scheme == Uri.UriSchemeHttps)
+            {
+                uri = absoluteUri;
+                return true;
+            }
+        }
+
+        if (!Path.IsPathRooted(resolvedTarget))
+        {
+            return false;
+        }
+
+        string extensionForPath = Path.GetExtension(resolvedTarget);
+        if (!extensionForPath.Equals(".html", StringComparison.OrdinalIgnoreCase)
+            && !extensionForPath.Equals(".htm", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        uri = new Uri(resolvedTarget);
+        return true;
+    }
+
+    private static string GetDocumentationTitle(string target, Uri resolvedUri)
+    {
+        string candidate = target;
+        if (string.IsNullOrWhiteSpace(candidate) || candidate.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        {
+            candidate = resolvedUri.IsFile ? resolvedUri.LocalPath : resolvedUri.AbsoluteUri;
+        }
+
+        string fileName = Path.GetFileNameWithoutExtension(candidate.TrimEnd('/', '\\'));
+        return string.IsNullOrWhiteSpace(fileName) ? "Documentation" : $"Documentation: {fileName}";
     }
 
     private static bool TryResolveDocSiteTarget(string target, out string? resolvedTarget)

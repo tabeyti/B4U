@@ -28,6 +28,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
     private readonly UserSettings _userSettings;
     private readonly IRefreshCoordinator _refreshCoordinator;
     private readonly IOnboardingService _onboardingService;
+    private readonly IDocumentationService _documentationService;
 
     public HeaderStatusViewModel(
         ILogger logger,
@@ -38,7 +39,8 @@ public partial class HeaderStatusViewModel : ViewModelBase
         IDialogService dialogService,
         IUserAvatarService avatarService,
         IRefreshCoordinator refreshCoordinator,
-        IOnboardingService onboardingService)
+        IOnboardingService onboardingService,
+        IDocumentationService documentationService)
     {
         _logger = logger;
         _notificationService = notificationService;
@@ -47,6 +49,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
         _userSettings = userSettings;
         _refreshCoordinator = refreshCoordinator;
         _onboardingService = onboardingService;
+        _documentationService = documentationService;
         AppState = appState;
         ConnManager = connectionManager;
 
@@ -111,6 +114,12 @@ public partial class HeaderStatusViewModel : ViewModelBase
     private async Task OpenGettingStarted()
     {
         await _onboardingService.ShowOnboardingAsync(force: true);
+    }
+
+    [ReactiveCommand]
+    private async Task OpenDocumentation()
+    {
+        await _documentationService.OpenAsync("docfx/index.html");
     }
 
     [ReactiveCommand]

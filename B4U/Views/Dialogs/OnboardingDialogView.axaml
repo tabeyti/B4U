@@ -108,6 +108,7 @@
                                FontSize="{DynamicResource AppVar.FontSize.H6}"
                                FontWeight="SemiBold" />
                     <Grid Grid.Row="1">
+
                         <!--Welcome step-->
                         <StackPanel Spacing="10"
                                     IsVisible="{Binding IsWelcomeStep}">
@@ -134,10 +135,10 @@
                             <StackPanel Orientation="Horizontal"
                                         Spacing="8">
                                 <Button Content="Start Setup"
-                                        Classes="Primary"
+                                        Classes="Primary Success"
                                         Command="{Binding StartSetupCommand}" />
-                                <Button Content="Open B4U vs P4V"
-                                        Command="{Binding OpenB4UVsP4VGuideCommand}" />
+                                <Button Content="View B4U docs"
+                                        Command="{Binding OpenB4UDocsCommand}" />
                             </StackPanel>
                         </StackPanel>
 
@@ -227,11 +228,11 @@
                                        Classes="Tertiary" />
                             <StackPanel Orientation="Horizontal"
                                         Spacing="8">
-                                <Button Content="Open B4U vs P4V"
+                                <Button Content="View B4U vs P4V Guide"
                                         Command="{Binding OpenB4UVsP4VGuideCommand}" />
-                                <Button Content="Open Tools Guide"
+                                <Button Content="View Tools Guide"
                                         Command="{Binding OpenToolsGuideCommand}" />
-                                <Button Content="Open Features Guide"
+                                <Button Content="View Features Guide"
                                         Command="{Binding OpenFeaturesGuideCommand}" />
                             </StackPanel>
                         </StackPanel>

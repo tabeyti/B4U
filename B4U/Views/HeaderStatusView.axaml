@@ -209,6 +209,12 @@
                                             <i:Icon Value="{DynamicResource AppIcon.Status.Help}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <MenuItem Header="Documentation"
+                                              Command="{Binding OpenDocumentationCommand}">
+                                        <MenuItem.Icon>
+                                            <i:Icon Value="{DynamicResource AppIcon.Status.Help}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem Header="Settings"
                                               Command="{Binding OpenSettingsCommand}">
                                         <MenuItem.Icon>

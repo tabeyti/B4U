@@ -8,6 +8,8 @@
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <Product>B4U</Product>
         <AssemblyTitle>B4U</AssemblyTitle>
+        <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
     </PropertyGroup>
 
 
@@ -19,6 +21,7 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.0.1" />
     <PackageReference Include="Avalonia.Desktop" Version="12.0.3" />
     <PackageReference Include="Avalonia" Version="12.0.3" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.3" />
@@ -81,6 +84,9 @@
     <Compile Update="Views\Dialogs\ChangeGroupDialogView.axaml.cs">
       <DependentUpon>ChangeGroupDialogView.axaml</DependentUpon>
     </Compile>
+    <Compile Update="Views\Dialogs\DocumentationWebViewDialogView.axaml.cs">
+      <DependentUpon>DocumentationWebViewDialogView.axaml</DependentUpon>
+    </Compile>
     <Compile Update="Views\Dialogs\PasswordDialogView.axaml.cs">
       <DependentUpon>PasswordDialogView.axaml</DependentUpon>
     </Compile>
@@ -115,5 +121,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\icon.ico" />
   </ItemGroup>
 </Project>
