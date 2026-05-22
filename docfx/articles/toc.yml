@@ -1,11 +1,13 @@
-- name: Overview
-  href: README.md
-- name: Getting Started
+- name: Start Here
   items:
+  - name: Overview
+    href: README.md
   - name: Quick Start
     href: quick-start.md
-  - name: Architecture
-    href: architecture.md
+  - name: B4U vs P4V
+    href: b4u-vs-p4v.md
+  - name: Core Concepts
+    href: core-concepts.md
 - name: Tools
   items:
   - name: Overview
@@ -36,9 +38,27 @@
     href: tools/bookmarks.md
   - name: Resolve
     href: tools/resolve.md
+  - name: Merge and Copy
+    href: tools/merge-copy.md
   - name: Branches
     href: tools/branches.md
-- name: Features
+  - name: Revision Graph
+    href: tools/revision-graph.md
+- name: Workflows
+  items:
+  - name: Overview
+    href: workflows/README.md
+  - name: Daily Perforce Workflow
+    href: workflows/daily-perforce.md
+  - name: Reviewing Code
+    href: workflows/code-review.md
+  - name: Resolving Conflicts
+    href: workflows/resolve-conflicts.md
+  - name: Working Across Branches
+    href: workflows/branching.md
+  - name: Troubleshooting Commands
+    href: workflows/troubleshooting.md
+- name: Features and Settings
   items:
   - name: Overview
     href: features/README.md
@@ -66,8 +86,22 @@
     href: features/tool-settings.md
   - name: Top-Bar Animation
     href: features/top-bar-animation.md
-- name: Development
+- name: Troubleshooting
   items:
+  - name: Overview
+    href: troubleshooting/README.md
+  - name: Common Problems
+    href: troubleshooting/common-problems.md
+  - name: Perforce Connection Issues
+    href: troubleshooting/perforce-connection.md
+  - name: Swarm Issues
+    href: troubleshooting/swarm.md
+  - name: Logs and Diagnostics
+    href: troubleshooting/logs.md
+- name: Internal Reference
+  items:
+  - name: Architecture
+    href: architecture.md
   - name: Engineering Guide (AGENTS.md)
     href: development/agents.md
   - name: Adding a Tool
@@ -86,7 +120,7 @@
     href: development/typography.md
   - name: UI Resource Migration Plan
     href: development/ui-resource-migration-plan.md
-- name: Technical Design
+- name: Internal Design
   items:
   - name: Technical Design
     href: design/technical-design.md
@@ -104,15 +138,3 @@
     href: design/pending-control-design.md
   - name: Revert Selected Lines
     href: design/revert-selected-lines-design.md
-- name: Planning
-  items:
-  - name: Reaction Emoji Bridging
-    href: planning/reaction-emoji-bridging.md
-  - name: UI Resource Abstraction Plan
-    href: planning/ui-resource-abstraction-plan.md
-  - name: Semi.Avalonia Page Scheme Migration
-    href: planning/semi-avalonia-page-scheme-migration.md
-  - name: Merge & Copy Tool
-    href: planning/merge-copy-tool.md
-  - name: Search Tool
-    href: planning/search-tool.md

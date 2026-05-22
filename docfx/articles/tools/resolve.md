@@ -1,133 +1,70 @@
 # Resolve Tool
 
-**ViewModel:** `ResolveToolViewModel`  
-**View:** `ResolveToolView.axaml`  
-**Icon:** `mdi-source-merge`  
-**Singleton:** Yes
+Resolve is the conflict-resolution tool for files that need merge decisions. Use it to process one file or many files and choose safe/auto/manual resolve outcomes.
 
-Dockable tool for resolving files with merge conflicts.
+## When To Use It
 
----
+- Resolve files after sync, merge, or integrate operations.
+- Run batch resolve actions on multiple files.
+- Compare yours/theirs/base before applying a resolve choice.
 
-## Overview
+## Open The Tool
 
-The Resolve tool provides a modern interface for resolving Perforce file conflicts. It supports batch operations, individual file resolution, and integration with both internal and external diff tools.
+- Open `Resolve` from the right-hand tool sidebar.
+- Open directly from Pending when unresolved files are detected.
+- Start from selected opened files when resolve actions are available.
 
----
+## What You See
 
-## Properties
+| Area | Purpose |
+|------|---------|
+| Resolve queue grid | Files that still need resolve decisions |
+| Action controls | Safe/auto/merge/yours/theirs resolve operations |
+| Compare controls | Launch side-by-side comparisons before deciding |
+| Output panel | Command output and diagnostics for the current action |
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `Items` | `ObservableCollection<ResolveItemViewModel>` | All resolve items in session |
-| `ItemsSource` | `FlatTreeDataGridSource<ResolveItemViewModel>` | TreeDataGrid data source |
-| `SelectedItem` | `ResolveItemViewModel?` | Currently selected file |
-| `SelectedCount` | `int` | Number of selected rows |
-| `RemainingCount` | `int` | Number of unresolved files remaining |
-| `HasSession` | `bool` | Whether a resolve session is active |
-| `SourceLabel` | `string` | Label describing launch source |
-| `BatchSummary` | `string` | Summary of remaining files |
-| `LastOutput` | `string` | Raw P4 command output |
-| `UseExternalDiff` | `bool` | Toggle between internal and external diff |
-| `IsInteractiveSessionActive` | `bool` | Whether interactive resolve is in progress |
+## Common Tasks
 
----
+### Resolve A Small Set Of Files
 
-## Resolve Actions
+1. Open Resolve from Pending or toolbar.
+2. Select one or more files.
+3. Apply a resolve action and verify results.
 
-| Action | P4 Flag | Description |
-|--------|---------|-------------|
-| Safe | `-as` | Accept only safe (non-conflicting) merges |
-| Auto | `-am` | Auto-merge where possible |
-| ForceMerge | `-af` | Merge with conflict markers |
-| AcceptYours | `-ay` | Keep your workspace version |
-| AcceptTheirs | `-at` | Accept their (depot) version |
+### Run Batch Resolve
 
----
+1. Load unresolved files into the queue.
+2. Choose a batch resolve mode (for example safe or auto).
+3. Review remaining unresolved count and follow up manually.
 
-## Compare Actions
+### Compare Before Accepting
 
-| Button | P4 Command | Description |
-|--------|------------|-------------|
-| Yours vs Base | `p4 diff file#base` | Compare workspace file against base revision |
-| Theirs vs Base | `p4 diff2 base theirs` | Compare their revision against base revision |
-| Yours vs Theirs | `p4 diff file#theirs` | Compare workspace file against their revision |
+1. Select a file in the queue.
+2. Run compare actions (yours/theirs/base combinations).
+3. Choose the appropriate resolve action.
 
-**Not Implemented:** "Base vs Merged Result" - requires generating merged result first.
+## B4U vs P4V
 
----
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Resolve workflows/dialogs | Dedicated docked Resolve tool | Keeps queue and actions visible in one place |
+| Compare-then-resolve flow | Built-in compare actions + optional external tool | Faster pre-decision inspection |
+| Batch conflict handling | Multi-select batch actions | Good fit for larger change sets |
 
-## Features
+## Tips
 
-### Display
-- TreeDataGrid with virtualization for scalability
-- Multi-select via row selection for batch operations
-- File metadata display (change, action, type, base/theirs specs)
-- Resolve preview text from P4 JSON output
-- Collapsible command output panel
+- Start with safe/auto modes, then handle remaining files manually.
+- Review command output when a file does not resolve as expected.
+- Refresh Pending after major resolve operations.
 
-### Batch Operations
-- Resolve all selected files with chosen action
-- Resolve all remaining files
-- Progress queue integration for large batches
+## Limitations
 
-### External Diff Integration
-- Toggle appears when external diff is configured (Settings -> Diff)
-- Compare buttons launch external diff application
-- External diff fetches depot revisions to temp files via `p4 print -o`
-- Variable substitution: `%1` (left), `%2` (right), `%t`/`%T` (labels)
+- Advanced three-way merge editing is limited.
+- Some compare or merge scenarios depend on external diff/merge configuration.
+- Resolve behavior is constrained by Perforce file type and integration history.
 
-### Interactive Session
-- Single file details panel
-- DiffChunkInfo display
-- Accept Edit/Accept Merge actions
-- Disabled top-level operations during interactive session
+## Related Help
 
----
-
-## Entry Points
-
-| Source | Description |
-|--------|-------------|
-| Direct navigation | Click Refresh to load all unresolved files in workspace |
-| Pending changelists | Context menu "Resolve..." when CL has unresolved files |
-| Opened Files grid | Context menu "Resolve..." when selected files are unresolved |
-
----
-
-## Interactions
-
-| Direction | Target | Description |
-|-----------|--------|-------------|
-| -> | IResolveService | Load sessions, apply resolve actions |
-| -> | IDiffCoordinatorService | Internal compare actions |
-| -> | IExternalDiffService | External diff tool launching |
-| -> | IRefreshCoordinator | Refresh opened files and pending status after resolve |
-| -> | ProgressQueueViewModel | Batch operation progress |
-
----
-
-## Resolve Flow
-
-```
-User triggers resolve (from Pending or Opened Files)
-    -> ResolveService.LoadSessionAsync(files)
-    -> Items populated with unresolved files
-    -> User selects file(s)
-    -> User chooses resolve action
-    -> ResolveService.ApplyResolveAsync(items, action)
-    -> Items updated (resolved items removed)
-    -> RefreshCoordinator refreshes affected tools
-```
-
----
-
-## TODO / Planning
-
-### Incomplete Features
-- **Extension-based diff tool selection**: Specify diff application by file extension (like P4V)
-
-### Future Enhancements
-- Three-way merge editor
-- Conflict marker navigation
-- Resolve history/undo
+- [Pending Tool](pending.md)
+- [Diff Tool](diff.md)
+- [Resolving Conflicts Workflow](../workflows/resolve-conflicts.md)

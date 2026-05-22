@@ -1,121 +1,84 @@
 # Quick Start
 
-This guide walks you through building and running B4U from source.
+This guide gets a new user from first launch to a usable daily workflow in B4U.
 
-## Prerequisites
+If you are trying to build B4U from source, use the internal maintainer guide: [Build And Run From Source](development/build-and-run-from-source.md).
 
-Before you begin, ensure you have:
+## Before You Start
 
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) matching `global.json`
-- [Perforce Command-Line Client (p4)](https://www.perforce.com/downloads/helix-command-line-client-p4) installed and in PATH
-- A Perforce server to connect to (with valid credentials)
+- Make sure you have valid Perforce access (server, user, and workspace/client).
+- If you already use P4V, keep it installed so B4U can import connections and custom tools.
 
-### Linux-specific prerequisites
+## First Launch
 
-For Ubuntu/WSL, install the managed and native build prerequisites first:
+On first launch, B4U opens onboarding. The default flow is:
 
-```bash
-sudo apt-get update
-sudo apt-get install -y curl unzip pkg-config g++ libssl-dev libcurl4-openssl-dev
-```
+1. Welcome
+2. Connection setup
+3. External tools
+4. Settings import
+5. Guided help
+6. Finish
 
-Install .NET using the script path that works cleanly in WSL, then ensure `$HOME/.dotnet` is on `PATH`:
+You can move step-by-step, skip, or jump directly to a specific step.
 
-```bash
-curl -sSL https://dot.net/v1/dotnet-install.sh -O
-chmod +x ./dotnet-install.sh
-./dotnet-install.sh --channel 9.0
-export PATH="$PATH:$HOME/.dotnet"
-```
+## Step 1: Set Up A Connection
 
-If you want the `dotnet` command available in future shells, add the same export to `~/.bashrc`.
+1. Open the `Connection` step.
+2. Use `Import P4V Connections` if you already have P4V configured.
+3. Or add a connection manually (server, user, workspace/client).
+4. Test and activate the connection you want to use now.
 
-After that, bootstrap the native bridge:
+Expected result: you have one active connection and can browse depot/workspace data.
 
-```bash
-./native/setup.sh --perforce-release-version r25.3
-./native/build.sh
-```
+## Step 2: Import External Tools (Optional)
 
-## Clone and Build
+1. Open the `External Tools` step.
+2. Use `Import P4V Custom Tools` to bring over your existing custom tools.
+3. Add or edit tools as needed.
 
-```bash
-# Clone the repository
-git clone https://github.com/YOUR_USERNAME/B4U.git
-cd B4U
+Expected result: your common custom actions are available in B4U menus and tool surfaces.
 
-# Linux/WSL: keep dotnet first-run state inside the repo
-export DOTNET_CLI_HOME="$PWD/.dotnet-home"
-export AVALONIA_TELEMETRY_OPTOUT=1
+## Step 3: Import Diff/Merge Defaults (Optional)
 
-# Restore dependencies
-dotnet restore B4U.slnx
+1. Open the `Settings Import` step.
+2. Use `Import P4 Diff/Merge Settings`.
+3. Confirm import summary.
 
-# Build the solution
-dotnet build B4U.slnx -nologo -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
-```
+Expected result: diff/merge behavior starts closer to your existing setup.
 
-## Run the Application
+## Step 4: Open Core Help Pages
 
-```bash
-export DOTNET_CLI_HOME="$PWD/.dotnet-home"
-export AVALONIA_TELEMETRY_OPTOUT=1
-dotnet run --project B4U/B4U.csproj
-```
+From onboarding, open:
 
-On first launch, B4U will:
+- `Quick Start`
+- `Tools Guide`
+- `Features Guide`
 
-1. Create configuration files in your user data folder.
-2. Attempt to connect to Perforce using your environment settings (`P4PORT`, `P4USER`, `P4CLIENT`).
+Or use these links directly:
 
-## Native Bridge
+- [Tools Overview](tools/README.md)
+- [Features And Settings](features/README.md)
+- [B4U vs P4V](b4u-vs-p4v.md)
 
-If you need to rebuild the native Perforce bridge from source, use:
+## Step 5: Run A Minimal Daily Workflow
 
-```powershell
-.\native\setup.ps1
-.\native\build.ps1
-```
+1. Open [Nav](tools/nav.md) and verify depot/workspace visibility.
+2. Open [Pending](tools/pending.md) and check your changelists.
+3. Open a file diff in [Diff](tools/diff.md).
+4. Run a small Perforce action and verify it in [Command Log](tools/command-log.md).
 
-```bash
-./native/setup.sh
-./native/build.sh
-```
+Expected result: core tool loop is working with your active connection.
 
-The old batch scripts were removed. On Windows, use `native/setup.ps1` and `native/build.ps1`. On Linux, use `native/setup.sh` and `native/build.sh`.
+## Common First-Day Issues
 
-## Verifying Perforce Connectivity
-
-Before launching B4U on Linux, verify that the WSL instance can reach your server:
-
-```bash
-p4 -p "$P4PORT" -u "$P4USER" -c "$P4CLIENT" info
-```
-
-If you use SSL and this is the first connection from WSL, you may need to trust the server fingerprint first:
-
-```bash
-p4 trust
-```
-
-## Local Package Feed
-
-The repository carries a local `nuget.config` and checked-in `packages/TreeDataGrid.12.0.0.*` artifacts so restore can resolve the Avalonia 12-compatible `TreeDataGrid` package.
-
-## Configuration
-
-B4U stores configuration in your user data folder:
-
-| File | Purpose |
-| --- | --- |
-| `appsettings.json` | Application settings |
-| `usersettings.json` | User preferences |
-| `layoutsettings.json` | Layout definitions |
-| `docklayout.json` | Current dock arrangement |
+- Connection fails: check server/user/client values and ticket/trust state.
+- No files or wrong workspace: verify active workspace/client.
+- Imported tools missing: reopen External Tools and re-import from P4V.
+- Unexpected command failure: inspect [Command Log](tools/command-log.md) output first.
 
 ## Next Steps
 
-- [Architecture Overview](architecture.md) - Understand the codebase
-- [Tools Guide](tools/README.md) - Learn about available tools
-- [Engineering Guide](development/agents.md) - Read before contributing
-- [Avalonia 12 Migration](development/avalonia-12-migration.md) - Review package, dispatcher, test, and native-build changes
+- [Daily Perforce Workflow](workflows/daily-perforce.md)
+- [Resolving Conflicts](workflows/resolve-conflicts.md)
+- [Troubleshooting](troubleshooting/README.md)

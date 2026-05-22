@@ -1,192 +1,70 @@
 # History Tool
 
-**ViewModel:** `HistoryToolViewModel`  
-**View:** `HistoryToolView.axaml`  
-**Icon:** `mdi-history`  
-**Singleton:** Yes
+History shows submitted changelist history for folders and revision history for files. It helps you answer what changed, who changed it, and when.
 
-Shows revision history for selected files or directories.
+## When To Use It
 
----
+- Review submitted changelists for a depot path.
+- Inspect revision history for a specific file.
+- Open Change Details or Diff from historical results.
 
-## Overview
+## Open The Tool
 
-The History tool displays history for the currently selected depot path. It operates in two modes:
-- **Changelist Mode**: Shows changelist history for directories (using `p4 changes`)
-- **File History Mode**: Shows file revision history for individual files (using `p4 filelog`)
+- Open `History` from the right-hand tool sidebar.
+- Selecting paths in Nav can update History automatically.
+- Other tools can send history context into this tool.
 
-The tool automatically switches between modes based on whether a file or directory is selected in Nav, or through external tool request.
+## What You See
 
----
+| Area | Purpose |
+|------|---------|
+| Mode area | Changelist mode for folders, file-history mode for files |
+| History grid | Submitted results with user/date/description |
+| Filters | Description/user filters and max-result controls |
+| Context menu | Open change details, copy changelist, run diff/sync actions |
 
-## Properties
+## Common Tasks
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `ViewMode` | `HistoryViewMode` | Current view mode (Changelist or FileHistory) |
-| `CurrentFilePath` | `string` | Depot path of file being viewed (file history mode) |
-| `AllHistoryItems` | `ObservableCollection<HistoryTreeRowViewModel>` | All loaded CL revisions |
-| `HistoryItems` | `ObservableCollection<HistoryTreeRowViewModel>` | Filtered CL revisions |
-| `AllFileHistoryItems` | `ObservableCollection<FileHistoryRowViewModel>` | All loaded file revisions |
-| `FileHistoryItems` | `ObservableCollection<FileHistoryRowViewModel>` | Filtered file revisions |
-| `HistorySource` | `FlatTreeDataGridSource` | CL grid data source |
-| `FileHistorySource` | `FlatTreeDataGridSource` | File history grid data source |
-| `BindToSubmittedInstance` | `bool` | Auto-update from Change Details selection |
-| `MaxResults` | `int` | Limit on revisions to fetch (10-10000) |
-| `DescriptionFilter` | `string` | Filter by CL description |
-| `UserFilter` | `string` | Filter by author |
-| `ResultTotals` | `string` | Display of "X / Y" results |
-| `UserSuggestions` | `ObservableCollection<string>` | Autocomplete for user filter |
+### Review Folder-Level Submitted History
 
----
+1. Select a depot folder in Nav.
+2. Confirm History is in changelist mode.
+3. Filter by user or description to narrow results.
 
-## Features
+### Inspect A File's Revision Timeline
 
-### Dual View Mode
+1. Select a specific file in Nav.
+2. Review revisions in file-history mode.
+3. Open change details or diff against previous revision.
 
-**Changelist Mode** (directories):
-- Shows changelist history with: Change, Submitted date, User, Description
-- Multi-select support (single-select when bound to Change Details)
-- Double-click opens Change Details
+### Open A Submitted Changelist
 
-**File History Mode** (files):
-- Shows file revision history with: Rev, Change, Date, User, Action, Description
-- Displays current file path in header
-- Double-click diffs against previous revision
-- Context menu with file-specific actions
+1. Select a changelist row.
+2. Use `Open Change Details`.
+3. Continue investigation in the Change Details tool.
 
-### Filtering
-- Description text filter (debounced 500ms)
-- User autocomplete filter
-- Configurable max results (persisted in UserSettings)
-- Filters apply to both view modes
+## B4U vs P4V
 
-### Tool Settings
-- `HasToolSettings = true` - Opens settings dialog
-- Configurable: BindToSubmittedInstance, MaxResults
-- Settings persisted via `UserSettings.HistoryTool`
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Folder/file history views | One History tool with mode switching | Context-driven switching in a docked tool |
+| Open details/diff from history | Same via context menu and double-click | Similar workflow with tighter cross-tool routing |
+| Result limit controls | Built-in max results and filters | Easy bounded history queries |
 
-### Lazy Loading
-- Defers loading when tool is not visible
-- Processes pending requests when tool becomes active
-- Refreshes the current file or directory history whenever the tool becomes visible again
-- Manual refresh reloads the current history target in place without tearing down the tool
+## Tips
 
-### Refresh Behavior
-- Changelist history rows are reconciled in place from History tool-owned changelist records instead of rebuilding the whole grid
-- File history rows are updated in place by revision spec when the same file is reloaded
-- Current history selection is restored after refresh when the same changelist or revision still exists
+- Start from Nav selection to avoid searching broad depot scopes.
+- Use user filters for noisy repositories.
+- Keep result limits practical when working on large paths.
 
----
+## Limitations
 
-## Context Menu Actions
+- Extremely large history ranges can be slow.
+- Displayed results depend on current connection/workspace context.
+- Some actions are mode-specific (folder history vs file history).
 
-### Changelist Mode
+## Related Help
 
-| Action | Description |
-|--------|-------------|
-| Copy Changelist | Copies selected CL number(s) to clipboard |
-| Open Change Details | Opens CL in Change Details tool |
-| Undo Changes | Opens the submitted changelist undo dialog for one selected CL |
-
-### File History Mode
-
-| Action | Description |
-|--------|-------------|
-| Get This Revision | Syncs the selected file revision to workspace |
-| Open Changelist Details | Opens the CL in Change Details tool |
-| Diff Against Previous | Diffs selected revision against previous revision |
-| Diff Against Workspace | Diffs selected revision against local workspace file |
-
----
-
-## Interactions
-
-| Direction | Target | Description |
-|-----------|--------|-------------|
-| <- | AppState | Subscribes to `ActiveFileRecord` for path |
-| -> | AppState | Updates `ActiveChangeRecord` on selection |
-| <- | Search / ToolNavigationService | Accepts explicit changelist result sets for external history flows |
-| -> | Change Details | Can bind to file selection |
-| -> | Diff | Can trigger diff between revisions |
-| -> | UserSettings | Settings persistence |
-| -> | Workflow services | File history actions (sync, diff) |
-
----
-
-## Data Flow
-
-### Changelist Mode (Directory Selected)
-```
-AppState.ActiveFileRecord changes (IsDirectory = true)
-    -> LoadChangelistHistoryAsync(record)
-    -> ViewMode = Changelist
-    -> p4 changes -l path/... (limited by MaxResults)
-    -> History-owned changelist records reconciled
-    -> UpdateView() builds HistoryItems
-    -> ApplyFilters() applies description/user filters
-```
-
-### File History Mode (File Selected)
-```
-AppState.ActiveFileRecord changes (IsDirectory = false)
-    -> LoadFileHistoryAsync(record)
-    -> ViewMode = FileHistory
-    -> CurrentFilePath = depotFile
-    -> p4 filelog -m{MaxResults} depotFile
-    -> AllFileHistoryItems populated from FileLogRecord
-    -> ApplyFileHistoryFilters() applies description/user filters
-```
-
----
-
-## Key Methods
-
-| Method | Description |
-|--------|-------------|
-| `LoadHistoryAsync(record)` | Routes to CL or file history based on IsDirectory |
-| `LoadChangelistHistoryAsync(record)` | Fetches CL history for directory |
-| `LoadFileHistoryAsync(record)` | Fetches file revision history |
-| `ShowChangelistResultsAsync()` | Accepts external changelist results while keeping them owned by History |
-| `UpdateView()` | Rebuilds CL display from History-owned changelist records |
-| `ApplyFilters()` | Applies filters (routes to appropriate method) |
-| `ApplyFileHistoryFilters()` | Applies filters to file history items |
-| `GetRevision()` | Syncs selected file revision |
-| `OpenChangeDetails()` | Opens CL details for selected file revision |
-| `DiffAgainstPrevious()` | Diffs selected revision vs previous |
-| `DiffAgainstWorkspace()` | Diffs selected revision vs local file |
-| `OpenToolSettings()` | Opens settings dialog |
-| `ResetForConnectionChange()` | Clears state on connection switch |
-
----
-
-## Related Types
-
-### FileHistoryRowViewModel
-Row model for file history grid with properties:
-- `Revision` (long): File revision number
-- `Change` (long): Changelist number
-- `DateTime`: Submission date
-- `User`: Author
-- `Action`: File action (add, edit, delete, etc.)
-- `Description`: CL description
-- `DepotFile`: Full depot path
-- `RevisionSpec`: Formatted as `depotFile#revision`
-
-### HistoryViewMode (enum)
-- `Changelist`: Directory/CL history view
-- `FileHistory`: File revision history view
-
----
-
-## TODO / Planning
-
-### Issues
-- Every type of refresh clears the history grid. We want in place refreshes for passive refresh. Full clear refresh when history context changes.
-
-### Incomplete Features
-
-### Future Enhancements
-- Get Revision context menu option for CL history items
-- Diff between two selected file revisions (multi-select diff)
-- Integration graph visualization for file history
+- [Nav Tool](nav.md)
+- [Change Details Tool](change-details.md)
+- [Diff Tool](diff.md)

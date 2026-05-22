@@ -25,21 +25,26 @@
       }
     ],
     "dest": "../_site",
-    "globalMetadata": {
-      "_appTitle": "B4U Documentation",
+    "postProcessors": [ "ExtractSearchIndex" ],
+		"globalMetadata": {
+      "_appFooter": "&copy; Travis Abeyti",
+			"_appTitle": "B4U Documentation",
       "_appLogoPath": "images/logo.svg",
-      "_enableSearch": true
-    },
+			"_appFaviconPath": "images/logo.svg",
+			"_enableSearch": true,
+			"_enableNewTab": false
+		},
     "globalMetadataFiles": [],
     "fileMetadataFiles": [],
     "template": [
       "default",
-      "modern"
+      "modern",
+      "templates/b4u-modern"
     ],
-    "postProcessors": [],
     "markdownEngineName": "markdig",
     "noLangKeyword": false,
     "keepFileLink": false,
+    "_enableSearch": true,
     "cleanupCacheHistory": false,
     "disableGitFeatures": false
   }

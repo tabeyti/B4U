@@ -1,104 +1,70 @@
-﻿# Search Tool
+# Search Tool
 
-**ViewModel:** `SearchToolViewModel`
-**View:** `SearchToolView.axaml`
-**Icon:** `mdi-magnify`
-**Singleton:** Yes
-**Planning:** [Search Tool - Planning & Implementation](../planning/search-tool.md)
+Search helps you find changelists quickly using IDs, ranges, paths, users, status, and text filters, then open results in other tools.
 
-Search for changelists with a planned, cost-classified Perforce query.
+## When To Use It
 
----
+- Locate specific submitted/pending/shelved changelists.
+- Run bounded searches by path or user.
+- Hand off a result set to History or open change details.
 
-## Overview
+## Open The Tool
 
-The Search tool is a changelist investigation surface. It normalizes query fields into a structured search plan, classifies the plan as Fast, Bounded, Expensive, or Blocked, shows the planned `p4 changes` command, and runs the cheapest supported command shape.
+- Open `Search` from the right-hand tool sidebar.
+- Keep it docked near History and Change Details for investigation workflows.
+- Search context can start from your current selection scope.
 
-Results stay in the Search tool by default. Users can explicitly send the current result set to History, open a selected submitted changelist, or copy the selected changelist/planned command.
+## What You See
 
----
+| Area | Purpose |
+|------|---------|
+| Query fields | ID/range/path/user/client/status/description filters |
+| Plan and cost summary | Explains expected search cost before execution |
+| Results grid | Matching changelists with core metadata |
+| Result actions | Open selected change or send results to History |
 
-## Properties
+## Common Tasks
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `QueryText` | `string` | Free-form CL IDs, CL ranges, depot paths, or tokens such as `user:alice` and `desc:crash` |
-| `StartCL` | `string` | Optional start of CL range |
-| `EndCL` | `string` | Optional end of CL range |
-| `FilePathQuery` | `string` | Explicit depot path or path fragment |
-| `UserFilter` | `string` | Optional Perforce user filter |
-| `ClientFilter` | `string` | Optional Perforce client/workspace filter |
-| `DescriptionFilter` | `string` | Client-side description contains filter over a bounded candidate set |
-| `MaxResults` | `int` | Required result limit |
-| `Scope` | `SearchScope` | Current selection, explicit depot path, or entire depot |
-| `Status` | `ChangeSearchStatus` | Submitted, pending, shelved, or any |
-| `PlanCost` | `SearchCost` | Fast, Bounded, Expensive, or Blocked |
-| `SelectedResult` | `SearchResultRowViewModel?` | Selected search result |
+### Find A Specific Changelist
 
----
+1. Enter a changelist ID.
+2. Run search.
+3. Open the selected result in Change Details.
 
-## Features
+### Find Changes In A Path By User
 
-### Query Planning
+1. Set depot path scope.
+2. Add a user filter.
+3. Run search and refine with description/status.
 
-- Parses exact CL IDs, CL lists, CL ranges, depot paths, `user:`, `client:`, `status:`, and `desc:` tokens.
-- Builds a normalized `SearchQueryPlan` before execution.
-- Shows the planned Perforce command.
-- Blocks unsafe depot-wide description searches without a strong bound.
-- Requires explicit override for expensive searches when configured.
+### Send Results To History
 
-### Results
+1. Run a search that returns the set you want.
+2. Use the History handoff action.
+3. Continue filtering and inspection in History.
 
-- Displays changelist results in a Search-owned `TreeDataGrid`.
-- Preserves result context, plan summary, status, and result totals.
-- Supports explicit History handoff through `HistoryToolViewModel.ShowChangelistResultsAsync(...)`.
-- Supports opening a selected submitted changelist through `IToolNavigationService`.
+## B4U vs P4V
 
----
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Changes/search dialogs | Dedicated Search tool | Persistent, docked search workflow |
+| Broad command usage | Cost-classified query planning | Better visibility before expensive queries |
+| Manual result handoff | Built-in open/handoff actions | Faster transition to history/details |
 
-## Interactions
+## Tips
 
-| Direction | Target | Description |
-|-----------|--------|-------------|
-| -> | `ISearchQueryParser` | Parses free-form query text |
-| -> | `ISearchQueryPlanner` | Classifies query cost and builds planned commands |
-| -> | `ISearchService` | Executes approved search plans |
-| -> | `PerforceService` | Runs `p4 changes` through search-specific extension methods |
-| -> | History | Explicitly supplies current changelist results to the History tool |
-| -> | Tool Navigation | Opens selected submitted changelist |
+- Prefer path and user filters for faster, safer results.
+- Use exact changelist IDs when possible.
+- Review plan/cost information before running broad description searches.
 
----
+## Limitations
 
-## Data Flow
+- Very broad depot-wide text searches may be blocked or require strong bounds.
+- Result completeness depends on query scope and limit settings.
+- Search is changelist-focused; it is not a full content-search replacement.
 
-```
-User edits query fields
-    -> SearchQueryParser.Parse(...)
-    -> SearchQueryPlanner.Plan(...)
-    -> UI shows cost, reasons, suggestions, and planned command
-    -> SearchCommand executed
-    -> SearchService.SearchChangesAsync(...)
-    -> PerforceService.SearchChangesAsync(...)
-    -> Search result grid updates
-    -> Optional History handoff or submitted-change navigation
-```
+## Related Help
 
----
-
-## Performance Rules
-
-- Exact CL lookups use `p4 changes -m 1 //...@=<change>` and filter the returned record by ID.
-- Non-exact searches always include `-m`.
-- Search defaults to current selection when available instead of silently using `//...`.
-- Description text filtering is treated as expensive because it filters a bounded candidate set client-side.
-- Long descriptions are requested only when the query needs them.
-
----
-
-## Future Enhancements
-
-- Saved searches and recent searches
-- Lazy `p4 describe -s` file detail enrichment
-- File mode backed by `p4 files`
-- Content mode backed by bounded `p4 grep`
-- Swarm review-state enrichment
+- [History Tool](history.md)
+- [Change Details Tool](change-details.md)
+- [Troubleshooting Commands](../workflows/troubleshooting.md)

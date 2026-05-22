@@ -1,228 +1,69 @@
 # Tools Overview
 
-B4U is organized around dockable singleton tools. Each major workflow lives in a tool panel that can be shown, hidden, docked, floated, and restored through saved layouts.
+B4U uses dockable tools instead of fixed windows. You do daily Perforce work by opening tools, arranging them in a layout, and moving between them with the sidebar or keyboard switcher.
 
-This page documents the shared tool model rather than the behavior of any one tool.
+## When To Use It
 
----
+- Learn how tools are opened, arranged, and restored.
+- Understand the difference between dockable B4U tools and external tool launchers.
+- Speed up navigation between tool-heavy workflows.
 
-## Overview
+## Open The Tool
 
-Tools are the main user-facing work surfaces in the application.
+- Open from the right-hand tool sidebar.
+- Open with the tool switcher if you prefer keyboard navigation.
+- If it is hidden, restore it from your layout.
 
-Common characteristics:
+## What You See
 
-- most tools are single-instance ViewModels registered as DI singletons
-- each tool is hosted inside the Dock.Avalonia shell
-- grid-heavy tools use the open-source `TreeDataGrid.Avalonia` fork so the app stays on Avalonia 12 without paid controls
-- Avalonia 12 `TreeDataGrid` selection models are dispatcher-affine, so tool tests that construct or manipulate grid sources must run on the Avalonia UI thread
-- tools are restored as part of the current layout
-- tool activation can happen from the dock tabs, the tool switcher, command flows, or the right-hand tool bar
-- tool-specific data is owned by the tool ViewModel or an associated service, not by a global application-state bucket
+| Area | Purpose |
+|------|---------|
+| Docked tool tabs | Main workspace where each tool runs |
+| Right-hand tool bar | One-click launcher for common tools |
+| Tool switcher overlay | Keyboard-first recent-tool and layout navigation |
+| Layout controls | Save and restore preferred dock arrangements |
 
-Individual tool behavior is documented in the per-tool pages in this section.
+## Common Tasks
 
----
+### Open A Tool Quickly
 
-## Tool Architecture
+1. Click the tool icon in the right sidebar.
+2. The tool activates in its dock region.
+3. Continue where you left off if the tool was already loaded.
 
-All tools follow the same structural pattern:
+### Rearrange And Save Your Workspace
 
-1. `ViewModel`: derives from `ToolViewModelBase`
-2. `View`: derives from `ReactiveUserControl<TViewModel>`
-3. Registration: lazy singleton in `App.axaml.cs`
-4. View lookup: mapped in `ViewLocator.cs`
-5. Shell definition: registered in `IToolCatalogService` / `ToolCatalogService`
-6. Dock placement: included in the shell through `DockFactory`
+1. Drag tool tabs into your preferred dock positions.
+2. Save the layout from layout controls.
+3. Restore that layout later to return to the same arrangement.
 
-Related files:
+### Switch Between Recently Used Tools
 
-- `B4U/ViewModels/Tools/`
-- `B4U/Views/Tools/`
-- `B4U/Services/ToolCatalogService.cs`
-- `B4U/ViewModels/DockFactory.cs`
-- `B4U/ViewLocator.cs`
+1. Open the tool switcher.
+2. Pick a recent tool from the list.
+3. The selected tool becomes active without manual tab searching.
 
-For implementation steps, see [Adding a Tool](../development/adding-a-tool.md).
+## B4U vs P4V
 
----
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Fixed pane arrangements | Dockable tool layout system | B4U is more customizable per workflow |
+| Window/tab navigation | Tool switcher + sidebar launchers | Faster keyboard and single-click switching |
+| Custom tools menu entries | External tools in launcher/menu | External tools launch processes, not docked panels |
 
-## Tool Ownership and Cross-Tool Coordination
+## Tips
 
-The current tool architecture separates responsibilities more clearly than the older `AppState`-centric approach.
+- Keep `Nav`, `Pending`, and `Diff` visible for most daily workflows.
+- Use separate layouts for coding vs review work.
+- If a tool seems "missing," restore or switch layouts first.
 
-### Tool-Owned State
+## Limitations
 
-Each tool should own its own real working data:
+- External tools do not behave like native dockable panels.
+- Layouts restore tool positions, but tool content still depends on current connection/workspace state.
 
-- loaded result sets
-- filters
-- selections internal to the tool
-- pagination or sort state
-- refresh/reload behavior
+## Related Help
 
-Examples include search results, history result sets, pending changelist grids, and tool-specific configuration state.
-
-### Shared Context
-
-`AppState` remains for shared navigation/session context, such as:
-
-- current depot path
-- current local path
-- active file selection
-- active change selection
-- connection/session-adjacent values that multiple tools react to
-
-This means `AppState` is shared context, not the authoritative owner of every piece of UI data in the application.
-
-### Cross-Tool Flows
-
-When one tool needs another tool to react, the normal path is:
-
-- use the focused workflow service that owns the user-visible action
-- call explicit methods on the destination tool when appropriate
-- use `AppState` only for shared shell context that multiple tools legitimately observe
-
-This keeps tool boundaries clearer and reduces hidden coupling through "set a property and hope another tool interprets it correctly" flows.
-
----
-
-## Docking Model
-
-Native tool definitions live in `ToolCatalogService`. That catalog is the single shell-level source of truth for:
-
-- which dockable tools exist
-- which tools appear in the right-hand launcher
-- which tools are part of the default layout
-- which default dock region each tool belongs to
-
-`DockFactory` then consumes that catalog to build and restore the Dock.Avalonia layout, while `MainWindowViewModel` and the shell launchers reuse the same catalog instead of carrying their own hardcoded tool lists.
-
-Tools live inside the Dock.Avalonia layout managed by `DockFactory` and `MainWindowViewModel`.
-
-Users can:
-
-- keep tools docked in the main layout
-- move tools between dock regions
-- float tools into windows if supported by the dock host
-- save those arrangements into named layouts
-
-Tool visibility and arrangement are therefore layout concerns, while tool contents remain tool concerns.
-
----
-
-## Tool Switcher
-
-B4Uincludes a dedicated tool switcher overlay for keyboard-driven navigation.
-
-**Primary Type:** `ToolSwitcherViewModel`
-
-The switcher is an MRU-style overlay that combines:
-
-- recent and available tools
-- available layouts
-
-### Purpose
-
-The switcher supports fast navigation without requiring the user to hunt through dock tabs or sidebars.
-
-### Behavior
-
-- Opens as an overlay over the dock host
-- Shows tools ordered by activation history
-- Tracks focused/active tool changes from the live dock tree
-- Supports quick-switch back to the previous tool
-- Supports backward/forward traversal through tool history
-- Includes a layouts pane so keyboard navigation can also switch the shell arrangement
-
-### Data Sources
-
-- tool entries come from the current dock tree and `ToolNavigationHistory`
-- layout entries come from `ILayoutService`
-
-This makes the switcher a shell-navigation feature rather than a separate source of truth.
-
----
-
-## Right-Hand Tool Bar
-
-B4U also exposes a persistent right-hand tool launcher bar through `ToolSidebarViewModel`.
-
-This bar provides direct single-click access to the built-in tools opted into the sidebar by `ToolCatalogService`. At the time of writing it includes:
-
-- Nav
-- Bookmarks
-- Pending
-- Users
-- Workspaces
-- Search
-- History
-- Resolve
-- Command Log
-- Diff
-- Blame
-
-Selecting a built-in entry activates the corresponding singleton tool through `DockFactory.ShowTool(...)`.
-
-External tool definitions that opt into `AddToToolsMenu` are also rendered in this bar below the built-in tool launchers. These entries:
-
-- use the external tool's custom icon when available, otherwise its configured MDI icon
-- launch the configured process directly instead of activating a dockable panel
-- do not participate in the tool switcher MRU list
-
-### Role in the Shell
-
-The right-hand bar is:
-
-- a fast launcher
-- a stable home for common tool entry points
-- separate from dock-tab state and from the MRU-focused switcher
-
-It is intentionally different from the left-hand layout sidebar:
-
-- left bar: shell layout selection and management
-- right bar: tool activation
-
-## External Tools Relationship
-
-External tools are not the same thing as dockable B4Utools.
-
-Dockable tools:
-
-- are native B4Upanels
-- participate in layouts
-- are restored through the dock system
-- are implemented as ViewModel/View pairs
-
-External tools:
-
-- are user-defined process launches
-- are managed through `IExternalToolService`
-- can appear in menus and context menus based on definition flags
-- do not currently participate as native dockable panels
-
-The shell may expose some external-tool launch points alongside native tools in the future, but that would still be a launcher integration, not a conversion of those external definitions into Dock.Avalonia tools.
-
----
-
-## Tool Lifecycle
-
-At a high level, a tool moves through this lifecycle:
-
-```text
-registered in DI
-    -> placed into DockFactory layout
-    -> restored/activated by current layout
-    -> shown through dock interaction, tool bar, or switcher
-    -> reacts to shared context and explicit commands
-    -> owns and refreshes its own data
-```
-
----
-
-## Related Documents
-
-- [Tools Index](README.md)
-- [Adding a Tool](../development/adding-a-tool.md)
-- [Layouts Feature](../features/layouts.md)
-- [Architecture](../architecture.md)
+- [Tools Reference](README.md)
+- [Layouts](../features/layouts.md)
+- [Daily Perforce Workflow](../workflows/daily-perforce.md)

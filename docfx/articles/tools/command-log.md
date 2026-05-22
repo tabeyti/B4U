@@ -1,134 +1,70 @@
-# CommandLog Tool
+# Command Log Tool
 
-**ViewModel:** `CommandLogViewModel`  
-**View:** `CommandLogView.axaml`  
-**Icon:** `mdi-console-line`  
-**Singleton:** Yes
+Command Log shows Perforce and Swarm commands executed by B4U, including status, timing, and output. It is the first place to check when operations fail or behave unexpectedly.
 
-Displays log of all Perforce and Swarm HTTP API commands executed by the application, including structured native warnings surfaced by the Perforce bridge.
+## When To Use It
 
----
+- Troubleshoot failed or slow commands.
+- Confirm what command B4U actually ran.
+- Collect evidence for bug reports.
 
-## Overview
+## Open The Tool
 
-The CommandLog tool provides real-time visibility into all P4 and Swarm HTTP API commands executed by the application. A segmented toggle at the top switches between Perforce and Swarm sources. Unlike P4V's basic log, it offers enhanced filtering, multi-select, detailed command inspection, and warning rows backed by Perforce-native warning envelopes instead of keyword guessing against command output.
+- Open `Command Log` from the right-hand tool sidebar.
+- Use the footer running-command indicator to jump directly into the tool.
+- Switch between Perforce and Swarm command sources in the tool.
 
----
+## What You See
 
-## Properties
+| Area | Purpose |
+|------|---------|
+| Source selector | Switch between Perforce and Swarm command streams |
+| Command list | Command, status, duration, connection, and timestamp |
+| Filter controls | Narrow results by command text and status |
+| Details panel | Full output, errors, and warning details for selected entries |
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `AllEntries` | `ObservableCollection<CommandLogEntry>` | All log entries |
-| `VisibleEntries` | `ObservableCollection<CommandLogEntry>` | Filtered entries |
-| `CommandSource` | `FlatTreeDataGridSource` | Grid data source |
-| `SelectedEntry` | `CommandLogEntry?` | Selected log entry |
-| `SelectedDetailText` | `string` | Detail text for selected entry |
-| `TextFilter` | `string` | Filter by command/status/connection |
-| `IsDetailsPanelExpanded` | `bool` | Details panel visibility |
+## Common Tasks
 
----
+### Investigate A Failed Command
 
-## CommandLogEntry
+1. Filter for error status.
+2. Select the failed entry.
+3. Read output and warning details in the panel.
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `Command` | `string` | P4 command executed |
-| `Status` | `CommandStatus` | Running, Success, Error |
-| `Duration` | `TimeSpan` | Execution time |
-| `Connection` | `string` | B4UORT used |
-| `Timestamp` | `DateTime` | When command started |
-| `Output` | `string` | Command output/error |
+### Confirm A Command During Workflow Testing
 
----
+1. Perform the target action in another tool.
+2. Watch for new entries in Command Log.
+3. Verify command shape, status, and duration.
 
-## Features
+### Capture Diagnostic Details
 
-### Display
-- Real-time command logging with live status updates
-- Status icons and colors (Running=blue, Success=green, Warning=amber, Error=red)
-- Duration display
-- Connection info
-- Native warnings are shown in the entry detail under a dedicated `Warnings` section
-- Global footer indicator appears while one or more commands are still running
-- Footer indicator acts as a button that activates the Command Log tool
+1. Select one or more relevant entries.
+2. Copy command/output details.
+3. Include the copied data in your issue report.
 
-### Filtering
-- Filter by command text
-- Filter by status
-- Filter by connection
+## B4U vs P4V
 
-### Selection
-- Multi-select support
-- Double-click toggles details panel
-- Multi-line copy for selected entries
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Basic log output | Dedicated command log tool | Richer filtering and detail inspection |
+| Mostly Perforce-focused visibility | Perforce and Swarm streams | Better mixed-workflow diagnostics |
+| Minimal selection actions | Multi-select and copy helpers | Easier evidence collection |
 
-### Actions
-- Copy command to clipboard
-- Copy connection to clipboard
-- Copy duration to clipboard
-- Clear log entries
+## Tips
 
----
+- Filter by timeframe and status first to reduce noise.
+- Keep Command Log visible during configuration or integration debugging.
+- Use Swarm view when review actions fail without obvious UI errors.
 
-## Status Flow
+## Limitations
 
-```
-Command starts
-    -> Entry added with Status=Running, Duration=0
-    -> UI shows spinning indicator
+- Log entries are session-oriented and may not replace full long-term audit logging.
+- Very high command volume can make manual inspection noisy.
+- Export/report automation may be limited depending on current build.
 
-Command completes
-    -> Status updated to Success/Error
-    -> Duration calculated
-    -> Output populated
-    -> UI updates in-place
-```
+## Related Help
 
----
-
-## Interactions
-
-| Direction | Target | Description |
-|-----------|--------|-------------|
-| <- | ICommandLogService | Receives command log events |
-| <- | MainWindow footer | Shows active-running indicator and opens the tool on click |
-| -> | IClipboardService | Copy operations |
-
----
-
-## Service Integration
-
-The tool receives events from `ICommandLogService`:
-
-```csharp
-public interface ICommandLogService
-{
-    void LogCommand(string command, string connection);
-    void UpdateCommandStatus(Guid id, CommandStatus status, TimeSpan duration, string? output);
-    IObservable<CommandLogEntry> CommandLogged { get; }
-    IObservable<CommandLogEntry> CommandUpdated { get; }
-}
-```
-
----
-
-## Performance
-
-Entry add/update events from `ICommandLogService` are coalesced through a reactive
-`Subject<Unit>` with a 100 ms throttle window before `ApplyFilter()` rebuilds the
-`VisibleEntries` collection. This prevents rapid-fire P4 command events (e.g. during
-tab switching) from triggering hundreds of individual `TreeDataGrid` layout passes.
-
-The `TextFilter` subscription is also throttled at 150 ms so keystrokes don't trigger
-per-character full rebuilds.
-
----
-
-## TODO / Planning
-
-### Future Enhancements
-- ~~View for showing p4 code review (swarm) commands in the same fashion.~~ **DONE** — Swarm tab shows HTTP API commands with method, server, request path, status, and duration. Entries load immediately when switching to the Swarm tab.
-- Export log to file
-- Command replay functionality
-- Performance metrics/statistics view
+- [Troubleshooting Logs](../troubleshooting/logs.md)
+- [Troubleshooting Commands](../workflows/troubleshooting.md)
+- [Search Tool](search.md)

@@ -1,107 +1,70 @@
 # Workspaces Tool
 
-**ViewModel:** `WorkspacesToolViewModel`  
-**View:** `WorkspacesToolView.axaml`  
-**Icon:** `mdi-laptop-account`  
-**Singleton:** Yes
+Workspaces lists Perforce clients, lets you inspect workspace specs, and supports switching the active workspace without leaving B4U.
 
-Browse and manage Perforce workspaces/clients.
+## When To Use It
 
----
+- Confirm which workspace is currently active.
+- Switch to another workspace on the same server.
+- Inspect workspace details before syncing, editing, or submitting.
 
-## Overview
+## Open The Tool
 
-The Workspaces tool displays all Perforce workspaces accessible to the user, with filtering, pagination, and the ability to switch to a different workspace.
+- Open `Workspaces` from the tool sidebar.
+- Open from user/navigation workflows when workspace context is relevant.
+- Use tool context actions for details, create/edit, and switch behavior.
 
----
+## What You See
 
-## Properties
+| Area | Purpose |
+|------|---------|
+| Workspaces grid | Client name, owner, host, root, and access/update metadata |
+| Current indicator | Shows which workspace is active right now |
+| Owner filter | Narrow list by workspace owner |
+| Paging controls | Navigate large workspace result sets |
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `AllWorkspaces` | `ObservableCollection<WorkspaceRecord>` | All workspaces |
-| `DisplayableWorkspaces` | `ObservableCollection<WorkspaceRecord>` | Filtered/paged |
-| `WorkspacesSource` | `FlatTreeDataGridSource` | Grid data source |
-| `SelectedWorkspace` | `WorkspaceRecord?` | Selected workspace |
-| `UserFilter` | `string` | Filter by owner |
-| `CurrentPage` | `int` | Current page number |
-| `PageSize` | `int` | Items per page |
+## Common Tasks
 
----
+### Switch Active Workspace
 
-## Features
+1. Select a target workspace.
+2. Run `Switch To Workspace`.
+3. Confirm the current-workspace indicator and continue work.
 
-### Display
-- TreeDataGrid with workspace details
-- Current workspace indicator (green checkmark in first column)
-- Columns: Name, Owner, Host, Root, Access Time
+### Inspect Workspace Details
 
-### Filtering
-- Filter by owner with autocomplete
-- Pagination for large workspace lists
+1. Select a workspace row.
+2. Open details.
+3. Review mappings and metadata before operations.
 
-### Workspace Details
-- Root path
-- Host machine
-- Last access time
-- View mapping (in details dialog)
+### Focus On Another User's Workspaces
 
-### Switch Workspace
-- Context menu action to switch to different workspace
-- Only available for workspaces on same server (validated by ServerId)
-- Switch execution is centralized via `ConnectionManager.SwitchWorkspaceAsync(...)`
-- Triggers workspace-dependent tool refresh:
-  - Pending reset/reload
-  - Navigator reset/reload (including workspace tree root update)
-  - History cleared
-  - Search cleared
-  - Diff tools reset
-- Updates current-workspace indicator in Workspaces without reloading the full tool
-- Disabled for currently active workspace
+1. Enter an owner in the filter.
+2. Refresh the list.
+3. Inspect only that owner's clients.
 
----
+## B4U vs P4V
 
-## Context Menu Actions
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Workspace/client management views | Dedicated Workspaces tool | Docked workflow with direct cross-tool continuity |
+| Switch workspace then manually recover context | Workspace switch updates app-wide context | Better continuity across Pending/Nav/History/Search |
+| Separate dialogs and panes | Single tool with details and actions | Faster day-to-day workspace operations |
 
-| Action | Description |
-|--------|-------------|
-| Switch to Workspace | Switch active workspace (same server only) |
-| View Details | Open read-only workspace details dialog |
+## Tips
 
----
+- Verify workspace root and owner before switching.
+- Keep Workspaces visible when working across multiple clients.
+- Refresh after creating or editing specs to validate server state.
 
-## Interactions
+## Limitations
 
-| Direction | Target | Description |
-|-----------|--------|-------------|
-| -> | PerforceService | Fetches workspace list |
-| -> | IDialogService | Workspace details dialog |
-| -> | ConnectionManager | Executes workspace switch and updates active workspace context |
-| -> | ConnectionSessionCoordinator | Workspace switch triggers dependent tool refresh |
-| <- | AppState | Reads `UserInfo.ServerId` for server validation |
+- Workspace switching is restricted to compatible server context.
+- Large workspace sets may require filtering for practical use.
+- Some advanced workspace admin tasks may still be easier in P4V or CLI.
 
----
+## Related Help
 
-## Workspace Switch Flow
-
-```text
-User selects "Switch to Workspace"
-  -> Validate same server (ServerId match)
-  -> ConnectionManager.SwitchWorkspaceAsync(workspace)
-  -> PerforceService client + AppState.UserInfo updated
-  -> ConnectionSessionCoordinator.HandleWorkspaceSwitchAsync()
-  -> Workspace-dependent tools reset/refreshed
-  -> UI reflects new workspace context
-```
-
----
-
-## Issues
-- No open workspace-switch issues currently tracked in this document.
-
-## Future Enhancements
-- Context Menu Options:
-  - Open Folder - opens the workspace folder in the file manager they have
-- Create new workspace (it's broken, or looks broken as fuck)
-- Edit workspace mapping
-- Delete workspace
+- [Workspace Browser](../features/workspace-browser.md)
+- [Pending Tool](pending.md)
+- [Nav Tool](nav.md)

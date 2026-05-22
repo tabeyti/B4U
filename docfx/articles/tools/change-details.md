@@ -1,130 +1,70 @@
 # Change Details Tool
 
-**Tool ViewModel:** `ChangeDetailsToolViewModel`  
-**Document ViewModel:** `ChangeDetailsViewModel`  
-**Tool View:** `ChangeDetailsToolView.axaml`  
-**Document View:** `ChangeDetailsDocumentView.axaml`  
-**Icon:** `mdi-source-commit`  
-**Singleton:** Yes
+Change Details shows a submitted changelist as a document: metadata, description, file list, and file-level actions that route into other tools.
 
-Displays details of submitted changelists.
+## When To Use It
 
----
+- Inspect what was submitted in a changelist.
+- Open diffs for files inside a submitted change.
+- Jump from a changelist to user, workspace, history, or review context.
 
-## Overview
+## Open The Tool
 
-The Change Details tool shows comprehensive information about submitted changelists including metadata, description, and file list. It is a singleton tool that hosts submitted changelist documents in an inner document dock.
+- Open `Change Details` from the tool sidebar.
+- Open a submitted change from History, Search, Revision Graph, or Code Review actions.
+- The tool uses a live preview document and optional snapshot documents.
 
-The tool follows the same shell model as Diff and Blame:
-- `ChangeDetailsToolViewModel` owns the nested document dock.
-- A permanent **Preview** document is reused for quick bound previews.
-- Explicit opens create closable changelist document tabs.
-- `ChangeDetailsViewModel` owns one submitted changelist document's metadata, file grid, filters, and row selection.
+## What You See
 
-The submitted file list uses the shared flat file-grid infrastructure:
-- `B4U/Controls/FlatFileGridControl.axaml`
-- `B4U/ViewModels/FlatFileGridViewModelBase<T>`
+| Area | Purpose |
+|------|---------|
+| Document tabs | Reusable preview plus pinned submitted-change documents |
+| Header section | Changelist number, submitter, workspace, date, and description |
+| Files grid | Submitted files with filtering and pagination |
+| File actions | Diff, sync-to-revision, copy path, and related navigation actions |
 
-The shared infrastructure provides the filter expander, pagination footer, row styling, and common file-grid behaviors.
+## Common Tasks
 
----
+### Inspect A Submitted Changelist
 
-## Properties
+1. Open a changelist in Change Details.
+2. Review the header metadata and description.
+3. Scan or filter the files grid for the paths you care about.
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `ChangeNumber` | `string` | CL number |
-| `SubmittedBy` | `string` | Author (hyperlink to Users tool) |
-| `Workspace` | `string` | Client workspace (hyperlink to details) |
-| `SubmittedDate` | `DateTime` | Submission time |
-| `Description` | `string` | CL description |
-| `FileCount` | `int` | Number of files |
-| `AllFiles` | `ObservableCollection<DescribeFile>` | All files in CL |
-| `DisplayableFiles` | `ObservableCollection<DescribeFile>` | Filtered/paged files |
-| `SelectedFile` | `DescribeFile?` | Currently selected file |
-| `TextFilter` | `string` | Filter by path |
-| `ActionFilter` | `string` | Filter by action type |
-| `TypeFilter` | `string` | Filter by file type |
-| `HeaderVisible` | `bool` | Toggle header visibility |
-| `IsLivePreview` | `bool` | True for the reusable preview document |
+### Diff A File From The Changelist
 
----
+1. Select a file row.
+2. Choose a diff action such as previous revision or workspace comparison.
+3. Continue analysis in [Diff](diff.md).
 
-## Features
+### Keep Multiple Changelists Open
 
-### Header Display
-- Change number
-- Submitter hyperlink opens Users tool filtered to user
-- Workspace hyperlink opens workspace details dialog
-- Submission date
-- Description rendered as markdown
+1. Open a changelist in preview.
+2. Convert to a snapshot tab.
+3. Open additional changelists and switch across tabs.
 
-### File List
-- TreeDataGrid with file action, type, revision info
-- Filtering by path, action, type
-- Pagination for large changelists
-- Shared grid shell reused with Pending file panes
-- File selection updates shared `AppState` context
+## B4U vs P4V
 
-### Documents
-- Bound previews reuse the permanent preview tab.
-- Explicit opens create or activate a matching changelist tab.
-- `Ctrl+W` closes the active snapshot tab and leaves the preview tab available.
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Submitted changelist dialogs/tabs | Dedicated Change Details document tool | Better multi-document flow with docked tabs |
+| File inspection then manual handoff | Built-in file actions to Diff and related tools | Less context switching |
+| Mostly static details view | Cross-tool navigation hooks | Faster move from metadata to action |
 
-### Hyperlinks
-- **Submitter**: Opens Users tool filtered to that user
-- **Workspace**: Opens read-only workspace details dialog
+## Tips
 
----
+- Use filters when a changelist contains many files.
+- Keep key changelists as snapshot tabs during investigation.
+- Open submitter/workspace context from the header when validating ownership or environment.
 
-## Context Menu Actions
+## Limitations
 
-| Action | Description |
-|--------|-------------|
-| Copy Depot Path | Copy file depot path to clipboard |
-| Diff Against Previous | Show diff vs previous revision |
-| Diff Against Workspace | Diff the selected submitted revision against the current workspace file |
-| Diff Against Latest Revision | Diff the selected submitted revision against depot `#head` |
-| Get This Revision | Sync to this specific revision |
+- The tool focuses on submitted changelists, not pending changelist editing.
+- Very large changelists can take longer to load and filter.
+- Some downstream actions depend on current workspace or connection state.
 
----
+## Related Help
 
-## Interactions
-
-| Direction | Target | Description |
-|-----------|--------|-------------|
-| -> | AppState | Updates `ActiveDescribeFile` on selection |
-| -> | Diff | Explicit file actions can open diffs |
-| -> | History | Can bind history tool to file selection |
-| <- | ToolNavigationService | Loaded via `OpenSubmittedChangeAsync` |
-
----
-
-## Data Flow
-
-```
-ToolNavigationService.OpenSubmittedChangeAsync(changeRecord)
-    -> ChangeDetailsToolViewModel.OpenSnapshotAsync(changeNumber)
-    -> ChangeDetailsViewModel.LoadChangeAsync(changeNumber)
-    -> p4 describe -s changeNumber
-    -> Populate AllFiles, apply filters
-    -> User selects file
-    -> AppState.ActiveDescribeFile updated
-    -> Diff tool receives explicit diff request
-```
-
-For preview/bound scenarios:
-
-```
-ToolNavigationService.OpenSubmittedChangeAsync(changeRecord, bindToSingleInstance: true)
-    -> ChangeDetailsToolViewModel.ShowPreviewAsync(changeNumber)
-    -> ChangeDetailsViewModel.LoadChangeAsync(changeNumber)
-```
-
----
-
-## Future Enhancements
-- Collapse "eye" button should collapse not just the description, but also show a compacted view of the header as well (single line).
-- Show file revision in the grid
-- Add Bookmark context menu for files
-- Integration with History tool binding
+- [History Tool](history.md)
+- [Diff Tool](diff.md)
+- [Users Tool](users.md)

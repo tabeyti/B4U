@@ -1,90 +1,70 @@
 # Merge & Copy Tool
 
-**ViewModel:** `MergeCopyToolViewModel`  
-**View:** `MergeCopyToolView.axaml`  
-**Icon:** `mdi-source-merge`  
-**Singleton:** Yes
+Merge & Copy is B4U's branch-integration workspace. It combines branch spec management with integration operations so you can inspect, prepare, and run branch work in one place.
 
-Unified tool for branch specification management and integration operations (merge, copy, integrate).
+## When To Use It
 
----
+- Browse and maintain branch specs.
+- Preview pending integration direction before executing operations.
+- Run merge/copy/integrate workflows and then resolve results.
 
-## Overview
+## Open The Tool
 
-The Merge & Copy tool replaces P4V's disconnected branch-mapping tab, integrate menu items, and modal dialogs with a single cohesive workflow surface. It supports both classic depot (branch-spec-based `p4 integrate`) and stream depot (`p4 merge`/`p4 copy`) workflows.
+- Open `Merge & Copy` from the tool sidebar.
+- Open from branch/integration entry points in related workflows.
+- Keep it docked near Resolve and Command Log for operational runs.
 
----
+## What You See
 
-## Status
+| Area | Purpose |
+|------|---------|
+| Branch list | Branch specs with owner/description/update metadata |
+| Filters | Name filter and "my branches" scoping |
+| Detail panel | Selected branch spec details and editable mappings |
+| Operation actions | Branch diff, branch spec actions, and integration workflow controls |
 
-**Milestones 1–4 implemented.** P4 API layer, service layer, models, ViewModels, Views, docking registration, and 33 passing tests. Full planning document at [Merge & Copy Tool — Planning & Implementation](../planning/merge-copy-tool.md).
+## Common Tasks
 
-### Implemented Files
+### Find A Branch Spec
 
-| Layer | Files |
-|-------|-------|
-| **P4 Records** | `BranchRecord`, `BranchSpecRecord`, `BranchViewMapping`, `InterchangeRecord`, `IntegratedRecord`, `IntegratePreviewRecord`, `IstatRecord` |
-| **P4 API** | `PerforceServiceExtensions.Branch.cs` — 11 extension methods |
-| **Services** | `IBranchService` / `BranchService`, `IMergeOperationService` / `MergeOperationService` |
-| **Models** | `MergeOperationType`, `MergeOperationRequest`, `MergeOperationResult` |
-| **ViewModels** | `MergeCopyToolViewModel`, `BranchListItemViewModel`, `BranchSpecDetailViewModel`, `BranchViewMappingViewModel` |
-| **Views** | `MergeCopyToolView.axaml`, `BranchSpecDetailView.axaml` |
-| **Tests** | `BranchApiTests` (16), `MergeCopyToolTests` (15), `ToolCatalogServiceTests` (2) |
+1. Open Merge & Copy.
+2. Filter by branch name or owner.
+3. Select the spec and review mappings in the detail panel.
 
----
+### Create Or Edit A Branch Spec
 
-## Key Concepts
+1. Start a new spec or select an existing one.
+2. Edit mappings and metadata.
+3. Save and refresh to confirm server state.
 
-### Branch Spec Management
-- Browse, search, create, edit, and delete branch mapping specifications
-- Live integration state: pending changelist counts per direction on every branch spec
-- Inline editing with depot path autocomplete and mapping validation
+### Prepare Integration Work
 
-### Integration Operations
-- Guided operation builder: preview → configure → execute
-- Mandatory `p4 interchanges` preview before execution
-- Supports Integrate (classic), Merge (stream), and Copy operations
-- Routes results to the existing Resolve tool for conflict resolution
+1. Select the source branch spec context.
+2. Review direction and pending state.
+3. Execute integration actions and continue in [Resolve](resolve.md) if conflicts appear.
 
-### Stream Integration
-- Adapts UI for stream depots: "Merge Down" / "Copy Up" quick actions
-- Stream integration status from `p4 istat`
-- Branch specs still accessible for cross-stream integrations
+## B4U vs P4V
 
----
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Branch specs and integrate workflows across separate surfaces | Unified Merge & Copy tool | Branch setup and operation execution stay in one workflow |
+| External context for diffing/inspection | Integrated branch/diff workflow | Faster preflight checks before execution |
+| Mixed modal flows | Docked tool model | Better continuity with Resolve and Command Log |
 
-## Planned Features
+## Tips
 
-### Display
-- Left panel: TreeDataGrid of branch specs with live pending-changelist counts
-- Right panel: Tabbed detail (Spec Details, Pending →, ← Pending, History)
-- Operation Builder: inline panel for configuring and executing integrations
+- Validate branch mappings before running large integrations.
+- Keep Command Log visible during long-running operations.
+- Use branch filtering aggressively on servers with many specs.
 
-### Actions
-- Create / Edit / Delete branch specs
-- Preview pending integrations (interchanges)
-- Execute merge / copy / integrate operations
-- View integration history per branch spec
+## Limitations
 
-### Integration with Other Tools
-- Context menu entries in file browser and Pending tool
-- Cross-tool navigation via `IToolNavigationService`
-- Results route to Resolve tool when conflicts exist
-- Operations logged to Command Log
+- Some advanced branch workflows may still need P4V or CLI fallback.
+- Performance and clarity depend on branch-spec quality and scope.
+- Server permissions and depot model (classic vs stream) affect available operations.
 
----
+## Related Help
 
-## Architecture
-
-| Layer | Components |
-|-------|-----------|
-| **Services** | `IBranchService`, `IMergeOperationService` |
-| **ViewModels** | `MergeCopyToolViewModel`, `BranchListItemViewModel`, `BranchSpecDetailViewModel`, `BranchViewMappingViewModel` (implemented); `OperationBuilderViewModel`, `InterchangesPreviewViewModel`, `IntegrationHistoryViewModel` (planned) |
-| **Views** | `MergeCopyToolView`, `BranchSpecDetailView` (implemented); `OperationBuilderView`, `InterchangesPreviewView`, `IntegrationHistoryView` (planned) |
-| **P4 API** | `PerforceServiceExtensions.Branch.cs` — `p4 branches`, `p4 branch`, `p4 interchanges`, `p4 integrate`, `p4 copy`, `p4 istat` |
-
----
-
-## Planning & Implementation
-
-See [Merge & Copy Tool — Planning & Implementation](../planning/merge-copy-tool.md) for the full milestone-by-milestone implementation plan, P4 API surface, record definitions, test strategy, and design rationale.
+- [Branches](branches.md)
+- [Resolve Tool](resolve.md)
+- [Working Across Branches](../workflows/branching.md)

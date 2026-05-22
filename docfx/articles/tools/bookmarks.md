@@ -1,119 +1,70 @@
 # Bookmarks Tool
 
-**ViewModel:** `BookmarkToolViewModel`  
-**View:** `BookmarkToolView.axaml`  
-**Icon:** `mdi-bookmark-multiple-outline`  
-**Singleton:** Yes
+Bookmarks gives you a fast way to return to important files, folders, and changelists without re-browsing depot paths.
 
-Manage bookmarks for quick access to files, folders, and changelists.
+## When To Use It
 
----
+- Keep a working set of frequently used files or folders.
+- Save important submitted changelists for follow-up.
+- Jump back into active investigation paths quickly.
 
-## Overview
+## Open The Tool
 
-The Bookmarks tool provides quick access to frequently used depot paths and changelists. Bookmarks are connection-scoped and persisted in UserSettings.
+- Open `Bookmarks` from the tool sidebar.
+- Add bookmarks from supported file and changelist context menus in other tools.
+- Double-click a bookmark row to open it.
 
----
+## What You See
 
-## Properties
+| Area | Purpose |
+|------|---------|
+| Bookmark grid | Connection-scoped list of saved bookmarks |
+| Filter box | Filter by name, path, or description |
+| Type column | Distinguishes file, folder, and changelist bookmarks |
+| Context menu | Open, show in Nav, copy path, and delete actions |
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `AllBookmarks` | `ObservableCollection<Bookmark>` | All bookmarks for current connection |
-| `VisibleBookmarks` | `ObservableCollection<Bookmark>` | Filtered bookmarks |
-| `BookmarkSource` | `FlatTreeDataGridSource<Bookmark>` | Grid data source |
-| `SelectedBookmark` | `Bookmark?` | Currently selected bookmark |
-| `TextFilter` | `string` | Filter by name/path |
+## Common Tasks
 
----
+### Open A Saved Bookmark
 
-## Bookmark Model
+1. Open Bookmarks.
+2. Filter or select the target row.
+3. Open it to jump to file, folder, or changelist context.
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `Id` | `Guid` | Unique identifier |
-| `Name` | `string` | Display name |
-| `Path` | `string` | Depot path or CL number |
-| `Type` | `BookmarkType` | File, Folder, or Changelist |
-| `ConnectionId` | `string` | Associated connection |
+### Show A Bookmark In Nav
 
----
+1. Select a file or folder bookmark.
+2. Run `Show In Nav`.
+3. Continue work from [Nav](nav.md) with that path selected.
 
-## Bookmark Types
+### Clean Up Old Bookmarks
 
-| Type | Icon | Open Action | Show in Nav |
-|------|------|-------------|-------------|
-| `File` | `mdi-file-outline` | Opens in external editor | Navigates to file in depot tree |
-| `Folder` | `mdi-folder-outline` | Opens in file explorer | Navigates to folder in depot tree |
-| `Changelist` | `mdi-source-commit` | Opens in Change Details tool | N/A |
+1. Filter for stale or irrelevant items.
+2. Delete selected bookmarks.
+3. Keep only current working-set entries.
 
----
+## B4U vs P4V
 
-## Features
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Favorites and location shortcuts | Dedicated Bookmarks tool | Centralized list with filtering and cross-tool actions |
+| Path-focused shortcuts | File/folder/changelist bookmark types | One place for navigation and change follow-up |
+| More static nav-driven usage | Dockable tool with context actions | Faster pivot between investigation and execution tools |
 
-### Display
-- TreeDataGrid with type icons
-- Filter by name or path
-- Connection-scoped (bookmarks filtered by active connection)
+## Tips
 
-### Actions
-- Double-click to open bookmark
-- Context menu for additional actions
+- Keep bookmark names explicit so filters stay useful.
+- Use changelist bookmarks for release or incident tracking work.
+- Treat bookmarks as connection-specific working memory, not a permanent archive.
 
-### Persistence
-- Stored in UserSettings
-- Survives application restart
-- Scoped to connection
+## Limitations
 
----
+- Bookmarks are scoped to the active connection context.
+- `Show In Nav` does not apply to changelist-type bookmarks.
+- Some “show in pending” style flows are not fully implemented yet.
 
-## Context Menu Actions
+## Related Help
 
-| Action | Description |
-|--------|-------------|
-| Open | Execute bookmark's open action |
-| Show in Nav | Navigate to path in depot tree |
-| Copy Path | Copy depot path to clipboard |
-| Delete | Remove bookmark |
-
----
-
-## Creating Bookmarks
-
-Bookmarks can be created from:
-- **Navigator (DepotTree)**: Right-click file/folder -> "Add Bookmark"
-- **Future**: History tool, Change Details tool context menus
-
----
-
-## Interactions
-
-| Direction | Target | Description |
-|-----------|--------|-------------|
-| -> | Workflow services | Open file, show in navigator, open change details |
-| -> | IBookmarkService | CRUD operations for bookmarks |
-| -> | UserSettings | Persistence |
-| <- | FileContextMenuService | "Add Bookmark" context menu in Navigator |
-
----
-
-## IBookmarkService
-
-```csharp
-public interface IBookmarkService
-{
-    IReadOnlyList<Bookmark> GetBookmarks(string connectionId);
-    void AddBookmark(Bookmark bookmark);
-    void RemoveBookmark(Guid id);
-    void UpdateBookmark(Bookmark bookmark);
-}
-```
-
----
-
-## Future Enhancements
-- Bookmark folders/categories
-- Bookmark ordering/drag-drop
-- Import/export bookmarks
-- Add bookmark from History tool
-- Add bookmark from Change Details tool
+- [Nav Tool](nav.md)
+- [Change Details Tool](change-details.md)
+- [History Tool](history.md)

@@ -1,67 +1,70 @@
 # Blame Tool
 
-The Blame tool is a singleton dockable tool for inspecting `p4 annotate` output inside B4U. It shows one source file or revision spec at a time, with the file text in AvaloniaEdit and a left annotation gutter grouped by consecutive changelist.
+Blame shows Perforce annotate data for a file revision inside B4U so you can see who last touched each line and jump directly into related changelists.
 
-## Opening Blame
+## When To Use It
 
-Blame is available from single-file context menus in Navigator, Opened Files, Shelved Files, and Submitted Change file lists. Multi-select is intentionally disabled for the initial tool because each blame document owns one annotated file.
+- Investigate who changed a specific line.
+- Trace a bug or behavior back to a changelist.
+- Review ownership before editing risky code.
 
-Submitted Change file rows open blame at the submitted file revision using:
+## Open The Tool
 
-```text
-//depot/path/file#rev
-```
+- Open `Blame` from the tool sidebar.
+- Use file context menus in tools like Nav, Pending, History, or Change Details.
+- Blame opens as a live preview by default, and you can create snapshot tabs when you want to keep multiple blame documents open.
 
-Shelved file rows open blame for the depot file head revision. Perforce annotate does not consistently support shelved `@=change` specs across server versions, so shelved blame intentionally uses the depot file instead of the shelved content.
+## What You See
 
-Clicking an annotation opens or focuses Change Details for that changelist. It does not navigate away from the Blame document. Right-clicking an annotation opens a changelist context menu; currently it includes **Open Changelist**.
+| Area | Purpose |
+|------|---------|
+| Document tabs | Live preview plus optional snapshot blame documents |
+| Editor pane | Read-only, syntax-highlighted source text |
+| Annotation gutter | Changelist/user attribution grouped by adjacent lines |
+| Toolbar | Refresh, navigation between groups, wrap/font controls, snapshot actions |
 
-## Perforce Command
+## Common Tasks
 
-The default command is:
+### Find Who Changed A Line
 
-```text
-p4 annotate -q -c -u <filespec>
-```
+1. Open a file in Blame.
+2. Click the target line in the editor.
+3. Read attribution from the annotation gutter and tooltip.
 
-Options map directly to `p4 annotate` flags:
+### Open The Related Changelist
 
-| UI option | Perforce flag | Behavior |
-| --- | --- | --- |
-| Direct trace | none | Blame only direct file history. |
-| Branches | `-i` | Follow branch history. |
-| Integrations | `-I` | Follow integration history. |
-| Deleted lines | `-a` | Include deleted lines. |
-| Ignore line endings | `-dl` | Ignore line-ending differences. |
-| Ignore whitespace changes | `-db` | Ignore whitespace-change-only differences. |
-| Ignore all whitespace | `-dw` | Ignore all whitespace. |
+1. Select a line with relevant attribution.
+2. Use the annotation action to open the changelist.
+3. Continue investigation in [Change Details](change-details.md).
 
-B4U runs annotate through the structured Perforce service path and parses tagged JSON records instead of column text.
+### Keep Multiple Blame Views Open
 
-## Interface
+1. Open a blame view from one file.
+2. Create a snapshot tab.
+3. Open another file and compare attribution across tabs.
 
-The Blame tool reuses the Diff tool's document-dock pattern:
+## B4U vs P4V
 
-- A live preview document is kept for selection-driven requests.
-- Snapshot tabs are closable.
-- Matching blame requests reuse an existing snapshot tab.
-- Connection/workspace reset clears snapshot tabs and preview state.
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Time-lapse/annotate views | Dedicated Blame tool with docked documents | Easier cross-tool workflow with Diff and Change Details |
+| Single-view investigate flow | Preview + snapshot tabs | Keep multiple files open without separate windows |
+| Limited shell integration | Deep tool handoff | Faster navigation to changelists and related tools |
 
-Each document includes:
+## Tips
 
-- Syntax-highlighted read-only source text.
-- Editor line numbers.
-- Annotation gutter with grouped changelist/user labels.
-- Annotation gutter context menu for the changelist represented by the target line.
-- Hover tooltip with changelist, user, submitted date, relative age, and description when describe metadata is available.
-- Previous/next group navigation.
-- Word wrap, font size, refresh, copy text, and open snapshot controls.
-- Minimap showing attribution clusters.
+- Use blame on an exact revision when investigating historical behavior.
+- Use snapshot tabs for side-by-side ownership comparisons.
+- If annotate options are noisy, adjust trace/whitespace options in the tool before reloading.
 
-Metadata hydration is best-effort. If `p4 changes` fails for a changelist, the document still renders annotate lines and falls back to the user/date data returned by annotate.
+## Limitations
 
-## Implementation Notes
+- Blame is file-oriented and does not replace changelist-level review.
+- Very large files or long integration history can take longer to load.
+- Some shelved-content attribution scenarios are limited by Perforce annotate behavior.
 
-### Metadata Hydration
+## Related Help
 
-Blame tooltips display changelist metadata (user, date, description). The tool uses `p4 changes -e <id>` to fetch this metadata rather than `p4 describe`, because `p4 describe` also returns file lists which are unnecessary for tooltip display. This optimization reduces server load and response size when annotating files with many unique changelists.
+- [Diff Tool](diff.md)
+- [Change Details Tool](change-details.md)
+- [History Tool](history.md)

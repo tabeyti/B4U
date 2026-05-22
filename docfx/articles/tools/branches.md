@@ -1,12 +1,30 @@
 # Branches
 
-Branch specification management has been incorporated into the **[Merge & Copy Tool](merge-copy.md)**.
+Branches are managed through [Merge & Copy](merge-copy.md). There is no standalone `Branches` dockable tool in the current B4U tool catalog.
 
-Branch specs are most useful in the context of integration operations (merge, copy, integrate), so they live alongside the operation builder rather than in a standalone tool. The Merge & Copy tool provides:
+## When To Use This Page
 
-- Browse, search, create, edit, and delete branch specs
-- Live pending-changelist counts per direction on every branch spec
-- Inline editing with depot path autocomplete and mapping validation
-- Direct integration operations from the branch spec detail panel
+- You are looking for branch spec management.
+- You are mapping older documentation or P4V branch workflows into B4U.
 
-See [Merge & Copy Tool](merge-copy.md) for full documentation and [Merge & Copy Planning](../planning/merge-copy-tool.md) for the implementation plan.
+## Where To Work In B4U
+
+- Open [Merge & Copy](merge-copy.md) for branch spec browsing, editing, and integration actions.
+- Use [Resolve](resolve.md) after integration operations that produce conflicts.
+- Use [Command Log](command-log.md) to inspect operation output and failures.
+
+## B4U vs P4V
+
+| In P4V | In B4U | Difference |
+|-------|--------|------------|
+| Branch-related workflow often split across tabs/dialogs | Branch work centered in Merge & Copy | Unified branch setup + integration flow |
+| Branch tab mental model | Tool-based branch/integration model | Better cross-tool handoff into Resolve and diagnostics |
+
+## Limitations
+
+- This page is a routing page only; all branch operations are documented in Merge & Copy.
+
+## Related Help
+
+- [Merge & Copy Tool](merge-copy.md)
+- [Working Across Branches](../workflows/branching.md)
