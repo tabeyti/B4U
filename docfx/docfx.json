@@ -1,21 +1,5 @@
 {
-  "metadata": [
-    {
-      "src": [
-        {
-          "files": [
-            "B4U/**/*.csproj",
-            "B4U.Core/**/*.csproj",
-            "B4U.Perforce/**/*.csproj"
-          ],
-          "src": ".."
-        }
-      ],
-      "dest": "api",
-      "disableGitFeatures": false,
-      "disableDefaultFilter": false
-    }
-  ],
+  "metadata": [],
   "build": {
     "content": [
       {

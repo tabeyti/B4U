@@ -30,15 +30,16 @@ $excludedDirectoryNames = [System.Collections.Generic.HashSet[string]]::new([Sys
     '.dotnet',
     '.dotnet-home',
     'artifacts',
+    'scratch',
+    'TestResults',
+    'tmp',
     'bin',
     'obj'
 ) | ForEach-Object { [void]$excludedDirectoryNames.Add($_) }
 $excludedRelativeDirectoryPaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 @(
     'docs/p4api-docs',
-    'native/openssl-1.1.1',
-    'tmp/p4v_html',
-    'tmp/swarm_html'
+    'native/openssl-1.1.1'
 ) | ForEach-Object { [void]$excludedRelativeDirectoryPaths.Add($_) }
 
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
@@ -137,7 +138,8 @@ function Get-RelativePath {
 
 function Get-RenamedValue {
     param(
-        [string]$Value
+        [string]$Value,
+        [string]$RelativePath
     )
 
     if (-not $renameRequested) {
@@ -148,7 +150,13 @@ function Get-RenamedValue {
         return $Value
     }
 
-    return $Value.Replace($RenameFrom, $RenameTo)
+    $renamedValue = $Value.Replace($RenameFrom, $RenameTo)
+
+    if ($RelativePath -ieq 'B4U/App.axaml.cs') {
+        $renamedValue = $renamedValue.Replace('.b4u', '.' + $RenameTo.ToLowerInvariant())
+    }
+
+    return $renamedValue
 }
 
 Push-Location $root
@@ -207,14 +215,14 @@ try {
         try {
             foreach ($f in $files) {
                 $rel = Get-RelativePath -Path $f.FullName
-                $entryName = (Get-RenamedValue -Value $rel) -replace '\\', '/'
+                $entryName = (Get-RenamedValue -Value $rel -RelativePath $rel) -replace '\\', '/'
                 if (-not $seenEntryNames.Add($entryName)) {
                     throw "Duplicate zip entry name detected after rename transformation: $entryName"
                 }
 
                 if ($renameRequested -and -not (Test-IsPackagesPath -Path $f.FullName)) {
                     $content = [System.IO.File]::ReadAllText($f.FullName)
-                    $content = Get-RenamedValue -Value $content
+                    $content = Get-RenamedValue -Value $content -RelativePath $rel
 
                     $entry = $zip.CreateEntry($entryName, [System.IO.Compression.CompressionLevel]::Optimal)
                     $entryStream = $entry.Open()

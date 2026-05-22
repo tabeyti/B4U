@@ -106,8 +106,6 @@
     href: design/revert-selected-lines-design.md
 - name: Planning
   items:
-  - name: AI Assistant Integration
-    href: planning/ai-assistant-integration.md
   - name: Reaction Emoji Bridging
     href: planning/reaction-emoji-bridging.md
   - name: UI Resource Abstraction Plan

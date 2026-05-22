@@ -9,7 +9,7 @@
 **B4U** is a modern, cross-platform Perforce desktop client built with Avalonia.
 It is designed as a faster, more connected daily workflow than P4V, with dockable tools, richer review flows, and better large-result handling.
 
-## Why Teams Use B4U Over P4V
+## Why Use B4U Over P4V?
 
 - **Large-list pagination across core workflows**
   Users, Workspaces, Change Details, Pending file panes, and Swarm review file lists all use filter + pagination patterns for large result sets.
@@ -120,12 +120,6 @@ For app release builds:
 ```
 
 This produces a self-contained publish under `artifacts/releases/` and validates native Perforce runtime dependencies in `Native/`.
-
-For source archive packaging:
-
-```powershell
-.\Zip-B4U.ps1
-```
 
 ## Project Structure
 
