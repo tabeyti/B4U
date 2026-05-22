@@ -4,122 +4,248 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:B4U.ViewModels"
              xmlns:behav="using:B4U.Behaviors"
-             xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="1100"
              d:DesignHeight="650"
              x:DataType="vm:Tools.SearchToolViewModel"
              x:Class="B4U.Views.Tools.SearchToolView">
-    <Grid RowDefinitions="Auto,1,*"
-          RowSpacing="0">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.search-section-title">
+            <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H6}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Primary}"/>
+        </Style>
+        <Style Selector="TextBlock.search-field-label">
+            <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.Small}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Secondary}"/>
+        </Style>
+        <Style Selector="TextBlock.search-help-text">
+            <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.Small}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Secondary}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,1,*">
         <Border Grid.Row="0"
                 Padding="{DynamicResource AppVar.Thickness.Tight}"
                 Background="{DynamicResource AppBrush.Surface.Subtle}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
-            <Grid RowDefinitions="Auto,Auto,Auto"
-                  RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                <Grid Grid.Row="0"
-                      ColumnDefinitions="190,*,120,120,130,Auto,Auto"
-                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <ComboBox Grid.Column="0"
-                              Classes="Small"
-                              ItemsSource="{Binding AvailableScopes}"
-                              SelectedItem="{Binding Scope}"/>
-                    <TextBox Grid.Column="1"
-                             Classes="Small ClearButton"
-                             PlaceholderText="CLs, path, user:alice, desc:text"
-                             Text="{Binding QueryText}"/>
-                    <TextBox Grid.Column="2"
-                             Classes="Small ClearButton"
-                             PlaceholderText="Start CL"
-                             Text="{Binding StartCL}"/>
-                    <TextBox Grid.Column="3"
-                             Classes="Small ClearButton"
-                             PlaceholderText="End CL"
-                             Text="{Binding EndCL}"/>
-                    <NumericUpDown Grid.Column="4"
-                                   Classes="Small"
-                                   Minimum="10"
-                                   Maximum="5000"
-                                   Increment="100"
-                                   Value="{Binding MaxResults}"/>
-                    <u:IconButton Grid.Column="5"
-                                  Classes="Small"
-                                  i:Attached.Icon="{DynamicResource AppIcon.Tool.Search}"
-                                  Command="{Binding SearchCommand}"
-                                  ToolTip.Tip="Run search"/>
-                    <u:IconButton Grid.Column="6"
-                                  Classes="Small"
-                                  i:Attached.Icon="{DynamicResource AppIcon.Action.Cancel}"
-                                  Command="{Binding CancelCommand}"
-                                  ToolTip.Tip="Cancel search"/>
-                </Grid>
+            <Grid ColumnDefinitions="2*,Auto,360"
+                  ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                <Border Grid.Column="0"
+                        Padding="{DynamicResource AppVar.Thickness.Tight}"
+                        Background="{DynamicResource AppBrush.Surface.Base}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                        BorderThickness="1">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto"
+                          RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <Grid Grid.Row="0"
+                              ColumnDefinitions="*,Auto,Auto"
+                              ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-section-title"
+                                           Text="Find changelists"/>
+                                <TextBlock Classes="search-help-text"
+                                           Text="Type CLs, a range, a depot path, a path fragment, or tokens like user:alice client:build desc:crash."/>
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Classes="Small"
+                                    Command="{Binding SearchCommand}">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                    <i:Icon Value="{DynamicResource AppIcon.Tool.Search}"
+                                            FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                    <TextBlock Text="Run Search"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2"
+                                    Classes="Small"
+                                    Command="{Binding CancelCommand}">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                    <i:Icon Value="{DynamicResource AppIcon.Action.Cancel}"
+                                            FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                    <TextBlock Text="Cancel"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
 
-                <Grid Grid.Row="1"
-                      ColumnDefinitions="*,150,150,150,170,Auto"
-                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <TextBox Grid.Column="0"
-                             Classes="Small ClearButton"
-                             PlaceholderText="Explicit depot path or path fragment"
-                             Text="{Binding FilePathQuery}"/>
-                    <ComboBox Grid.Column="1"
-                              Classes="Small"
-                              ItemsSource="{Binding AvailableStatuses}"
-                              SelectedItem="{Binding Status}"/>
-                    <TextBox Grid.Column="2"
-                             Classes="Small ClearButton"
-                             PlaceholderText="User"
-                             Text="{Binding UserFilter}"/>
-                    <TextBox Grid.Column="3"
-                             Classes="Small ClearButton"
-                             PlaceholderText="Client"
-                             Text="{Binding ClientFilter}"/>
-                    <ComboBox Grid.Column="4"
-                              Classes="Small"
-                              ItemsSource="{Binding AvailableDescriptionModes}"
-                              SelectedItem="{Binding DescriptionMode}"/>
-                    <CheckBox Grid.Column="5"
-                              Content="Integrations"
-                              VerticalAlignment="Center"
-                              IsChecked="{Binding IncludeIntegratedChanges}"/>
-                </Grid>
+                        <Grid Grid.Row="1"
+                              ColumnDefinitions="2*,*,Auto"
+                              ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="Query"/>
+                                <TextBox Classes="Small ClearButton"
+                                         PlaceholderText="12345, 12345-12400, //depot/game/..., foo.cpp, user:alice"
+                                         Text="{Binding QueryText}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="Scope"/>
+                                <ComboBox Classes="Small"
+                                          ItemsSource="{Binding AvailableScopes}"
+                                          SelectedItem="{Binding Scope}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="Max"/>
+                                <NumericUpDown Classes="Small"
+                                               Minimum="10"
+                                               Maximum="5000"
+                                               Increment="100"
+                                               Value="{Binding MaxResults}"/>
+                            </StackPanel>
+                        </Grid>
 
-                <Grid Grid.Row="2"
-                      ColumnDefinitions="Auto,*,Auto,Auto,Auto"
-                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <Label Grid.Column="0"
-                           Classes="Ghost Blue"
-                           Theme="{StaticResource TagLabel}"
-                           Content="{Binding PlanCost}"/>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Text="{Binding PlanSummary}"
-                                   TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding PlanDetails}"
-                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
-                                   FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                   TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                    <CheckBox Grid.Column="2"
-                              Content="Allow expensive"
-                              VerticalAlignment="Center"
-                              IsChecked="{Binding AllowExpensiveSearch}"/>
-                    <Button Grid.Column="3"
-                            Classes="Small"
-                            Command="{Binding CopyPlannedCommandCommand}">
-                        <StackPanel Orientation="Horizontal"
+                        <Grid Grid.Row="2"
+                              ColumnDefinitions="2*,*,*,*"
+                              ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="Depot path or path fragment"/>
+                                <TextBox Classes="Small ClearButton"
+                                         PlaceholderText="//depot/project/... or filename fragment"
+                                         Text="{Binding FilePathQuery}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="Start CL"/>
+                                <TextBox Classes="Small ClearButton"
+                                         PlaceholderText="Optional"
+                                         Text="{Binding StartCL}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="End CL"/>
+                                <TextBox Classes="Small ClearButton"
+                                         PlaceholderText="Optional"
+                                         Text="{Binding EndCL}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="3"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="Status"/>
+                                <ComboBox Classes="Small"
+                                          ItemsSource="{Binding AvailableStatuses}"
+                                          SelectedItem="{Binding Status}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Grid.Row="3"
+                              ColumnDefinitions="*,*,2*,Auto,Auto"
+                              ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="User"/>
+                                <TextBox Classes="Small ClearButton"
+                                         PlaceholderText="Optional"
+                                         Text="{Binding UserFilter}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="Client"/>
+                                <TextBox Classes="Small ClearButton"
+                                         PlaceholderText="Optional"
+                                         Text="{Binding ClientFilter}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="Description contains"/>
+                                <TextBox Classes="Small ClearButton"
+                                         PlaceholderText="Client-side filter; keep it bounded"
+                                         Text="{Binding DescriptionFilter}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="3"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="Descriptions"/>
+                                <ComboBox Classes="Small"
+                                          ItemsSource="{Binding AvailableDescriptionModes}"
+                                          SelectedItem="{Binding DescriptionMode}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4"
+                                        VerticalAlignment="Bottom"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <CheckBox Content="Include integrations"
+                                          IsChecked="{Binding IncludeIntegratedChanges}"/>
+                                <CheckBox Content="Allow expensive"
+                                          IsChecked="{Binding AllowExpensiveSearch}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="1"
+                        Background="{DynamicResource AppBrush.Border.Subtle}"/>
+
+                <Border Grid.Column="2"
+                        Padding="{DynamicResource AppVar.Thickness.Tight}"
+                        Background="{DynamicResource AppBrush.Surface.Base}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                        BorderThickness="1">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto"
+                          RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <Grid Grid.Row="0"
+                              ColumnDefinitions="Auto,*"
+                              ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <Label Grid.Column="0"
+                                   Classes="Ghost Blue"
+                                   Theme="{StaticResource TagLabel}"
+                                   Content="{Binding PlanCost}"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding ResultTotals}"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                        </Grid>
+
+                        <StackPanel Grid.Row="1"
                                     Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Copy}"
-                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
-                            <TextBlock Text="Command"/>
+                            <TextBlock Classes="search-section-title"
+                                       Text="Planned search"/>
+                            <TextBlock Text="{Binding PlanSummary}"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding PlanDetails}"
+                                       Classes="search-help-text"/>
                         </StackPanel>
-                    </Button>
-                    <TextBlock Grid.Column="4"
-                               Text="{Binding ResultTotals}"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                </Grid>
+
+                        <StackPanel Grid.Row="2"
+                                    Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                            <TextBlock Classes="search-field-label"
+                                       Text="Command"/>
+                            <TextBox Text="{Binding PlannedCommand}"
+                                     IsReadOnly="True"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <Button Grid.Row="3"
+                                Classes="Small"
+                                HorizontalAlignment="Right"
+                                Command="{Binding CopyPlannedCommandCommand}">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Copy}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                <TextBlock Text="Copy Command"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
             </Grid>
         </Border>
 
@@ -130,10 +256,9 @@
                      HorizontalAlignment="Stretch"/>
 
         <Grid Grid.Row="2"
-              ColumnDefinitions="3*,1"
               RowDefinitions="*,Auto">
-            <Grid ColumnDefinitions="3*,1,320"
-                  Grid.Row="0">
+            <Grid Grid.Row="0"
+                  ColumnDefinitions="3*,1,340">
                 <TreeDataGrid Grid.Column="0"
                               Source="{Binding ResultsSource}"
                               CanUserSortColumns="True">
@@ -174,24 +299,77 @@
                         Background="{DynamicResource AppBrush.Surface.Base}">
                     <Grid RowDefinitions="Auto,Auto,Auto,Auto,*"
                           RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                        <TextBlock Grid.Row="0"
-                                   Text="{Binding SelectedResult.Change}"
-                                   FontSize="{DynamicResource AppVar.FontSize.H5}"
-                                   FontWeight="SemiBold"/>
-                        <TextBlock Grid.Row="1"
-                                   Text="{Binding SelectedResult.User}"
-                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                        <TextBlock Grid.Row="2"
-                                   Text="{Binding SelectedResult.Client}"
-                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                        <TextBlock Grid.Row="3"
-                                   Text="{Binding SelectedResult.MatchSummary}"
-                                   Foreground="{DynamicResource AppBrush.Info}"/>
-                        <TextBox Grid.Row="4"
-                                 Text="{Binding SelectedResult.Description}"
-                                 IsReadOnly="True"
-                                 AcceptsReturn="True"
-                                 TextWrapping="Wrap"/>
+                        <Grid Grid.Row="0"
+                              ColumnDefinitions="*,Auto"
+                              ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-section-title"
+                                           Text="Selected change"/>
+                                <TextBlock Text="{Binding SelectedResult.Change}"
+                                           FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                           FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Classes="Small"
+                                    Command="{Binding OpenSelectedChangeCommand}">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                    <i:Icon Value="{DynamicResource AppIcon.Action.Open}"
+                                            FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                    <TextBlock Text="Open"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Grid Grid.Row="1"
+                              ColumnDefinitions="*,*"
+                              ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <StackPanel Grid.Column="0"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="User"/>
+                                <TextBlock Text="{Binding SelectedResult.User}"
+                                           Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <TextBlock Classes="search-field-label"
+                                           Text="Client"/>
+                                <TextBlock Text="{Binding SelectedResult.Client}"
+                                           Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Grid.Row="2"
+                                    Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                            <TextBlock Classes="search-field-label"
+                                       Text="Why it matched"/>
+                            <TextBlock Text="{Binding SelectedResult.MatchSummary}"
+                                       Foreground="{DynamicResource AppBrush.Info}"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="3"
+                                    Orientation="Horizontal"
+                                    Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <Button Classes="Small"
+                                    Command="{Binding ShowInHistoryCommand}"
+                                    Content="Show Results in History"/>
+                            <Button Classes="Small"
+                                    Command="{Binding CopySelectedChangeCommand}"
+                                    Content="Copy CL"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="4"
+                                    Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                            <TextBlock Classes="search-field-label"
+                                       Text="Description"/>
+                            <TextBox Text="{Binding SelectedResult.Description}"
+                                     IsReadOnly="True"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"/>
+                        </StackPanel>
                     </Grid>
                 </Border>
             </Grid>

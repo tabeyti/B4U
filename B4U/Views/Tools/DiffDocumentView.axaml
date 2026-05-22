@@ -198,7 +198,7 @@
                 <Border Grid.Row="2" IsVisible="{Binding IsBottomComposerOpen}"
                         VerticalAlignment="Stretch"
                         Padding="12,8"
-                        Background="{DynamicResource AppBrush.Surface.Raised}"
+                        
                         BorderBrush="{DynamicResource AppBrush.Border.Default}"
                         BorderThickness="0,1,0,0">
                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">
