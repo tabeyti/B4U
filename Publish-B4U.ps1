@@ -5,6 +5,7 @@ param(
     [switch]$SingleFile,
     [switch]$Zip,
     [switch]$NoBuild,
+    [switch]$NoDocsBuild,
     [switch]$Restore,
     [switch]$KeepProxy
 )
@@ -69,6 +70,19 @@ if (-not $KeepProxy) {
     $env:all_proxy = ""
     $env:git_http_proxy = ""
     $env:git_https_proxy = ""
+}
+
+if (-not $NoDocsBuild) {
+    Write-Host "Building documentation site (_site)..." -ForegroundColor Cyan
+    & dotnet tool restore
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet tool restore failed with exit code $LASTEXITCODE."
+    }
+
+    & dotnet docfx "$repoRoot\docfx\docfx.json"
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet docfx failed with exit code $LASTEXITCODE."
+    }
 }
 
 $publishArgs = @(

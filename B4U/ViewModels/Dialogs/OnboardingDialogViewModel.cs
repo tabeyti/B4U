@@ -29,12 +29,11 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     public ExternalToolsViewModel ExternalTools { get; }
 
     [Reactive] private OnboardingStepViewModel _selectedStep = null!;
-    [Reactive] private bool _startGuidedTour;
     [Reactive] private bool _showOnStartup;
     [Reactive] private string _diffMergeImportSummary = "Not imported yet.";
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="OnboardingDialogViewModel"/> class.
+    /// Initializes a new instance of the <see cref="OnboardingDialogViewModel"/> class. Duh.
     /// </summary>
     public OnboardingDialogViewModel(
         ILogger logger,
@@ -58,7 +57,6 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
             new OnboardingStepViewModel(OnboardingStepId.Connection, "Connection", "Import or add Perforce connections", AppIconKeys.ConnectionManager),
             new OnboardingStepViewModel(OnboardingStepId.ExternalTools, "External Tools", "Import and edit P4V custom tools", AppIconKeys.ExternalTools),
             new OnboardingStepViewModel(OnboardingStepId.SettingsImports, "Settings Imports", "Other import-ready settings", AppIconKeys.Settings),
-            new OnboardingStepViewModel(OnboardingStepId.GuidedHelp, "Guided Help", "Core shell and workflow map", AppIconKeys.StatusInfoOutline),
             new OnboardingStepViewModel(OnboardingStepId.Finish, "Finish", "Summary and launch actions", AppIconKeys.StatusSuccessOutline)
         ];
 
@@ -131,11 +129,6 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     public bool IsSettingsImportsStep => SelectedStep.Id == OnboardingStepId.SettingsImports;
 
     /// <summary>
-    /// Gets a value indicating whether the Guided Help step is active.
-    /// </summary>
-    public bool IsGuidedHelpStep => SelectedStep.Id == OnboardingStepId.GuidedHelp;
-
-    /// <summary>
     /// Gets a value indicating whether the Finish step is active.
     /// </summary>
     public bool IsFinishStep => SelectedStep.Id == OnboardingStepId.Finish;
@@ -180,8 +173,7 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
 
             Result = new OnboardingCompletionResult
             {
-                Completed = true,
-                StartGuidedTour = StartGuidedTour
+                Completed = true
             };
             DialogResult = true;
             Close();
@@ -209,9 +201,9 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     }
 
     [ReactiveCommand]
-    private async Task OpenQuickStart()
+    private async Task OpenB4UVsP4VGuide()
     {
-        await _documentationService.OpenAsync("docfx/articles/quick-start.md");
+        await _documentationService.OpenAsync("docfx/articles/b4u-vs-p4v.html");
     }
 
     [ReactiveCommand]
@@ -268,19 +260,19 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     [ReactiveCommand]
     private async Task OpenToolsGuide()
     {
-        await _documentationService.OpenAsync("docfx/articles/tools/README.md");
+        await _documentationService.OpenAsync("docfx/articles/tools/README.html");
     }
 
     [ReactiveCommand]
     private async Task OpenFeaturesGuide()
     {
-        await _documentationService.OpenAsync("docfx/articles/features/README.md");
+        await _documentationService.OpenAsync("docfx/articles/features/README.html");
     }
 
     [ReactiveCommand]
     private async Task OpenCommandLogGuide()
     {
-        await _documentationService.OpenAsync("docfx/articles/features/command-log.md");
+        await _documentationService.OpenAsync("docfx/articles/tools/command-log.html");
     }
 
     [ReactiveCommand]
@@ -294,19 +286,19 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
             return;
         }
 
-        _userSettings.ExternalDiff.UseExternalDiff = true;
+        _userSettings.ExternalDiff.UseExternalDiff = false;
         _userSettings.ExternalDiff.Application = detectedP4MergePath;
         _userSettings.ExternalDiff.Arguments = "%1 %2";
 
-        _userSettings.ExternalMerge.UseP4Merge = true;
+        _userSettings.ExternalMerge.UseP4Merge = false;
         _userSettings.ExternalMerge.P4MergeToolPath = detectedP4MergePath;
         _userSettings.ExternalMerge.Application = string.Empty;
         _userSettings.ExternalMerge.Arguments = "%b %1 %2 %r";
 
         _userSettings.Save();
         _diffMergeSettingsImported = true;
-        DiffMergeImportSummary = $"Imported diff/merge settings using: {detectedP4MergePath}";
-        await _notificationService.NotifySuccess("Diff and merge settings imported from detected P4Merge path.");
+        DiffMergeImportSummary = $"Imported diff/merge tool paths using: {detectedP4MergePath}. Internal diff/merge remains default.";
+        await _notificationService.NotifySuccess("Diff and merge tool paths imported. Internal diff/merge remains the default.");
         RefreshStepState();
     }
 
@@ -344,7 +336,6 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         this.RaisePropertyChanged(nameof(IsConnectionStep));
         this.RaisePropertyChanged(nameof(IsExternalToolsStep));
         this.RaisePropertyChanged(nameof(IsSettingsImportsStep));
-        this.RaisePropertyChanged(nameof(IsGuidedHelpStep));
         this.RaisePropertyChanged(nameof(IsFinishStep));
         this.RaisePropertyChanged(nameof(SavedConnectionCount));
         this.RaisePropertyChanged(nameof(ActiveConnectionDisplay));
@@ -360,7 +351,6 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
             OnboardingStepId.Connection => ConnectionManager.Connections.Count > 0,
             OnboardingStepId.ExternalTools => _externalToolsSkipped || ExternalTools.Tools.Count > 0,
             OnboardingStepId.SettingsImports => _diffMergeSettingsImported,
-            OnboardingStepId.GuidedHelp => StepIndex > Steps.IndexOf(GetStep(OnboardingStepId.GuidedHelp)),
             OnboardingStepId.Finish => false,
             _ => false
         };
