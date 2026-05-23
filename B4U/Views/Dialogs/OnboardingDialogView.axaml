@@ -37,9 +37,22 @@
                         Opacity="0.8"
                         Margin="0,0,10,0" />
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Text="Welcome to B4U Submit"
-                               FontSize="{DynamicResource AppVar.FontSize.H5}"
-                               FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="4">						
+                        <TextBlock Text="Welcome to "
+                                   FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="B4U Submit!"
+                                   FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                   FontWeight="SemiBold">
+                            <TextBlock.Foreground>
+                                <LinearGradientBrush StartPoint="0%,50%"
+                                                     EndPoint="100%,50%">
+                                    <GradientStop Color="#FF8A5BFF" Offset="0" />
+                                    <GradientStop Color="#FF47C6FF" Offset="1" />
+                                </LinearGradientBrush>
+                            </TextBlock.Foreground>
+                        </TextBlock>
+                    </StackPanel>
                     <TextBlock Text="{Binding CurrentStepTitle}" Classes="Tertiary" />
                 </StackPanel>
             </Grid>
@@ -112,7 +125,7 @@
                         <!--Welcome step-->
                         <StackPanel Spacing="10"
                                     IsVisible="{Binding IsWelcomeStep}">
-                            <TextBlock Text="Import your P4V setup, verify connection details, and learn where core workflows live." />
+                            <TextBlock Text="How did you get this tool? I guess it doesn't matter; apologies for the mess. Feel free to import your P4V setup, verify connection details, and look at some docs. Or don't!" />
                             <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
                                     CornerRadius="8"
                                     Padding="12">

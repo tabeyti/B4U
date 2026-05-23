@@ -6,7 +6,7 @@
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="800"
-             d:DesignHeight="50"
+             d:DesignHeight="300"
              xmlns:pcs="using:B4U.Perforce.Records"
              xmlns:vm="using:B4U.ViewModels"
              xmlns:ctrls="using:B4U.Controls"
@@ -240,26 +240,28 @@
                             Height="48"
                             CornerRadius="9999"
                             HorizontalAlignment="Right"
-                            ClipToBounds="True"
+                            Padding="2"
                             BorderThickness="2"
-                            BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                            BorderBrush="{DynamicResource AppBrush.Surface.AppPrimary.Palette4}"
                             ToolTip.Tip="{Binding ConnManager.ActiveConnection.User}"
                             IsVisible="{Binding ConnManager.ActiveConnection, Converter={x:Static conv:CommonStaticConverters.IsNotNull}}">
-                        <Panel>
-                            <!-- Avatar image (always available - either real or generated) -->
-                            <Image Source="{Binding CurrentUserAvatar}"
-                                    Stretch="UniformToFill"/>
-                            <!-- Loading indicator overlay -->
-                            <Border Background="#80000000"
-                                    IsVisible="{Binding IsLoadingAvatar}">
-                                <ProgressBar x:Name="UserAvatarLoading"
-                                                Width="24"
-                                                Height="24"
-                                                IsIndeterminate="True"
-                                                ShowProgressText="False"
-                                                Theme="{DynamicResource ProgressRing}"/>
-                            </Border>
-                        </Panel>
+                        <Border CornerRadius="9999" ClipToBounds="True">
+                            <Panel>
+                                <!-- Avatar image (always available - either real or generated) -->
+                                <Image Source="{Binding CurrentUserAvatar}"
+                                       Stretch="UniformToFill"/>
+                                <!-- Loading indicator overlay -->
+                                <Border Background="{DynamicResource AppBrush.Accent.Subtle}"
+                                        IsVisible="{Binding IsLoadingAvatar}">
+                                    <ProgressBar x:Name="UserAvatarLoading"
+                                                 Width="24"
+                                                 Height="24"
+                                                 IsIndeterminate="True"
+                                                 ShowProgressText="False"
+                                                 Theme="{DynamicResource ProgressRing}"/>
+                                </Border>
+                            </Panel>
+                        </Border>
                     </Border>
                 </Grid>
             </Border>
