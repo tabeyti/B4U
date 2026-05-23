@@ -43,6 +43,7 @@ public partial class ViewLocator : IDataTemplate
         { typeof(ShelvedFilesGridViewModel), () => new ShelvedFilesGridView() },
         { typeof(OpenedFilesGridViewModel), () => new OpenedFilesGridView() },
         { typeof(UsersToolViewModel), () => new UsersToolView() },
+        { typeof(LabelsToolViewModel), () => new LabelsToolView() },
         { typeof(WorkspacesToolViewModel), () => new WorkspacesToolView() },
         { typeof(BookmarkToolViewModel), () => new BookmarkToolView() },
         { typeof(ResolveToolViewModel), () => new ResolveToolView() },

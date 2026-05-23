@@ -25,6 +25,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
     private readonly HistoryToolViewModel _historyToolViewModel;
     private readonly SearchToolViewModel _searchToolViewModel;
     private readonly UsersToolViewModel _usersToolViewModel;
+    private readonly LabelsToolViewModel _labelsToolViewModel;
     private readonly WorkspacesToolViewModel _workspacesToolViewModel;
     private readonly ICommandLogService _commandLogService;
     private readonly ISwarmService _swarmService;
@@ -44,6 +45,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         HistoryToolViewModel historyToolViewModel,
         SearchToolViewModel searchToolViewModel,
         UsersToolViewModel usersToolViewModel,
+        LabelsToolViewModel labelsToolViewModel,
         WorkspacesToolViewModel workspacesToolViewModel,
         ICommandLogService commandLogService,
         ISwarmService swarmService,
@@ -58,6 +60,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         _historyToolViewModel = historyToolViewModel;
         _searchToolViewModel = searchToolViewModel;
         _usersToolViewModel = usersToolViewModel;
+        _labelsToolViewModel = labelsToolViewModel;
         _workspacesToolViewModel = workspacesToolViewModel;
         _commandLogService = commandLogService;
         _swarmService = swarmService;
@@ -98,6 +101,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
             await _pendingViewModel.Initialize();
             await _navToolViewModel.Initialize();
             await _usersToolViewModel.OnConnectionChangedAsync();
+            await _labelsToolViewModel.OnConnectionChangedAsync();
             await _workspacesToolViewModel.OnConnectionChangedAsync();
         }
         catch (Exception ex)
@@ -145,6 +149,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         _searchToolViewModel.ResetForConnectionChange();
         _pendingViewModel.ResetForConnectionChange();
         _usersToolViewModel.ResetForConnectionChange();
+        _labelsToolViewModel.ResetForConnectionChange();
         _workspacesToolViewModel.ResetForConnectionChange();
         _dockFactory.ResetConnectionScopedTools();
 

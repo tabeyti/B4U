@@ -49,6 +49,7 @@ public static class ToolRegistrations
         SplatRegistrations.RegisterLazySingleton<RevisionGraphToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<CommandLogViewModel>();
         SplatRegistrations.RegisterLazySingleton<UsersToolViewModel>();
+        SplatRegistrations.RegisterLazySingleton<LabelsToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<IBookmarkService, BookmarkService>();
         SplatRegistrations.RegisterLazySingleton<BookmarkToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<WorkspacesToolViewModel>();
@@ -107,6 +108,7 @@ public static class ToolRegistrations
             Locator.Current.GetService<BookmarkToolViewModel>()!,
             Locator.Current.GetService<PendingViewModel>()!,
             Locator.Current.GetService<UsersToolViewModel>()!,
+            Locator.Current.GetService<LabelsToolViewModel>()!,
             Locator.Current.GetService<WorkspacesToolViewModel>()!,
             Locator.Current.GetService<SearchToolViewModel>()!,
             Locator.Current.GetService<HistoryToolViewModel>()!,

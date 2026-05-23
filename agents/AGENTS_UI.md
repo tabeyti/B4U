@@ -97,6 +97,7 @@ Full plan and migration status: `docfx/articles/planning/ui-resource-abstraction
 - Use `TreeDataGrid` as the default grid control for flat and hierarchical data.
 - Reuse a single `TreeDataGrid` implementation strategy across tools to minimize UI divergence.
 - Treat this as a current project constraint, not a permanent rule. It may change if stronger open-source MIT-licensed controls become available.
+- For flat file-list sections (pending files, submitted files, reconcile previews, label files), prefer `B4U/Controls/FlatFileGridControl.axaml` with an `IFlatFileGridViewModel` implementation instead of ad-hoc filter + pagination markup in each view.
 
 ## Custom controls
 
