@@ -428,6 +428,9 @@ public sealed class PerforceAuthenticationFunctionalTests
         public Task<LabelEditorDialogResult?> ShowCloneLabelEditorDialogAsync(LabelSpecRecord sourceSpec, string currentUser) =>
             throw new NotSupportedException();
 
+        public Task<TagWithLabelDialogResult?> ShowTagWithLabelDialogAsync(TagWithLabelDialogRequest request) =>
+            throw new NotSupportedException();
+
         public Task<HistoryToolSettings?> ShowHistoryToolSettingsDialogAsync(HistoryToolSettings currentSettings) =>
             throw new NotSupportedException();
 

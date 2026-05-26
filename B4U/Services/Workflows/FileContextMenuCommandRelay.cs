@@ -1,8 +1,12 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using B4U.Models;
+using B4U.Perforce;
 using B4U.Perforce.Models;
+using B4U.Perforce.Records;
 using B4U.Services.Base;
+using B4U.ViewModels.Dialogs;
 
 namespace B4U.Services.Workflows;
 
@@ -24,6 +28,8 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
     private readonly IFileOperationService _fileOperationService;
     private readonly IPendingChangelistPicker _pendingChangelistPicker;
     private readonly ISubmitWorkflowService _submitWorkflowService;
+    private readonly ILabelWorkflowService _labelWorkflowService;
+    private readonly B4U.Perforce.PerforceService _perforceService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FileContextMenuCommandRelay"/> class.
@@ -41,7 +47,9 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
         IReconcileWorkflowService reconcileWorkflowService,
         IFileOperationService fileOperationService,
         IPendingChangelistPicker pendingChangelistPicker,
-        ISubmitWorkflowService submitWorkflowService)
+        ISubmitWorkflowService submitWorkflowService,
+        ILabelWorkflowService labelWorkflowService,
+        B4U.Perforce.PerforceService perforceService)
     {
         _pendingFileWorkflowService = pendingFileWorkflowService;
         _refreshCoordinator = refreshCoordinator;
@@ -56,6 +64,8 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
         _fileOperationService = fileOperationService;
         _pendingChangelistPicker = pendingChangelistPicker;
         _submitWorkflowService = submitWorkflowService;
+        _labelWorkflowService = labelWorkflowService;
+        _perforceService = perforceService;
     }
 
     /// <inheritdoc />
@@ -217,4 +227,68 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
     /// <inheritdoc />
     public Task ShowReconcileDialogAsync(IReadOnlyList<string> localPaths, string? preferredChangeId = null) =>
         _reconcileWorkflowService.ShowReconcileDialogAsync(localPaths, preferredChangeId);
+
+    /// <inheritdoc />
+    public Task ShowTagWithLabelForDepotPathsAsync(IReadOnlyList<string> depotPaths, bool workspaceRevisions) =>
+        _labelWorkflowService.TagWithLabelAsync(new LabelTagSource
+        {
+            SourceDescription = workspaceRevisions
+                ? "Pending opened file selection"
+                : "Navigator selection",
+            FileSpecs = depotPaths,
+            AllowedOperations = workspaceRevisions
+                ? [LabelTagOperationKind.TagWorkspaceRevisions, LabelTagOperationKind.TagHeadRevisions, LabelTagOperationKind.RemoveSelectedFilesFromLabel]
+                : [LabelTagOperationKind.TagHeadRevisions, LabelTagOperationKind.RemoveSelectedFilesFromLabel],
+            DefaultOperation = workspaceRevisions
+                ? LabelTagOperationKind.TagWorkspaceRevisions
+                : LabelTagOperationKind.TagHeadRevisions
+        });
+
+    /// <inheritdoc />
+    public Task ShowTagWithLabelForRevisionSpecsAsync(IReadOnlyList<string> revisionSpecs) =>
+        _labelWorkflowService.TagWithLabelAsync(new LabelTagSource
+        {
+            SourceDescription = "History file revision selection",
+            FileSpecs = revisionSpecs,
+            AllowedOperations = [LabelTagOperationKind.TagExactRevisions, LabelTagOperationKind.RemoveSelectedFilesFromLabel],
+            DefaultOperation = LabelTagOperationKind.TagExactRevisions
+        });
+
+    /// <inheritdoc />
+    public async Task ShowTagWithLabelForSubmittedChangeAsync(string changeId)
+    {
+        IReadOnlyList<DescribeRecord> describe = await _perforceService.DescribeAsync([changeId], int.MaxValue);
+        IReadOnlyList<string> fileSpecs = describe
+            .SelectMany(record => record.Files)
+            .Where(file => !string.IsNullOrWhiteSpace(file.DepotFile) && !string.IsNullOrWhiteSpace(file.Rev))
+            .Select(file => $"{file.DepotFile}@{changeId},{changeId}")
+            .Distinct(System.StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        await _labelWorkflowService.TagWithLabelAsync(new LabelTagSource
+        {
+            SourceDescription = $"History changelist {changeId}",
+            FileSpecs = fileSpecs,
+            AllowedOperations = [LabelTagOperationKind.TagSubmittedChangelistFiles, LabelTagOperationKind.RemoveSelectedFilesFromLabel],
+            DefaultOperation = LabelTagOperationKind.TagSubmittedChangelistFiles
+        });
+    }
+
+    /// <inheritdoc />
+    public Task ShowTagWithLabelForSubmittedFilesAsync(IReadOnlyList<DescribeFile> files)
+    {
+        IReadOnlyList<string> fileSpecs = files
+            .Where(file => !string.IsNullOrWhiteSpace(file.DepotFile) && !string.IsNullOrWhiteSpace(file.Rev))
+            .Select(file => $"{file.DepotFile}#{file.Rev}")
+            .Distinct(System.StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        return _labelWorkflowService.TagWithLabelAsync(new LabelTagSource
+        {
+            SourceDescription = "Submitted change file selection",
+            FileSpecs = fileSpecs,
+            AllowedOperations = [LabelTagOperationKind.TagExactRevisions, LabelTagOperationKind.RemoveSelectedFilesFromLabel],
+            DefaultOperation = LabelTagOperationKind.TagExactRevisions
+        });
+    }
 }

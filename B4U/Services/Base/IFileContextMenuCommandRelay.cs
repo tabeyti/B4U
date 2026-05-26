@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using B4U.Models;
+using B4U.Perforce.Records;
 using B4U.Perforce.Models;
 
 namespace B4U.Services.Base;
@@ -50,4 +51,8 @@ public interface IFileContextMenuCommandRelay
     Task ShowInSwarmAsync(string depotPath);
     Task ShowGetRevisionDialogAsync(IReadOnlyList<string> paths, bool isFromHistory = false, string? historyChangeId = null);
     Task ShowReconcileDialogAsync(IReadOnlyList<string> localPaths, string? preferredChangeId = null);
+    Task ShowTagWithLabelForDepotPathsAsync(IReadOnlyList<string> depotPaths, bool workspaceRevisions);
+    Task ShowTagWithLabelForRevisionSpecsAsync(IReadOnlyList<string> revisionSpecs);
+    Task ShowTagWithLabelForSubmittedChangeAsync(string changeId);
+    Task ShowTagWithLabelForSubmittedFilesAsync(IReadOnlyList<DescribeFile> files);
 }

@@ -33,6 +33,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
     private readonly IResolveWorkflowService _resolveWorkflowService;
     private readonly ISubmitWorkflowService _submitWorkflowService;
     private readonly IUndoWorkflowService _undoWorkflowService;
+    private readonly ILabelWorkflowService _labelWorkflowService;
     private readonly ISyncWorkflowService _syncWorkflowService;
     private readonly IDiffCoordinatorService _diffCoordinatorService;
     private readonly PerforceService _perforceService;
@@ -50,6 +51,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         IResolveWorkflowService resolveWorkflowService,
         ISubmitWorkflowService submitWorkflowService,
         IUndoWorkflowService undoWorkflowService,
+        ILabelWorkflowService labelWorkflowService,
         ISyncWorkflowService syncWorkflowService,
         IDiffCoordinatorService diffCoordinatorService,
         PerforceService perforceService,
@@ -66,6 +68,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         _resolveWorkflowService = resolveWorkflowService;
         _submitWorkflowService = submitWorkflowService;
         _undoWorkflowService = undoWorkflowService;
+        _labelWorkflowService = labelWorkflowService;
         _syncWorkflowService = syncWorkflowService;
         _diffCoordinatorService = diffCoordinatorService;
         _perforceService = perforceService;
@@ -385,6 +388,34 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
         AddAction(
             flyout,
+            "Tag with Label...",
+            AppIconKeys.ToolLabels,
+            selectedItems.Count == 1 && !string.IsNullOrWhiteSpace(selectedItems[0].Change),
+            async () =>
+            {
+                if (selectedItems.Count == 1)
+                {
+                    string changeId = selectedItems[0].Change;
+                    IReadOnlyList<DescribeRecord> describe = await _perforceService.DescribeAsync([changeId], int.MaxValue);
+                    IReadOnlyList<string> fileSpecs = describe
+                        .SelectMany(record => record.Files)
+                        .Where(file => !string.IsNullOrWhiteSpace(file.DepotFile) && !string.IsNullOrWhiteSpace(file.Rev))
+                        .Select(file => $"{file.DepotFile}@{changeId},{changeId}")
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                    await _labelWorkflowService.TagWithLabelAsync(new Workflows.LabelTagSource
+                    {
+                        SourceDescription = $"History changelist {changeId}",
+                        FileSpecs = fileSpecs,
+                        AllowedOperations = [ViewModels.Dialogs.LabelTagOperationKind.TagSubmittedChangelistFiles, ViewModels.Dialogs.LabelTagOperationKind.RemoveSelectedFilesFromLabel],
+                        DefaultOperation = ViewModels.Dialogs.LabelTagOperationKind.TagSubmittedChangelistFiles
+                    });
+                }
+            },
+            commandId: "history.changelist.label.tag");
+
+        AddAction(
+            flyout,
             "Copy Submitted Changelist Number",
             AppIconKeys.ActionCopy,
             hasAny,
@@ -468,6 +499,26 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
                 }
             },
             commandId: "history.file.undo");
+
+        AddAction(
+            flyout,
+            "Tag with Label...",
+            AppIconKeys.ToolLabels,
+            hasOne,
+            async () =>
+            {
+                if (selected != null)
+                {
+                    await _labelWorkflowService.TagWithLabelAsync(new Workflows.LabelTagSource
+                    {
+                        SourceDescription = "History file revision selection",
+                        FileSpecs = [selected.RevisionSpec],
+                        AllowedOperations = [ViewModels.Dialogs.LabelTagOperationKind.TagExactRevisions, ViewModels.Dialogs.LabelTagOperationKind.RemoveSelectedFilesFromLabel],
+                        DefaultOperation = ViewModels.Dialogs.LabelTagOperationKind.TagExactRevisions
+                    });
+                }
+            },
+            commandId: "history.file.label.tag");
 
         AddAction(
             flyout,

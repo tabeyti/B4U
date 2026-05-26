@@ -205,6 +205,12 @@ namespace B4U.Services.Base
             string currentUser);
 
         /// <summary>
+        /// Shows the tag with label dialog.
+        /// </summary>
+        Task<B4U.ViewModels.Dialogs.TagWithLabelDialogResult?> ShowTagWithLabelDialogAsync(
+            B4U.ViewModels.Dialogs.TagWithLabelDialogRequest request);
+
+        /// <summary>
         /// Shows tool settings for the History tool.
         /// </summary>
         /// <param name="currentSettings">The current settings to display</param>

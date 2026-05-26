@@ -3,6 +3,7 @@ using B4U.Perforce;
 using B4U.Perforce.Records;
 using B4U.Services;
 using B4U.Services.Base;
+using B4U.Services.Workflows;
 using B4U.State;
 using B4U.ViewModels.Tools;
 using B4U.Views.Tools;
@@ -45,6 +46,7 @@ public sealed class LabelsToolViewTests
         public Task<bool> EditLabelAsync(string labelName) => Task.FromResult(false);
         public Task<bool> CloneLabelAsync(string labelName) => Task.FromResult(false);
         public Task<bool> DeleteLabelAsync(LabelRecord label) => Task.FromResult(false);
+        public Task<bool> TagWithLabelAsync(LabelTagSource source) => Task.FromResult(false);
     }
 
     private sealed class StubPerforceService : PerforceService

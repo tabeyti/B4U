@@ -3,6 +3,7 @@ using B4U.Perforce.Records;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace B4U.Services.ContextMenus;
 
@@ -28,6 +29,7 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
         AddBlameAction(flyout, describedFiles);
         AddDiffAgainstPreviousRevisionAction(flyout, describedFiles, changeDetailsViewModel);
         AddDiffAgainstWorkspaceRevisionAction(flyout, describedFiles);
+        AddTagWithLabelAction(flyout, describedFiles);
         AddOpenSubmittedDiffInNewTabAction(flyout, describedFiles, changeDetailsViewModel);
         AddDiffAgainstLatestSubmittedRevisionAction(flyout, describedFiles);
         AddCopyDepotPathsAction(flyout, describedDepotFiles);
@@ -169,5 +171,17 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
 
         revisionSpec = $"{file.DepotFile}#{file.Rev}";
         return true;
+    }
+
+    private void AddTagWithLabelAction(MenuFlyout flyout, IReadOnlyList<DescribeFile> describedFiles)
+    {
+        bool canRun = describedFiles.Count > 0
+            && describedFiles.All(file => !string.IsNullOrWhiteSpace(file.DepotFile) && !string.IsNullOrWhiteSpace(file.Rev));
+        AddAsyncMenuItem(
+            flyout,
+            "Tag with Label...",
+            ToMenuIcon("AppIcon.Tool.Labels"),
+            canRun,
+            async () => await CommandRelay.ShowTagWithLabelForSubmittedFilesAsync(describedFiles));
     }
 }

@@ -1,0 +1,65 @@
+<UserControl Background="{DynamicResource AppBrush.Surface.AppPrimary}"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Dialogs"
+             x:Class="B4U.Views.Dialogs.TagWithLabelDialogView"
+             x:DataType="vm:TagWithLabelDialogViewModel"
+             MinWidth="700"
+             d:DesignWidth="760"
+             d:DesignHeight="560"
+             mc:Ignorable="d">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="{DynamicResource AppVar.Thickness.Normal}">
+        <TextBlock Grid.Row="0"
+                   Text="Tag with Label"
+                   FontSize="{DynamicResource AppVar.FontSize.H5}"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,12" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                <TextBlock Text="{Binding SourceDescription}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding FileSpecCount, StringFormat='File specs: {0}'}"
+                           Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+
+                <TextBlock Text="Label" Margin="0,6,0,0" />
+                <ComboBox ItemsSource="{Binding Labels}"
+                          SelectedValueBinding="{Binding Label}"
+                          SelectedValue="{Binding SelectedLabelName}" />
+
+                <TextBlock Text="Operation" Margin="0,6,0,0" />
+                <ComboBox ItemsSource="{Binding AllowedOperations}"
+                          SelectedItem="{Binding SelectedOperation}" />
+
+                <TextBlock Text="Preview" Margin="0,6,0,0" />
+                <TextBox Text="{Binding PreviewOutput}"
+                         IsReadOnly="True"
+                         MinHeight="170"
+                         TextWrapping="Wrap"
+                         VerticalContentAlignment="Top" />
+
+                <TextBlock Text="{Binding ValidationMessage}"
+                           Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="{DynamicResource AppVar.Spacing.Tight}"
+                    Margin="0,12,0,0">
+            <Button Content="Cancel"
+                    Command="{Binding CancelCommand}"
+                    Classes="Tertiary"
+                    MinWidth="90" />
+            <Button Content="Preview"
+                    Command="{Binding PreviewCommand}"
+                    MinWidth="90" />
+            <Button Content="Apply"
+                    Command="{Binding OKCommand}"
+                    Classes="Primary"
+                    MinWidth="90" />
+        </StackPanel>
+    </Grid>
+</UserControl>

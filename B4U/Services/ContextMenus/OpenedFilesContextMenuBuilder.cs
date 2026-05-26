@@ -29,6 +29,7 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
         AddDiffAgainstLatestRevisionAction(flyout, depotFiles);
         AddSeparator(flyout);
         AddResolveAction(flyout, fileItems);
+        AddTagWithLabelAction(flyout, depotFiles);
         AddMoveToAnotherChangelistAction(flyout, fileItems, depotFiles);
         AddSubmitAction(flyout, fileItems);
         AddRevertAction(flyout, depotFiles);
@@ -182,5 +183,15 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
         {
             await RunForEachAsync(depotFiles, depotFile => CommandRelay.DiffAgainstLatestRevisionAsync(depotFile));
         });
+    }
+
+    private void AddTagWithLabelAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            "Tag with Label...",
+            ToMenuIcon("AppIcon.Tool.Labels"),
+            depotFiles.Count > 0,
+            async () => await CommandRelay.ShowTagWithLabelForDepotPathsAsync(depotFiles, workspaceRevisions: true));
     }
 }

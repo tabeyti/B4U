@@ -12,6 +12,7 @@ using B4U.Models;
 using B4U.Perforce.Records;
 using B4U.Services;
 using B4U.Services.Base;
+using B4U.ViewModels.Dialogs;
 using B4U.ViewModels;
 using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.Pending;
@@ -180,6 +181,28 @@ public sealed class FileContextMenuServiceTests
         await Task.Delay(50);
 
         Assert.Equal("//depot/main/a.txt#7", relay.LastWorkspaceDiffSpec);
+    }
+
+    [Fact]
+    public async Task SubmittedChangeTagWithLabel_DelegatesToRelay()
+    {
+        var relay = new FakeCommandRelay();
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            new DescribeFile { DepotFile = "//depot/main/a.txt", Rev = "7" }
+        };
+
+        var context = CreateUninitialized<ChangeDetailsViewModel>();
+        MenuFlyout flyout = service.BuildFor(context, selected);
+        MenuItem item = FindMenuItem(flyout, "Tag with Label...");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Single(relay.LastTagSubmittedFiles);
+        Assert.Equal("//depot/main/a.txt", relay.LastTagSubmittedFiles[0].DepotFile);
     }
 
     [Fact]
@@ -610,6 +633,46 @@ public sealed class FileContextMenuServiceTests
         Assert.Equal("//depot/main/a.txt", relay.LastSwarmPath);
     }
 
+    [Fact]
+    public async Task DepotNavigatorTagWithLabel_DelegatesToRelay()
+    {
+        var relay = new FakeCommandRelay();
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreateDepotFile("//depot/main/a.txt")
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<NavToolViewModel>(), selected);
+        MenuItem item = FindMenuItem(flyout, "Tag with Label...");
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal(["//depot/main/a.txt"], relay.LastTagDepotPaths);
+        Assert.False(relay.LastTagWorkspaceRevisions);
+    }
+
+    [Fact]
+    public async Task OpenedFilesTagWithLabel_UsesWorkspaceRevisionMode()
+    {
+        var relay = new FakeCommandRelay();
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreatePendingFile("//depot/main/a.txt", "12345", isUnresolved: false)
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<OpenedFilesGridViewModel>(), selected);
+        MenuItem item = FindMenuItem(flyout, "Tag with Label...");
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal(["//depot/main/a.txt"], relay.LastTagDepotPaths);
+        Assert.True(relay.LastTagWorkspaceRevisions);
+    }
+
     private static FileContextMenuService CreateService(
         FakeCommandRelay relay,
         FakeClipboardService clipboard,
@@ -730,6 +793,11 @@ public sealed class FileContextMenuServiceTests
         public IReadOnlyList<string> LastMarkForDeletePaths { get; private set; } = [];
         public IReadOnlyList<string> LastRemoveFromWorkspacePaths { get; private set; } = [];
         public string? LastSwarmPath { get; private set; }
+        public IReadOnlyList<string> LastTagDepotPaths { get; private set; } = [];
+        public bool LastTagWorkspaceRevisions { get; private set; }
+        public IReadOnlyList<string> LastTagRevisionSpecs { get; private set; } = [];
+        public IReadOnlyList<DescribeFile> LastTagSubmittedFiles { get; private set; } = [];
+        public string? LastTagSubmittedChangeId { get; private set; }
         public Dictionary<string, string> DepotPathsByLocalPath { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public Task<CommandResult> ShelveFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null)
@@ -890,6 +958,31 @@ public sealed class FileContextMenuServiceTests
         public Task ShowReconcileDialogAsync(IReadOnlyList<string> localPaths, string? preferredChangeId = null)
         {
             LastReconcileDialogPaths = localPaths.ToArray();
+            return Task.CompletedTask;
+        }
+
+        public Task ShowTagWithLabelForDepotPathsAsync(IReadOnlyList<string> depotPaths, bool workspaceRevisions)
+        {
+            LastTagDepotPaths = depotPaths.ToArray();
+            LastTagWorkspaceRevisions = workspaceRevisions;
+            return Task.CompletedTask;
+        }
+
+        public Task ShowTagWithLabelForRevisionSpecsAsync(IReadOnlyList<string> revisionSpecs)
+        {
+            LastTagRevisionSpecs = revisionSpecs.ToArray();
+            return Task.CompletedTask;
+        }
+
+        public Task ShowTagWithLabelForSubmittedChangeAsync(string changeId)
+        {
+            LastTagSubmittedChangeId = changeId;
+            return Task.CompletedTask;
+        }
+
+        public Task ShowTagWithLabelForSubmittedFilesAsync(IReadOnlyList<DescribeFile> files)
+        {
+            LastTagSubmittedFiles = files.ToArray();
             return Task.CompletedTask;
         }
     }

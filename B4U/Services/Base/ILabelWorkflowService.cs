@@ -1,4 +1,5 @@
 using B4U.Perforce.Records;
+using B4U.Services.Workflows;
 using System.Threading.Tasks;
 
 namespace B4U.Services.Base;
@@ -27,4 +28,9 @@ public interface ILabelWorkflowService
     /// Deletes the specified label after confirmation.
     /// </summary>
     Task<bool> DeleteLabelAsync(LabelRecord label);
+
+    /// <summary>
+    /// Opens the tag-with-label flow for the provided source payload.
+    /// </summary>
+    Task<bool> TagWithLabelAsync(LabelTagSource source);
 }

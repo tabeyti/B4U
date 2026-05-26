@@ -695,6 +695,24 @@ namespace B4U.Services
             }
         }
 
+        public async Task<TagWithLabelDialogResult?> ShowTagWithLabelDialogAsync(TagWithLabelDialogRequest request)
+        {
+            try
+            {
+                var viewModel = new TagWithLabelDialogViewModel(_logger, _notificationService, request);
+                return await ShowOverlayDialogWithResultAsync<TagWithLabelDialogView, TagWithLabelDialogViewModel, TagWithLabelDialogResult?>(
+                    viewModel,
+                    "LocalHost",
+                    CreateCenteredOverlayOptions("Tag with Label"),
+                    vm => vm.BuildResult()).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error showing Tag with Label dialog");
+                return null;
+            }
+        }
+
         public async Task<Configuration.HistoryToolSettings?> ShowHistoryToolSettingsDialogAsync(
             Configuration.HistoryToolSettings currentSettings)
         {

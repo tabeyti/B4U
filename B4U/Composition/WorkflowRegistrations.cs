@@ -86,7 +86,23 @@ public static class WorkflowRegistrations
             Locator.Current.GetService<IRefreshCoordinator>()!), typeof(IAutoRefreshService));
         Locator.CurrentMutable.RegisterLazySingleton(() => new DispatcherLatencyMonitor(
             Locator.Current.GetService<Serilog.ILogger>()!), typeof(DispatcherLatencyMonitor));
-        SplatRegistrations.RegisterLazySingleton<IFileContextMenuCommandRelay, FileContextMenuCommandRelay>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new FileContextMenuCommandRelay(
+            Locator.Current.GetService<IPendingFileWorkflowService>()!,
+            Locator.Current.GetService<IRefreshCoordinator>()!,
+            Locator.Current.GetService<IFileOpenService>()!,
+            Locator.Current.GetService<IDiffCoordinatorService>()!,
+            Locator.Current.GetService<IToolNavigationService>()!,
+            Locator.Current.GetService<IResolveWorkflowService>()!,
+            Locator.Current.GetService<IPathResolutionService>()!,
+            Locator.Current.GetService<IBookmarkWorkflowService>()!,
+            Locator.Current.GetService<ISyncWorkflowService>()!,
+            Locator.Current.GetService<IReconcileWorkflowService>()!,
+            Locator.Current.GetService<IFileOperationService>()!,
+            Locator.Current.GetService<IPendingChangelistPicker>()!,
+            Locator.Current.GetService<ISubmitWorkflowService>()!,
+            Locator.Current.GetService<ILabelWorkflowService>()!,
+            Locator.Current.GetService<PerforceService>()!),
+            typeof(IFileContextMenuCommandRelay));
         SplatRegistrations.RegisterLazySingleton<IDiffToolProvider, DiffToolProvider>();
         SplatRegistrations.RegisterLazySingleton<IDragDropService, DragDropService>();
         SplatRegistrations.RegisterLazySingleton<ISelectionPathResolver, SelectionPathResolver>();

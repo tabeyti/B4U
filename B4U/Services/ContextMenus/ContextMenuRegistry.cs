@@ -122,6 +122,7 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
                 D("navigator.getRevision", ContextMenuContext.NavigatorDepot, "Get Revision..."),
                 D("navigator.reconcile", ContextMenuContext.NavigatorDepot, "Reconcile..."),
                 D("navigator.submit", ContextMenuContext.NavigatorDepot, "Submit..."),
+                D("navigator.label.tag", ContextMenuContext.NavigatorDepot, "Tag with Label..."),
                 D("navigator.refreshSelection", ContextMenuContext.NavigatorDepot, "Refresh Selection"),
                 D("navigator.open", ContextMenuContext.NavigatorDepot, "Open"),
                 D("navigator.showInHistory", ContextMenuContext.NavigatorDepot, "Show in History"),
@@ -145,6 +146,7 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
                 D("navigator.getRevision", ContextMenuContext.NavigatorWorkspace, "Get Revision..."),
                 D("navigator.reconcile", ContextMenuContext.NavigatorWorkspace, "Reconcile..."),
                 D("navigator.submit", ContextMenuContext.NavigatorWorkspace, "Submit..."),
+                D("navigator.label.tag", ContextMenuContext.NavigatorWorkspace, "Tag with Label..."),
                 D("navigator.refreshSelection", ContextMenuContext.NavigatorWorkspace, "Refresh Selection"),
                 D("navigator.open", ContextMenuContext.NavigatorWorkspace, "Open"),
                 D("navigator.showInHistory", ContextMenuContext.NavigatorWorkspace, "Show in History"),
@@ -167,6 +169,7 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
                 D("pending.opened.diffShelved", ContextMenuContext.PendingOpenedFile, "Diff against shelved"),
                 D("pending.opened.diffLatest", ContextMenuContext.PendingOpenedFile, "Diff against latest"),
                 D("pending.opened.resolve", ContextMenuContext.PendingOpenedFile, "Resolve..."),
+                D("pending.opened.label.tag", ContextMenuContext.PendingOpenedFile, "Tag with Label..."),
                 D("pending.opened.moveToChangelist", ContextMenuContext.PendingOpenedFile, "Move to Another Changelist..."),
                 D("pending.opened.submit", ContextMenuContext.PendingOpenedFile, "Submit..."),
                 D("pending.opened.revert", ContextMenuContext.PendingOpenedFile, "Revert"),
@@ -216,6 +219,7 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             [
                 D("history.changelist.view", ContextMenuContext.HistoryChangelist, "View Submitted Changelist"),
                 D("history.changelist.undo", ContextMenuContext.HistoryChangelist, "Undo Changes..."),
+                D("history.changelist.label.tag", ContextMenuContext.HistoryChangelist, "Tag with Label..."),
                 D("history.changelist.copy", ContextMenuContext.HistoryChangelist, "Copy Submitted Changelist Number"),
                 D("history.refreshFolder", ContextMenuContext.HistoryChangelist, "Refresh Folder History")
             ],
@@ -223,6 +227,7 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             [
                 D("history.file.getRevision", ContextMenuContext.HistoryFileRevision, "Get This Revision"),
                 D("history.file.undo", ContextMenuContext.HistoryFileRevision, "Undo Changes..."),
+                D("history.file.label.tag", ContextMenuContext.HistoryFileRevision, "Tag with Label..."),
                 D("history.file.openChangeDetails", ContextMenuContext.HistoryFileRevision, "Open Changelist Details"),
                 D("history.file.diffPrevious", ContextMenuContext.HistoryFileRevision, "Diff Against Previous"),
                 D("history.file.diffWorkspace", ContextMenuContext.HistoryFileRevision, "Diff Against Workspace"),
@@ -237,6 +242,7 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
                 D("submitted.file.blameAtRevision", ContextMenuContext.SubmittedChangeFile, "Blame at revision"),
                 D("submitted.file.diffPrevious", ContextMenuContext.SubmittedChangeFile, "Diff against previous"),
                 D("submitted.file.diffWorkspace", ContextMenuContext.SubmittedChangeFile, "Diff against workspace"),
+                D("submitted.file.label.tag", ContextMenuContext.SubmittedChangeFile, "Tag with Label..."),
                 D("submitted.file.openDiffNewTab", ContextMenuContext.SubmittedChangeFile, "Open diff in new tab"),
                 D("submitted.file.diffLatest", ContextMenuContext.SubmittedChangeFile, "Diff against latest revision"),
                 D("submitted.file.copyDepotPath", ContextMenuContext.SubmittedChangeFile, "Copy depot path"),

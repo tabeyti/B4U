@@ -4,6 +4,7 @@ using B4U.Services.Base;
 using B4U.ViewModels.Dialogs;
 using Serilog;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Ursa.Controls;
 
@@ -136,6 +137,63 @@ public sealed class LabelWorkflowService : ILabelWorkflowService
         return true;
     }
 
+    public async Task<bool> TagWithLabelAsync(LabelTagSource source)
+    {
+        if (source.FileSpecs.Count == 0)
+        {
+            await _notificationService.NotifyWarning("No file specs available for label tagging.", "Tag with Label");
+            return false;
+        }
+
+        IReadOnlyList<LabelRecord> labels = await _perforceService.LabelsAsync(new LabelQuery { MaxResults = 200 });
+        string previewOutput = string.Empty;
+
+        while (true)
+        {
+            var request = new TagWithLabelDialogRequest
+            {
+                SourceDescription = source.SourceDescription,
+                FileSpecs = source.FileSpecs,
+                Labels = labels,
+                AllowedOperations = source.AllowedOperations,
+                DefaultOperation = source.DefaultOperation,
+                PreviewOutput = previewOutput
+            };
+
+            TagWithLabelDialogResult? dialogResult = await _dialogService.ShowTagWithLabelDialogAsync(request);
+            if (dialogResult is null || !dialogResult.IsConfirmed)
+            {
+                return false;
+            }
+
+            bool previewOnly = dialogResult.Action == TagWithLabelDialogAction.Preview;
+            LabelOperationResult result = await ExecuteTagOperationAsync(
+                dialogResult.LabelName,
+                source.FileSpecs,
+                dialogResult.Operation,
+                previewOnly);
+
+            if (previewOnly)
+            {
+                previewOutput = string.IsNullOrWhiteSpace(result.Message)
+                    ? "Preview completed with no output."
+                    : result.Message;
+                continue;
+            }
+
+            if (!result.Success)
+            {
+                await _notificationService.NotifyWarning(
+                    string.IsNullOrWhiteSpace(result.Message) ? "Tag operation failed." : result.Message,
+                    "Tag with Label");
+                return false;
+            }
+
+            await _notificationService.NotifySuccess("Label operation completed.", "Tag with Label");
+            return true;
+        }
+    }
+
     private async Task<bool> SaveLabelSpecAsync(LabelSpecRecord spec)
     {
         try
@@ -163,4 +221,27 @@ public sealed class LabelWorkflowService : ILabelWorkflowService
     }
 
     private string GetCurrentUser() => _connectionManager.ActiveConnection?.User ?? string.Empty;
+
+    private Task<LabelOperationResult> ExecuteTagOperationAsync(
+        string labelName,
+        IReadOnlyList<string> fileSpecs,
+        LabelTagOperationKind operation,
+        bool previewOnly)
+    {
+        return operation switch
+        {
+            LabelTagOperationKind.TagWorkspaceRevisions => _perforceService.SyncLabelFromWorkspaceAsync(
+                labelName,
+                fileSpecs,
+                new LabelSyncOptions { PreviewOnly = previewOnly }),
+            LabelTagOperationKind.RemoveSelectedFilesFromLabel => _perforceService.TagFilesWithLabelAsync(
+                labelName,
+                fileSpecs,
+                new LabelTagOptions { Remove = true, PreviewOnly = previewOnly }),
+            _ => _perforceService.TagFilesWithLabelAsync(
+                labelName,
+                fileSpecs,
+                new LabelTagOptions { PreviewOnly = previewOnly })
+        };
+    }
 }

@@ -45,6 +45,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         AddNavigatorGetRevisionAction(flyout, adapter);
         AddNavigatorReconcileAction(flyout, adapter);
         AddNavigatorSubmitAction(flyout, adapter);
+        AddNavigatorTagWithLabelAction(flyout, adapter);
         AddNavigatorRefreshSelectionAction(flyout, adapter);
         AddSeparator(flyout);
         AddNavigatorOpenAction(flyout, adapter);
@@ -486,6 +487,26 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
                 await CommandRelay.SubmitPendingChangeAsync(changeId);
             },
             foregroundResourceKey: "AppBrush.Danger");
+    }
+
+    private void AddNavigatorTagWithLabelAction<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            "Tag with Label...",
+            ToMenuIcon("AppIcon.Tool.Labels"),
+            adapter.SelectedItems.Count > 0,
+            async () =>
+            {
+                IReadOnlyList<string> specs = await adapter.GetSyncPathsAsync(adapter.SelectedItems);
+                if (specs.Count == 0)
+                {
+                    await NotifyMissingDepotPathsAsync(adapter, singular: adapter.SelectedItems.Count == 1);
+                    return;
+                }
+
+                await CommandRelay.ShowTagWithLabelForDepotPathsAsync(specs, workspaceRevisions: false);
+            });
     }
 
     private void AddNavigatorRefreshSelectionAction<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)
