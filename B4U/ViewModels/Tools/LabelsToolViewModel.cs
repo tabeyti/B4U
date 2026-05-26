@@ -26,6 +26,7 @@ public partial class LabelsToolViewModel : ToolViewModelBase
     private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
     private readonly INotificationService _notificationService;
+    private readonly ILabelWorkflowService _labelWorkflowService;
     private readonly ConnectionManager _connectionManager;
     private readonly Dictionary<string, LabelSpecRecord> _specCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, IReadOnlyList<FilesFileRecord>> _filesCache = new(StringComparer.OrdinalIgnoreCase);
@@ -52,12 +53,14 @@ public partial class LabelsToolViewModel : ToolViewModelBase
         ILogger logger,
         PerforceService perforceService,
         INotificationService notificationService,
+        ILabelWorkflowService labelWorkflowService,
         ConnectionManager connectionManager,
         UserSettings userSettings)
     {
         _logger = logger;
         _perforceService = perforceService;
         _notificationService = notificationService;
+        _labelWorkflowService = labelWorkflowService;
         _connectionManager = connectionManager;
         LabelFilesGrid = new LabelFilesGridViewModel(userSettings);
 
@@ -275,6 +278,75 @@ public partial class LabelsToolViewModel : ToolViewModelBase
         SelectedLabelFiles = Array.Empty<FilesFileRecord>();
         LabelFilesGrid.Clear();
         StatusText = "No labels loaded.";
+    }
+
+    [ReactiveCommand]
+    private async Task NewLabel()
+    {
+        bool changed = await _labelWorkflowService.CreateLabelAsync();
+        if (changed)
+        {
+            await Refresh();
+        }
+    }
+
+    [ReactiveCommand]
+    private async Task EditSelectedLabel()
+    {
+        if (SelectedLabel is null)
+        {
+            return;
+        }
+
+        string labelName = SelectedLabel.Label;
+        bool changed = await _labelWorkflowService.EditLabelAsync(labelName);
+        if (changed)
+        {
+            await RefreshAndReselectAsync(labelName);
+        }
+    }
+
+    [ReactiveCommand]
+    private async Task CloneSelectedLabel()
+    {
+        if (SelectedLabel is null)
+        {
+            return;
+        }
+
+        bool changed = await _labelWorkflowService.CloneLabelAsync(SelectedLabel.Label);
+        if (changed)
+        {
+            await Refresh();
+        }
+    }
+
+    [ReactiveCommand]
+    private async Task DeleteSelectedLabel()
+    {
+        if (SelectedLabel is null)
+        {
+            return;
+        }
+
+        bool changed = await _labelWorkflowService.DeleteLabelAsync(SelectedLabel);
+        if (changed)
+        {
+            await Refresh();
+        }
+    }
+
+    private async Task RefreshAndReselectAsync(string labelName)
+    {
+        await Refresh();
+        int index = DisplayableLabels
+            .Select((label, i) => new { label, i })
+            .FirstOrDefault(x => string.Equals(x.label.Label, labelName, StringComparison.OrdinalIgnoreCase))
+            ?.i ?? -1;
+        if (index >= 0)
+        {
+            LabelsSource.RowSelection?.Select(index);
+        }
     }
 }
 

@@ -186,6 +186,25 @@ namespace B4U.Services.Base
         Task<B4U.ViewModels.Dialogs.WorkspaceEditorDialogResult?> ShowEditWorkspaceDialogAsync(B4U.Perforce.Records.WorkspaceSpecRecord workspaceSpec);
 
         /// <summary>
+        /// Shows the create label editor dialog.
+        /// </summary>
+        Task<B4U.ViewModels.Dialogs.LabelEditorDialogResult?> ShowCreateLabelEditorDialogAsync(string currentUser);
+
+        /// <summary>
+        /// Shows the edit label editor dialog.
+        /// </summary>
+        Task<B4U.ViewModels.Dialogs.LabelEditorDialogResult?> ShowEditLabelEditorDialogAsync(
+            B4U.Perforce.Records.LabelSpecRecord spec,
+            string currentUser);
+
+        /// <summary>
+        /// Shows the clone label editor dialog.
+        /// </summary>
+        Task<B4U.ViewModels.Dialogs.LabelEditorDialogResult?> ShowCloneLabelEditorDialogAsync(
+            B4U.Perforce.Records.LabelSpecRecord sourceSpec,
+            string currentUser);
+
+        /// <summary>
         /// Shows tool settings for the History tool.
         /// </summary>
         /// <param name="currentSettings">The current settings to display</param>

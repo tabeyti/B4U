@@ -1,5 +1,6 @@
 using B4U.Configuration;
 using B4U.Perforce;
+using B4U.Perforce.Records;
 using B4U.Services;
 using B4U.Services.Base;
 using B4U.State;
@@ -115,6 +116,7 @@ public sealed class LabelsToolViewModelTests
             new LoggerConfiguration().CreateLogger(),
             svc,
             new NullNotificationService(),
+            new NoOpLabelWorkflowService(),
             manager,
             settings);
     }
@@ -176,6 +178,14 @@ View:
 
             return Task.FromResult<string?>(null);
         }
+    }
+
+    private sealed class NoOpLabelWorkflowService : ILabelWorkflowService
+    {
+        public Task<bool> CreateLabelAsync() => Task.FromResult(false);
+        public Task<bool> EditLabelAsync(string labelName) => Task.FromResult(false);
+        public Task<bool> CloneLabelAsync(string labelName) => Task.FromResult(false);
+        public Task<bool> DeleteLabelAsync(LabelRecord label) => Task.FromResult(false);
     }
 
     private sealed class NullNotificationService : INotificationService

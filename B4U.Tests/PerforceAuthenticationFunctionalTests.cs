@@ -419,6 +419,15 @@ public sealed class PerforceAuthenticationFunctionalTests
         public Task<WorkspaceEditorDialogResult?> ShowEditWorkspaceDialogAsync(WorkspaceSpecRecord workspaceSpec) =>
             throw new NotSupportedException();
 
+        public Task<LabelEditorDialogResult?> ShowCreateLabelEditorDialogAsync(string currentUser) =>
+            throw new NotSupportedException();
+
+        public Task<LabelEditorDialogResult?> ShowEditLabelEditorDialogAsync(LabelSpecRecord spec, string currentUser) =>
+            throw new NotSupportedException();
+
+        public Task<LabelEditorDialogResult?> ShowCloneLabelEditorDialogAsync(LabelSpecRecord sourceSpec, string currentUser) =>
+            throw new NotSupportedException();
+
         public Task<HistoryToolSettings?> ShowHistoryToolSettingsDialogAsync(HistoryToolSettings currentSettings) =>
             throw new NotSupportedException();
 

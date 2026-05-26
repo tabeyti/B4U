@@ -1,0 +1,40 @@
+using Avalonia;
+using Avalonia.Controls;
+using Optris.Icons.Avalonia;
+
+namespace B4U.Controls;
+
+/// <summary>
+/// Button that renders an Optris icon as its content while retaining normal Button styling behavior.
+/// </summary>
+public class IconButton : Button
+{
+    public static readonly StyledProperty<string?> IconProperty =
+        AvaloniaProperty.Register<IconButton, string?>(nameof(Icon));
+
+    public static readonly StyledProperty<double> IconSizeProperty =
+        AvaloniaProperty.Register<IconButton, double>(nameof(IconSize));
+
+    private readonly Icon _iconElement;
+
+    public IconButton()
+    {
+        _iconElement = new Icon();
+        _iconElement[!Optris.Icons.Avalonia.Icon.ValueProperty] = this[!IconProperty];
+        _iconElement[!Optris.Icons.Avalonia.Icon.FontSizeProperty] = this[!IconSizeProperty];
+        _iconElement[!Optris.Icons.Avalonia.Icon.ForegroundProperty] = this[!ForegroundProperty];
+        Content = _iconElement;
+    }
+
+    public string? Icon
+    {
+        get => GetValue(IconProperty);
+        set => SetValue(IconProperty, value);
+    }
+
+    public double IconSize
+    {
+        get => GetValue(IconSizeProperty);
+        set => SetValue(IconSizeProperty, value);
+    }
+}

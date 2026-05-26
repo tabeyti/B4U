@@ -604,6 +604,97 @@ namespace B4U.Services
             }
         }
 
+        public async Task<LabelEditorDialogResult?> ShowCreateLabelEditorDialogAsync(string currentUser)
+        {
+            try
+            {
+                var viewModel = new LabelEditorDialogViewModel(
+                    _logger,
+                    _notificationService,
+                    currentUser,
+                    LabelEditorMode.Create);
+                return await ShowOverlayDialogWithResultAsync<LabelEditorDialogView, LabelEditorDialogViewModel, LabelEditorDialogResult?>(
+                    viewModel,
+                    "LocalHost",
+                    CreateCenteredOverlayOptions("Create Label"),
+                    vm => new LabelEditorDialogResult
+                    {
+                        IsConfirmed = true,
+                        Spec = vm.BuildSpec()
+                    }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error showing create label dialog");
+                return null;
+            }
+        }
+
+        public async Task<LabelEditorDialogResult?> ShowEditLabelEditorDialogAsync(LabelSpecRecord spec, string currentUser)
+        {
+            try
+            {
+                var viewModel = new LabelEditorDialogViewModel(
+                    _logger,
+                    _notificationService,
+                    currentUser,
+                    LabelEditorMode.Edit,
+                    spec);
+                return await ShowOverlayDialogWithResultAsync<LabelEditorDialogView, LabelEditorDialogViewModel, LabelEditorDialogResult?>(
+                    viewModel,
+                    "LocalHost",
+                    CreateCenteredOverlayOptions($"Edit Label: {spec.Label}"),
+                    vm => new LabelEditorDialogResult
+                    {
+                        IsConfirmed = true,
+                        Spec = vm.BuildSpec()
+                    }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error showing edit label dialog");
+                return null;
+            }
+        }
+
+        public async Task<LabelEditorDialogResult?> ShowCloneLabelEditorDialogAsync(LabelSpecRecord sourceSpec, string currentUser)
+        {
+            try
+            {
+                var clonedSpec = new LabelSpecRecord
+                {
+                    Label = $"{sourceSpec.Label}-copy",
+                    Owner = sourceSpec.Owner,
+                    Description = sourceSpec.Description,
+                    Options = sourceSpec.Options,
+                    Revision = sourceSpec.Revision,
+                    ServerId = sourceSpec.ServerId,
+                    ViewText = sourceSpec.ViewText
+                };
+
+                var viewModel = new LabelEditorDialogViewModel(
+                    _logger,
+                    _notificationService,
+                    currentUser,
+                    LabelEditorMode.Clone,
+                    clonedSpec);
+                return await ShowOverlayDialogWithResultAsync<LabelEditorDialogView, LabelEditorDialogViewModel, LabelEditorDialogResult?>(
+                    viewModel,
+                    "LocalHost",
+                    CreateCenteredOverlayOptions($"Clone Label: {sourceSpec.Label}"),
+                    vm => new LabelEditorDialogResult
+                    {
+                        IsConfirmed = true,
+                        Spec = vm.BuildSpec()
+                    }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error showing clone label dialog");
+                return null;
+            }
+        }
+
         public async Task<Configuration.HistoryToolSettings?> ShowHistoryToolSettingsDialogAsync(
             Configuration.HistoryToolSettings currentSettings)
         {

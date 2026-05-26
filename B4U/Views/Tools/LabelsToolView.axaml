@@ -6,7 +6,7 @@
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:tools="using:B4U.ViewModels.Tools"
-             xmlns:controls="using:B4U.Controls"
+             xmlns:ctrls="using:B4U.Controls"
              xmlns:conv="using:B4U.Converters"
              xmlns:p4r="using:B4U.Perforce.Records"
              x:Class="B4U.Views.Tools.LabelsToolView"
@@ -26,7 +26,7 @@
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
                     Background="{DynamicResource AppBrush.Surface.Subtle}">
-                <Grid ColumnDefinitions="2*,1.2*,1.5*,Auto,Auto"
+                <Grid ColumnDefinitions="2*,1.2*,1.5*,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBox Grid.Column="0"
                              Classes="Small ClearButton"
@@ -44,14 +44,46 @@
                               Classes="Small"
                               ItemsSource="{Binding TypeFilters}"
                               SelectedItem="{Binding TypeFilter}"/>
-                    <u:IconButton Grid.Column="4"
-                                  Classes="Small"
-                                  i:Attached.Icon="{DynamicResource AppIcon.Refresh}"
-                                  Command="{Binding RefreshCommand}"/>
+
+                    <ctrls:IconButton Grid.Column="4"
+                                         Classes="Small"
+                                         Theme="{DynamicResource BorderlessButton}"
+                                         Icon="{DynamicResource AppIcon.Refresh}"
+                                         IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                         Command="{Binding RefreshCommand}"
+                                         ToolTip.Tip="Refresh History"/>
+                    <ctrls:IconButton Grid.Column="5"
+                                         Classes="Small"
+                                         Theme="{DynamicResource BorderlessButton}"
+                                         Icon="{DynamicResource AppIcon.Action.Add}"
+                                         IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                         Command="{Binding NewLabelCommand}"
+                                         ToolTip.Tip="New Label"/>
+                    <ctrls:IconButton Grid.Column="6"
+                                         Classes="Small"
+                                         Theme="{DynamicResource BorderlessButton}"
+                                         Icon="{DynamicResource AppIcon.Action.Edit}"
+                                         IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                         Command="{Binding EditSelectedLabelCommand}"
+                                         ToolTip.Tip="Edit Selected Label"/>
+                    <ctrls:IconButton Grid.Column="7"
+                                         Classes="Small"
+                                         Theme="{DynamicResource BorderlessButton}"
+                                         Icon="{DynamicResource AppIcon.Action.Copy}"
+                                         IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                         Command="{Binding CloneSelectedLabelCommand}"
+                                         ToolTip.Tip="Clone Selected Label"/>
+                    <ctrls:IconButton Grid.Column="8"
+                                         Classes="Small"
+                                         Theme="{DynamicResource BorderlessButton}"
+                                         Icon="{DynamicResource AppIcon.Action.Delete}"
+                                         IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                         Command="{Binding DeleteSelectedLabelCommand}"
+                                         ToolTip.Tip="Delete Selected Label"/>
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1" ColumnDefinitions="2.5*,1.4*">
+            <Grid Grid.Row="1" ColumnDefinitions="2.5*,Auto,1.4*">
                 <TreeDataGrid Grid.Column="0"
                               x:Name="LabelsTreeDataGrid"
                               Source="{Binding LabelsSource}"
@@ -65,8 +97,8 @@
                         </Style>
                     </TreeDataGrid.Styles>
                 </TreeDataGrid>
-
-                <Border Grid.Column="1"
+                <GridSplitter Grid.Column="1"/>
+                <Border Grid.Column="2"
                         BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                         BorderThickness="1,0,0,0"
                         Padding="{DynamicResource AppVar.Thickness.Tight}">
@@ -82,8 +114,8 @@
                             </StackPanel>
                         </TabItem>
                         <TabItem Header="Files">
-                            <controls:FlatFileGridControl DataContext="{Binding LabelFilesGrid}">
-                                <controls:FlatFileGridControl.Resources>
+                            <ctrls:FlatFileGridControl DataContext="{Binding LabelFilesGrid}">
+                                <ctrls:FlatFileGridControl.Resources>
                                     <DataTemplate x:Key="LabelFileActionCell" x:DataType="p4r:FilesFileRecord">
                                         <i:Icon Value="{Binding Icon}"
                                                 Foreground="{Binding Brush}"
@@ -100,22 +132,24 @@
                                                 <MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}">
                                                     <Binding Path="DepotFile"/>
                                                     <Binding Path="DisplayFileNameOnly"
-                                                             RelativeSource="{RelativeSource AncestorType=controls:FlatFileGridControl}"/>
+                                                             RelativeSource="{RelativeSource AncestorType=ctrls:FlatFileGridControl}"/>
                                                 </MultiBinding>
                                             </TextBlock.Text>
                                         </TextBlock>
                                     </DataTemplate>
-                                </controls:FlatFileGridControl.Resources>
-                            </controls:FlatFileGridControl>
+                                </ctrls:FlatFileGridControl.Resources>
+                            </ctrls:FlatFileGridControl>
                         </TabItem>
                         <TabItem Header="View">
                             <TextBox IsReadOnly="True"
                                      AcceptsReturn="True"
+                                     VerticalAlignment="Stretch"
                                      Text="{Binding SelectedLabelSpec.ViewText}"/>
                         </TabItem>
                         <TabItem Header="Spec">
                             <TextBox IsReadOnly="True"
                                      AcceptsReturn="True"
+                                     VerticalAlignment="Stretch"
                                      Text="{Binding SelectedLabelSpec.RawText}"/>
                         </TabItem>
                     </TabControl>
@@ -129,3 +163,4 @@
         </Grid>
     </u:LoadingContainer>
 </UserControl>
+

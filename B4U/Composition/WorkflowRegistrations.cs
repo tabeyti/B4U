@@ -44,6 +44,7 @@ public static class WorkflowRegistrations
             Locator.Current.GetService<IDiffToolProvider>()!,
             () => Locator.Current.GetService<PendingViewModel>()), typeof(IDiffCoordinatorService));
         SplatRegistrations.RegisterLazySingleton<IBookmarkWorkflowService, BookmarkWorkflowService>();
+        SplatRegistrations.RegisterLazySingleton<ILabelWorkflowService, LabelWorkflowService>();
         SplatRegistrations.RegisterLazySingleton<IFileOpenService, FileOpenService>();
         SplatRegistrations.RegisterLazySingleton<IPathResolutionService, PathResolutionService>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new ToolNavigationService(
