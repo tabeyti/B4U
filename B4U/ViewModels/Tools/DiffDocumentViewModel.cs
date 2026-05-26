@@ -46,6 +46,8 @@ public partial class DiffDocumentViewModel : Document
     [Reactive] private bool _canRevertSelection;
     [Reactive] private string _diffDisplayLabel = "No file selected";
     [Reactive] private string _diffDisplayTooltip = string.Empty;
+    [Reactive] private string _diffDescription = "No comparison loaded";
+    [Reactive] private string _diffDescriptionTooltip = string.Empty;
     [Reactive] private bool _isLivePreview;
 
     public string IconKey { get; set; } = AppIconKeys.ToolDiff;
@@ -224,6 +226,10 @@ public partial class DiffDocumentViewModel : Document
     public async Task ProcessDiffRequestAsync(B4U.Models.DiffRequest request)
     {
         _lastRequest = request;
+        DiffDescription = B4U.Models.DiffRequest.NormalizeDescription(
+            request.Description,
+            BuildFallbackDescription(request));
+        DiffDescriptionTooltip = BuildDescriptionTooltip(request);
 
         switch (request.Type)
         {
@@ -307,6 +313,15 @@ public partial class DiffDocumentViewModel : Document
                 return;
             }
 
+            IReadOnlyList<FStatRecord> fstats = await _perforceService.FstatAsync(depotFile);
+            FStatRecord? record = fstats.FirstOrDefault();
+            if (record?.HaveRev > 0)
+            {
+                string haveSpec = $"{depotFile}#{record.HaveRev}";
+                DiffDescription = $"{FormatSpecForHeader(haveSpec)} vs workspace";
+                DiffDescriptionTooltip = $"{haveSpec} vs workspace";
+            }
+
             IReadOnlyList<FileDiff> diffs = await _perforceService.DiffAsync(depotFile, NumberOfContextLines);
             FileDiff? diff = diffs.FirstOrDefault();
             if (diff == null)
@@ -369,6 +384,8 @@ public partial class DiffDocumentViewModel : Document
                            : 1;
             string leftSpec = $"{depotFile}#{baseRevNum}";
             string rightSpec = $"{depotFile}@={changeId}";
+            DiffDescription = $"{FormatSpecForHeader(leftSpec)} vs {FormatSpecForHeader(rightSpec)}";
+            DiffDescriptionTooltip = $"{leftSpec} vs {rightSpec}";
 
             IReadOnlyList<FileDiff> diffs = await _perforceService.Diff2Async(leftSpec, rightSpec, NumberOfContextLines);
             FileDiff? diff = diffs.FirstOrDefault();
@@ -565,6 +582,9 @@ public partial class DiffDocumentViewModel : Document
 
                 if (fileLog.Changes.Count == 1)
                 {
+                    string rightSpec = $"{fileLog.DepotFile}@{fileLog.Changes[0]}";
+                    DiffDescription = $"empty vs {FormatSpecForHeader(rightSpec)}";
+                    DiffDescriptionTooltip = $"empty vs {rightSpec}";
                     diff = new FileDiff
                     {
                         Extension = PerforceService.GetDepotExtension(file),
@@ -585,9 +605,13 @@ public partial class DiffDocumentViewModel : Document
                         (olderChange, newerChange) = (newerChange, olderChange);
                     }
 
+                    string leftSpec = $"{fileLog.DepotFile}@{olderChange}";
+                    string rightSpec = $"{fileLog.DepotFile}@{newerChange}";
+                    DiffDescription = $"{FormatSpecForHeader(leftSpec)} vs {FormatSpecForHeader(rightSpec)}";
+                    DiffDescriptionTooltip = $"{leftSpec} vs {rightSpec}";
                     diff = (await _perforceService.Diff2Async(
-                        $"{fileLog.DepotFile}@{olderChange}",
-                        $"{fileLog.DepotFile}@{newerChange}",
+                        leftSpec,
+                        rightSpec,
                         NumberOfContextLines)).FirstOrDefault();
                 }
 
@@ -613,11 +637,24 @@ public partial class DiffDocumentViewModel : Document
         await Update(diff);
     }
 
-    public async Task Update(FileDiff diff, int scrollToLine = 0)
+    public async Task Update(FileDiff diff, int scrollToLine = 0, string? description = null, string? descriptionTooltip = null)
     {
         IsLoading = true;
         FileDiff = diff;
         UpdateDiffDisplay(FileDiff);
+        if (!string.IsNullOrWhiteSpace(description))
+        {
+            DiffDescription = description.Trim();
+            DiffDescriptionTooltip = string.IsNullOrWhiteSpace(descriptionTooltip)
+                ? BuildFallbackTooltip(diff)
+                : descriptionTooltip.Trim();
+        }
+        else if (_lastRequest == null)
+        {
+            DiffDescription = BuildFallbackDescription(diff);
+            DiffDescriptionTooltip = BuildFallbackTooltip(diff);
+        }
+
         this.RaisePropertyChanged(nameof(CanOpenSnapshot));
 
         // Retry the interaction a few times to allow the View to activate and register its handler.
@@ -812,6 +849,8 @@ public partial class DiffDocumentViewModel : Document
         Cache.Clear();
         FileDiff = new FileDiff();
         UpdateDiffDisplay(FileDiff);
+        DiffDescription = "No comparison loaded";
+        DiffDescriptionTooltip = string.Empty;
         CanRevertSelection = false;
         IsLoading = false;
         this.RaisePropertyChanged(nameof(CanOpenSnapshot));
@@ -1052,6 +1091,121 @@ public partial class DiffDocumentViewModel : Document
         Title = $"{titlePrefix}: {rightDisplay}";
     }
 
+    private static string BuildFallbackDescription(B4U.Models.DiffRequest request)
+    {
+        return request.Type switch
+        {
+            B4U.Models.DiffRequestType.SubmittedChange when !string.IsNullOrWhiteSpace(request.ChangeNumber)
+                => $"{FormatSpecForHeader(request.DepotFile)} @prev vs @{request.ChangeNumber}",
+            B4U.Models.DiffRequestType.PendingFile when request.IsShelved && !string.IsNullOrWhiteSpace(request.ChangeNumber)
+                => $"{FormatSpecForHeader(request.DepotFile)} #base vs shelf @={request.ChangeNumber}",
+            B4U.Models.DiffRequestType.PendingFile
+                => $"{FormatSpecForHeader(request.DepotFile)} #have vs workspace",
+            B4U.Models.DiffRequestType.Explicit when !string.IsNullOrWhiteSpace(request.LeftSpec) && !string.IsNullOrWhiteSpace(request.RightSpec)
+                => $"{FormatSpecForHeader(request.LeftSpec)} vs {FormatSpecForHeader(request.RightSpec)}",
+            B4U.Models.DiffRequestType.WorkspaceAgainstSpec when !string.IsNullOrWhiteSpace(request.WorkspaceSpec)
+                => $"{FormatSpecForHeader(request.WorkspaceSpec)} vs workspace",
+            _ => "Diff comparison"
+        };
+    }
+
+    private static string BuildDescriptionTooltip(B4U.Models.DiffRequest request)
+    {
+        return request.Type switch
+        {
+            B4U.Models.DiffRequestType.SubmittedChange when !string.IsNullOrWhiteSpace(request.ChangeNumber)
+                => $"{request.DepotFile}@previous vs {request.DepotFile}@{request.ChangeNumber}",
+            B4U.Models.DiffRequestType.PendingFile when request.IsShelved && !string.IsNullOrWhiteSpace(request.ChangeNumber)
+                => $"{request.DepotFile} base revision vs {request.DepotFile}@={request.ChangeNumber}",
+            B4U.Models.DiffRequestType.PendingFile
+                => $"{request.DepotFile}#have vs workspace",
+            B4U.Models.DiffRequestType.Explicit when !string.IsNullOrWhiteSpace(request.LeftSpec) && !string.IsNullOrWhiteSpace(request.RightSpec)
+                => $"{request.LeftSpec} vs {request.RightSpec}",
+            B4U.Models.DiffRequestType.WorkspaceAgainstSpec when !string.IsNullOrWhiteSpace(request.WorkspaceSpec)
+                => $"{request.WorkspaceSpec} vs workspace",
+            _ => string.Empty
+        };
+    }
+
+    private static string BuildFallbackDescription(FileDiff diff)
+    {
+        string left = diff.LeftFile ?? string.Empty;
+        string right = diff.RightFile ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(left) && string.IsNullOrWhiteSpace(right))
+        {
+            return "No comparison loaded";
+        }
+
+        if (string.IsNullOrWhiteSpace(left))
+        {
+            return $"empty vs {FormatSpecForHeader(right)}";
+        }
+
+        if (string.IsNullOrWhiteSpace(right))
+        {
+            return FormatSpecForHeader(left);
+        }
+
+        if (diff.IsDiff2)
+        {
+            return $"{FormatSpecForHeader(left)} vs {FormatSpecForHeader(right)}";
+        }
+
+        return $"{FormatSpecForHeader(left)} vs workspace";
+    }
+
+    private static string BuildFallbackTooltip(FileDiff diff)
+    {
+        string left = diff.LeftFile ?? string.Empty;
+        string right = diff.RightFile ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(left) && string.IsNullOrWhiteSpace(right))
+        {
+            return string.Empty;
+        }
+
+        if (string.IsNullOrWhiteSpace(left))
+        {
+            return $"empty vs {right}";
+        }
+
+        if (string.IsNullOrWhiteSpace(right))
+        {
+            return left;
+        }
+
+        return diff.IsDiff2
+            ? $"{left} vs {right}"
+            : $"{left} vs workspace";
+    }
+
+    private static string FormatSpecForHeader(string spec)
+    {
+        if (string.IsNullOrWhiteSpace(spec))
+        {
+            return string.Empty;
+        }
+
+        string normalized = spec.Replace('\\', '/');
+        int specifierIndex = normalized.IndexOfAny(['#', '@']);
+        string path = specifierIndex > 0 ? normalized[..specifierIndex] : normalized;
+        int lastSlash = path.LastIndexOf('/');
+        string fileName = lastSlash >= 0 && lastSlash < path.Length - 1
+            ? path[(lastSlash + 1)..]
+            : path;
+
+        if (specifierIndex < 0 || specifierIndex >= normalized.Length - 1)
+        {
+            return fileName;
+        }
+
+        string suffix = normalized[specifierIndex..];
+        return suffix.StartsWith("@=", StringComparison.Ordinal)
+            ? $"{fileName} shelf {suffix}"
+            : $"{fileName}{suffix}";
+    }
+
     private static string FormatSpecForDisplay(string spec)
     {
         if (string.IsNullOrWhiteSpace(spec))
@@ -1096,7 +1250,8 @@ public partial class DiffDocumentViewModel : Document
             request.RightSpec ?? string.Empty,
             request.WorkspaceSpec ?? string.Empty,
             request.Action ?? string.Empty,
-            request.IsShelved ? "1" : "0");
+            request.IsShelved ? "1" : "0",
+            request.Description ?? string.Empty);
     }
 
     internal static string BuildComparableDiffIdentity(FileDiff diff)

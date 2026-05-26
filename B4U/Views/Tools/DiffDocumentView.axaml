@@ -41,18 +41,27 @@
         </DataTemplate>
     </UserControl.Resources>
     <ContentPage Header="{Binding DiffDisplayLabel}">
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
+        <Border Grid.Row="0"
+                Padding="{DynamicResource AppVar.Thickness.Tight}"
+                Background="{DynamicResource AppBrush.Surface.Raised}"
+                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                BorderThickness="0,0,0,1">
+            <TextBlock Text="{Binding DiffDescription}"
+                       ToolTip.Tip="{Binding DiffDescriptionTooltip}"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center"
+                       FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                       Foreground="{DynamicResource AppBrush.Text.Primary}" />
+        </Border>
         <controls:CodeEditorToolBar x:Name="DiffToolbar"
-                                    Grid.Row="0"
+                                    Grid.Row="1"
                                     EditorFontSize="{Binding FontSize, Mode=TwoWay}"
                                     WordWrap="{Binding WordWrapEnabled, Mode=TwoWay}"
                                     CanOpenSnapshot="{Binding CanOpenSnapshot}"
                                     OpenSnapshotCommand="{Binding OpenSnapshotCommand}"
                                     CopyCommand="{Binding CopyDiffTextCommand}"
-                                    RefreshCommand="{Binding RefreshDiffCommand}"
-                                    StatusPrefix="Comparing:"
-                                    StatusText="{Binding DiffDisplayLabel}"
-                                    StatusTooltip="{Binding DiffDisplayTooltip}">
+                                    RefreshCommand="{Binding RefreshDiffCommand}">
             <controls:CodeEditorToolBar.LeadingContent>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="# Context Lines"
@@ -68,7 +77,7 @@
         </controls:CodeEditorToolBar>
         <u:LoadingContainer IsLoading="{Binding IsLoading}"
                             LoadingMessage="Loading diff"
-                            Grid.Row="1"
+                            Grid.Row="2"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Stretch"
                             VerticalContentAlignment="Stretch"
@@ -101,7 +110,7 @@
         </u:LoadingContainer>
 
         <!-- Inline comment panel -->
-        <Border Grid.Row="1" x:Name="CommentPanel"
+        <Border Grid.Row="2" x:Name="CommentPanel"
                 ClipToBounds="True"
                 DataContext="{Binding CommentOverlay}"
                 x:DataType="cr:DiffCommentOverlayViewModel"

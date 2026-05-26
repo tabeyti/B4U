@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!-- Keep local and agent builds from leaving shared compiler server processes behind. -->
+    <UseSharedCompilation>false</UseSharedCompilation>
+
+    <!-- Test projects in this repo target one TFM today, but keep future multi-TFM tests sequential. -->
+    <TestTfmsInParallel>false</TestTfmsInParallel>
+  </PropertyGroup>
+</Project>

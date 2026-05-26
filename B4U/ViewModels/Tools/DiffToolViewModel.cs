@@ -262,7 +262,7 @@ public partial class DiffToolViewModel : DocumentToolViewModelBase
 
         DocumentFactory.AddDockable(DocumentDock, document);
         ActivateDocument(document);
-        await document.Update(diff, scrollToLine);
+        await document.Update(diff, scrollToLine, sourceDocument?.DiffDescription, sourceDocument?.DiffDescriptionTooltip);
     }
 
     private void EnsureDocumentDockInitialized()

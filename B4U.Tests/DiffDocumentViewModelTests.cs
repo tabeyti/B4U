@@ -25,6 +25,8 @@ public sealed class DiffDocumentViewModelTests
         Assert.Equal(DiffDocumentViewModel.DefaultTitle, vm.Title);
         Assert.Equal("No file selected", vm.DiffDisplayLabel);
         Assert.Equal(string.Empty, vm.DiffDisplayTooltip);
+        Assert.Equal("No comparison loaded", vm.DiffDescription);
+        Assert.Equal(string.Empty, vm.DiffDescriptionTooltip);
         Assert.Equal(5, vm.NumberOfContextLines);
         Assert.False(vm.IsLoading);
         Assert.False(vm.CanRevertSelection);
@@ -41,6 +43,8 @@ public sealed class DiffDocumentViewModelTests
 
         Assert.Equal("No file selected", vm.DiffDisplayLabel);
         Assert.Equal(string.Empty, vm.DiffDisplayTooltip);
+        Assert.Equal("No comparison loaded", vm.DiffDescription);
+        Assert.Equal(string.Empty, vm.DiffDescriptionTooltip);
         Assert.False(vm.CanRevertSelection);
         Assert.False(vm.IsLoading);
         Assert.Empty(vm.Cache);
@@ -86,12 +90,15 @@ public sealed class DiffDocumentViewModelTests
         {
             LeftFile = "//depot/main/foo.cs#1",
             RightFile = "//depot/main/foo.cs#2",
+            IsDiff2 = true,
             Text = "@@ -1,1 +1,1 @@\n-old\n+new"
         };
 
         await vm.Update(diff);
 
         Assert.Contains("foo.cs", vm.DiffDisplayLabel);
+        Assert.Equal("foo.cs#1 vs foo.cs#2", vm.DiffDescription);
+        Assert.Equal("//depot/main/foo.cs#1 vs //depot/main/foo.cs#2", vm.DiffDescriptionTooltip);
         Assert.Equal($"{DiffDocumentViewModel.DefaultTitle}: foo.cs#2", vm.Title);
     }
 
@@ -143,6 +150,7 @@ public sealed class DiffDocumentViewModelTests
 
         // State should remain unchanged
         Assert.Equal("No file selected", vm.DiffDisplayLabel);
+        Assert.Equal("Diff comparison", vm.DiffDescription);
     }
 
     [Fact]

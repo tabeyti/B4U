@@ -17,6 +17,7 @@ public sealed class DiffRequestTests
         Assert.Equal("12345", request.ChangeNumber);
         Assert.Null(request.LeftSpec);
         Assert.Null(request.RightSpec);
+        Assert.Equal("foo.cs @prev vs @12345", request.Description);
     }
 
     [Fact]
@@ -29,6 +30,7 @@ public sealed class DiffRequestTests
         Assert.Null(request.ChangeNumber);
         Assert.Null(request.LeftSpec);
         Assert.Null(request.RightSpec);
+        Assert.Equal("bar.cs #have vs workspace", request.Description);
     }
 
     [Fact]
@@ -43,6 +45,7 @@ public sealed class DiffRequestTests
         Assert.Equal("//depot/main/foo.cs#1", request.LeftSpec);
         Assert.Equal("//depot/main/foo.cs#2", request.RightSpec);
         Assert.Null(request.ChangeNumber);
+        Assert.Equal("foo.cs#1 vs foo.cs#2", request.Description);
     }
 
     [Fact]
@@ -69,6 +72,7 @@ public sealed class DiffRequestTests
         Assert.Equal(workspaceSpec, request.WorkspaceSpec);
         Assert.Null(request.LeftSpec);
         Assert.Null(request.RightSpec);
+        Assert.Contains(" vs workspace", request.Description);
     }
 
     [Theory]

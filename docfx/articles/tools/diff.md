@@ -19,6 +19,7 @@ Diff is B4U's built-in file comparison tool. It supports workspace, submitted, s
 | Area | Purpose |
 |------|---------|
 | Document tabs | Live preview and optional snapshot diff tabs |
+| Comparison header | Explains the source and sides of the active comparison, such as workspace vs have, shelved vs have, or revision vs revision |
 | Side-by-side editors | Old/new content with syntax coloring |
 | Change navigation | Jump between change hunks |
 | Diff toolbar | Refresh, wrap, copy, context-line, and snapshot actions |

@@ -98,7 +98,8 @@ public class DiffCoordinatorService : IDiffCoordinatorService
                 return;
             }
 
-            await ShowRequestAsync(DiffRequest.ForWorkspaceSpec(shelvedSpec), usePreviewTab: false);
+            string description = $"{FormatSpecForHeader(shelvedSpec)} vs workspace";
+            await ShowRequestAsync(DiffRequest.ForWorkspaceSpec(shelvedSpec, description), usePreviewTab: false);
         }
         catch (Exception ex)
         {
@@ -146,7 +147,8 @@ public class DiffCoordinatorService : IDiffCoordinatorService
                 return;
             }
 
-            await ShowRequestAsync(DiffRequest.ForExplicitDiff(haveSpec!, shelvedSpec!), usePreviewTab: false);
+            string description = $"{FormatSpecForHeader(haveSpec!)} vs {FormatSpecForHeader(shelvedSpec!)}";
+            await ShowRequestAsync(DiffRequest.ForExplicitDiff(haveSpec!, shelvedSpec!, description), usePreviewTab: false);
         }
         catch (Exception ex)
         {
@@ -192,7 +194,8 @@ public class DiffCoordinatorService : IDiffCoordinatorService
                 return;
             }
 
-            await ShowRequestAsync(DiffRequest.ForExplicitDiff(headSpec!, shelvedSpec!), usePreviewTab: false);
+            string description = $"{FormatSpecForHeader(headSpec!)} vs {FormatSpecForHeader(shelvedSpec!)}";
+            await ShowRequestAsync(DiffRequest.ForExplicitDiff(headSpec!, shelvedSpec!, description), usePreviewTab: false);
         }
         catch (Exception ex)
         {
@@ -279,7 +282,8 @@ public class DiffCoordinatorService : IDiffCoordinatorService
                 return;
             }
 
-            await ShowRequestAsync(DiffRequest.ForWorkspaceSpec(headSpec), usePreviewTab: false);
+            string description = $"{FormatSpecForHeader(headSpec)} vs workspace";
+            await ShowRequestAsync(DiffRequest.ForWorkspaceSpec(headSpec, description), usePreviewTab: false);
         }
         catch (Exception ex)
         {
@@ -589,6 +593,27 @@ public class DiffCoordinatorService : IDiffCoordinatorService
         return string.Equals(action, "add", StringComparison.OrdinalIgnoreCase)
             || string.Equals(action, "branch", StringComparison.OrdinalIgnoreCase)
             || string.Equals(action, "move/add", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string FormatSpecForHeader(string spec)
+    {
+        string normalized = spec.Replace('\\', '/');
+        int specifierIndex = normalized.IndexOfAny(['#', '@']);
+        string path = specifierIndex > 0 ? normalized[..specifierIndex] : normalized;
+        int lastSlash = path.LastIndexOf('/');
+        string fileName = lastSlash >= 0 && lastSlash < path.Length - 1
+            ? path[(lastSlash + 1)..]
+            : path;
+
+        if (specifierIndex < 0 || specifierIndex >= normalized.Length - 1)
+        {
+            return fileName;
+        }
+
+        string suffix = normalized[specifierIndex..];
+        return suffix.StartsWith("@=", StringComparison.Ordinal)
+            ? $"{fileName} shelf {suffix}"
+            : $"{fileName}{suffix}";
     }
 
     private async Task<(string? HaveSpec, string? HeadSpec, string? ShelvedSpec)> GetShelvedComparisonSpecsAsync(
