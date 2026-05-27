@@ -276,6 +276,7 @@ public sealed class LabelWorkflowServiceTests
         public Task<bool> ShowWorkspaceDetailsDialogAsync(WorkspaceSpecRecord workspaceSpec) => throw new NotSupportedException();
         public Task<WorkspaceEditorDialogResult?> ShowCreateWorkspaceDialogAsync(string defaultOwner, string defaultHost) => throw new NotSupportedException();
         public Task<WorkspaceEditorDialogResult?> ShowEditWorkspaceDialogAsync(WorkspaceSpecRecord workspaceSpec) => throw new NotSupportedException();
+        public Task<StreamSpecRecord?> ShowStreamSpecDialogAsync(StreamSpecRecord spec, StreamSpecDialogMode mode) => throw new NotSupportedException();
         public Task<LabelEditorDialogResult?> ShowCreateLabelEditorDialogAsync(string currentUser) => throw new NotSupportedException();
         public Task<LabelEditorDialogResult?> ShowEditLabelEditorDialogAsync(LabelSpecRecord spec, string currentUser) => throw new NotSupportedException();
         public Task<LabelEditorDialogResult?> ShowCloneLabelEditorDialogAsync(LabelSpecRecord sourceSpec, string currentUser) => throw new NotSupportedException();

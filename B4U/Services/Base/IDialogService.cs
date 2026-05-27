@@ -186,6 +186,14 @@ namespace B4U.Services.Base
         Task<B4U.ViewModels.Dialogs.WorkspaceEditorDialogResult?> ShowEditWorkspaceDialogAsync(B4U.Perforce.Records.WorkspaceSpecRecord workspaceSpec);
 
         /// <summary>
+        /// Shows the stream spec dialog in read-only, edit, or create mode.
+        /// </summary>
+        /// <returns>The edited stream spec if confirmed, otherwise null.</returns>
+        Task<B4U.Perforce.Records.StreamSpecRecord?> ShowStreamSpecDialogAsync(
+            B4U.Perforce.Records.StreamSpecRecord spec,
+            B4U.ViewModels.Dialogs.StreamSpecDialogMode mode);
+
+        /// <summary>
         /// Shows the create label editor dialog.
         /// </summary>
         Task<B4U.ViewModels.Dialogs.LabelEditorDialogResult?> ShowCreateLabelEditorDialogAsync(string currentUser);

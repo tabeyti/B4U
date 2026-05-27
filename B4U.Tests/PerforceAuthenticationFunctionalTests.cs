@@ -419,6 +419,9 @@ public sealed class PerforceAuthenticationFunctionalTests
         public Task<WorkspaceEditorDialogResult?> ShowEditWorkspaceDialogAsync(WorkspaceSpecRecord workspaceSpec) =>
             throw new NotSupportedException();
 
+        public Task<StreamSpecRecord?> ShowStreamSpecDialogAsync(StreamSpecRecord spec, StreamSpecDialogMode mode) =>
+            throw new NotSupportedException();
+
         public Task<LabelEditorDialogResult?> ShowCreateLabelEditorDialogAsync(string currentUser) =>
             throw new NotSupportedException();
 

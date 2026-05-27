@@ -200,7 +200,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         new ContextMenuContextOption(ContextMenuContext.HistoryChangelist, "History: Changelists"),
         new ContextMenuContextOption(ContextMenuContext.HistoryFileRevision, "History: File Revisions"),
         new ContextMenuContextOption(ContextMenuContext.SubmittedChangeFile, "Submitted Change: Files"),
-        new ContextMenuContextOption(ContextMenuContext.WorkspaceRow, "Workspaces: Row")
+        new ContextMenuContextOption(ContextMenuContext.WorkspaceRow, "Workspaces: Row"),
+        new ContextMenuContextOption(ContextMenuContext.StreamRow, "Streams: Row")
     ];
 
     public ObservableCollection<ContextMenuCommandOption> ContextMenuCommands { get; } = [];

@@ -8,7 +8,6 @@ using B4U.Services;
 using B4U.Services.Base;
 using B4U.State;
 using B4U.ViewModels.Dialogs;
-using B4U.Views.Dialogs;
 using Ursa.Controls;
 using DynamicData;
 using ReactiveUI;
@@ -30,6 +29,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     private readonly IStreamService _streamService;
     private readonly INotificationService _notificationService;
     private readonly IDialogService _dialogService;
+    private readonly IClipboardService _clipboardService;
     private readonly ConnectionManager _connectionManager;
     private readonly AppState _appState;
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
@@ -61,6 +61,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         IStreamService streamService,
         INotificationService notificationService,
         IDialogService dialogService,
+        IClipboardService clipboardService,
         ConnectionManager connectionManager,
         AppState appState,
         UserSettings userSettings)
@@ -69,6 +70,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         _streamService = streamService;
         _notificationService = notificationService;
         _dialogService = dialogService;
+        _clipboardService = clipboardService;
         _connectionManager = connectionManager;
         _appState = appState;
         _maxResults = Math.Max(userSettings.DefaultPageSize, 1000);
@@ -173,23 +175,266 @@ public partial class StreamsToolViewModel : ToolViewModelBase
                 return;
             }
 
-            var viewModel = new StreamSpecDialogViewModel(_logger, _notificationService, spec, isReadOnly: true);
-            await _dialogService.ShowModalAsync<StreamSpecDialogView, StreamSpecDialogViewModel>(
-                viewModel,
-                new DialogOptions
-                {
-                    Mode = DialogMode.None,
-                    Button = DialogButton.None,
-                    CanResize = true,
-                    CanDragMove = true,
-                    StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
-                });
+            await _dialogService.ShowStreamSpecDialogAsync(spec, StreamSpecDialogMode.ReadOnly);
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "Failed to show stream spec dialog");
             await _notificationService.NotifyError(ex, "Failed to show stream spec");
         }
+    }
+
+    [ReactiveCommand]
+    private async Task EditStreamSpec(StreamRecord? stream)
+    {
+        try
+        {
+            StreamRecord? target = stream ?? SelectedStream;
+            if (target is null)
+            {
+                await _notificationService.NotifyWarning("Select a stream first.", "Stream Spec");
+                return;
+            }
+
+            bool confirmed = await _dialogService.ShowConfirmationAsync(
+                $"Public stream edits update the stream spec without checking it out. Continue editing {target.Stream}?",
+                "Edit Stream");
+            if (!confirmed)
+            {
+                return;
+            }
+
+            StreamSpecRecord? spec = await _streamService.GetStreamSpecAsync(target.Stream);
+            if (spec is null)
+            {
+                await _notificationService.NotifyWarning($"Could not load {target.Stream}.", "Stream Spec");
+                return;
+            }
+
+            StreamSpecRecord? updated = await _dialogService.ShowStreamSpecDialogAsync(spec, StreamSpecDialogMode.Edit);
+            if (updated is null)
+            {
+                return;
+            }
+
+            SpecSaveResult save = await _streamService.SaveStreamSpecAsync(updated);
+            if (!save.Success)
+            {
+                await _notificationService.NotifyError(save.Message, "Stream Spec");
+                return;
+            }
+
+            await _notificationService.NotifySuccess("Stream spec saved.", "Stream Spec");
+            await Refresh();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to edit stream spec");
+            await _notificationService.NotifyError(ex, "Failed to save stream spec");
+        }
+    }
+
+    [ReactiveCommand]
+    private async Task CreateStreamFrom(StreamRecord? stream)
+    {
+        try
+        {
+            StreamRecord? target = stream ?? SelectedStream;
+            if (target is null)
+            {
+                await _notificationService.NotifyWarning("Select a parent stream first.", "Create Stream");
+                return;
+            }
+
+            string depot = target.Stream.Trim('/').Split('/').FirstOrDefault() ?? "streamDepot";
+            var seed = new StreamSpecRecord
+            {
+                Stream = $"//{depot}/new-stream",
+                Parent = target.Stream,
+                Type = string.Equals(target.Type, "mainline", StringComparison.OrdinalIgnoreCase) ? "development" : target.Type,
+                ParentView = string.IsNullOrWhiteSpace(target.ParentView) ? "inherit" : target.ParentView,
+                Owner = _appState.UserInfo.UserName ?? string.Empty,
+                Name = string.Empty
+            };
+
+            StreamSpecRecord? created = await _dialogService.ShowStreamSpecDialogAsync(seed, StreamSpecDialogMode.Create);
+            if (created is null)
+            {
+                return;
+            }
+
+            SpecSaveResult save = await _streamService.SaveStreamSpecAsync(created);
+            if (!save.Success)
+            {
+                await _notificationService.NotifyError(save.Message, "Create Stream");
+                return;
+            }
+
+            await _notificationService.NotifySuccess("Stream created.", "Create Stream");
+            await Refresh();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to create stream");
+            await _notificationService.NotifyError(ex, "Failed to create stream");
+        }
+    }
+
+    [ReactiveCommand]
+    private async Task CopyStreamLocation(StreamRecord? stream)
+    {
+        StreamRecord? target = stream ?? SelectedStream;
+        if (target is null || string.IsNullOrWhiteSpace(target.Stream))
+        {
+            await _notificationService.NotifyWarning("Select a stream first.", "Copy Stream Location");
+            return;
+        }
+
+        bool copied = await _clipboardService.SetTextAsync(target.Stream);
+        if (copied)
+        {
+            await _notificationService.NotifySuccess("Stream path copied.", "Copy Stream Location");
+        }
+    }
+
+    [ReactiveCommand]
+    private async Task CheckOutStream(StreamRecord? stream)
+    {
+        StreamRecord? target = stream ?? SelectedStream;
+        if (target is null)
+        {
+            await _notificationService.NotifyWarning("Select a stream first.", "Check Out Stream");
+            return;
+        }
+
+        if (!CanPrivateEdit(target))
+        {
+            return;
+        }
+
+        StreamCommandResult checkout = await _streamService.CheckOutCurrentStreamSpecAsync();
+        if (!checkout.Success)
+        {
+            await _notificationService.NotifyError(checkout.Message, "Check Out Stream");
+            return;
+        }
+
+        await _notificationService.NotifySuccess("Stream spec checked out.", "Check Out Stream");
+    }
+
+    [ReactiveCommand]
+    private async Task CheckOutAndEditStream(StreamRecord? stream)
+    {
+        StreamRecord? target = stream ?? SelectedStream;
+        if (target is null)
+        {
+            await _notificationService.NotifyWarning("Select a stream first.", "Check Out and Edit");
+            return;
+        }
+
+        if (!CanPrivateEdit(target))
+        {
+            return;
+        }
+
+        StreamCommandResult checkout = await _streamService.CheckOutCurrentStreamSpecAsync();
+        if (!checkout.Success)
+        {
+            await _notificationService.NotifyError(checkout.Message, "Check Out and Edit");
+            return;
+        }
+
+        StreamSpecRecord? openedSpec = await _streamService.GetStreamSpecAsync(target.Stream);
+        if (openedSpec is null)
+        {
+            await _notificationService.NotifyWarning("Stream spec was checked out but could not be loaded.", "Check Out and Edit");
+            return;
+        }
+
+        StreamSpecRecord? updated = await _dialogService.ShowStreamSpecDialogAsync(openedSpec, StreamSpecDialogMode.Edit);
+        if (updated is null)
+        {
+            return;
+        }
+
+        SpecSaveResult save = await _streamService.SaveStreamSpecAsync(updated);
+        if (!save.Success)
+        {
+            await _notificationService.NotifyError(save.Message, "Check Out and Edit");
+            return;
+        }
+
+        await _notificationService.NotifySuccess("Checked out stream spec saved.", "Check Out and Edit");
+        await Refresh();
+    }
+
+    [ReactiveCommand]
+    private async Task CheckOutAndConvertToNoInherit(StreamRecord? stream)
+    {
+        StreamRecord? target = stream ?? SelectedStream;
+        if (target is null)
+        {
+            await _notificationService.NotifyWarning("Select a stream first.", "Convert to noinherit");
+            return;
+        }
+
+        if (!CanPrivateEdit(target))
+        {
+            return;
+        }
+
+        bool confirmed = await _dialogService.ShowConfirmationAsync(
+            $"This will check out the current stream spec and set ParentView to noinherit for {target.Stream}. Continue?",
+            "Convert Stream to noinherit");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        StreamCommandResult checkout = await _streamService.CheckOutCurrentStreamSpecAsync();
+        if (!checkout.Success)
+        {
+            await _notificationService.NotifyError(checkout.Message, "Convert to noinherit");
+            return;
+        }
+
+        StreamSpecRecord? spec = await _streamService.GetStreamSpecAsync(target.Stream);
+        if (spec is null)
+        {
+            await _notificationService.NotifyWarning("Could not load checked-out stream spec.", "Convert to noinherit");
+            return;
+        }
+
+        spec.ParentView = "noinherit";
+        SpecSaveResult save = await _streamService.SaveStreamSpecAsync(spec);
+        if (!save.Success)
+        {
+            await _notificationService.NotifyError(save.Message, "Convert to noinherit");
+            return;
+        }
+
+        await _notificationService.NotifySuccess("Stream converted to noinherit.", "Convert to noinherit");
+        await Refresh();
+    }
+
+    private bool CanPrivateEdit(StreamRecord target)
+    {
+        if (target.Type.Contains("task", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = _notificationService.NotifyWarning("Task streams cannot be privately edited.", "Stream Spec");
+            return false;
+        }
+
+        string clientStream = _appState.UserInfo.ClientStream ?? string.Empty;
+        if (!string.Equals(clientStream, target.Stream, StringComparison.OrdinalIgnoreCase))
+        {
+            _ = _notificationService.NotifyWarning(
+                $"Current workspace stream is '{clientStream}'. Switch to '{target.Stream}' before private stream spec actions.",
+                "Stream Spec");
+            return false;
+        }
+
+        return true;
     }
 
     public StreamQuery BuildQuery()

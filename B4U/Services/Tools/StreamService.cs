@@ -53,4 +53,64 @@ public sealed class StreamService : IStreamService
             return null;
         }
     }
+
+    /// <inheritdoc />
+    public async Task<SpecSaveResult> SaveStreamSpecAsync(
+        StreamSpecRecord spec,
+        bool force = false,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _perforceService.SaveStreamSpecAsync(spec, force, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to save stream spec {Stream}", spec.Stream);
+            return new SpecSaveResult
+            {
+                Success = false,
+                Message = ex.Message
+            };
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<StreamCommandResult> CheckOutCurrentStreamSpecAsync(
+        string? changeId = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _perforceService.CheckOutCurrentStreamSpecAsync(changeId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to check out current stream spec");
+            return new StreamCommandResult
+            {
+                Success = false,
+                Message = ex.Message
+            };
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<OpenedStreamSpecRecord>> GetOpenedStreamSpecsAsync(
+        string? changeId = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _perforceService.OpenedStreamSpecsAsync(changeId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to query opened stream specs");
+            return [];
+        }
+    }
 }

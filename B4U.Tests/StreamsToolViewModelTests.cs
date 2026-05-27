@@ -14,7 +14,7 @@ namespace B4U.Tests;
 
 public sealed class StreamsToolViewModelTests
 {
-    [Fact]
+    [Avalonia.Headless.XUnit.AvaloniaFact]
     public void BuildQuery_MapsFiltersToServerQuery()
     {
         StreamsToolViewModel vm = CreateViewModel(new FakeStreamService());
@@ -115,6 +115,7 @@ public sealed class StreamsToolViewModelTests
             streamService,
             new NullNotificationService(),
             null!,
+            new NullClipboardService(),
             manager,
             appState,
             settings);
@@ -137,6 +138,21 @@ public sealed class StreamsToolViewModelTests
         {
             return Task.FromResult<StreamSpecRecord?>(null);
         }
+
+        public Task<SpecSaveResult> SaveStreamSpecAsync(StreamSpecRecord spec, bool force = false, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new SpecSaveResult { Success = true, Message = "ok" });
+        }
+
+        public Task<StreamCommandResult> CheckOutCurrentStreamSpecAsync(string? changeId = null, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new StreamCommandResult { Success = true, Message = "ok" });
+        }
+
+        public Task<IReadOnlyList<OpenedStreamSpecRecord>> GetOpenedStreamSpecsAsync(string? changeId = null, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IReadOnlyList<OpenedStreamSpecRecord>>([]);
+        }
     }
 
     private sealed class FakePerforceService : PerforceService
@@ -155,5 +171,10 @@ public sealed class StreamsToolViewModelTests
         public Task NotifyWarning(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(Exception ex, string? message = null, string? title = null) => Task.CompletedTask;
+    }
+
+    private sealed class NullClipboardService : IClipboardService
+    {
+        public Task<bool> SetTextAsync(string text) => Task.FromResult(true);
     }
 }

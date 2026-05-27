@@ -96,6 +96,7 @@
         <StyleInclude Source="avares://B4U/Styles/Controls/Expander.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Dock/DockStyles.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Ursa.Loading.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/Ursa.Form.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/AvaloniaEdit.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/DataGrid.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Progress.axaml" />

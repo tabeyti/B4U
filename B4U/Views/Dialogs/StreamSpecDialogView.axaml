@@ -1,84 +1,163 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl Background="{DynamicResource AppBrush.Surface.AppPrimary}"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:B4U.ViewModels.Dialogs"
              xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
-             d:DesignWidth="900"
-             d:DesignHeight="720"
+             d:DesignWidth="920"
+             d:DesignHeight="700"
              x:DataType="vm:StreamSpecDialogViewModel"
-             x:Class="B4U.Views.Dialogs.StreamSpecDialogView">
-    <Grid RowDefinitions="Auto,*"
-          MinWidth="760"
-          MinHeight="580"
-          Margin="{DynamicResource AppVar.Thickness.Loose}">
-        <TextBlock Grid.Row="0"
-                   Text="{Binding Title}"
-                   FontSize="{DynamicResource AppVar.FontSize.H5}"
-                   FontWeight="SemiBold"
-                   Margin="{DynamicResource AppVar.Thickness}"/>
+             x:Class="B4U.Views.Dialogs.StreamSpecDialogView"
+             MinWidth="920"
+             MinHeight="700">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="24" RowSpacing="12">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+            <i:Icon Value="{DynamicResource AppIcon.Settings}"
+                    FontSize="{DynamicResource AppVar.FontSize.H3}"
+                    Foreground="{DynamicResource SystemAccentColor}"/>
+            <TextBlock Text="{Binding Title}"
+                       VerticalAlignment="Center"
+                       FontSize="{DynamicResource AppVar.FontSize.H5}"
+                       FontWeight="SemiBold"/>
+        </StackPanel>
 
-        <TabControl Grid.Row="1" Margin="{DynamicResource AppVar.Thickness.Tight}">
-            <TabItem Header="Basic">
-                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*"
-                      ColumnDefinitions="140,*"
-                      Margin="{DynamicResource AppVar.Spacing}">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Stream"/>
-                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Spec.Stream}"/>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Name"/>
-                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Spec.Name}"/>
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Type"/>
-                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Spec.Type}"/>
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Parent"/>
-                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Spec.Parent}"/>
-                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Owner"/>
-                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Spec.Owner}"/>
-                    <TextBox Grid.Row="5"
-                             Grid.ColumnSpan="2"
-                             Text="{Binding Spec.Description, Mode=OneWay}"
-                             IsReadOnly="True"
-                             VerticalAlignment="Top"
+        <Border Grid.Row="1"
+                Background="{DynamicResource AppBrush.Surface.Primary}"
+                CornerRadius="8"
+                Padding="16">
+            <TabControl Padding="20">
+                <TabItem Header="Basic">
+                    <u:Form LabelPosition="Top">
+                        <u:FormItem Label="Stream" IsRequired="True">
+                            <TextBox Text="{Binding Stream}" IsReadOnly="{Binding IsReadOnly}" />
+                        </u:FormItem>
+                        <u:FormItem Label="Name" Margin="0,8,0,0">
+                            <TextBox Text="{Binding Name}" IsReadOnly="{Binding IsReadOnly}" />
+                        </u:FormItem>
+                        <u:FormItem Label="Type" IsRequired="True" Margin="0,8,0,0">
+                            <ComboBox IsEnabled="{Binding IsEditable}" SelectedItem="{Binding Type}">
+                                <x:String>mainline</x:String>
+                                <x:String>development</x:String>
+                                <x:String>release</x:String>
+                                <x:String>virtual</x:String>
+                                <x:String>task</x:String>
+                                <x:String>sparsedev</x:String>
+                                <x:String>sparserel</x:String>
+                            </ComboBox>
+                        </u:FormItem>
+                        <u:FormItem Label="Parent" IsRequired="True" Margin="0,8,0,0">
+                            <TextBox Text="{Binding Parent}" IsReadOnly="{Binding IsReadOnly}" />
+                        </u:FormItem>
+                        <u:FormItem Label="Owner" Margin="0,8,0,0">
+                            <TextBox Text="{Binding Owner}" IsReadOnly="{Binding IsReadOnly}" />
+                        </u:FormItem>
+                        <u:FormItem Label="Parent View" Margin="0,8,0,0">
+                            <TextBox Text="{Binding ParentView}" IsReadOnly="{Binding IsReadOnly}" />
+                        </u:FormItem>
+                        <u:FormItem Label="Options" Margin="0,8,0,0">
+                            <TextBox Text="{Binding Options}" IsReadOnly="{Binding IsReadOnly}" />
+                        </u:FormItem>
+                        <u:FormItem Label="Description" Margin="0,8,0,0">
+                            <TextBox Text="{Binding Description}"
+                                     IsReadOnly="{Binding IsReadOnly}"
+                                     AcceptsReturn="True"
+                                     MinHeight="100"
+                                     VerticalContentAlignment="Top"
+                                     TextWrapping="Wrap" />
+                        </u:FormItem>
+                    </u:Form>
+                </TabItem>
+
+                <TabItem Header="View">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                        <TextBlock Grid.Row="0" Text="Paths" FontWeight="SemiBold"/>
+                        <TextBox Grid.Row="1"
+                                 Text="{Binding PathsText}"
+                                 IsReadOnly="{Binding IsReadOnly}"
+                                 AcceptsReturn="True"
+                                 TextWrapping="NoWrap"
+                                 MinHeight="140"
+                                 VerticalContentAlignment="Top"/>
+                        <TextBlock Grid.Row="2" Text="Remapped" FontWeight="SemiBold"/>
+                        <TextBox Grid.Row="3"
+                                 Text="{Binding RemappedText}"
+                                 IsReadOnly="{Binding IsReadOnly}"
+                                 AcceptsReturn="True"
+                                 TextWrapping="NoWrap"
+                                 MinHeight="90"
+                                 VerticalContentAlignment="Top"/>
+                        <TextBlock Grid.Row="4" Text="Ignored" FontWeight="SemiBold" />
+                        <TextBox Grid.Row="5"
+                                 Text="{Binding IgnoredText}"
+                                 IsReadOnly="{Binding IsReadOnly}"
+                                 AcceptsReturn="True"
+                                 TextWrapping="NoWrap"
+                                 MinHeight="90"
+                                 VerticalContentAlignment="Top"/>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Advanced">
+                     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                        <TextBlock Grid.Row="0" Text="ChangeView" FontWeight="SemiBold"/>
+                        <TextBox Text="{Binding ChangeView}"
+                                 Grid.Row="1"
+                                IsReadOnly="{Binding IsReadOnly}"
+                                AcceptsReturn="True"
+                                MinHeight="120"
+                                TextWrapping="NoWrap"
+                                VerticalContentAlignment="Top"/>
+                        <TextBlock Grid.Row="2" Text="Components" FontWeight="SemiBold"/>
+                        <TextBox Text="{Binding ComponentsText}"
+                                 Grid.Row="3"
+                                IsReadOnly="{Binding IsReadOnly}"
+                                AcceptsReturn="True"
+                                MinHeight="120"
+                                TextWrapping="NoWrap"
+                                VerticalContentAlignment="Top"/>
+                        <TextBlock Grid.Row="4" Text="Ignored" FontWeight="SemiBold" />
+                        <TextBox Grid.Row="5"
+                                 Text="{Binding IgnoredText}"
+                                 IsReadOnly="{Binding IsReadOnly}"
+                                 AcceptsReturn="True"
+                                 TextWrapping="NoWrap"
+                                 MinHeight="90"
+                                 VerticalContentAlignment="Top"/>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Raw">
+                    <TextBox Text="{Binding RawSpecText}"
+                             IsReadOnly="{Binding IsReadOnly}"
                              AcceptsReturn="True"
-                             TextWrapping="Wrap"
-                             Margin="{DynamicResource AppVar.Thickness.Base}"/>
-                </Grid>
-            </TabItem>
-            <TabItem Header="View">
-                <Grid RowDefinitions="Auto,Auto,*"
-                      Margin="{DynamicResource AppVar.Thickness.Tight}"
-                      RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <TextBox Grid.Row="0" 
-                             Text="{Binding Spec.PathsText, Mode=OneWay}" 
-                             IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
-                             VerticalAlignment="Top"/>
-                    <TextBox Grid.Row="1" 
-                             Text="{Binding Spec.RemappedText, Mode=OneWay}" 
-                             IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
-                             VerticalAlignment="Top"/>
-                    <TextBox Grid.Row="2" 
-                             Text="{Binding Spec.IgnoredText, Mode=OneWay}" 
-                             IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
-                             VerticalAlignment="Top"/>
-                </Grid>
-            </TabItem>
-            <TabItem Header="Components">
-                <TextBox Text="{Binding Spec.ComponentsText, Mode=OneWay}"
-                         VerticalAlignment="Top"
-                         IsReadOnly="True"
-                         AcceptsReturn="True"
-                         TextWrapping="NoWrap"
-                         Margin="{DynamicResource AppVar.Spacing}"/>
-            </TabItem>
-            <TabItem Header="Raw">
-                <TextBox Text="{Binding RawSpecText}"
-                         VerticalAlignment="Top"
-                         IsReadOnly="{Binding IsReadOnly}"
-                         AcceptsReturn="True"
-                         TextWrapping="NoWrap"
-                         FontFamily="Consolas"
-                         Margin="{DynamicResource AppVar.Spacing}"/>
-            </TabItem>
-        </TabControl>
+                             TextWrapping="NoWrap"
+                             VerticalContentAlignment="Top"
+                             FontFamily="Consolas"
+                             MinHeight="420"/>
+                </TabItem>
+            </TabControl>
+        </Border>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" Margin="0,8,0,0">
+            <TextBlock Grid.Column="0"
+                       Text="{Binding ValidationMessage}"
+                       Foreground="{DynamicResource AppBrush.Warning}"
+                       VerticalAlignment="Center"/>
+            <Button Grid.Column="1"
+                    Content="Cancel"
+                    Command="{Binding CancelCommand}"
+                    Margin="0,0,8,0"
+                    MinWidth="90"
+                    Classes="Tertiary"/>
+            <Button Grid.Column="2"
+                    Content="{Binding PrimaryActionText}"
+                    Command="{Binding OKCommand}"
+                    MinWidth="90"
+                    Classes="Primary"
+                    IsVisible="{Binding IsEditable}"/>
+        </Grid>
     </Grid>
 </UserControl>

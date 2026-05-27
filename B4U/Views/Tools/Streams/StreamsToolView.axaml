@@ -23,7 +23,7 @@
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
                     Background="{DynamicResource AppBrush.Surface.Subtle}">
-                <Grid ColumnDefinitions="1.2*,1.1*,1*,1.6*,2*,Auto,Auto,Auto,Auto,Auto"
+                <Grid ColumnDefinitions="1.2*,1.1*,1*,1.6*,2*,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBox Grid.Column="0"
                              Classes="Small ClearButton"
@@ -75,6 +75,14 @@
                                       IconSize="{DynamicResource AppVar.FontSize.H6}"
                                       Command="{Binding ToggleTreeModeCommand}"
                                       ToolTip.Tip="Toggle List/Tree"/>
+                    <ctrls:IconButton Grid.Column="10"
+                                      Classes="Small"
+                                      Theme="{DynamicResource BorderlessButton}"
+                                      Icon="{DynamicResource AppIcon.Action.Edit}"
+                                      IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                      Command="{Binding EditStreamSpecCommand}"
+                                      CommandParameter="{Binding SelectedStream}"
+                                      ToolTip.Tip="Edit Stream Spec"/>
                 </Grid>
             </Border>
 
@@ -83,13 +91,51 @@
                           CanUserSortColumns="True">
                 <TreeDataGrid.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="View Stream Spec"
+                        <MenuItem Header="View Stream"
+                                  Tag="streams.view"
                                   Command="{Binding ViewStreamSpecCommand}"
                                   CommandParameter="{Binding SelectedStream}">
                             <MenuItem.Icon>
                                 <i:Icon Value="{DynamicResource AppIcon.Action.ViewDetails}"/>
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem Header="Copy Stream Location"
+                                  Tag="streams.copyPath"
+                                  Command="{Binding CopyStreamLocationCommand}"
+                                  CommandParameter="{Binding SelectedStream}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="{DynamicResource AppIcon.Content.Copy}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Create New Stream from Selection"
+                                  Tag="streams.createFrom"
+                                  Command="{Binding CreateStreamFromCommand}"
+                                  CommandParameter="{Binding SelectedStream}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="{DynamicResource AppIcon.Add}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Edit Stream"
+                                  Tag="streams.edit"
+                                  Command="{Binding EditStreamSpecCommand}"
+                                  CommandParameter="{Binding SelectedStream}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Check Out Stream"
+                                  Tag="streams.checkout"
+                                  Command="{Binding CheckOutStreamCommand}"
+                                  CommandParameter="{Binding SelectedStream}" />
+                        <MenuItem Header="Check Out and Edit Stream"
+                                  Tag="streams.checkoutEdit"
+                                  Command="{Binding CheckOutAndEditStreamCommand}"
+                                  CommandParameter="{Binding SelectedStream}" />
+                        <MenuItem Header="Check Out and Convert Stream to noinherit"
+                                  Tag="streams.checkoutNoInherit"
+                                  Command="{Binding CheckOutAndConvertToNoInheritCommand}"
+                                  CommandParameter="{Binding SelectedStream}" />
                     </ContextMenu>
                 </TreeDataGrid.ContextMenu>
                 <TreeDataGrid.Styles>

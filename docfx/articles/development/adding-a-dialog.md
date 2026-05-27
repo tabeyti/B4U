@@ -155,6 +155,12 @@ The `DialogService` methods already use the correct variants internally.
 - `Title` property
 - `IDialogContext` implementation for Ursa
 
+## Ursa Form Layout
+
+Ursa `Form` and `FormItem` controls use the global override in `B4U/Styles/Controls/Ursa.Form.axaml`.
+Form items and their content presenters stretch horizontally by default, so dialog fields should rely on the
+container width instead of adding per-field `MinWidth` workarounds.
+
 ## Checklist
 
 - [ ] ViewModel extends `DialogViewModelBase`

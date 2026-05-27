@@ -48,7 +48,7 @@ public sealed class StreamsToolViewTests
             new LoggerConfiguration().CreateLogger(),
             new NullNotificationService(),
             spec,
-            isReadOnly: true);
+            StreamSpecDialogMode.ReadOnly);
 
         var view = new StreamSpecDialogView
         {
@@ -74,6 +74,7 @@ public sealed class StreamsToolViewTests
             new StubStreamService(),
             new NullNotificationService(),
             null!,
+            new NullClipboardService(),
             manager,
             appState,
             settings);
@@ -91,6 +92,21 @@ public sealed class StreamsToolViewTests
         public Task<StreamSpecRecord?> GetStreamSpecAsync(string stream, CancellationToken cancellationToken = default)
         {
             return Task.FromResult<StreamSpecRecord?>(null);
+        }
+
+        public Task<SpecSaveResult> SaveStreamSpecAsync(StreamSpecRecord spec, bool force = false, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new SpecSaveResult { Success = true, Message = "ok" });
+        }
+
+        public Task<StreamCommandResult> CheckOutCurrentStreamSpecAsync(string? changeId = null, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new StreamCommandResult { Success = true, Message = "ok" });
+        }
+
+        public Task<IReadOnlyList<OpenedStreamSpecRecord>> GetOpenedStreamSpecsAsync(string? changeId = null, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IReadOnlyList<OpenedStreamSpecRecord>>([]);
         }
     }
 
@@ -110,5 +126,10 @@ public sealed class StreamsToolViewTests
         public Task NotifyWarning(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(Exception ex, string? message = null, string? title = null) => Task.CompletedTask;
+    }
+
+    private sealed class NullClipboardService : IClipboardService
+    {
+        public Task<bool> SetTextAsync(string text) => Task.FromResult(true);
     }
 }

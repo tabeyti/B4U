@@ -6,6 +6,7 @@ using B4U.Models.ContextMenus;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.Pending;
+using B4U.ViewModels.Tools.Streams;
 
 namespace B4U.Services.ContextMenus;
 
@@ -78,6 +79,12 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
         if (contextDataContext is WorkspacesToolViewModel)
         {
             context = ContextMenuContext.WorkspaceRow;
+            return true;
+        }
+
+        if (contextDataContext is StreamsToolViewModel)
+        {
+            context = ContextMenuContext.StreamRow;
             return true;
         }
 
@@ -256,17 +263,34 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
                 D("workspace.details", ContextMenuContext.WorkspaceRow, "Workspace Details"),
                 D("workspace.refreshAll", ContextMenuContext.WorkspaceRow, "Refresh All Workspaces"),
                 D("workspace.refreshWorkspace", ContextMenuContext.WorkspaceRow, "Refresh Workspace")
+            ],
+            [ContextMenuContext.StreamRow] =
+            [
+                D("streams.view", ContextMenuContext.StreamRow, "View Stream", importance: ContextMenuCommandImportance.Core),
+                D("streams.copyPath", ContextMenuContext.StreamRow, "Copy Stream Location", importance: ContextMenuCommandImportance.Core),
+                D("streams.createFrom", ContextMenuContext.StreamRow, "Create New Stream from Selection", importance: ContextMenuCommandImportance.Core),
+                D("streams.edit", ContextMenuContext.StreamRow, "Edit Stream", importance: ContextMenuCommandImportance.Core),
+                D("streams.checkout", ContextMenuContext.StreamRow, "Check Out Stream", importance: ContextMenuCommandImportance.Core),
+                D("streams.checkoutEdit", ContextMenuContext.StreamRow, "Check Out and Edit Stream", importance: ContextMenuCommandImportance.Core),
+                D("streams.checkoutNoInherit", ContextMenuContext.StreamRow, "Check Out and Convert Stream to noinherit", importance: ContextMenuCommandImportance.Useful)
             ]
         };
     }
 
-    private static ContextMenuCommandDescriptor D(string id, ContextMenuContext context, string header)
+    private static ContextMenuCommandDescriptor D(
+        string id,
+        ContextMenuContext context,
+        string header,
+        ContextMenuCommandImportance importance = ContextMenuCommandImportance.Useful,
+        bool defaultVisible = true)
     {
         return new ContextMenuCommandDescriptor
         {
             Id = id,
             Context = context,
-            Header = header
+            Header = header,
+            Importance = importance,
+            DefaultVisible = defaultVisible
         };
     }
 }

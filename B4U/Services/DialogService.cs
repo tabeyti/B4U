@@ -604,6 +604,36 @@ namespace B4U.Services
             }
         }
 
+        public async Task<StreamSpecRecord?> ShowStreamSpecDialogAsync(
+            StreamSpecRecord spec,
+            StreamSpecDialogMode mode)
+        {
+            try
+            {
+                _logger.Debug("Showing stream spec dialog for {Stream} mode={Mode}", spec.Stream, mode);
+
+                var viewModel = new StreamSpecDialogViewModel(_logger, _notificationService, spec, mode);
+                var options = new DialogOptions
+                {
+                    Mode = DialogMode.None,
+                    Button = DialogButton.None,
+                    CanResize = true,
+                    CanDragMove = true,
+                    StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
+                };
+
+                return await ShowDialogWithResultAsync<StreamSpecDialogView, StreamSpecDialogViewModel, StreamSpecRecord?>(
+                    viewModel,
+                    options,
+                    vm => vm.BuildWorkingSpec()).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error showing stream spec dialog for {Stream}", spec.Stream);
+                return null;
+            }
+        }
+
         public async Task<LabelEditorDialogResult?> ShowCreateLabelEditorDialogAsync(string currentUser)
         {
             try

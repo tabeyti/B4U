@@ -11,7 +11,8 @@ public enum ContextMenuContext
     HistoryChangelist,
     HistoryFileRevision,
     SubmittedChangeFile,
-    WorkspaceRow
+    WorkspaceRow,
+    StreamRow
 }
 
 public enum ContextMenuCommandImportance

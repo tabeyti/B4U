@@ -12,4 +12,7 @@ public interface IStreamService
 {
     Task<IReadOnlyList<StreamRecord>> GetStreamsAsync(StreamQuery query, CancellationToken cancellationToken = default);
     Task<StreamSpecRecord?> GetStreamSpecAsync(string stream, CancellationToken cancellationToken = default);
+    Task<SpecSaveResult> SaveStreamSpecAsync(StreamSpecRecord spec, bool force = false, CancellationToken cancellationToken = default);
+    Task<StreamCommandResult> CheckOutCurrentStreamSpecAsync(string? changeId = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<OpenedStreamSpecRecord>> GetOpenedStreamSpecsAsync(string? changeId = null, CancellationToken cancellationToken = default);
 }
