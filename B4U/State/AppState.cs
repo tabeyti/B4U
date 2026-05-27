@@ -22,4 +22,8 @@ public partial class AppState : ViewModelBase
     [Reactive] private FStatRecord? _activeOpenInEditorFileRecord;
 
     [Reactive] private string? _activeOpenedChangeFilePath;
+
+    [Reactive] private StreamRecord? _activeStreamRecord;
+
+    [Reactive] private string? _activeStreamPath;
 }

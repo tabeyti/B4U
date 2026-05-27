@@ -10,4 +10,10 @@ public sealed class StreamRecord
     public string Type { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Owner { get; set; } = string.Empty;
+    public string Options { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Update { get; set; } = string.Empty;
+    public string Access { get; set; } = string.Empty;
+    public string ParentView { get; set; } = string.Empty;
+    public string Path { get; set; } = string.Empty;
 }

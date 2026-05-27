@@ -6,6 +6,7 @@ using B4U.State;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools.Pending;
 using B4U.ViewModels.Tools;
+using B4U.ViewModels.Tools.Streams;
 using B4U.ViewModels;
 using Serilog;
 
@@ -25,6 +26,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
     private readonly HistoryToolViewModel _historyToolViewModel;
     private readonly SearchToolViewModel _searchToolViewModel;
     private readonly UsersToolViewModel _usersToolViewModel;
+    private readonly StreamsToolViewModel _streamsToolViewModel;
     private readonly LabelsToolViewModel _labelsToolViewModel;
     private readonly WorkspacesToolViewModel _workspacesToolViewModel;
     private readonly ICommandLogService _commandLogService;
@@ -45,6 +47,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         HistoryToolViewModel historyToolViewModel,
         SearchToolViewModel searchToolViewModel,
         UsersToolViewModel usersToolViewModel,
+        StreamsToolViewModel streamsToolViewModel,
         LabelsToolViewModel labelsToolViewModel,
         WorkspacesToolViewModel workspacesToolViewModel,
         ICommandLogService commandLogService,
@@ -60,6 +63,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         _historyToolViewModel = historyToolViewModel;
         _searchToolViewModel = searchToolViewModel;
         _usersToolViewModel = usersToolViewModel;
+        _streamsToolViewModel = streamsToolViewModel;
         _labelsToolViewModel = labelsToolViewModel;
         _workspacesToolViewModel = workspacesToolViewModel;
         _commandLogService = commandLogService;
@@ -101,6 +105,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
             await _pendingViewModel.Initialize();
             await _navToolViewModel.Initialize();
             await _usersToolViewModel.OnConnectionChangedAsync();
+            await _streamsToolViewModel.OnConnectionChangedAsync();
             await _labelsToolViewModel.OnConnectionChangedAsync();
             await _workspacesToolViewModel.OnConnectionChangedAsync();
         }
@@ -143,12 +148,15 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         _appState.ActiveFileRecord = null;
         _appState.ActiveOpenInEditorFileRecord = null;
         _appState.ActiveOpenedChangeFilePath = null;
+        _appState.ActiveStreamRecord = null;
+        _appState.ActiveStreamPath = null;
         _appState.CurrentDepotPath = string.Empty;
         _appState.CurrentLocalPath = string.Empty;
         _historyToolViewModel.ResetForConnectionChange();
         _searchToolViewModel.ResetForConnectionChange();
         _pendingViewModel.ResetForConnectionChange();
         _usersToolViewModel.ResetForConnectionChange();
+        _streamsToolViewModel.ResetForConnectionChange();
         _labelsToolViewModel.ResetForConnectionChange();
         _workspacesToolViewModel.ResetForConnectionChange();
         _dockFactory.ResetConnectionScopedTools();

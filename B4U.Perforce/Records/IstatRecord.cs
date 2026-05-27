@@ -16,6 +16,9 @@ public sealed class IstatRecord
     public string? FromParentMergeStatus { get; set; }
     public string? FromParentCopyStatus { get; set; }
     public string? FirmerThanParent { get; set; }
+    public string? ChangeFlowsToParent { get; set; }
+    public string? ChangeFlowsFromParent { get; set; }
+    public string? ResolveStatus { get; set; }
 
     /// <summary>
     /// True when changes can be merged to the parent stream.

@@ -31,6 +31,7 @@ public static class AppIconKeys
     public const string ToolWorkspaces = "AppIcon.Tool.Workspaces";
     public const string ToolUsers = "AppIcon.Tool.Users";
     public const string ToolLabels = "AppIcon.Tool.Labels";
+    public const string ToolStreams = "AppIcon.Tool.Streams";
     public const string ToolPending = "AppIcon.Tool.Pending";
     public const string NavModeDepot = "AppIcon.Nav.Mode.Depot";
     public const string NavModeWorkspace = "AppIcon.Nav.Mode.Workspace";

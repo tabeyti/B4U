@@ -19,6 +19,7 @@ public static class WorkflowRegistrations
         SplatRegistrations.RegisterLazySingleton<INavPathSyncService, NavPathSyncService>();
         SplatRegistrations.RegisterLazySingleton<IResolveService, ResolveService>();
         SplatRegistrations.RegisterLazySingleton<IBranchService, BranchService>();
+        SplatRegistrations.RegisterLazySingleton<IStreamService, StreamService>();
         SplatRegistrations.RegisterLazySingleton<IMergeOperationService, MergeOperationService>();
         SplatRegistrations.RegisterLazySingleton<IExternalDiffService, ExternalDiffService>();
         SplatRegistrations.RegisterLazySingleton<IExternalMergeService, ExternalMergeService>();

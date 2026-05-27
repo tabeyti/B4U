@@ -15,11 +15,13 @@ using B4U.ViewModels.Dialogs.Base;
 using B4U.ViewModels.Embedded;
 using B4U.ViewModels.Tools.CodeReview;
 using B4U.ViewModels.Tools.MergeCopy;
+using B4U.ViewModels.Tools.Streams;
 using B4U.Views.Dialogs;
 using B4U.Views.Dialogs.Base;
 using B4U.Views.Embedded;
 using B4U.Views.Tools.CodeReview;
 using B4U.Views.Tools.MergeCopy;
+using B4U.Views.Tools.Streams;
 
 namespace B4U;
 
@@ -43,6 +45,7 @@ public partial class ViewLocator : IDataTemplate
         { typeof(ShelvedFilesGridViewModel), () => new ShelvedFilesGridView() },
         { typeof(OpenedFilesGridViewModel), () => new OpenedFilesGridView() },
         { typeof(UsersToolViewModel), () => new UsersToolView() },
+        { typeof(StreamsToolViewModel), () => new StreamsToolView() },
         { typeof(LabelsToolViewModel), () => new LabelsToolView() },
         { typeof(WorkspacesToolViewModel), () => new WorkspacesToolView() },
         { typeof(BookmarkToolViewModel), () => new BookmarkToolView() },
@@ -62,6 +65,7 @@ public partial class ViewLocator : IDataTemplate
         { typeof(ChangeGroupDialogViewModel), () => new ChangeGroupDialogView() },
         { typeof(PasswordDialogViewModel), () => new PasswordDialogView() },
         { typeof(ConnectionManagerDialogViewModel), () => new ConnectionManagerDialogView() },
+        { typeof(StreamSpecDialogViewModel), () => new StreamSpecDialogView() },
 
         // Embedded content
         { typeof(ConnectionManagerViewModel), () => new ConnectionManagerView() },

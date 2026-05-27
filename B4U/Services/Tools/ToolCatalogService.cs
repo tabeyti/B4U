@@ -7,6 +7,7 @@ using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.CodeReview;
 using B4U.ViewModels.Tools.MergeCopy;
 using B4U.ViewModels.Tools.Pending;
+using B4U.ViewModels.Tools.Streams;
 
 namespace B4U.Services.Tools;
 
@@ -29,6 +30,7 @@ public sealed class ToolCatalogService : IToolCatalogService
         BookmarkToolViewModel bookmarkToolViewModel,
         PendingViewModel pendingViewModel,
         UsersToolViewModel usersToolViewModel,
+        StreamsToolViewModel streamsToolViewModel,
         LabelsToolViewModel labelsToolViewModel,
         WorkspacesToolViewModel workspacesToolViewModel,
         SearchToolViewModel searchToolViewModel,
@@ -46,6 +48,7 @@ public sealed class ToolCatalogService : IToolCatalogService
             (ToolViewModelBase)bookmarkToolViewModel,
             (ToolViewModelBase)pendingViewModel,
             (ToolViewModelBase)usersToolViewModel,
+            (ToolViewModelBase)streamsToolViewModel,
             (ToolViewModelBase)labelsToolViewModel,
             (ToolViewModelBase)workspacesToolViewModel,
             (ToolViewModelBase)searchToolViewModel,
@@ -69,6 +72,7 @@ public sealed class ToolCatalogService : IToolCatalogService
         ToolViewModelBase bookmarkToolViewModel,
         ToolViewModelBase pendingViewModel,
         ToolViewModelBase usersToolViewModel,
+        ToolViewModelBase streamsToolViewModel,
         ToolViewModelBase labelsToolViewModel,
         ToolViewModelBase workspacesToolViewModel,
         ToolViewModelBase searchToolViewModel,
@@ -95,6 +99,7 @@ public sealed class ToolCatalogService : IToolCatalogService
             new DockableToolDefinition(bookmarkToolViewModel,   showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
             new DockableToolDefinition(pendingViewModel,        showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
             new DockableToolDefinition(usersToolViewModel,      showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
+            new DockableToolDefinition(streamsToolViewModel,    showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
             new DockableToolDefinition(labelsToolViewModel,     showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
             new DockableToolDefinition(workspacesToolViewModel, showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),
             new DockableToolDefinition(searchToolViewModel,     showInSidebar: true, includeInDefaultLayout: true, PrimaryToolDockId),

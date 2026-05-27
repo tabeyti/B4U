@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:ctrls="using:B4U.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="1100"
+             d:DesignHeight="650"
+             x:DataType="vm:Tools.Streams.StreamsToolViewModel"
+             x:Class="B4U.Views.Tools.Streams.StreamsToolView">
+    <u:LoadingContainer IsLoading="{Binding IsLoading}"
+                        LoadingMessage="Loading streams..."
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Border Grid.Row="0"
+                    Padding="{DynamicResource AppVar.Thickness.Tight}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                    BorderThickness="0,0,0,1"
+                    Background="{DynamicResource AppBrush.Surface.Subtle}">
+                <Grid ColumnDefinitions="1.2*,1.1*,1*,1.6*,2*,Auto,Auto,Auto,Auto,Auto"
+                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBox Grid.Column="0"
+                             Classes="Small ClearButton"
+                             Text="{Binding DepotFilter}"
+                             PlaceholderText="Depot"/>
+                    <TextBox Grid.Column="1"
+                             Classes="Small ClearButton"
+                             Text="{Binding OwnerFilter}"
+                             PlaceholderText="Owner"/>
+                    <TextBox Grid.Column="2"
+                             Classes="Small ClearButton"
+                             Text="{Binding TypeFilter}"
+                             PlaceholderText="Type"/>
+                    <TextBox Grid.Column="3"
+                             Classes="Small ClearButton"
+                             Text="{Binding ParentFilter}"
+                             PlaceholderText="Parent"/>
+                    <TextBox Grid.Column="4"
+                             Classes="Small ClearButton"
+                             Text="{Binding TextFilter}"
+                             PlaceholderText="Name, stream, parent, owner"/>
+                    <CheckBox Grid.Column="5"
+                              VerticalAlignment="Center"
+                              Content="Deleted"
+                              IsChecked="{Binding ShowDeleted}"/>
+                    <CheckBox Grid.Column="6"
+                              VerticalAlignment="Center"
+                              Content="Unloaded tasks"
+                              IsChecked="{Binding ShowUnloadedTaskStreams}"/>
+                    <NumericUpDown Grid.Column="7"
+                                   Classes="Small"
+                                   Width="96"
+                                   Minimum="0"
+                                   Maximum="100000"
+                                   Increment="100"
+                                   Value="{Binding MaxResults}"
+                                   ToolTip.Tip="Max results"/>
+                    <ctrls:IconButton Grid.Column="8"
+                                      Classes="Small"
+                                      Theme="{DynamicResource BorderlessButton}"
+                                      Icon="{DynamicResource AppIcon.Refresh}"
+                                      IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                      Command="{Binding RefreshCommand}"
+                                      ToolTip.Tip="Refresh Streams"/>
+                    <ctrls:IconButton Grid.Column="9"
+                                      Classes="Small"
+                                      Theme="{DynamicResource BorderlessButton}"
+                                      Icon="{DynamicResource AppIcon.Entity.List}"
+                                      IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                      Command="{Binding ToggleTreeModeCommand}"
+                                      ToolTip.Tip="Toggle List/Tree"/>
+                </Grid>
+            </Border>
+
+            <TreeDataGrid Grid.Row="1"
+                          Source="{Binding CurrentSource}"
+                          CanUserSortColumns="True">
+                <TreeDataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="View Stream Spec"
+                                  Command="{Binding ViewStreamSpecCommand}"
+                                  CommandParameter="{Binding SelectedStream}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="{DynamicResource AppIcon.Action.ViewDetails}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </TreeDataGrid.ContextMenu>
+                <TreeDataGrid.Styles>
+                    <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                    </Style>
+                    <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
+                    </Style>
+                </TreeDataGrid.Styles>
+            </TreeDataGrid>
+
+            <TextBlock Grid.Row="2"
+                       Text="{Binding ResultTotals}"
+                       HorizontalAlignment="Right"
+                       Margin="{DynamicResource AppVar.Thickness.Tight}"
+                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+        </Grid>
+    </u:LoadingContainer>
+</UserControl>

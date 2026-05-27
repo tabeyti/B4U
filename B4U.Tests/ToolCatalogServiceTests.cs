@@ -13,6 +13,7 @@ public sealed class ToolCatalogServiceTests
         var bookmarks = new TestToolViewModel("Bookmarks");
         var pending = new TestToolViewModel("Pending");
         var users = new TestToolViewModel("Users");
+        var streams = new TestToolViewModel("Streams");
         var labels = new TestToolViewModel("Labels");
         var workspaces = new TestToolViewModel("Workspaces");
         var search = new TestToolViewModel("Search");
@@ -23,7 +24,7 @@ public sealed class ToolCatalogServiceTests
         var blame = new TestToolViewModel("Blame");
         var changeDetails = new TestToolViewModel("ChangeDetails");
 
-        var catalog = CreateCatalog(nav, bookmarks, pending, users, labels, workspaces, search, history, resolve, commandLog, diff, blame, changeDetails);
+        var catalog = CreateCatalog(nav, bookmarks, pending, users, streams, labels, workspaces, search, history, resolve, commandLog, diff, blame, changeDetails);
 
         IReadOnlyList<ToolViewModelBase> sidebarTools = catalog.GetSidebarTools();
 
@@ -33,6 +34,7 @@ public sealed class ToolCatalogServiceTests
             tool => Assert.Same(bookmarks, tool),
             tool => Assert.Same(pending, tool),
             tool => Assert.Same(users, tool),
+            tool => Assert.Same(streams, tool),
             tool => Assert.Same(labels, tool),
             tool => Assert.Same(workspaces, tool),
             tool => Assert.Same(search, tool),
@@ -54,6 +56,7 @@ public sealed class ToolCatalogServiceTests
         var bookmarks = new TestToolViewModel("Bookmarks");
         var pending = new TestToolViewModel("Pending");
         var users = new TestToolViewModel("Users");
+        var streams = new TestToolViewModel("Streams");
         var labels = new TestToolViewModel("Labels");
         var workspaces = new TestToolViewModel("Workspaces");
         var search = new TestToolViewModel("Search");
@@ -64,7 +67,7 @@ public sealed class ToolCatalogServiceTests
         var blame = new TestToolViewModel("Blame");
         var changeDetails = new TestToolViewModel("ChangeDetails");
 
-        var catalog = CreateCatalog(nav, bookmarks, pending, users, labels, workspaces, search, history, resolve, commandLog, diff, blame, changeDetails);
+        var catalog = CreateCatalog(nav, bookmarks, pending, users, streams, labels, workspaces, search, history, resolve, commandLog, diff, blame, changeDetails);
 
         IReadOnlyList<ToolViewModelBase> primaryTools =
             catalog.GetDefaultLayoutTools(ToolCatalogService.PrimaryToolDockId);
@@ -85,6 +88,7 @@ public sealed class ToolCatalogServiceTests
         ToolViewModelBase bookmarks,
         ToolViewModelBase pending,
         ToolViewModelBase users,
+        ToolViewModelBase streams,
         ToolViewModelBase labels,
         ToolViewModelBase workspaces,
         ToolViewModelBase search,
@@ -106,6 +110,7 @@ public sealed class ToolCatalogServiceTests
             bookmarks,
             pending,
             users,
+            streams,
             labels,
             workspaces,
             search,

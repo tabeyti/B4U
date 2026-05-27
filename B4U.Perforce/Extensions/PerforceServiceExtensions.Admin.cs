@@ -134,7 +134,8 @@ public static partial class PerforceServiceExtensions
             Options = PerforceFormUtilities.ReadSingleField(raw, "Options"),
             PathsText = PerforceFormUtilities.ReadMultilineField(raw, "Paths"),
             RemappedText = PerforceFormUtilities.ReadMultilineField(raw, "Remapped"),
-            IgnoredText = PerforceFormUtilities.ReadMultilineField(raw, "Ignored")
+            IgnoredText = PerforceFormUtilities.ReadMultilineField(raw, "Ignored"),
+            RawSpecText = raw
         };
     }
 
