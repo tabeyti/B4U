@@ -22,6 +22,7 @@ public static class ToolRegistrations
         SplatRegistrations.RegisterLazySingleton<ISearchService, SearchService>();
         SplatRegistrations.RegisterLazySingleton<IRevisionGraphService, RevisionGraphService>();
         SplatRegistrations.RegisterLazySingleton<IRevisionGraphLayoutService, RevisionGraphLayoutService>();
+        SplatRegistrations.RegisterLazySingleton<IStreamGraphLayoutService, StreamGraphLayoutService>();
         SplatRegistrations.RegisterLazySingleton<IUserCacheService, UserCacheService>();
         SplatRegistrations.RegisterLazySingleton<IUserAvatarService, UserAvatarService>();
         SplatRegistrations.RegisterLazySingleton<NavToolViewModel>();

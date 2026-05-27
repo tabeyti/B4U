@@ -1,0 +1,64 @@
+using B4U.Perforce.Records;
+using B4U.Services.Tools;
+
+namespace B4U.Tests;
+
+public sealed class StreamGraphLayoutServiceTests
+{
+    [Fact]
+    public void ComputeLayout_AssignsBandsByStreamType()
+    {
+        var streams = new[]
+        {
+            new StreamRecord { Stream = "//Depot/main", Parent = "none", Type = "mainline" },
+            new StreamRecord { Stream = "//Depot/release", Parent = "//Depot/main", Type = "release" },
+            new StreamRecord { Stream = "//Depot/dev", Parent = "//Depot/main", Type = "development" }
+        };
+
+        var sut = new StreamGraphLayoutService();
+
+        IReadOnlyDictionary<string, B4U.Models.Streams.StreamGraphLayoutPosition> positions = sut.ComputeLayout(streams);
+
+        Assert.Equal(0, positions["//Depot/main"].Band);
+        Assert.Equal(-1, positions["//Depot/release"].Band);
+        Assert.Equal(1, positions["//Depot/dev"].Band);
+    }
+
+    [Fact]
+    public void ComputeLayout_InheritsBandForVirtualAndTaskStreams()
+    {
+        var streams = new[]
+        {
+            new StreamRecord { Stream = "//Depot/main", Parent = "none", Type = "mainline" },
+            new StreamRecord { Stream = "//Depot/rel", Parent = "//Depot/main", Type = "release" },
+            new StreamRecord { Stream = "//Depot/virt", Parent = "//Depot/rel", Type = "virtual" },
+            new StreamRecord { Stream = "//Depot/task", Parent = "//Depot/rel", Type = "task" }
+        };
+
+        var sut = new StreamGraphLayoutService();
+
+        IReadOnlyDictionary<string, B4U.Models.Streams.StreamGraphLayoutPosition> positions = sut.ComputeLayout(streams);
+
+        Assert.Equal(-1, positions["//Depot/virt"].Band);
+        Assert.Equal(-1, positions["//Depot/task"].Band);
+    }
+
+    [Fact]
+    public void ComputeLayout_ComputesParentDepthDeterministically()
+    {
+        var streams = new[]
+        {
+            new StreamRecord { Stream = "//Depot/main", Parent = "none", Type = "mainline" },
+            new StreamRecord { Stream = "//Depot/dev", Parent = "//Depot/main", Type = "development" },
+            new StreamRecord { Stream = "//Depot/task", Parent = "//Depot/dev", Type = "task" }
+        };
+
+        var sut = new StreamGraphLayoutService();
+
+        IReadOnlyDictionary<string, B4U.Models.Streams.StreamGraphLayoutPosition> positions = sut.ComputeLayout(streams);
+
+        Assert.Equal(0, positions["//Depot/main"].Depth);
+        Assert.Equal(1, positions["//Depot/dev"].Depth);
+        Assert.Equal(2, positions["//Depot/task"].Depth);
+    }
+}
