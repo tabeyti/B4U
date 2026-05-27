@@ -27,6 +27,7 @@ public partial class LabelsToolViewModel : ToolViewModelBase
     private readonly PerforceService _perforceService;
     private readonly INotificationService _notificationService;
     private readonly ILabelWorkflowService _labelWorkflowService;
+    private readonly IClipboardService _clipboardService;
     private readonly ConnectionManager _connectionManager;
     private readonly Dictionary<string, LabelSpecRecord> _specCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, IReadOnlyList<FilesFileRecord>> _filesCache = new(StringComparer.OrdinalIgnoreCase);
@@ -48,12 +49,14 @@ public partial class LabelsToolViewModel : ToolViewModelBase
     [Reactive] private LabelTypeFilter _typeFilter = LabelTypeFilter.All;
     [Reactive] private int _selectedTabIndex;
     [Reactive] private string _statusText = "No labels loaded.";
+    [Reactive] private FilesFileRecord? _selectedLabelFile;
 
     public LabelsToolViewModel(
         ILogger logger,
         PerforceService perforceService,
         INotificationService notificationService,
         ILabelWorkflowService labelWorkflowService,
+        IClipboardService clipboardService,
         ConnectionManager connectionManager,
         UserSettings userSettings)
     {
@@ -61,6 +64,7 @@ public partial class LabelsToolViewModel : ToolViewModelBase
         _perforceService = perforceService;
         _notificationService = notificationService;
         _labelWorkflowService = labelWorkflowService;
+        _clipboardService = clipboardService;
         _connectionManager = connectionManager;
         LabelFilesGrid = new LabelFilesGridViewModel(userSettings);
 
@@ -84,6 +88,8 @@ public partial class LabelsToolViewModel : ToolViewModelBase
 
         LabelsSource.RowSelection!.SingleSelect = true;
         LabelsSource.RowSelection.SelectionChanged += OnSelectionChanged;
+        LabelFilesGrid.FilesSource.RowSelection!.SingleSelect = true;
+        LabelFilesGrid.FilesSource.RowSelection.SelectionChanged += OnFilesSelectionChanged;
 
         this.WhenAnyValue(vm => vm.NameFilter, vm => vm.OwnerFilter, vm => vm.PathFilter, vm => vm.TypeFilter)
             .Throttle(TimeSpan.FromMilliseconds(250), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
@@ -257,6 +263,11 @@ public partial class LabelsToolViewModel : ToolViewModelBase
         }
     }
 
+    private void OnFilesSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<FilesFileRecord> args)
+    {
+        SelectedLabelFile = LabelFilesGrid.FilesSource.RowSelection?.SelectedItem;
+    }
+
     public async Task OnConnectionChangedAsync(bool reloadIfVisible = true)
     {
         ResetForConnectionChange();
@@ -276,6 +287,7 @@ public partial class LabelsToolViewModel : ToolViewModelBase
         SelectedLabel = null;
         SelectedLabelSpec = null;
         SelectedLabelFiles = Array.Empty<FilesFileRecord>();
+        SelectedLabelFile = null;
         LabelFilesGrid.Clear();
         StatusText = "No labels loaded.";
     }
@@ -334,6 +346,80 @@ public partial class LabelsToolViewModel : ToolViewModelBase
         {
             await Refresh();
         }
+    }
+
+    [ReactiveCommand]
+    private async Task SyncSelectedLabel()
+    {
+        if (SelectedLabel is null)
+        {
+            return;
+        }
+
+        List<string> selectedPaths = [];
+        if (SelectedLabelFile is { DepotFile.Length: > 0 })
+        {
+            selectedPaths.Add(SelectedLabelFile.DepotFile);
+        }
+
+        await _labelWorkflowService.SyncToLabelAsync(SelectedLabel.Label, selectedPaths);
+    }
+
+    [ReactiveCommand]
+    private async Task ShowSelectedFileInNavigator()
+    {
+        if (SelectedLabelFile is null)
+        {
+            return;
+        }
+
+        await _labelWorkflowService.ShowLabelFileInNavigatorAsync(SelectedLabelFile);
+    }
+
+    [ReactiveCommand]
+    private async Task ShowSelectedFileInHistory()
+    {
+        if (SelectedLabelFile is null)
+        {
+            return;
+        }
+
+        await _labelWorkflowService.ShowLabelFileInHistoryAsync(SelectedLabelFile);
+    }
+
+    [ReactiveCommand]
+    private async Task DiffSelectedFileAgainstWorkspace()
+    {
+        if (SelectedLabelFile is null)
+        {
+            return;
+        }
+
+        await _labelWorkflowService.DiffLabelFileAgainstWorkspaceAsync(SelectedLabelFile);
+    }
+
+    [ReactiveCommand]
+    private async Task CopySelectedFileDepotPath()
+    {
+        if (SelectedLabelFile is null || string.IsNullOrWhiteSpace(SelectedLabelFile.DepotFile))
+        {
+            return;
+        }
+
+        await _clipboardService.SetTextAsync(SelectedLabelFile.DepotFile);
+        await _notificationService.NotifyInfo("Copied depot path.", "Labels");
+    }
+
+    [ReactiveCommand]
+    private async Task CopySelectedFileRevisionSpec()
+    {
+        if (SelectedLabelFile is null || string.IsNullOrWhiteSpace(SelectedLabelFile.DepotFile) || string.IsNullOrWhiteSpace(SelectedLabelFile.Rev))
+        {
+            return;
+        }
+
+        await _clipboardService.SetTextAsync($"{SelectedLabelFile.DepotFile}#{SelectedLabelFile.Rev}");
+        await _notificationService.NotifyInfo("Copied revision spec.", "Labels");
     }
 
     private async Task RefreshAndReselectAsync(string labelName)

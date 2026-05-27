@@ -1,5 +1,6 @@
 using B4U.Perforce.Records;
 using B4U.Services.Workflows;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace B4U.Services.Base;
@@ -33,4 +34,24 @@ public interface ILabelWorkflowService
     /// Opens the tag-with-label flow for the provided source payload.
     /// </summary>
     Task<bool> TagWithLabelAsync(LabelTagSource source);
+
+    /// <summary>
+    /// Opens the sync-to-label flow for the provided label.
+    /// </summary>
+    Task<bool> SyncToLabelAsync(string labelName, IReadOnlyList<string>? selectedDepotPaths = null);
+
+    /// <summary>
+    /// Opens the selected labeled file in Navigator.
+    /// </summary>
+    Task ShowLabelFileInNavigatorAsync(FilesFileRecord file);
+
+    /// <summary>
+    /// Opens the selected labeled file in History.
+    /// </summary>
+    Task ShowLabelFileInHistoryAsync(FilesFileRecord file);
+
+    /// <summary>
+    /// Diffs the selected labeled file revision against the current workspace file.
+    /// </summary>
+    Task DiffLabelFileAgainstWorkspaceAsync(FilesFileRecord file);
 }

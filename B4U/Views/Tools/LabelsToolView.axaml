@@ -26,7 +26,7 @@
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
                     Background="{DynamicResource AppBrush.Surface.Subtle}">
-                <Grid ColumnDefinitions="2*,1.2*,1.5*,Auto,Auto,Auto,Auto,Auto,Auto"
+                <Grid ColumnDefinitions="2*,1.2*,1.5*,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBox Grid.Column="0"
                              Classes="Small ClearButton"
@@ -80,6 +80,13 @@
                                          IconSize="{DynamicResource AppVar.FontSize.H6}"
                                          Command="{Binding DeleteSelectedLabelCommand}"
                                          ToolTip.Tip="Delete Selected Label"/>
+                    <ctrls:IconButton Grid.Column="9"
+                                         Classes="Small"
+                                         Theme="{DynamicResource BorderlessButton}"
+                                         Icon="{DynamicResource AppIcon.Action.Sync}"
+                                         IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                         Command="{Binding SyncSelectedLabelCommand}"
+                                         ToolTip.Tip="Sync to Selected Label"/>
                 </Grid>
             </Border>
 
@@ -114,31 +121,50 @@
                             </StackPanel>
                         </TabItem>
                         <TabItem Header="Files">
-                            <ctrls:FlatFileGridControl DataContext="{Binding LabelFilesGrid}">
-                                <ctrls:FlatFileGridControl.Resources>
-                                    <DataTemplate x:Key="LabelFileActionCell" x:DataType="p4r:FilesFileRecord">
-                                        <i:Icon Value="{Binding Icon}"
-                                                Foreground="{Binding Brush}"
-                                                HorizontalAlignment="Center"
-                                                DataContext="{Binding ., Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
-                                                x:DataType="conv:FileActionIconStyleInfo"
-                                                VerticalAlignment="Center"
-                                                FontSize="{DynamicResource AppVar.FontSize.H6}"/>
-                                    </DataTemplate>
-                                    <DataTemplate x:Key="LabelFilePathCell" x:DataType="p4r:FilesFileRecord">
-                                        <TextBlock VerticalAlignment="Center"
-                                                   ToolTip.Tip="{Binding DepotFile}">
-                                            <TextBlock.Text>
-                                                <MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}">
-                                                    <Binding Path="DepotFile"/>
-                                                    <Binding Path="DisplayFileNameOnly"
-                                                             RelativeSource="{RelativeSource AncestorType=ctrls:FlatFileGridControl}"/>
-                                                </MultiBinding>
-                                            </TextBlock.Text>
-                                        </TextBlock>
-                                    </DataTemplate>
-                                </ctrls:FlatFileGridControl.Resources>
-                            </ctrls:FlatFileGridControl>
+                            <Grid RowDefinitions="Auto,*">
+                                <u:ToolBar Grid.Row="0" HorizontalAlignment="Stretch" Orientation="Horizontal">
+                                    <Button Classes="Small"
+                                            Content="Show in Navigator"
+                                            Command="{Binding ShowSelectedFileInNavigatorCommand}" />
+                                    <Button Classes="Small"
+                                            Content="Show in History"
+                                            Command="{Binding ShowSelectedFileInHistoryCommand}" />
+                                    <Button Classes="Small"
+                                            Content="Diff Against Workspace"
+                                            Command="{Binding DiffSelectedFileAgainstWorkspaceCommand}" />
+                                    <Button Classes="Small"
+                                            Content="Copy Depot Path"
+                                            Command="{Binding CopySelectedFileDepotPathCommand}" />
+                                    <Button Classes="Small"
+                                            Content="Copy Revision Spec"
+                                            Command="{Binding CopySelectedFileRevisionSpecCommand}" />
+                                </u:ToolBar>
+                                <ctrls:FlatFileGridControl Grid.Row="1" DataContext="{Binding LabelFilesGrid}">
+                                    <ctrls:FlatFileGridControl.Resources>
+                                        <DataTemplate x:Key="LabelFileActionCell" x:DataType="p4r:FilesFileRecord">
+                                            <i:Icon Value="{Binding Icon}"
+                                                    Foreground="{Binding Brush}"
+                                                    HorizontalAlignment="Center"
+                                                    DataContext="{Binding ., Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
+                                                    x:DataType="conv:FileActionIconStyleInfo"
+                                                    VerticalAlignment="Center"
+                                                    FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+                                        </DataTemplate>
+                                        <DataTemplate x:Key="LabelFilePathCell" x:DataType="p4r:FilesFileRecord">
+                                            <TextBlock VerticalAlignment="Center"
+                                                       ToolTip.Tip="{Binding DepotFile}">
+                                                <TextBlock.Text>
+                                                    <MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}">
+                                                        <Binding Path="DepotFile"/>
+                                                        <Binding Path="DisplayFileNameOnly"
+                                                                 RelativeSource="{RelativeSource AncestorType=ctrls:FlatFileGridControl}"/>
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ctrls:FlatFileGridControl.Resources>
+                                </ctrls:FlatFileGridControl>
+                            </Grid>
                         </TabItem>
                         <TabItem Header="View">
                             <TextBox IsReadOnly="True"
@@ -163,4 +189,3 @@
         </Grid>
     </u:LoadingContainer>
 </UserControl>
-

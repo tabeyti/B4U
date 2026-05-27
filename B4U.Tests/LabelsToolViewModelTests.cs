@@ -10,6 +10,7 @@ using B4U.ViewModels;
 using ReactiveUI;
 using Serilog;
 using System.IO;
+using System.Collections.Generic;
 
 namespace B4U.Tests;
 
@@ -104,7 +105,30 @@ public sealed class LabelsToolViewModelTests
         Assert.Equal("No labels loaded.", vm.StatusText);
     }
 
-    private static LabelsToolViewModel CreateViewModel(RecordingPerforceService svc)
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task SyncSelectedLabel_UsesSelectedFilePath()
+    {
+        var svc = new RecordingPerforceService();
+        var workflow = new RecordingLabelWorkflowService();
+        var vm = CreateViewModel(svc, workflow);
+
+        vm.IsActive = true;
+        await Task.Delay(300);
+        vm.LabelsSource.RowSelection?.Select(0);
+        await Task.Delay(250);
+        vm.SelectedTabIndex = 1;
+        await Task.Delay(250);
+        vm.LabelFilesGrid.FilesSource.RowSelection?.Select(0);
+
+        vm.SyncSelectedLabelCommand.Execute().Subscribe();
+        await Task.Delay(100);
+
+        Assert.Equal("rel-A", workflow.LastSyncLabelName);
+        Assert.Single(workflow.LastSyncPaths);
+        Assert.Equal("//depot/main/a.txt", workflow.LastSyncPaths[0]);
+    }
+
+    private static LabelsToolViewModel CreateViewModel(RecordingPerforceService svc, ILabelWorkflowService? workflow = null)
     {
         var settings = new UserSettings(Path.Combine(Path.GetTempPath(), $"b4u-test-{Guid.NewGuid():N}.json"));
         var appState = new AppState();
@@ -117,7 +141,8 @@ public sealed class LabelsToolViewModelTests
             new LoggerConfiguration().CreateLogger(),
             svc,
             new NullNotificationService(),
-            new NoOpLabelWorkflowService(),
+            workflow ?? new NoOpLabelWorkflowService(),
+            new NullClipboardService(),
             manager,
             settings);
     }
@@ -188,6 +213,32 @@ View:
         public Task<bool> CloneLabelAsync(string labelName) => Task.FromResult(false);
         public Task<bool> DeleteLabelAsync(LabelRecord label) => Task.FromResult(false);
         public Task<bool> TagWithLabelAsync(LabelTagSource source) => Task.FromResult(false);
+        public Task<bool> SyncToLabelAsync(string labelName, IReadOnlyList<string>? selectedDepotPaths = null) => Task.FromResult(false);
+        public Task ShowLabelFileInNavigatorAsync(FilesFileRecord file) => Task.CompletedTask;
+        public Task ShowLabelFileInHistoryAsync(FilesFileRecord file) => Task.CompletedTask;
+        public Task DiffLabelFileAgainstWorkspaceAsync(FilesFileRecord file) => Task.CompletedTask;
+    }
+
+    private sealed class RecordingLabelWorkflowService : ILabelWorkflowService
+    {
+        public string? LastSyncLabelName { get; private set; }
+        public IReadOnlyList<string> LastSyncPaths { get; private set; } = [];
+
+        public Task<bool> CreateLabelAsync() => Task.FromResult(false);
+        public Task<bool> EditLabelAsync(string labelName) => Task.FromResult(false);
+        public Task<bool> CloneLabelAsync(string labelName) => Task.FromResult(false);
+        public Task<bool> DeleteLabelAsync(LabelRecord label) => Task.FromResult(false);
+        public Task<bool> TagWithLabelAsync(LabelTagSource source) => Task.FromResult(false);
+        public Task ShowLabelFileInNavigatorAsync(FilesFileRecord file) => Task.CompletedTask;
+        public Task ShowLabelFileInHistoryAsync(FilesFileRecord file) => Task.CompletedTask;
+        public Task DiffLabelFileAgainstWorkspaceAsync(FilesFileRecord file) => Task.CompletedTask;
+
+        public Task<bool> SyncToLabelAsync(string labelName, IReadOnlyList<string>? selectedDepotPaths = null)
+        {
+            LastSyncLabelName = labelName;
+            LastSyncPaths = selectedDepotPaths ?? [];
+            return Task.FromResult(true);
+        }
     }
 
     private sealed class NullNotificationService : INotificationService
@@ -199,5 +250,10 @@ View:
         public Task NotifyWarning(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(Exception ex, string? message = null, string? title = null) => Task.CompletedTask;
+    }
+
+    private sealed class NullClipboardService : IClipboardService
+    {
+        public Task<bool> SetTextAsync(string text) => Task.FromResult(true);
     }
 }

@@ -9,6 +9,7 @@ using B4U.ViewModels.Tools;
 using B4U.Views.Tools;
 using ReactiveUI;
 using Serilog;
+using System.Collections.Generic;
 using System.IO;
 
 namespace B4U.Tests;
@@ -24,6 +25,7 @@ public sealed class LabelsToolViewTests
             new StubPerforceService(),
             new NullNotificationService(),
             new NoOpLabelWorkflowService(),
+            new NullClipboardService(),
             new ConnectionManager(
                 new LoggerConfiguration().CreateLogger(),
                 new AppState(),
@@ -47,6 +49,10 @@ public sealed class LabelsToolViewTests
         public Task<bool> CloneLabelAsync(string labelName) => Task.FromResult(false);
         public Task<bool> DeleteLabelAsync(LabelRecord label) => Task.FromResult(false);
         public Task<bool> TagWithLabelAsync(LabelTagSource source) => Task.FromResult(false);
+        public Task<bool> SyncToLabelAsync(string labelName, IReadOnlyList<string>? selectedDepotPaths = null) => Task.FromResult(false);
+        public Task ShowLabelFileInNavigatorAsync(FilesFileRecord file) => Task.CompletedTask;
+        public Task ShowLabelFileInHistoryAsync(FilesFileRecord file) => Task.CompletedTask;
+        public Task DiffLabelFileAgainstWorkspaceAsync(FilesFileRecord file) => Task.CompletedTask;
     }
 
     private sealed class StubPerforceService : PerforceService
@@ -65,5 +71,10 @@ public sealed class LabelsToolViewTests
         public Task NotifyWarning(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(Exception ex, string? message = null, string? title = null) => Task.CompletedTask;
+    }
+
+    private sealed class NullClipboardService : IClipboardService
+    {
+        public Task<bool> SetTextAsync(string text) => Task.FromResult(true);
     }
 }

@@ -113,6 +113,24 @@ Run builds serially and disable shared build servers:
 
 Reason: parallel builds in this repo can lock `obj\Debug\net10.0\*.cache`, `Resources.Inputs.cache`, or Roslyn outputs in `B4U.Tests`.
 
+When Visual Studio may be open on this solution, use a repo-local SDK artifacts path from the first CLI validation attempt:
+
+```powershell
+$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:AVALONIA_TELEMETRY_OPTOUT='1'
+dotnet restore B4U.slnx -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+```
+
+```bash
+export DOTNET_CLI_HOME="$PWD/.dotnet-home"
+export AVALONIA_TELEMETRY_OPTOUT=1
+dotnet restore B4U.slnx -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+```
+
+Reason: Visual Studio design-time builds can hold locks under normal project `bin/` and `obj/`. `--artifacts-path .scratch` keeps CLI build output isolated and project-scoped under the repo root. Run the matching restore first because `--no-restore` builds need `project.assets.json` generated for the same artifacts path. Do not use relative `BaseIntermediateOutputPath=.scratch/obj/` or `BaseOutputPath=.scratch/bin/`; those create project-local `.scratch` folders that can be included by SDK compile globs and cause duplicate generated assembly attributes.
+
 Linux native bridge builds require:
 
 - `g++`

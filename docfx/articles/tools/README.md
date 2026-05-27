@@ -19,6 +19,7 @@ Tools are the main work surfaces in B4U. Each tool maps to a common Perforce wor
 | [Change Details](change-details.md) | Submitted changelist details | Changelist detail dialog |
 | [Workspaces](workspaces.md) | Workspace/client browsing and switching | Workspace management |
 | [Users](users.md) | User browsing and lookup | Users list |
+| [Labels](labels.md) | Manage, tag, and sync Perforce labels | Labels tab and label dialogs |
 | [Bookmarks](bookmarks.md) | Save frequently used paths | Favorites |
 | [Merge and Copy](merge-copy.md) | Branch/integrate workflows | Merge/integrate |
 | [Branches](branches.md) | Branch mapping operations | Branch specs |

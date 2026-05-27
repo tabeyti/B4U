@@ -5,6 +5,7 @@ using B4U.ViewModels.Dialogs;
 using Serilog;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Ursa.Controls;
 
@@ -20,19 +21,28 @@ public sealed class LabelWorkflowService : ILabelWorkflowService
     private readonly IDialogService _dialogService;
     private readonly INotificationService _notificationService;
     private readonly ConnectionManager _connectionManager;
+    private readonly ISyncWorkflowService _syncWorkflowService;
+    private readonly IToolNavigationService _toolNavigationService;
+    private readonly IDiffCoordinatorService _diffCoordinatorService;
 
     public LabelWorkflowService(
         ILogger logger,
         PerforceService perforceService,
         IDialogService dialogService,
         INotificationService notificationService,
-        ConnectionManager connectionManager)
+        ConnectionManager connectionManager,
+        ISyncWorkflowService syncWorkflowService,
+        IToolNavigationService toolNavigationService,
+        IDiffCoordinatorService diffCoordinatorService)
     {
         _logger = logger;
         _perforceService = perforceService;
         _dialogService = dialogService;
         _notificationService = notificationService;
         _connectionManager = connectionManager;
+        _syncWorkflowService = syncWorkflowService;
+        _toolNavigationService = toolNavigationService;
+        _diffCoordinatorService = diffCoordinatorService;
     }
 
     public async Task<bool> CreateLabelAsync()
@@ -167,17 +177,48 @@ public sealed class LabelWorkflowService : ILabelWorkflowService
             }
 
             bool previewOnly = dialogResult.Action == TagWithLabelDialogAction.Preview;
-            LabelOperationResult result = await ExecuteTagOperationAsync(
-                dialogResult.LabelName,
-                source.FileSpecs,
-                dialogResult.Operation,
-                previewOnly);
+            LabelOperationResult validationResult = ValidateLabelOperation(labels, dialogResult.LabelName, dialogResult.Operation);
+            if (!validationResult.Success)
+            {
+                if (previewOnly)
+                {
+                    previewOutput = validationResult.Message;
+                    await _notificationService.NotifyWarning(validationResult.Message, "Tag with Label");
+                    continue;
+                }
+
+                await _notificationService.NotifyWarning(validationResult.Message, "Tag with Label");
+                return false;
+            }
+
+            LabelOperationResult result;
+            try
+            {
+                result = await ExecuteTagOperationAsync(
+                    dialogResult.LabelName,
+                    source.FileSpecs,
+                    dialogResult.Operation,
+                    previewOnly);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Tag with label operation failed for {LabelName}", dialogResult.LabelName);
+                result = new LabelOperationResult
+                {
+                    Success = false,
+                    Message = string.IsNullOrWhiteSpace(ex.Message) ? "Tag operation failed." : ex.Message
+                };
+            }
 
             if (previewOnly)
             {
-                previewOutput = string.IsNullOrWhiteSpace(result.Message)
-                    ? "Preview completed with no output."
-                    : result.Message;
+                previewOutput = result.Success
+                    ? (string.IsNullOrWhiteSpace(result.Message) ? "Preview completed with no output." : result.Message)
+                    : $"Preview failed: {result.Message}";
+                if (!result.Success)
+                {
+                    await _notificationService.NotifyWarning(result.Message, "Tag with Label");
+                }
                 continue;
             }
 
@@ -192,6 +233,57 @@ public sealed class LabelWorkflowService : ILabelWorkflowService
             await _notificationService.NotifySuccess("Label operation completed.", "Tag with Label");
             return true;
         }
+    }
+
+    public async Task<bool> SyncToLabelAsync(string labelName, IReadOnlyList<string>? selectedDepotPaths = null)
+    {
+        if (string.IsNullOrWhiteSpace(labelName))
+        {
+            return false;
+        }
+
+        IReadOnlyList<string> candidatePaths = selectedDepotPaths?.Where(path => !string.IsNullOrWhiteSpace(path)).ToList()
+            ?? [];
+        if (candidatePaths.Count > 0)
+        {
+            await _syncWorkflowService.ShowGetRevisionDialogAsync(candidatePaths, isFromHistory: false, historyChangeId: labelName);
+            return true;
+        }
+
+        bool recreateWorkspace = await _dialogService.ShowConfirmationAsync(
+            $"Recreate workspace exactly from label '{labelName}'? This may remove workspace files not tagged in the label.",
+            "Sync to Label",
+            MessageBoxIcon.Warning);
+        if (!recreateWorkspace)
+        {
+            return false;
+        }
+
+        await _syncWorkflowService.SyncToRevisionAsync([$"@{labelName}"]);
+        await _notificationService.NotifyInfo(
+            $"Workspace sync to label '{labelName}' started. Review Command Log for details.",
+            "Sync to Label");
+        return true;
+    }
+
+    public Task ShowLabelFileInNavigatorAsync(FilesFileRecord file) =>
+        string.IsNullOrWhiteSpace(file.DepotFile)
+            ? Task.CompletedTask
+            : _toolNavigationService.ShowInNavigatorAsync(file.DepotFile);
+
+    public Task ShowLabelFileInHistoryAsync(FilesFileRecord file) =>
+        string.IsNullOrWhiteSpace(file.DepotFile)
+            ? Task.CompletedTask
+            : _toolNavigationService.ShowInHistoryAsync(file.DepotFile);
+
+    public Task DiffLabelFileAgainstWorkspaceAsync(FilesFileRecord file)
+    {
+        if (string.IsNullOrWhiteSpace(file.DepotFile) || string.IsNullOrWhiteSpace(file.Rev))
+        {
+            return Task.CompletedTask;
+        }
+
+        return _diffCoordinatorService.ShowWorkspaceDiffAgainstSpecAsync($"{file.DepotFile}#{file.Rev}");
     }
 
     private async Task<bool> SaveLabelSpecAsync(LabelSpecRecord spec)
@@ -243,5 +335,29 @@ public sealed class LabelWorkflowService : ILabelWorkflowService
                 fileSpecs,
                 new LabelTagOptions { PreviewOnly = previewOnly })
         };
+    }
+
+    private static LabelOperationResult ValidateLabelOperation(
+        IReadOnlyList<LabelRecord> labels,
+        string labelName,
+        LabelTagOperationKind operation)
+    {
+        LabelRecord? selectedLabel = labels.FirstOrDefault(label =>
+            string.Equals(label.Label, labelName, StringComparison.OrdinalIgnoreCase));
+        if (selectedLabel is null)
+        {
+            return new LabelOperationResult { Success = true };
+        }
+
+        if (selectedLabel.IsAutomatic)
+        {
+            return new LabelOperationResult
+            {
+                Success = false,
+                Message = $"Label '{selectedLabel.Label}' is automatic (Revision is set). Clear Revision to use tag/labelsync."
+            };
+        }
+
+        return new LabelOperationResult { Success = true };
     }
 }

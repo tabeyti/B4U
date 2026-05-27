@@ -34,6 +34,8 @@
     href: tools/workspaces.md
   - name: Users
     href: tools/users.md
+  - name: Labels
+    href: tools/labels.md
   - name: Bookmarks
     href: tools/bookmarks.md
   - name: Resolve

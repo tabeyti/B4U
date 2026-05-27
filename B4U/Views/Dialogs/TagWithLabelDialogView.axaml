@@ -4,13 +4,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:B4U.ViewModels.Dialogs"
+             xmlns:p4r="using:B4U.Perforce.Records"
              x:Class="B4U.Views.Dialogs.TagWithLabelDialogView"
              x:DataType="vm:TagWithLabelDialogViewModel"
              MinWidth="700"
              d:DesignWidth="760"
              d:DesignHeight="560"
              mc:Ignorable="d">
-    <Grid RowDefinitions="Auto,*,Auto" Margin="{DynamicResource AppVar.Thickness.Normal}">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="30">
         <TextBlock Grid.Row="0"
                    Text="Tag with Label"
                    FontSize="{DynamicResource AppVar.FontSize.H5}"
@@ -19,14 +20,27 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
-                <TextBlock Text="{Binding SourceDescription}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding FileSpecCount, StringFormat='File specs: {0}'}"
-                           Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}" Orientation="Horizontal">
+                    <TextBlock Text="{Binding SourceDescription}" TextWrapping="Wrap" />
+                    <TextBlock Text="|"/>
+                    <TextBlock Text="{Binding FileSpecCount, StringFormat='File specs: {0}'}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                </StackPanel>
 
                 <TextBlock Text="Label" Margin="0,6,0,0" />
                 <ComboBox ItemsSource="{Binding Labels}"
                           SelectedValueBinding="{Binding Label}"
-                          SelectedValue="{Binding SelectedLabelName}" />
+                          SelectedValue="{Binding SelectedLabelName}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="p4r:LabelRecord">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Owner, StringFormat='({0})'}"
+                                           Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
                 <TextBlock Text="Operation" Margin="0,6,0,0" />
                 <ComboBox ItemsSource="{Binding AllowedOperations}"
