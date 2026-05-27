@@ -97,6 +97,10 @@ internal static class SeedSettingsLoader
         }
 
         settings.Topology.MainStream = BuildStreamPath(settings.Topology.StreamDepotName, settings.Topology.MainStream, "main");
+        settings.Topology.DevelopmentStream = BuildStreamPath(settings.Topology.StreamDepotName, settings.Topology.DevelopmentStream, "dev");
+        settings.Topology.ReleaseStream = BuildStreamPath(settings.Topology.StreamDepotName, settings.Topology.ReleaseStream, "release");
+        settings.Topology.TaskStream = BuildStreamPath(settings.Topology.StreamDepotName, settings.Topology.TaskStream, "task");
+        settings.Topology.VirtualStream = BuildStreamPath(settings.Topology.StreamDepotName, settings.Topology.VirtualStream, "virtual");
         settings.Topology.BootstrapWorkspaceName = string.IsNullOrWhiteSpace(settings.Topology.BootstrapWorkspaceName)
             ? $"{settings.Namespace.Id}-bootstrap"
             : NormalizeIdentifier(settings.Topology.BootstrapWorkspaceName);
@@ -106,6 +110,15 @@ internal static class SeedSettingsLoader
         settings.Topology.LegacyWorkspaceName = string.IsNullOrWhiteSpace(settings.Topology.LegacyWorkspaceName)
             ? $"{settings.Namespace.Id}-legacy-ws"
             : NormalizeIdentifier(settings.Topology.LegacyWorkspaceName);
+        settings.Topology.DevelopmentWorkspaceName = string.IsNullOrWhiteSpace(settings.Topology.DevelopmentWorkspaceName)
+            ? $"{settings.Namespace.Id}-dev-ws"
+            : NormalizeIdentifier(settings.Topology.DevelopmentWorkspaceName);
+        settings.Topology.ReleaseWorkspaceName = string.IsNullOrWhiteSpace(settings.Topology.ReleaseWorkspaceName)
+            ? $"{settings.Namespace.Id}-release-ws"
+            : NormalizeIdentifier(settings.Topology.ReleaseWorkspaceName);
+        settings.Topology.TaskWorkspaceName = string.IsNullOrWhiteSpace(settings.Topology.TaskWorkspaceName)
+            ? $"{settings.Namespace.Id}-task-ws"
+            : NormalizeIdentifier(settings.Topology.TaskWorkspaceName);
 
         SeedVerificationSettings verificationDefaults = settings.Profile switch
         {
@@ -115,8 +128,10 @@ internal static class SeedSettingsLoader
                 MinimumDistinctSubmitters = 2,
                 MinimumStreamFileCount = 100,
                 MinimumLegacyFileCount = 100,
-                MinimumWorkspaceCount = 3,
-                MinimumUserCount = 2
+                MinimumWorkspaceCount = 6,
+                MinimumUserCount = 2,
+                MinimumStreamCount = 5,
+                MinimumStreamScenarioChanges = 2
             },
             _ => new SeedVerificationSettings
             {
@@ -124,8 +139,10 @@ internal static class SeedSettingsLoader
                 MinimumDistinctSubmitters = 3,
                 MinimumStreamFileCount = 1000,
                 MinimumLegacyFileCount = 1000,
-                MinimumWorkspaceCount = 3,
-                MinimumUserCount = 3
+                MinimumWorkspaceCount = 6,
+                MinimumUserCount = 3,
+                MinimumStreamCount = 5,
+                MinimumStreamScenarioChanges = 2
             }
         };
 
@@ -135,6 +152,8 @@ internal static class SeedSettingsLoader
         if (settings.Verification.MinimumLegacyFileCount <= 0) settings.Verification.MinimumLegacyFileCount = verificationDefaults.MinimumLegacyFileCount;
         if (settings.Verification.MinimumWorkspaceCount <= 0) settings.Verification.MinimumWorkspaceCount = verificationDefaults.MinimumWorkspaceCount;
         if (settings.Verification.MinimumUserCount <= 0) settings.Verification.MinimumUserCount = verificationDefaults.MinimumUserCount;
+        if (settings.Verification.MinimumStreamCount <= 0) settings.Verification.MinimumStreamCount = verificationDefaults.MinimumStreamCount;
+        if (settings.Verification.MinimumStreamScenarioChanges <= 0) settings.Verification.MinimumStreamScenarioChanges = verificationDefaults.MinimumStreamScenarioChanges;
     }
 
     private static void ApplyOverrides(SeedSettings settings, SeedCommandLineOptions options)
@@ -165,9 +184,16 @@ internal static class SeedSettingsLoader
             settings.Topology.StreamDepotName = $"{settings.Namespace.Id}-stream";
             settings.Topology.LegacyDepotName = $"{settings.Namespace.Id}-legacy";
             settings.Topology.MainStream = $"//{settings.Topology.StreamDepotName}/main";
+            settings.Topology.DevelopmentStream = $"//{settings.Topology.StreamDepotName}/dev";
+            settings.Topology.ReleaseStream = $"//{settings.Topology.StreamDepotName}/release";
+            settings.Topology.TaskStream = $"//{settings.Topology.StreamDepotName}/task";
+            settings.Topology.VirtualStream = $"//{settings.Topology.StreamDepotName}/virtual";
             settings.Topology.BootstrapWorkspaceName = $"{settings.Namespace.Id}-bootstrap";
             settings.Topology.ReplayWorkspaceName = $"{settings.Namespace.Id}-replay";
             settings.Topology.LegacyWorkspaceName = $"{settings.Namespace.Id}-legacy-ws";
+            settings.Topology.DevelopmentWorkspaceName = $"{settings.Namespace.Id}-dev-ws";
+            settings.Topology.ReleaseWorkspaceName = $"{settings.Namespace.Id}-release-ws";
+            settings.Topology.TaskWorkspaceName = $"{settings.Namespace.Id}-task-ws";
         }
 
         if (!string.IsNullOrWhiteSpace(options.LowerTag))

@@ -10,6 +10,9 @@ public sealed class VerificationSnapshot
     public int DistinctSubmitterCount { get; set; }
     public int WorkspaceCount { get; set; }
     public int UserCount { get; set; }
+    public int StreamCount { get; set; }
+    public bool StreamTopologyPresent { get; set; }
+    public int StreamScenarioChangeCount { get; set; }
     public bool StreamFocusFileExists { get; set; }
     public bool LegacyFocusFileExists { get; set; }
     public bool MergePathsResolvable { get; set; }

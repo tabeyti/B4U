@@ -82,9 +82,16 @@ public sealed class SeedTopologySettings
     public string StreamDepotName { get; set; } = string.Empty;
     public string LegacyDepotName { get; set; } = string.Empty;
     public string MainStream { get; set; } = string.Empty;
+    public string DevelopmentStream { get; set; } = string.Empty;
+    public string ReleaseStream { get; set; } = string.Empty;
+    public string TaskStream { get; set; } = string.Empty;
+    public string VirtualStream { get; set; } = string.Empty;
     public string BootstrapWorkspaceName { get; set; } = string.Empty;
     public string ReplayWorkspaceName { get; set; } = string.Empty;
     public string LegacyWorkspaceName { get; set; } = string.Empty;
+    public string DevelopmentWorkspaceName { get; set; } = string.Empty;
+    public string ReleaseWorkspaceName { get; set; } = string.Empty;
+    public string TaskWorkspaceName { get; set; } = string.Empty;
 }
 
 public sealed class SeedReplaySettings
@@ -102,6 +109,8 @@ public sealed class SeedVerificationSettings
     public int MinimumLegacyFileCount { get; set; }
     public int MinimumWorkspaceCount { get; set; }
     public int MinimumUserCount { get; set; }
+    public int MinimumStreamCount { get; set; }
+    public int MinimumStreamScenarioChanges { get; set; }
 }
 
 public sealed class SeedOutputSettings

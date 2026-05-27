@@ -18,7 +18,9 @@ public sealed class VerificationEvaluatorTests
                 MinimumStreamFileCount = 1000,
                 MinimumLegacyFileCount = 1200,
                 MinimumWorkspaceCount = 3,
-                MinimumUserCount = 4
+                MinimumUserCount = 4,
+                MinimumStreamCount = 5,
+                MinimumStreamScenarioChanges = 2
             }
         };
 
@@ -32,6 +34,9 @@ public sealed class VerificationEvaluatorTests
             DistinctSubmitterCount = 4,
             WorkspaceCount = 3,
             UserCount = 4,
+            StreamCount = 5,
+            StreamTopologyPresent = true,
+            StreamScenarioChangeCount = 3,
             StreamFocusFileExists = true,
             LegacyFocusFileExists = true,
             MergePathsResolvable = true

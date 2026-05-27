@@ -14,8 +14,10 @@ public sealed class SeedManifest
     public List<SeedAuthorMapping> AuthorMappings { get; set; } = [];
     public List<string> Users { get; set; } = [];
     public List<SeedWorkspaceInfo> Workspaces { get; set; } = [];
+    public List<SeedStreamInfo> Streams { get; set; } = [];
     public List<ReplayedCommitManifestEntry> ReplayedCommits { get; set; } = [];
     public List<string> SubmittedChanges { get; set; } = [];
+    public List<SeedStreamChangeEntry> StreamChanges { get; set; } = [];
     public string StreamFocusFile { get; set; } = string.Empty;
     public string LegacyFocusFile { get; set; } = string.Empty;
     public string MergeSourcePath { get; set; } = string.Empty;
@@ -59,4 +61,23 @@ public sealed class SeedWorkspaceInfo
     public string Root { get; set; } = string.Empty;
     public string Depot { get; set; } = string.Empty;
     public string Stream { get; set; } = string.Empty;
+}
+
+public sealed class SeedStreamInfo
+{
+    public string Name { get; set; } = string.Empty;
+    public string Type { get; set; } = string.Empty;
+    public string Parent { get; set; } = string.Empty;
+    public string WorkspaceName { get; set; } = string.Empty;
+    public string WorkspaceRoot { get; set; } = string.Empty;
+}
+
+public sealed class SeedStreamChangeEntry
+{
+    public string Stream { get; set; } = string.Empty;
+    public string WorkspaceName { get; set; } = string.Empty;
+    public string SubmittedChangeId { get; set; } = string.Empty;
+    public string FilePath { get; set; } = string.Empty;
+    public string PerforceUser { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
 }

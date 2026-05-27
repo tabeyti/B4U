@@ -36,8 +36,10 @@
     "minimumDistinctSubmitters": 3,
     "minimumStreamFileCount": 1000,
     "minimumLegacyFileCount": 1000,
-    "minimumWorkspaceCount": 3,
-    "minimumUserCount": 3
+    "minimumWorkspaceCount": 6,
+    "minimumUserCount": 3,
+    "minimumStreamCount": 5,
+    "minimumStreamScenarioChanges": 2
   },
   "output": {
     "directory": ".b4u-seeding/reports"

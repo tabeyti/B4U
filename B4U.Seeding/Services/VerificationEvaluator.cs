@@ -25,6 +25,19 @@ internal static class VerificationEvaluator
             },
             new SeedCheckResult
             {
+                Name = "Streams",
+                Success = snapshot.StreamTopologyPresent &&
+                          snapshot.StreamCount >= settings.Verification.MinimumStreamCount,
+                Details = $"count={snapshot.StreamCount}, topology={snapshot.StreamTopologyPresent}"
+            },
+            new SeedCheckResult
+            {
+                Name = "StreamScenarioHistory",
+                Success = snapshot.StreamScenarioChangeCount >= settings.Verification.MinimumStreamScenarioChanges,
+                Details = $"changes={snapshot.StreamScenarioChangeCount}"
+            },
+            new SeedCheckResult
+            {
                 Name = "Files",
                 Success = snapshot.StreamFileCount >= settings.Verification.MinimumStreamFileCount &&
                           snapshot.LegacyFileCount >= settings.Verification.MinimumLegacyFileCount,

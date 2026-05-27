@@ -53,6 +53,7 @@ internal sealed class SeedRunner : SeederRunnerBase
             PerforceService legacyService = await Factory.CreateAuthenticatedAsync(manifest.LegacyDepot.WorkspaceName).ConfigureAwait(false);
 
             await SeedStreamDepotAsync(git, replayService, manifest, replayMetadata).ConfigureAwait(false);
+            await SeedAdditionalStreamsAsync(manifest, replayMetadata).ConfigureAwait(false);
             await SeedLegacyDepotAsync(git, legacyService, manifest).ConfigureAwait(false);
 
             manifest.StreamDepot.FileCount = await git.GetTreeFileCountAsync(Settings.GitSource.LowerTag).ConfigureAwait(false);
@@ -94,6 +95,9 @@ internal sealed class SeedRunner : SeederRunnerBase
         string bootstrapRoot = Path.Combine(Settings.Namespace.WorkspaceRootBase, Settings.Topology.BootstrapWorkspaceName);
         string replayRoot = Path.Combine(Settings.Namespace.WorkspaceRootBase, Settings.Topology.ReplayWorkspaceName);
         string legacyRoot = Path.Combine(Settings.Namespace.WorkspaceRootBase, Settings.Topology.LegacyWorkspaceName);
+        string devRoot = Path.Combine(Settings.Namespace.WorkspaceRootBase, Settings.Topology.DevelopmentWorkspaceName);
+        string releaseRoot = Path.Combine(Settings.Namespace.WorkspaceRootBase, Settings.Topology.ReleaseWorkspaceName);
+        string taskRoot = Path.Combine(Settings.Namespace.WorkspaceRootBase, Settings.Topology.TaskWorkspaceName);
 
         return new SeedManifest
         {
@@ -110,7 +114,18 @@ internal sealed class SeedRunner : SeederRunnerBase
             [
                 new SeedWorkspaceInfo { Name = Settings.Topology.BootstrapWorkspaceName, Owner = Settings.Connection.AdminUser, Root = bootstrapRoot, Depot = Settings.Topology.StreamDepotName, Stream = Settings.Topology.MainStream },
                 new SeedWorkspaceInfo { Name = Settings.Topology.ReplayWorkspaceName, Owner = Settings.Connection.AdminUser, Root = replayRoot, Depot = Settings.Topology.StreamDepotName, Stream = Settings.Topology.MainStream },
-                new SeedWorkspaceInfo { Name = Settings.Topology.LegacyWorkspaceName, Owner = Settings.Connection.AdminUser, Root = legacyRoot, Depot = Settings.Topology.LegacyDepotName, Stream = string.Empty }
+                new SeedWorkspaceInfo { Name = Settings.Topology.LegacyWorkspaceName, Owner = Settings.Connection.AdminUser, Root = legacyRoot, Depot = Settings.Topology.LegacyDepotName, Stream = string.Empty },
+                new SeedWorkspaceInfo { Name = Settings.Topology.DevelopmentWorkspaceName, Owner = Settings.Connection.AdminUser, Root = devRoot, Depot = Settings.Topology.StreamDepotName, Stream = Settings.Topology.DevelopmentStream },
+                new SeedWorkspaceInfo { Name = Settings.Topology.ReleaseWorkspaceName, Owner = Settings.Connection.AdminUser, Root = releaseRoot, Depot = Settings.Topology.StreamDepotName, Stream = Settings.Topology.ReleaseStream },
+                new SeedWorkspaceInfo { Name = Settings.Topology.TaskWorkspaceName, Owner = Settings.Connection.AdminUser, Root = taskRoot, Depot = Settings.Topology.StreamDepotName, Stream = Settings.Topology.TaskStream }
+            ],
+            Streams =
+            [
+                new SeedStreamInfo { Name = Settings.Topology.MainStream, Type = "mainline", Parent = "none", WorkspaceName = Settings.Topology.ReplayWorkspaceName, WorkspaceRoot = replayRoot },
+                new SeedStreamInfo { Name = Settings.Topology.DevelopmentStream, Type = "development", Parent = Settings.Topology.MainStream, WorkspaceName = Settings.Topology.DevelopmentWorkspaceName, WorkspaceRoot = devRoot },
+                new SeedStreamInfo { Name = Settings.Topology.ReleaseStream, Type = "release", Parent = Settings.Topology.MainStream, WorkspaceName = Settings.Topology.ReleaseWorkspaceName, WorkspaceRoot = releaseRoot },
+                new SeedStreamInfo { Name = Settings.Topology.TaskStream, Type = "task", Parent = Settings.Topology.DevelopmentStream, WorkspaceName = Settings.Topology.TaskWorkspaceName, WorkspaceRoot = taskRoot },
+                new SeedStreamInfo { Name = Settings.Topology.VirtualStream, Type = "virtual", Parent = Settings.Topology.ReleaseStream, WorkspaceName = string.Empty, WorkspaceRoot = string.Empty }
             ],
             StreamDepot = new SeedDepotManifest
             {
@@ -181,6 +196,57 @@ internal sealed class SeedRunner : SeederRunnerBase
                 PathsText = "share ..."
             }).ConfigureAwait(false);
 
+        _ = await bootstrap.SaveStreamSpecAsync(
+            new StreamSpecRecord
+            {
+                Stream = Settings.Topology.DevelopmentStream,
+                Owner = Settings.Connection.AdminUser,
+                Name = "dev",
+                Parent = Settings.Topology.MainStream,
+                Type = "development",
+                Description = "Seeded development stream for stream topology verification.",
+                PathsText = "share ..."
+            }).ConfigureAwait(false);
+
+        _ = await bootstrap.SaveStreamSpecAsync(
+            new StreamSpecRecord
+            {
+                Stream = Settings.Topology.ReleaseStream,
+                Owner = Settings.Connection.AdminUser,
+                Name = "release",
+                Parent = Settings.Topology.MainStream,
+                Type = "release",
+                Description = "Seeded release stream for stream topology verification.",
+                PathsText = "share ..."
+            }).ConfigureAwait(false);
+
+        _ = await bootstrap.SaveStreamSpecAsync(
+            new StreamSpecRecord
+            {
+                Stream = Settings.Topology.TaskStream,
+                Owner = Settings.Connection.AdminUser,
+                Name = "task",
+                Parent = Settings.Topology.DevelopmentStream,
+                Type = "task",
+                Description = "Seeded task stream for stream topology verification.",
+                PathsText = "share ..."
+            }).ConfigureAwait(false);
+
+        _ = await bootstrap.SaveStreamSpecAsync(
+            new StreamSpecRecord
+            {
+                Stream = Settings.Topology.VirtualStream,
+                Owner = Settings.Connection.AdminUser,
+                Name = "virtual",
+                Parent = Settings.Topology.ReleaseStream,
+                Type = "virtual",
+                Description = "Seeded virtual stream for stream topology verification.",
+                PathsText = "share ..."
+            }).ConfigureAwait(false);
+
+        _ = await bootstrap.PopulateStreamAsync(Settings.Topology.DevelopmentStream, "Seed populate development from main").ConfigureAwait(false);
+        _ = await bootstrap.PopulateStreamAsync(Settings.Topology.ReleaseStream, "Seed populate release from main").ConfigureAwait(false);
+
         _ = await bootstrap.SaveDepotSpecAsync(
             new DepotSpecRecord
             {
@@ -200,7 +266,7 @@ internal sealed class SeedRunner : SeederRunnerBase
                 Owner = workspace.Owner,
                 Root = workspace.Root,
                 Host = string.Empty,
-                Stream = workspace.Depot == Settings.Topology.StreamDepotName ? Settings.Topology.MainStream : string.Empty,
+                Stream = workspace.Depot == Settings.Topology.StreamDepotName ? workspace.Stream : string.Empty,
                 Description = $"Seed workspace {workspace.Name}",
                 Options = "noallwrite clobber nocompress unlocked nomodtime rmdir",
                 SubmitOptions = "submitunchanged",
@@ -212,6 +278,93 @@ internal sealed class SeedRunner : SeederRunnerBase
 
             _ = await bootstrap.SaveWorkspaceSpecAsync(spec).ConfigureAwait(false);
         }
+    }
+
+    private async Task SeedAdditionalStreamsAsync(SeedManifest manifest, IReadOnlyList<GitCommitMetadata> replayMetadata)
+    {
+        if (replayMetadata.Count == 0)
+        {
+            return;
+        }
+
+        SeedStreamInfo? dev = manifest.Streams.FirstOrDefault(stream => string.Equals(stream.Name, Settings.Topology.DevelopmentStream, StringComparison.OrdinalIgnoreCase));
+        SeedStreamInfo? release = manifest.Streams.FirstOrDefault(stream => string.Equals(stream.Name, Settings.Topology.ReleaseStream, StringComparison.OrdinalIgnoreCase));
+        SeedStreamInfo? task = manifest.Streams.FirstOrDefault(stream => string.Equals(stream.Name, Settings.Topology.TaskStream, StringComparison.OrdinalIgnoreCase));
+
+        if (dev is not null)
+        {
+            PerforceService devService = await Factory.CreateAuthenticatedAsync(dev.WorkspaceName).ConfigureAwait(false);
+            await SeedStreamWorkspaceDeltaAsync(devService, manifest, dev, replayMetadata[^1], "B4U.StreamSeed/dev-history.txt", "Development stream history seed change").ConfigureAwait(false);
+        }
+
+        if (release is not null)
+        {
+            PerforceService releaseService = await Factory.CreateAuthenticatedAsync(release.WorkspaceName).ConfigureAwait(false);
+            int replayIndex = replayMetadata.Count > 1 ? replayMetadata.Count - 2 : replayMetadata.Count - 1;
+            await SeedStreamWorkspaceDeltaAsync(releaseService, manifest, release, replayMetadata[replayIndex], "B4U.StreamSeed/release-history.txt", "Release stream history seed change").ConfigureAwait(false);
+        }
+
+        if (task is not null)
+        {
+            PerforceService taskService = await Factory.CreateAuthenticatedAsync(task.WorkspaceName).ConfigureAwait(false);
+            await SeedStreamWorkspaceDeltaAsync(taskService, manifest, task, replayMetadata[0], "B4U.StreamSeed/task-history.txt", "Task stream history seed change").ConfigureAwait(false);
+        }
+    }
+
+    private async Task SeedStreamWorkspaceDeltaAsync(
+        PerforceService service,
+        SeedManifest manifest,
+        SeedStreamInfo stream,
+        GitCommitMetadata metadata,
+        string relativePath,
+        string changeTitle)
+    {
+        EnsureAuthorMapping(manifest, metadata);
+        string perforceUser = manifest.AuthorMappings
+            .First(mapping => string.Equals(mapping.GitAuthorName, metadata.AuthorName, StringComparison.Ordinal) &&
+                              string.Equals(mapping.GitAuthorEmail, metadata.AuthorEmail, StringComparison.Ordinal))
+            .PerforceUser;
+
+        await service.SyncAsync($"//{stream.WorkspaceName}/...", force: true).ConfigureAwait(false);
+
+        string localPath = Path.Combine(stream.WorkspaceRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(localPath) ?? stream.WorkspaceRoot);
+        string marker = $"{DateTimeOffset.UtcNow:O} | {stream.Name} | {metadata.Subject}";
+        await File.AppendAllTextAsync(localPath, marker + Environment.NewLine).ConfigureAwait(false);
+
+        string description = $"{changeTitle}{Environment.NewLine}{Environment.NewLine}Stream: {stream.Name}{Environment.NewLine}Git commit source: {metadata.CommitSha}";
+        string? changeId = await service.CreatePendingChangeForAsync(Settings.Connection.AdminUser, stream.WorkspaceName, description).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(changeId))
+        {
+            return;
+        }
+
+        await service.ReconcileAsync($"//{stream.WorkspaceName}/...", changeId).ConfigureAwait(false);
+        IReadOnlyList<OpenedFileRecord> opened = await service.OpenedAsync(changeId).ConfigureAwait(false);
+        if (opened.Count == 0)
+        {
+            return;
+        }
+
+        string? submitOutput = await service.SubmitAsync(changeId).ConfigureAwait(false);
+        string? submittedChangeId = ExtractSubmittedChangeId(submitOutput, changeId);
+        if (string.IsNullOrWhiteSpace(submittedChangeId))
+        {
+            return;
+        }
+
+        await service.UpdateSubmittedChangeMetadataAsync(submittedChangeId, perforceUser, stream.WorkspaceName, metadata.AuthoredAtUtc, description).ConfigureAwait(false);
+        manifest.SubmittedChanges.Add(submittedChangeId);
+        manifest.StreamChanges.Add(
+            new SeedStreamChangeEntry
+            {
+                Stream = stream.Name,
+                WorkspaceName = stream.WorkspaceName,
+                SubmittedChangeId = submittedChangeId,
+                FilePath = $"{stream.Name.TrimEnd('/')}/{relativePath.Replace('\\', '/')}",
+                PerforceUser = perforceUser,
+                Description = changeTitle
+            });
     }
 
     private async Task SeedStreamDepotAsync(GitRepositoryInspector git, PerforceService service, SeedManifest manifest, IReadOnlyList<GitCommitMetadata> replayMetadata)
