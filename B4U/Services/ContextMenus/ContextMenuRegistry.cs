@@ -268,11 +268,15 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             [
                 D("streams.view", ContextMenuContext.StreamRow, "View Stream", importance: ContextMenuCommandImportance.Core),
                 D("streams.copyPath", ContextMenuContext.StreamRow, "Copy Stream Location", importance: ContextMenuCommandImportance.Core),
+                D("streams.workInStream", ContextMenuContext.StreamRow, "Work in this Stream", importance: ContextMenuCommandImportance.Core),
+                D("streams.newWorkspace", ContextMenuContext.StreamRow, "New Workspace", importance: ContextMenuCommandImportance.Core),
                 D("streams.createFrom", ContextMenuContext.StreamRow, "Create New Stream from Selection", importance: ContextMenuCommandImportance.Core),
                 D("streams.edit", ContextMenuContext.StreamRow, "Edit Stream", importance: ContextMenuCommandImportance.Core),
                 D("streams.checkout", ContextMenuContext.StreamRow, "Check Out Stream", importance: ContextMenuCommandImportance.Core),
                 D("streams.checkoutEdit", ContextMenuContext.StreamRow, "Check Out and Edit Stream", importance: ContextMenuCommandImportance.Core),
-                D("streams.checkoutNoInherit", ContextMenuContext.StreamRow, "Check Out and Convert Stream to noinherit", importance: ContextMenuCommandImportance.Useful)
+                D("streams.checkoutNoInherit", ContextMenuContext.StreamRow, "Check Out and Convert Stream to noinherit", importance: ContextMenuCommandImportance.Useful),
+                D("streams.showInDepotTree", ContextMenuContext.StreamRow, "Show in Depot Tree", importance: ContextMenuCommandImportance.Useful),
+                D("streams.showInGraph", ContextMenuContext.StreamRow, "Show in Stream Graph", importance: ContextMenuCommandImportance.Useful)
             ]
         };
     }

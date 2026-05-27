@@ -23,7 +23,7 @@
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
                     Background="{DynamicResource AppBrush.Surface.Subtle}">
-                <Grid ColumnDefinitions="1.2*,1.1*,1*,1.6*,2*,Auto,Auto,Auto,Auto,Auto,Auto"
+                <Grid ColumnDefinitions="1.2*,1.1*,1*,1.6*,2*,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBox Grid.Column="0"
                              Classes="Small ClearButton"
@@ -83,12 +83,20 @@
                                       Command="{Binding EditStreamSpecCommand}"
                                       CommandParameter="{Binding SelectedStream}"
                                       ToolTip.Tip="Edit Stream Spec"/>
+                    <ctrls:IconButton Grid.Column="11"
+                                      Classes="Small"
+                                      Theme="{DynamicResource BorderlessButton}"
+                                      Icon="{DynamicResource AppIcon.Tool.RevisionGraph}"
+                                      IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                      Command="{Binding ToggleGraphModeCommand}"
+                                      ToolTip.Tip="Toggle Stream Graph"/>
                 </Grid>
             </Border>
 
-            <TreeDataGrid Grid.Row="1"
-                          Source="{Binding CurrentSource}"
-                          CanUserSortColumns="True">
+            <Grid Grid.Row="1">
+                <TreeDataGrid Source="{Binding CurrentSource}"
+                              CanUserSortColumns="True"
+                              IsVisible="{Binding !IsGraphMode}">
                 <TreeDataGrid.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="View Stream"
@@ -107,6 +115,14 @@
                                 <i:Icon Value="{DynamicResource AppIcon.Content.Copy}"/>
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem Header="Work in this Stream"
+                                  Tag="streams.workInStream"
+                                  Command="{Binding WorkInStreamCommand}"
+                                  CommandParameter="{Binding SelectedStream}" />
+                        <MenuItem Header="New Workspace"
+                                  Tag="streams.newWorkspace"
+                                  Command="{Binding NewWorkspaceForStreamCommand}"
+                                  CommandParameter="{Binding SelectedStream}" />
                         <MenuItem Header="Create New Stream from Selection"
                                   Tag="streams.createFrom"
                                   Command="{Binding CreateStreamFromCommand}"
@@ -136,6 +152,15 @@
                                   Tag="streams.checkoutNoInherit"
                                   Command="{Binding CheckOutAndConvertToNoInheritCommand}"
                                   CommandParameter="{Binding SelectedStream}" />
+                        <Separator />
+                        <MenuItem Header="Show in Depot Tree"
+                                  Tag="streams.showInDepotTree"
+                                  Command="{Binding ShowInDepotTreeCommand}"
+                                  CommandParameter="{Binding SelectedStream}" />
+                        <MenuItem Header="Show in Stream Graph"
+                                  Tag="streams.showInGraph"
+                                  Command="{Binding ShowInStreamGraphCommand}"
+                                  CommandParameter="{Binding SelectedStream}" />
                     </ContextMenu>
                 </TreeDataGrid.ContextMenu>
                 <TreeDataGrid.Styles>
@@ -146,7 +171,34 @@
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
                     </Style>
                 </TreeDataGrid.Styles>
-            </TreeDataGrid>
+                </TreeDataGrid>
+
+                <ScrollViewer IsVisible="{Binding IsGraphMode}">
+                    <ItemsControl ItemsSource="{Binding GraphNodes}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:Tools.Streams.StreamGraphNodeViewModel">
+                                <Border Canvas.Left="{Binding X}"
+                                        Canvas.Top="{Binding Y}"
+                                        Background="{DynamicResource AppBrush.Surface.Subtle}"
+                                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                        BorderThickness="1"
+                                        Padding="{DynamicResource AppVar.Thickness.Compact}">
+                                    <StackPanel Spacing="{DynamicResource AppVar.Spacing.Micro}">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Path}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                        <TextBlock Text="{Binding Type}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
 
             <TextBlock Grid.Row="2"
                        Text="{Binding ResultTotals}"

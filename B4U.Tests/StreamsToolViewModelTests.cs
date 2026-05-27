@@ -3,6 +3,7 @@ using B4U.Perforce;
 using B4U.Perforce.Records;
 using B4U.Services;
 using B4U.Services.Base;
+using B4U.Services.Tools;
 using B4U.State;
 using B4U.ViewModels;
 using B4U.ViewModels.Tools.Streams;
@@ -116,6 +117,9 @@ public sealed class StreamsToolViewModelTests
             new NullNotificationService(),
             null!,
             new NullClipboardService(),
+            new StubStreamWorkspaceService(),
+            new StreamGraphLayoutService(),
+            new StubToolNavigationService(),
             manager,
             appState,
             settings);
@@ -153,6 +157,11 @@ public sealed class StreamsToolViewModelTests
         {
             return Task.FromResult<IReadOnlyList<OpenedStreamSpecRecord>>([]);
         }
+
+        public Task<string?> SwitchStreamAsync(StreamSwitchRequest request, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<string?>("switched");
+        }
     }
 
     private sealed class FakePerforceService : PerforceService
@@ -176,5 +185,27 @@ public sealed class StreamsToolViewModelTests
     private sealed class NullClipboardService : IClipboardService
     {
         public Task<bool> SetTextAsync(string text) => Task.FromResult(true);
+    }
+
+    private sealed class StubStreamWorkspaceService : IStreamWorkspaceService
+    {
+        public Task<bool> WorkInStreamAsync(StreamRecord stream, CancellationToken cancellationToken = default) => Task.FromResult(true);
+        public Task<bool> CreateWorkspaceForStreamAsync(StreamRecord stream, CancellationToken cancellationToken = default) => Task.FromResult(true);
+    }
+
+    private sealed class StubToolNavigationService : IToolNavigationService
+    {
+        public Task ShowInNavigatorAsync(string depotFile) => Task.CompletedTask;
+        public Task ShowInHistoryAsync(string depotFile) => Task.CompletedTask;
+        public Task ShowUserInHistoryAsync(string user) => Task.CompletedTask;
+        public Task ShowUserInWorkspacesAsync(string user) => Task.CompletedTask;
+        public Task ShowUserInUsersAsync(string user) => Task.CompletedTask;
+        public Task ShowWorkspaceDetailsAsync(string workspace) => Task.CompletedTask;
+        public Task OpenSubmittedChangeAsync(string changeNumber, bool bindToSingleInstance = false) => Task.CompletedTask;
+        public Task OpenSubmittedChangeAsync(ChangeRecord changeRecord, bool bindToSingleInstance = false) => Task.CompletedTask;
+        public Task OpenSubmittedChangeByIdAsync(long changeId) => Task.CompletedTask;
+        public Task ShowBlameAsync(B4U.Perforce.Models.BlameRequest request) => Task.CompletedTask;
+        public Task ShowInSwarmAsync(string depotPath) => Task.CompletedTask;
+        public Task OpenReviewAsync(int reviewId) => Task.CompletedTask;
     }
 }

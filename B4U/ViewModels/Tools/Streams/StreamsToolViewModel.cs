@@ -3,6 +3,7 @@ using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
 using B4U.Common;
 using B4U.Configuration;
+using B4U.Models.Streams;
 using B4U.Perforce.Records;
 using B4U.Services;
 using B4U.Services.Base;
@@ -30,6 +31,9 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     private readonly INotificationService _notificationService;
     private readonly IDialogService _dialogService;
     private readonly IClipboardService _clipboardService;
+    private readonly IStreamWorkspaceService _streamWorkspaceService;
+    private readonly IStreamGraphLayoutService _streamGraphLayoutService;
+    private readonly IToolNavigationService _toolNavigationService;
     private readonly ConnectionManager _connectionManager;
     private readonly AppState _appState;
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
@@ -38,6 +42,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     public ObservableCollection<StreamRecord> AllStreams { get; } = [];
     public ObservableCollection<StreamRecord> DisplayableStreams { get; } = [];
     public ObservableCollection<StreamTreeItemViewModel> StreamRoots { get; } = [];
+    public ObservableCollection<StreamGraphNodeViewModel> GraphNodes { get; } = [];
 
     public FlatTreeDataGridSource<StreamRecord> ListSource { get; }
     public HierarchicalTreeDataGridSource<StreamTreeItemViewModel> TreeSource { get; }
@@ -45,6 +50,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     [Reactive] private object? _currentSource;
     [Reactive] private StreamRecord? _selectedStream;
     [Reactive] private bool _isTreeMode;
+    [Reactive] private bool _isGraphMode;
     [Reactive] private string _depotFilter = string.Empty;
     [Reactive] private string _mainlineFilter = string.Empty;
     [Reactive] private string _ownerFilter = string.Empty;
@@ -62,6 +68,9 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         INotificationService notificationService,
         IDialogService dialogService,
         IClipboardService clipboardService,
+        IStreamWorkspaceService streamWorkspaceService,
+        IStreamGraphLayoutService streamGraphLayoutService,
+        IToolNavigationService toolNavigationService,
         ConnectionManager connectionManager,
         AppState appState,
         UserSettings userSettings)
@@ -71,6 +80,9 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         _notificationService = notificationService;
         _dialogService = dialogService;
         _clipboardService = clipboardService;
+        _streamWorkspaceService = streamWorkspaceService;
+        _streamGraphLayoutService = streamGraphLayoutService;
+        _toolNavigationService = toolNavigationService;
         _connectionManager = connectionManager;
         _appState = appState;
         _maxResults = Math.Max(userSettings.DefaultPageSize, 1000);
@@ -88,10 +100,13 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         TreeSource.RowSelection.SelectionChanged += OnTreeSelectionChanged;
 
         this.WhenAnyValue(
+                vm => vm.IsGraphMode,
                 vm => vm.IsTreeMode,
                 vm => vm.DisplayableStreams.Count,
                 vm => vm.AllStreams.Count,
-                (treeMode, displayable, total) => $"{(treeMode ? StreamRoots.Count : displayable)} / {total}")
+                (graphMode, treeMode, displayable, total) => graphMode
+                    ? $"{GraphNodes.Count} / {total}"
+                    : $"{(treeMode ? StreamRoots.Count : displayable)} / {total}")
             .BindTo(this, vm => vm.ResultTotals);
 
         this.WhenAnyValue(vm => vm.IsTreeMode)
@@ -153,7 +168,18 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     [ReactiveCommand]
     private void ToggleTreeMode()
     {
+        IsGraphMode = false;
         IsTreeMode = !IsTreeMode;
+    }
+
+    [ReactiveCommand]
+    private void ToggleGraphMode()
+    {
+        IsGraphMode = !IsGraphMode;
+        if (IsGraphMode)
+        {
+            BuildGraphNodes(SelectedStream);
+        }
     }
 
     [ReactiveCommand]
@@ -417,6 +443,66 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         await Refresh();
     }
 
+    [ReactiveCommand]
+    private async Task WorkInStream(StreamRecord? stream)
+    {
+        StreamRecord? target = stream ?? SelectedStream;
+        if (target is null)
+        {
+            await _notificationService.NotifyWarning("Select a stream first.", "Work in Stream");
+            return;
+        }
+
+        bool ok = await _streamWorkspaceService.WorkInStreamAsync(target);
+        if (ok)
+        {
+            await Refresh();
+        }
+    }
+
+    [ReactiveCommand]
+    private async Task NewWorkspaceForStream(StreamRecord? stream)
+    {
+        StreamRecord? target = stream ?? SelectedStream;
+        if (target is null)
+        {
+            await _notificationService.NotifyWarning("Select a stream first.", "New Workspace");
+            return;
+        }
+
+        bool ok = await _streamWorkspaceService.CreateWorkspaceForStreamAsync(target);
+        if (ok)
+        {
+            await Refresh();
+        }
+    }
+
+    [ReactiveCommand]
+    private async Task ShowInDepotTree(StreamRecord? stream)
+    {
+        StreamRecord? target = stream ?? SelectedStream;
+        if (target is null || string.IsNullOrWhiteSpace(target.Stream))
+        {
+            await _notificationService.NotifyWarning("Select a stream first.", "Show in Depot Tree");
+            return;
+        }
+
+        await _toolNavigationService.ShowInNavigatorAsync($"{target.Stream}/...");
+    }
+
+    [ReactiveCommand]
+    private void ShowInStreamGraph(StreamRecord? stream)
+    {
+        StreamRecord? target = stream ?? SelectedStream;
+        if (target is not null)
+        {
+            SetSelectedStream(target);
+        }
+
+        IsGraphMode = true;
+        BuildGraphNodes(target);
+    }
+
     private bool CanPrivateEdit(StreamRecord target)
     {
         if (target.Type.Contains("task", StringComparison.OrdinalIgnoreCase))
@@ -456,6 +542,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         AllStreams.Clear();
         DisplayableStreams.Clear();
         StreamRoots.Clear();
+        GraphNodes.Clear();
         SelectedStream = null;
         _appState.ActiveStreamRecord = null;
         _appState.ActiveStreamPath = null;
@@ -510,7 +597,10 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         DisplayableStreams.Clear();
         DisplayableStreams.AddRange(AllStreams.Where(PassesClientFilters));
         RebuildTree();
-        ResultTotals = $"{(IsTreeMode ? StreamRoots.Count : DisplayableStreams.Count)} / {AllStreams.Count}";
+        BuildGraphNodes(SelectedStream);
+        ResultTotals = IsGraphMode
+            ? $"{GraphNodes.Count} / {AllStreams.Count}"
+            : $"{(IsTreeMode ? StreamRoots.Count : DisplayableStreams.Count)} / {AllStreams.Count}";
     }
 
     private void RebuildTree()
@@ -607,5 +697,74 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         SelectedStream = stream;
         _appState.ActiveStreamRecord = stream;
         _appState.ActiveStreamPath = stream?.Stream;
+        if (IsGraphMode)
+        {
+            BuildGraphNodes(stream);
+        }
+    }
+
+    private void BuildGraphNodes(StreamRecord? focus)
+    {
+        GraphNodes.Clear();
+        IReadOnlyList<StreamRecord> source = DisplayableStreams;
+        if (source.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<string>? context = null;
+        if (focus is not null && !DisplayableStreams.Any(s => string.Equals(s.Stream, focus.Stream, StringComparison.OrdinalIgnoreCase)))
+        {
+            context = BuildFocusContext(focus.Stream);
+        }
+
+        IReadOnlyList<StreamRecord> graphStreams = context is null
+            ? source
+            : AllStreams.Where(s => context.Contains(s.Stream)).ToList();
+
+        IReadOnlyDictionary<string, StreamGraphLayoutPosition> layout =
+            _streamGraphLayoutService.ComputeLayout(graphStreams, focus?.Stream);
+
+        foreach (StreamRecord stream in graphStreams.OrderBy(s => s.Stream, StringComparer.OrdinalIgnoreCase))
+        {
+            if (layout.TryGetValue(stream.Stream, out StreamGraphLayoutPosition pos))
+            {
+                GraphNodes.Add(new StreamGraphNodeViewModel(stream, pos.X, pos.Y));
+            }
+        }
+    }
+
+    private HashSet<string> BuildFocusContext(string focusStream)
+    {
+        Dictionary<string, StreamRecord> byPath = AllStreams.ToDictionary(s => s.Stream, StringComparer.OrdinalIgnoreCase);
+        var context = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!byPath.TryGetValue(focusStream, out StreamRecord? focus))
+        {
+            return context;
+        }
+
+        context.Add(focus.Stream);
+        string parent = focus.Parent;
+        while (!string.IsNullOrWhiteSpace(parent)
+               && !string.Equals(parent, "none", StringComparison.OrdinalIgnoreCase)
+               && byPath.TryGetValue(parent, out StreamRecord? parentRecord))
+        {
+            if (!context.Add(parentRecord.Stream))
+            {
+                break;
+            }
+
+            parent = parentRecord.Parent;
+        }
+
+        foreach (StreamRecord stream in AllStreams)
+        {
+            if (string.Equals(stream.Parent, focus.Stream, StringComparison.OrdinalIgnoreCase))
+            {
+                context.Add(stream.Stream);
+            }
+        }
+
+        return context;
     }
 }
