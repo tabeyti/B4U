@@ -487,7 +487,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
             return;
         }
 
-        await _toolNavigationService.ShowInNavigatorAsync($"{target.Stream}/...");
+        await _toolNavigationService.ShowInNavigatorAsync(target.Stream);
     }
 
     [ReactiveCommand]

@@ -76,17 +76,23 @@ public class ToolNavigationService : IToolNavigationService
 
         try
         {
-            IReadOnlyList<FStatRecord> fstatResults = await _perforceService.FstatAsync(depotFile);
+            string navPath = NormalizeNavigatorDepotPath(depotFile);
+            IReadOnlyList<FStatRecord> fstatResults = await _perforceService.FstatAsync(navPath);
             FStatRecord? fileRecord = fstatResults.FirstOrDefault();
-            if (fileRecord == null)
+
+            NavToolViewModel navTool = GetNavToolViewModel();
+            GetDockFactory().ShowTool(navTool);
+
+            if (fileRecord != null)
             {
-                await _notificationService.NotifyWarning($"Could not find file: {depotFile}", "Show in Navigator");
+                _appState.CurrentDepotPath = fileRecord.DepotFile;
+                _appState.ActiveFileRecord = fileRecord;
                 return;
             }
 
-            GetDockFactory().ShowTool(GetNavToolViewModel());
-            _appState.CurrentDepotPath = fileRecord.DepotFile;
-            _appState.ActiveFileRecord = fileRecord;
+            _appState.ActiveFileRecord = null;
+            _appState.CurrentDepotPath = navPath;
+            await navTool.NavigateToPathAsync(navPath);
         }
         catch (Exception ex)
         {
@@ -279,6 +285,22 @@ public class ToolNavigationService : IToolNavigationService
     private CodeReviewToolViewModel GetCodeReviewToolViewModel() => _codeReviewToolViewModelFactory();
 
     private DockFactory GetDockFactory() => _dockFactoryFactory();
+
+    private static string NormalizeNavigatorDepotPath(string path)
+    {
+        string normalized = path.Trim();
+        while (normalized.EndsWith("/", StringComparison.Ordinal))
+        {
+            normalized = normalized[..^1];
+        }
+
+        if (normalized.EndsWith("/...", StringComparison.Ordinal))
+        {
+            normalized = normalized[..^4];
+        }
+
+        return normalized;
+    }
 
     /// <inheritdoc />
     public Task OpenReviewAsync(int reviewId)
