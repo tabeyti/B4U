@@ -729,7 +729,8 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         {
             if (layout.TryGetValue(stream.Stream, out StreamGraphLayoutPosition pos))
             {
-                GraphNodes.Add(new StreamGraphNodeViewModel(stream, pos.X, pos.Y));
+                bool isContextOnly = !DisplayableStreams.Any(s => string.Equals(s.Stream, stream.Stream, StringComparison.OrdinalIgnoreCase));
+                GraphNodes.Add(new StreamGraphNodeViewModel(stream, pos.X, pos.Y, isContextOnly));
             }
         }
     }

@@ -187,7 +187,8 @@
                                         Background="{DynamicResource AppBrush.Surface.Subtle}"
                                         BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                                         BorderThickness="1"
-                                        Padding="{DynamicResource AppVar.Thickness.Compact}">
+                                        Padding="{DynamicResource AppVar.Thickness.Compact}"
+                                        Opacity="{Binding Opacity}">
                                     <StackPanel Spacing="{DynamicResource AppVar.Spacing.Micro}">
                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                                         <TextBlock Text="{Binding Path}" FontSize="{DynamicResource AppVar.FontSize.Small}" />
