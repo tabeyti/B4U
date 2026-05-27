@@ -1,0 +1,73 @@
+# Streams Phase 3 Handoff (2026-05-27)
+
+This file is a continuation handoff for Stream integration Phase 3.
+
+## Completed in this session
+
+- Added stream workspace behavior settings:
+  - `B4U/Configuration/StreamWorkspaceSettings.cs`
+  - `UserSettings.StreamWorkspaces` (with clone support)
+- Added Perforce helper for stream-bound workspaces:
+  - `PerforceServiceExtensions.Workspace.StreamWorkspacesAsync(stream)` using `p4 clients -S <stream>`
+- Added stream workspace workflow service:
+  - `IStreamWorkspaceService`
+  - `StreamWorkspaceService`
+  - registered in `WorkflowRegistrations`
+- Added `IStreamService.SwitchStreamAsync(StreamSwitchRequest)` and implementation.
+- Extended Streams tool actions:
+  - `Work in this Stream`
+  - `New Workspace`
+  - `Show in Depot Tree`
+  - wired to context menu and command descriptors.
+
+## Current behavior details
+
+- `Work in this Stream` behavior is driven by `UserSettings.StreamWorkspaces.WorkInStreamBehavior`:
+  - `Ask`: confirmation dialog chooses reuse vs different workspace.
+  - `ReuseCurrentWorkspace`: calls `p4 switch` via `IStreamService.SwitchStreamAsync`.
+  - `UseDifferentWorkspace`: tries stream workspaces (`clients -S`), filters to current user.
+    - one workspace: switches active workspace.
+    - none: opens create-workspace dialog, binds stream, saves, then switches to newest matching workspace.
+    - many: asks user to choose in Workspaces tool (warning only for now).
+
+## Phase 3 completion status
+
+Phase 3 is complete for the planned core scope:
+
+- stream workspace behavior settings model is in place and persisted (`UserSettings.StreamWorkspaces`)
+- workspace workflow service exists and is registered
+- stream-bound workspace discovery via `clients -S` is integrated
+- `p4 switch` flow is integrated through stream workflow
+- Streams tool actions are wired:
+  - `Work in this Stream`
+  - `New Workspace`
+  - `Show in Depot Tree`
+
+## Follow-ups carried forward
+
+These were originally listed under remaining Phase 3 work, but are now explicit follow-ups:
+
+- Add UI in Settings dialog for stream workspace behavior/options:
+  - `WorkInStreamBehavior`
+  - `NoSyncOnSwitch`
+  - `AllowUnrelatedOnSwitch`
+- Improve multi-workspace selection path:
+  - add picker dialog instead of warning-only fallback.
+- Validate stream switch flow against real server edge cases:
+  - numbered changelist blocking behavior
+  - unrelated stream switch messaging.
+- Consider refresh coordination after stream workspace switch:
+  - currently Streams tool refreshes itself; broader tool refresh could be centralized if needed.
+
+Recommended ownership:
+
+- Keep settings UI and multi-workspace picker in the next stream UX pass (can land alongside early Phase 4 graph work if desired).
+- Keep switch edge-case validation in functional/manual verification checklist.
+
+## Suggested next commands
+
+```powershell
+$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:AVALONIA_TELEMETRY_OPTOUT='1'
+dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts= --filter "FullyQualifiedName~StreamsToolViewModelTests|FullyQualifiedName~StreamsToolViewTests|FullyQualifiedName~StreamApiTests|FullyQualifiedName~SettingsDialogViewModelTests"
+```
