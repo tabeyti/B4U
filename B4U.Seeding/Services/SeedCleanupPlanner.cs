@@ -16,6 +16,9 @@ internal static class SeedCleanupPlanner
         HashSet<string> workspaceNames = BuildWorkspaceSet(settings, manifest, existingWorkspaces);
         HashSet<string> userNames = BuildUserSet(settings, manifest, existingUsers);
         HashSet<string> depotNames = BuildDepotSet(settings, manifest, existingDepots);
+        RemoveExcluded(workspaceNames, settings.Cleanup.ExcludedWorkspaces);
+        RemoveExcluded(userNames, settings.Cleanup.ExcludedUsers);
+        RemoveExcluded(depotNames, settings.Cleanup.ExcludedDepots);
 
         return new SeedCleanupPlan(
             [.. workspaceNames.OrderBy(static value => value, StringComparer.OrdinalIgnoreCase)],
@@ -119,15 +122,16 @@ internal static class SeedCleanupPlanner
             return false;
         }
 
-        if (workspace.Client.StartsWith(settings.Namespace.Id, StringComparison.OrdinalIgnoreCase)
-            || workspace.Client.StartsWith(settings.Topology.StreamDepotName, StringComparison.OrdinalIgnoreCase)
-            || workspace.Client.StartsWith(settings.Topology.LegacyDepotName, StringComparison.OrdinalIgnoreCase))
+        if (BelongsToNamePrefix(workspace.Client, settings.Namespace.Id)
+            || BelongsToNamePrefix(workspace.Client, settings.Topology.StreamDepotName)
+            || BelongsToNamePrefix(workspace.Client, settings.Topology.LegacyDepotName))
         {
             return true;
         }
 
         if (!string.IsNullOrWhiteSpace(workspace.Root)
-            && !string.IsNullOrWhiteSpace(settings.Namespace.WorkspaceRootBase))
+            && !string.IsNullOrWhiteSpace(settings.Namespace.WorkspaceRootBase)
+            && BelongsToNamePrefix(workspace.Client, settings.Namespace.Id))
         {
             string normalizedRoot = Path.GetFullPath(workspace.Root)
                 .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -140,12 +144,12 @@ internal static class SeedCleanupPlanner
         }
 
         return !string.IsNullOrWhiteSpace(workspace.Description)
-            && workspace.Description.Contains("Seed workspace", StringComparison.OrdinalIgnoreCase);
+            && workspace.Description.Contains($"Seed workspace {settings.Namespace.Id}", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsSeedUser(SeedSettings settings, UserRecord user) =>
         !string.IsNullOrWhiteSpace(user.User)
-        && user.User.StartsWith(settings.Namespace.UserPrefix, StringComparison.OrdinalIgnoreCase);
+        && BelongsToNamePrefix(user.User, settings.Namespace.UserPrefix);
 
     private static bool IsSeedDepot(SeedSettings settings, DepotRecord depot)
     {
@@ -154,20 +158,51 @@ internal static class SeedCleanupPlanner
             return false;
         }
 
-        if (depot.Name.StartsWith(settings.Namespace.Id, StringComparison.OrdinalIgnoreCase))
+        if (BelongsToNamePrefix(depot.Name, settings.Namespace.Id))
         {
             return true;
         }
 
         return !string.IsNullOrWhiteSpace(depot.Desc)
-            && depot.Desc.Contains(settings.Namespace.Id, StringComparison.OrdinalIgnoreCase);
+            && DescriptionContainsNamespace(depot.Desc, settings.Namespace.Id);
     }
+
+    private static bool BelongsToNamePrefix(string value, string prefix)
+    {
+        if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(prefix))
+        {
+            return false;
+        }
+
+        return value.Equals(prefix, StringComparison.OrdinalIgnoreCase)
+            || value.StartsWith($"{prefix}-", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool DescriptionContainsNamespace(string description, string namespaceId) =>
+        description.Contains($"namespace {namespaceId} ", StringComparison.OrdinalIgnoreCase)
+        || description.EndsWith($"namespace {namespaceId}", StringComparison.OrdinalIgnoreCase);
 
     private static void AddIfNotBlank(HashSet<string> values, string? value)
     {
         if (!string.IsNullOrWhiteSpace(value))
         {
             values.Add(value);
+        }
+    }
+
+    private static void RemoveExcluded(HashSet<string> values, IReadOnlyCollection<string> exclusions)
+    {
+        if (exclusions.Count == 0)
+        {
+            return;
+        }
+
+        foreach (string exclusion in exclusions)
+        {
+            if (!string.IsNullOrWhiteSpace(exclusion))
+            {
+                values.Remove(exclusion);
+            }
         }
     }
 }

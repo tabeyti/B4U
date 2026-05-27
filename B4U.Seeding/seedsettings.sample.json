@@ -28,7 +28,7 @@
   },
   "replay": {
     "maxReplayCommitCount": 36,
-    "commitSelectionStrategy": "EvenSpacing",
+    "commitSelectionStrategy": "ContiguousFromStart",
     "authorMode": "PreserveNames"
   },
   "verification": {
@@ -40,6 +40,11 @@
     "minimumUserCount": 3,
     "minimumStreamCount": 5,
     "minimumStreamScenarioChanges": 2
+  },
+  "cleanup": {
+    "excludedWorkspaces": [],
+    "excludedUsers": [],
+    "excludedDepots": []
   },
   "output": {
     "directory": ".b4u-seeding/reports"

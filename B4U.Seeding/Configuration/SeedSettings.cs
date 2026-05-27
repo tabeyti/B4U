@@ -22,7 +22,8 @@ public enum SeedHistoryMode
 
 public enum SeedCommitSelectionStrategy
 {
-    EvenSpacing
+    EvenSpacing,
+    ContiguousFromStart
 }
 
 public enum SeedAuthorMode
@@ -40,6 +41,7 @@ public sealed class SeedSettings
     public SeedTopologySettings Topology { get; set; } = new();
     public SeedReplaySettings Replay { get; set; } = new();
     public SeedVerificationSettings Verification { get; set; } = new();
+    public SeedCleanupSettings Cleanup { get; set; } = new();
     public SeedOutputSettings Output { get; set; } = new();
 }
 
@@ -97,7 +99,7 @@ public sealed class SeedTopologySettings
 public sealed class SeedReplaySettings
 {
     public int MaxReplayCommitCount { get; set; }
-    public SeedCommitSelectionStrategy CommitSelectionStrategy { get; set; } = SeedCommitSelectionStrategy.EvenSpacing;
+    public SeedCommitSelectionStrategy CommitSelectionStrategy { get; set; } = SeedCommitSelectionStrategy.ContiguousFromStart;
     public SeedAuthorMode AuthorMode { get; set; } = SeedAuthorMode.PreserveNames;
 }
 
@@ -111,6 +113,13 @@ public sealed class SeedVerificationSettings
     public int MinimumUserCount { get; set; }
     public int MinimumStreamCount { get; set; }
     public int MinimumStreamScenarioChanges { get; set; }
+}
+
+public sealed class SeedCleanupSettings
+{
+    public List<string> ExcludedWorkspaces { get; set; } = [];
+    public List<string> ExcludedUsers { get; set; } = [];
+    public List<string> ExcludedDepots { get; set; } = [];
 }
 
 public sealed class SeedOutputSettings

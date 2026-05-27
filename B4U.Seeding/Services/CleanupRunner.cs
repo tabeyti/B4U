@@ -20,6 +20,12 @@ internal sealed class CleanupRunner : SeederRunnerBase
         try
         {
             SeedManifest? manifest = await LoadManifestAsync().ConfigureAwait(false);
+            if (manifest is not null
+                && !string.Equals(manifest.NamespaceId, Settings.Namespace.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                manifest = null;
+            }
+
             PerforceService bootstrap = await Factory.CreateBootstrapAsync().ConfigureAwait(false);
             IReadOnlyList<WorkspaceRecord> existingWorkspaces = await bootstrap.WorkspacesAsync().ConfigureAwait(false);
             IReadOnlyList<UserRecord> existingUsers = await bootstrap.UsersAsync().ConfigureAwait(false);
@@ -70,11 +76,7 @@ internal sealed class CleanupRunner : SeederRunnerBase
                 _ = await bootstrap.DeleteUserAsync(userName).ConfigureAwait(false);
             }
 
-            if (Directory.Exists(Settings.Namespace.WorkspaceRootBase))
-            {
-                EnsureDirectoryWritable(Settings.Namespace.WorkspaceRootBase);
-                Directory.Delete(Settings.Namespace.WorkspaceRootBase, recursive: true);
-            }
+            DeletePlannedWorkspaceDirectories(plan.Workspaces);
 
             if (File.Exists(ManifestPath))
             {
@@ -305,6 +307,36 @@ internal sealed class CleanupRunner : SeederRunnerBase
     private static bool RequiresForcedDepotDelete(string? message) =>
         !string.IsNullOrWhiteSpace(message)
         && message.Contains("isn't empty of archive contents", StringComparison.OrdinalIgnoreCase);
+
+    private void DeletePlannedWorkspaceDirectories(IReadOnlyList<string> workspaceNames)
+    {
+        if (string.IsNullOrWhiteSpace(Settings.Namespace.WorkspaceRootBase)
+            || !Directory.Exists(Settings.Namespace.WorkspaceRootBase))
+        {
+            return;
+        }
+
+        string rootBase = Path.GetFullPath(Settings.Namespace.WorkspaceRootBase)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        foreach (string workspaceName in workspaceNames)
+        {
+            if (string.IsNullOrWhiteSpace(workspaceName))
+            {
+                continue;
+            }
+
+            string workspaceDirectory = Path.GetFullPath(Path.Combine(rootBase, workspaceName))
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!workspaceDirectory.StartsWith(rootBase, StringComparison.OrdinalIgnoreCase)
+                || !Directory.Exists(workspaceDirectory))
+            {
+                continue;
+            }
+
+            EnsureDirectoryWritable(workspaceDirectory);
+            Directory.Delete(workspaceDirectory, recursive: true);
+        }
+    }
 
     private static void EnsureDirectoryWritable(string rootPath)
     {

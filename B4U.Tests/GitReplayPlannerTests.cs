@@ -16,7 +16,8 @@ public sealed class GitReplayPlannerTests
             },
             Replay = new SeedReplaySettings
             {
-                MaxReplayCommitCount = 4
+                MaxReplayCommitCount = 4,
+                CommitSelectionStrategy = SeedCommitSelectionStrategy.EvenSpacing
             }
         };
 
@@ -29,5 +30,28 @@ public sealed class GitReplayPlannerTests
         Assert.Equal("c1", replayPlan[0]);
         Assert.Equal("c8", replayPlan[^1]);
         Assert.True(replayPlan.SequenceEqual(replayPlan.OrderBy(value => Array.IndexOf(commits.ToArray(), value))));
+    }
+
+    [Fact]
+    public void BuildReplayPlan_UsesContiguousWindowForFastSamplingByDefault()
+    {
+        SeedSettings settings = new()
+        {
+            GitSource = new SeedGitSourceSettings
+            {
+                HistoryMode = SeedHistoryMode.SampledReplay
+            },
+            Replay = new SeedReplaySettings
+            {
+                MaxReplayCommitCount = 4
+            }
+        };
+
+        GitReplayPlanner planner = new(settings);
+        IReadOnlyList<string> commits = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"];
+
+        IReadOnlyList<string> replayPlan = planner.BuildReplayPlan(commits);
+
+        Assert.Equal(["c1", "c2", "c3", "c4"], replayPlan);
     }
 }

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using B4U.Perforce;
 using B4U.Perforce.Records;
@@ -19,9 +21,11 @@ internal sealed class SeedRunner : SeederRunnerBase
         SeedReport report = CreateReport("seed");
         GitRepositoryInspector git = new(Settings);
         GitReplayPlanner planner = new(Settings);
+        Stopwatch runWatch = Stopwatch.StartNew();
 
         try
         {
+            Progress("Inspecting Git source and building replay plan...");
             await git.EnsureTagOrderAsync().ConfigureAwait(false);
 
             string lowerTagCommit = await git.ResolveCommitAsync(Settings.GitSource.LowerTag).ConfigureAwait(false);
@@ -30,6 +34,10 @@ internal sealed class SeedRunner : SeederRunnerBase
             IReadOnlyList<string> replayPlan = planner.BuildReplayPlan(replayCandidates);
             List<GitCommitMetadata> replayMetadata = await LoadReplayMetadataAsync(git, replayPlan).ConfigureAwait(false);
             GitCommitMetadata upperTagMetadata = await git.GetCommitMetadataAsync(upperTagCommit).ConfigureAwait(false);
+            Progress(
+                "Replay plan ready: {0} selected commit(s) from {1} candidate(s).",
+                replayPlan.Count,
+                replayCandidates.Count);
 
             SeedManifest manifest = CreateManifest(lowerTagCommit, upperTagCommit, replayMetadata, upperTagMetadata);
             report.Metrics.Add(new SeedMetric { Name = "Replay candidates", Value = replayCandidates.Count.ToString() });
@@ -40,12 +48,14 @@ internal sealed class SeedRunner : SeederRunnerBase
                 report.Success = true;
                 report.Issues.Add(new SeedIssue { Severity = "info", Message = "Dry run completed without mutating the server." });
                 await WriteManifestAsync(manifest).ConfigureAwait(false);
+                Progress("Dry run complete in {0}.", FormatElapsed(runWatch));
                 return report;
             }
 
             Directory.CreateDirectory(Settings.Namespace.WorkspaceRootBase);
             PerforceService bootstrap = await Factory.CreateBootstrapAsync().ConfigureAwait(false);
 
+            Progress("Ensuring users, depots, streams, and workspaces...");
             await EnsureUsersAsync(bootstrap, manifest.AuthorMappings).ConfigureAwait(false);
             await EnsureDepotsAndWorkspacesAsync(bootstrap, manifest).ConfigureAwait(false);
 
@@ -69,6 +79,7 @@ internal sealed class SeedRunner : SeederRunnerBase
             report.Metrics.Add(new SeedMetric { Name = "Workspaces", Value = manifest.Workspaces.Count.ToString() });
             report.Metrics.Add(new SeedMetric { Name = "Submitted changes", Value = manifest.SubmittedChanges.Count.ToString() });
             report.Success = true;
+            Progress("Seed run complete in {0}.", FormatElapsed(runWatch));
 
             await WriteManifestAsync(manifest).ConfigureAwait(false);
         }
@@ -160,7 +171,8 @@ internal sealed class SeedRunner : SeederRunnerBase
     {
         foreach (SeedAuthorMapping mapping in mappings)
         {
-            _ = await bootstrap.SaveUserSpecAsync(
+            Progress("Saving user spec {0}...", mapping.PerforceUser);
+            SpecSaveResult result = await bootstrap.SaveUserSpecAsync(
                 new UserSpecRecord
                 {
                     User = mapping.PerforceUser,
@@ -168,12 +180,18 @@ internal sealed class SeedRunner : SeederRunnerBase
                     FullName = string.IsNullOrWhiteSpace(mapping.GitAuthorName) ? mapping.PerforceUser : mapping.GitAuthorName,
                     Type = "standard"
                 }).ConfigureAwait(false);
+            if (!result.Success)
+            {
+                Progress("User spec {0} returned no confirmation; continuing. Message: {1}", mapping.PerforceUser, NormalizePerforceMessage(result.Message));
+            }
         }
     }
 
     private async Task EnsureDepotsAndWorkspacesAsync(PerforceService bootstrap, SeedManifest manifest)
     {
-        _ = await bootstrap.SaveDepotSpecAsync(
+        Progress("Saving stream depot spec {0}...", Settings.Topology.StreamDepotName);
+        EnsureSpecSaveSucceeded(
+            await bootstrap.SaveDepotSpecAsync(
             new DepotSpecRecord
             {
                 Depot = Settings.Topology.StreamDepotName,
@@ -182,9 +200,13 @@ internal sealed class SeedRunner : SeederRunnerBase
                 Type = "stream",
                 Map = $"{Settings.Topology.StreamDepotName}/...",
                 StreamDepth = "1"
-            }).ConfigureAwait(false);
+            }).ConfigureAwait(false),
+            "depot",
+            Settings.Topology.StreamDepotName);
 
-        _ = await bootstrap.SaveStreamSpecAsync(
+        Progress("Saving stream spec {0}...", Settings.Topology.MainStream);
+        EnsureSpecSaveSucceeded(
+            await bootstrap.SaveStreamSpecAsync(
             new StreamSpecRecord
             {
                 Stream = Settings.Topology.MainStream,
@@ -194,9 +216,13 @@ internal sealed class SeedRunner : SeederRunnerBase
                 Type = "mainline",
                 Description = $"Seeded history stream for {Settings.GitSource.LowerTag}",
                 PathsText = "share ..."
-            }).ConfigureAwait(false);
+            }).ConfigureAwait(false),
+            "stream",
+            Settings.Topology.MainStream);
 
-        _ = await bootstrap.SaveStreamSpecAsync(
+        Progress("Saving stream spec {0}...", Settings.Topology.DevelopmentStream);
+        EnsureSpecSaveSucceeded(
+            await bootstrap.SaveStreamSpecAsync(
             new StreamSpecRecord
             {
                 Stream = Settings.Topology.DevelopmentStream,
@@ -206,9 +232,13 @@ internal sealed class SeedRunner : SeederRunnerBase
                 Type = "development",
                 Description = "Seeded development stream for stream topology verification.",
                 PathsText = "share ..."
-            }).ConfigureAwait(false);
+            }).ConfigureAwait(false),
+            "stream",
+            Settings.Topology.DevelopmentStream);
 
-        _ = await bootstrap.SaveStreamSpecAsync(
+        Progress("Saving stream spec {0}...", Settings.Topology.ReleaseStream);
+        EnsureSpecSaveSucceeded(
+            await bootstrap.SaveStreamSpecAsync(
             new StreamSpecRecord
             {
                 Stream = Settings.Topology.ReleaseStream,
@@ -218,9 +248,13 @@ internal sealed class SeedRunner : SeederRunnerBase
                 Type = "release",
                 Description = "Seeded release stream for stream topology verification.",
                 PathsText = "share ..."
-            }).ConfigureAwait(false);
+            }).ConfigureAwait(false),
+            "stream",
+            Settings.Topology.ReleaseStream);
 
-        _ = await bootstrap.SaveStreamSpecAsync(
+        Progress("Saving stream spec {0}...", Settings.Topology.TaskStream);
+        EnsureSpecSaveSucceeded(
+            await bootstrap.SaveStreamSpecAsync(
             new StreamSpecRecord
             {
                 Stream = Settings.Topology.TaskStream,
@@ -230,9 +264,13 @@ internal sealed class SeedRunner : SeederRunnerBase
                 Type = "task",
                 Description = "Seeded task stream for stream topology verification.",
                 PathsText = "share ..."
-            }).ConfigureAwait(false);
+            }).ConfigureAwait(false),
+            "stream",
+            Settings.Topology.TaskStream);
 
-        _ = await bootstrap.SaveStreamSpecAsync(
+        Progress("Saving stream spec {0}...", Settings.Topology.VirtualStream);
+        EnsureSpecSaveSucceeded(
+            await bootstrap.SaveStreamSpecAsync(
             new StreamSpecRecord
             {
                 Stream = Settings.Topology.VirtualStream,
@@ -242,12 +280,13 @@ internal sealed class SeedRunner : SeederRunnerBase
                 Type = "virtual",
                 Description = "Seeded virtual stream for stream topology verification.",
                 PathsText = "share ..."
-            }).ConfigureAwait(false);
+            }).ConfigureAwait(false),
+            "stream",
+            Settings.Topology.VirtualStream);
 
-        _ = await bootstrap.PopulateStreamAsync(Settings.Topology.DevelopmentStream, "Seed populate development from main").ConfigureAwait(false);
-        _ = await bootstrap.PopulateStreamAsync(Settings.Topology.ReleaseStream, "Seed populate release from main").ConfigureAwait(false);
-
-        _ = await bootstrap.SaveDepotSpecAsync(
+        Progress("Saving legacy depot spec {0}...", Settings.Topology.LegacyDepotName);
+        EnsureSpecSaveSucceeded(
+            await bootstrap.SaveDepotSpecAsync(
             new DepotSpecRecord
             {
                 Depot = Settings.Topology.LegacyDepotName,
@@ -255,7 +294,15 @@ internal sealed class SeedRunner : SeederRunnerBase
                 Description = $"B4U legacy merge source depot for namespace {Settings.Namespace.Id}",
                 Type = "local",
                 Map = $"{Settings.Topology.LegacyDepotName}/..."
-            }).ConfigureAwait(false);
+            }).ConfigureAwait(false),
+            "depot",
+            Settings.Topology.LegacyDepotName);
+
+        IReadOnlyList<WorkspaceRecord> existingWorkspaces = await bootstrap.WorkspacesAsync().ConfigureAwait(false);
+        Progress(
+            "Server currently reports {0} workspace client(s); this seed needs {1} namespace workspace(s).",
+            existingWorkspaces.Count,
+            manifest.Workspaces.Count);
 
         foreach (SeedWorkspaceInfo workspace in manifest.Workspaces)
         {
@@ -276,7 +323,9 @@ internal sealed class SeedRunner : SeederRunnerBase
                     : string.Empty
             };
 
-            _ = await bootstrap.SaveWorkspaceSpecAsync(spec).ConfigureAwait(false);
+            Progress("Saving workspace spec {0}...", workspace.Name);
+            WorkspaceSaveResult result = await bootstrap.SaveWorkspaceSpecAsync(spec).ConfigureAwait(false);
+            EnsureWorkspaceSaveSucceeded(result, workspace.Name);
         }
     }
 
@@ -293,12 +342,14 @@ internal sealed class SeedRunner : SeederRunnerBase
 
         if (dev is not null)
         {
+            Progress("Submitting development stream marker change...");
             PerforceService devService = await Factory.CreateAuthenticatedAsync(dev.WorkspaceName).ConfigureAwait(false);
             await SeedStreamWorkspaceDeltaAsync(devService, manifest, dev, replayMetadata[^1], "B4U.StreamSeed/dev-history.txt", "Development stream history seed change").ConfigureAwait(false);
         }
 
         if (release is not null)
         {
+            Progress("Submitting release stream marker change...");
             PerforceService releaseService = await Factory.CreateAuthenticatedAsync(release.WorkspaceName).ConfigureAwait(false);
             int replayIndex = replayMetadata.Count > 1 ? replayMetadata.Count - 2 : replayMetadata.Count - 1;
             await SeedStreamWorkspaceDeltaAsync(releaseService, manifest, release, replayMetadata[replayIndex], "B4U.StreamSeed/release-history.txt", "Release stream history seed change").ConfigureAwait(false);
@@ -306,6 +357,7 @@ internal sealed class SeedRunner : SeederRunnerBase
 
         if (task is not null)
         {
+            Progress("Submitting task stream marker change...");
             PerforceService taskService = await Factory.CreateAuthenticatedAsync(task.WorkspaceName).ConfigureAwait(false);
             await SeedStreamWorkspaceDeltaAsync(taskService, manifest, task, replayMetadata[0], "B4U.StreamSeed/task-history.txt", "Task stream history seed change").ConfigureAwait(false);
         }
@@ -325,10 +377,9 @@ internal sealed class SeedRunner : SeederRunnerBase
                               string.Equals(mapping.GitAuthorEmail, metadata.AuthorEmail, StringComparison.Ordinal))
             .PerforceUser;
 
-        await service.SyncAsync($"//{stream.WorkspaceName}/...", force: true).ConfigureAwait(false);
-
         string localPath = Path.Combine(stream.WorkspaceRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(localPath) ?? stream.WorkspaceRoot);
+        EnsureWritable(localPath);
         string marker = $"{DateTimeOffset.UtcNow:O} | {stream.Name} | {metadata.Subject}";
         await File.AppendAllTextAsync(localPath, marker + Environment.NewLine).ConfigureAwait(false);
 
@@ -336,10 +387,10 @@ internal sealed class SeedRunner : SeederRunnerBase
         string? changeId = await service.CreatePendingChangeForAsync(Settings.Connection.AdminUser, stream.WorkspaceName, description).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(changeId))
         {
-            return;
+            throw new InvalidOperationException($"Failed to create pending changelist for workspace '{stream.WorkspaceName}'.");
         }
 
-        await service.ReconcileAsync($"//{stream.WorkspaceName}/...", changeId).ConfigureAwait(false);
+        await service.ReconcileAsync($"//{stream.WorkspaceName}/{relativePath}", changeId).ConfigureAwait(false);
         IReadOnlyList<OpenedFileRecord> opened = await service.OpenedAsync(changeId).ConfigureAwait(false);
         if (opened.Count == 0)
         {
@@ -376,27 +427,40 @@ internal sealed class SeedRunner : SeederRunnerBase
             Directory.Delete(workspaceRoot, recursive: true);
         }
 
+        Progress(
+            "Exporting initial stream snapshot {0} ({1}/{2}): {3}",
+            ShortSha(replayMetadata[0].CommitSha),
+            1,
+            replayMetadata.Count,
+            replayMetadata[0].Subject);
         await git.ExportArchiveAsync(replayMetadata[0].CommitSha, workspaceRoot).ConfigureAwait(false);
         await SubmitWorkspaceAsync(service, manifest.StreamDepot.WorkspaceName, replayMetadata[0], manifest).ConfigureAwait(false);
+
+        Progress("Populating child streams from the initial mainline snapshot...");
+        _ = await service.PopulateStreamAsync(Settings.Topology.DevelopmentStream, "Seed populate development from main").ConfigureAwait(false);
+        _ = await service.PopulateStreamAsync(Settings.Topology.ReleaseStream, "Seed populate release from main").ConfigureAwait(false);
 
         for (int i = 1; i < replayMetadata.Count; i++)
         {
             GitCommitMetadata metadata = replayMetadata[i];
             GitCommitMetadata previousMetadata = replayMetadata[i - 1];
             IReadOnlyList<GitChangedPath> changedPaths = await git.GetChangedPathsBetweenAsync(previousMetadata.CommitSha, metadata.CommitSha).ConfigureAwait(false);
+            Progress(
+                "Replaying {0}/{1} {2}: {3} changed path(s), {4}",
+                i + 1,
+                replayMetadata.Count,
+                ShortSha(metadata.CommitSha),
+                changedPaths.Count,
+                metadata.Subject);
             if (changedPaths.Count == 0)
             {
                 continue;
             }
 
-            if (Directory.Exists(workspaceRoot))
-            {
-                EnsureDirectoryWritable(workspaceRoot);
-                Directory.Delete(workspaceRoot, recursive: true);
-            }
-
-            await git.ExportArchiveAsync(metadata.CommitSha, workspaceRoot).ConfigureAwait(false);
-            await SubmitWorkspaceAsync(service, manifest.StreamDepot.WorkspaceName, metadata, manifest, changedPaths.Count).ConfigureAwait(false);
+            ApplyDeletedPaths(workspaceRoot, changedPaths);
+            IReadOnlyList<string> exportPaths = BuildExportPaths(changedPaths);
+            await git.ExportChangedPathsAsync(metadata.CommitSha, workspaceRoot, exportPaths).ConfigureAwait(false);
+            await SubmitWorkspaceAsync(service, manifest.StreamDepot.WorkspaceName, metadata, manifest, changedPaths.Count, changedPaths: changedPaths).ConfigureAwait(false);
         }
     }
 
@@ -411,6 +475,7 @@ internal sealed class SeedRunner : SeederRunnerBase
 
         GitCommitMetadata metadata = await git.GetCommitMetadataAsync(manifest.UpperTagCommit).ConfigureAwait(false);
         EnsureAuthorMapping(manifest, metadata);
+        Progress("Exporting legacy depot snapshot {0}: {1}", ShortSha(metadata.CommitSha), metadata.Subject);
         await git.ExportArchiveAsync(Settings.GitSource.UpperTag, workspaceRoot).ConfigureAwait(false);
         await SubmitWorkspaceAsync(service, manifest.LegacyDepot.WorkspaceName, metadata, manifest, changedPathCount: 0, recordReplayEntry: false).ConfigureAwait(false);
     }
@@ -454,7 +519,8 @@ internal sealed class SeedRunner : SeederRunnerBase
         GitCommitMetadata metadata,
         SeedManifest manifest,
         int changedPathCount = 0,
-        bool recordReplayEntry = true)
+        bool recordReplayEntry = true,
+        IReadOnlyList<GitChangedPath>? changedPaths = null)
     {
         EnsureAuthorMapping(manifest, metadata);
         string perforceUser = manifest.AuthorMappings
@@ -466,7 +532,7 @@ internal sealed class SeedRunner : SeederRunnerBase
         string? changeId = await service.CreatePendingChangeForAsync(Settings.Connection.AdminUser, workspaceName, description).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(changeId))
         {
-            return;
+            throw new InvalidOperationException($"Failed to create pending changelist for workspace '{workspaceName}'.");
         }
 
         string clientPath = $"//{workspaceName}/...";
@@ -474,7 +540,21 @@ internal sealed class SeedRunner : SeederRunnerBase
             .FirstOrDefault(workspace => string.Equals(workspace.Name, workspaceName, StringComparison.OrdinalIgnoreCase))
             ?.Root ?? string.Empty;
 
-        await service.ReconcileAsync(clientPath, changeId).ConfigureAwait(false);
+        IReadOnlyList<string> reconcilePathSpecs = BuildReconcilePathSpecs(workspaceName, changedPaths);
+        if (reconcilePathSpecs.Count == 0)
+        {
+            Progress("Reconciling {0} with full workspace scan...", workspaceName);
+            await service.ReconcileAsync(clientPath, changeId).ConfigureAwait(false);
+        }
+        else
+        {
+            Progress("Reconciling {0} targeted path(s) in {1}...", reconcilePathSpecs.Count, workspaceName);
+            foreach (string pathSpec in reconcilePathSpecs)
+            {
+                await service.ReconcileAsync(pathSpec, changeId).ConfigureAwait(false);
+            }
+        }
+
         await ReopenMalformedUtf16FilesAsBinaryAsync(service, workspaceName, workspaceRoot, changeId).ConfigureAwait(false);
         string? submitOutput = await service.SubmitAsync(changeId).ConfigureAwait(false);
         string? submittedChangeId = ExtractSubmittedChangeId(submitOutput, changeId);
@@ -483,6 +563,7 @@ internal sealed class SeedRunner : SeederRunnerBase
             return;
         }
 
+        Progress("Submitted changelist {0} for {1}.", submittedChangeId, ShortSha(metadata.CommitSha));
         await service.UpdateSubmittedChangeMetadataAsync(submittedChangeId, perforceUser, workspaceName, metadata.AuthoredAtUtc, description).ConfigureAwait(false);
         manifest.SubmittedChanges.Add(submittedChangeId);
         if (recordReplayEntry)
@@ -499,6 +580,143 @@ internal sealed class SeedRunner : SeederRunnerBase
                     SubmittedChangeId = submittedChangeId,
                     ChangedPathCount = changedPathCount
                 });
+        }
+    }
+
+    private void Progress(string message)
+    {
+        Logger.Information("{Message}", message);
+        Console.WriteLine($"[{DateTimeOffset.Now:HH:mm:ss}] {message}");
+    }
+
+    private void Progress(string format, params object[] args)
+    {
+        Progress(string.Format(CultureInfo.InvariantCulture, format, args));
+    }
+
+    private static void EnsureSpecSaveSucceeded(SpecSaveResult result, string specType, string specName)
+    {
+        if (result.Success || IsEmptySpecSaveConfirmation(result.Message))
+        {
+            return;
+        }
+
+        throw new InvalidOperationException($"Failed to save {specType} spec '{specName}': {NormalizePerforceMessage(result.Message)}");
+    }
+
+    private static void EnsureWorkspaceSaveSucceeded(WorkspaceSaveResult result, string workspaceName)
+    {
+        if (result.Success)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            $"Failed to save workspace spec '{workspaceName}': {NormalizePerforceMessage(result.Message)} " +
+            "If this happened while creating a new workspace, check the Perforce client license quota and delete stale seed clients.");
+    }
+
+    private static string NormalizePerforceMessage(string message) =>
+        string.IsNullOrWhiteSpace(message)
+            ? "No response from Perforce."
+            : message.Replace(Environment.NewLine, " ", StringComparison.Ordinal).Trim();
+
+    private static bool IsEmptySpecSaveConfirmation(string message) =>
+        message.StartsWith("No response returned while saving ", StringComparison.OrdinalIgnoreCase);
+
+    private static string FormatElapsed(Stopwatch stopwatch) =>
+        $"{stopwatch.Elapsed.TotalSeconds:F1}s";
+
+    private static string ShortSha(string commitSha) =>
+        commitSha[..Math.Min(12, commitSha.Length)];
+
+    private static IReadOnlyList<string> BuildExportPaths(IReadOnlyList<GitChangedPath> changedPaths)
+    {
+        var paths = new List<string>(changedPaths.Count);
+        foreach (GitChangedPath changedPath in changedPaths)
+        {
+            if (changedPath.Status == 'D')
+            {
+                continue;
+            }
+
+            paths.Add(changedPath.NewPath);
+        }
+
+        return paths;
+    }
+
+    private static IReadOnlyList<string> BuildReconcilePathSpecs(string workspaceName, IReadOnlyList<GitChangedPath>? changedPaths)
+    {
+        if (changedPaths is null || changedPaths.Count == 0 || changedPaths.Count > 250)
+        {
+            return [];
+        }
+
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (GitChangedPath changedPath in changedPaths)
+        {
+            string? deletedPath = changedPath.OldPath ?? (changedPath.Status == 'D' ? changedPath.NewPath : null);
+            if (!string.IsNullOrWhiteSpace(deletedPath) && changedPath.Status is 'D' or 'R')
+            {
+                paths.Add($"//{workspaceName}/{deletedPath.Replace('\\', '/')}");
+            }
+
+            if (changedPath.Status != 'D')
+            {
+                paths.Add($"//{workspaceName}/{changedPath.NewPath.Replace('\\', '/')}");
+            }
+        }
+
+        return paths.ToList();
+    }
+
+    private static void ApplyDeletedPaths(string workspaceRoot, IReadOnlyList<GitChangedPath> changedPaths)
+    {
+        foreach (GitChangedPath changedPath in changedPaths)
+        {
+            string? deletedPath = changedPath.OldPath ?? (changedPath.Status == 'D' ? changedPath.NewPath : null);
+            if (changedPath.Status is not ('D' or 'R') || string.IsNullOrWhiteSpace(deletedPath))
+            {
+                continue;
+            }
+
+            string localPath = Path.Combine(workspaceRoot, deletedPath.Replace('/', Path.DirectorySeparatorChar));
+            DeleteLocalPath(localPath);
+        }
+
+        DeleteEmptyDirectories(workspaceRoot);
+    }
+
+    private static void DeleteLocalPath(string localPath)
+    {
+        if (File.Exists(localPath))
+        {
+            EnsureWritable(localPath);
+            File.Delete(localPath);
+            return;
+        }
+
+        if (Directory.Exists(localPath))
+        {
+            EnsureDirectoryWritable(localPath);
+            Directory.Delete(localPath, recursive: true);
+        }
+    }
+
+    private static void DeleteEmptyDirectories(string rootPath)
+    {
+        if (!Directory.Exists(rootPath))
+        {
+            return;
+        }
+
+        foreach (string directoryPath in Directory.EnumerateDirectories(rootPath, "*", SearchOption.AllDirectories).OrderByDescending(path => path.Length))
+        {
+            if (!Directory.EnumerateFileSystemEntries(directoryPath).Any())
+            {
+                Directory.Delete(directoryPath, recursive: false);
+            }
         }
     }
 

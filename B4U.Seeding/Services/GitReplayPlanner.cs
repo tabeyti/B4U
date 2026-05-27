@@ -29,6 +29,11 @@ internal sealed class GitReplayPlanner
             return [candidateCommits[0]];
         }
 
+        if (_settings.Replay.CommitSelectionStrategy == SeedCommitSelectionStrategy.ContiguousFromStart)
+        {
+            return candidateCommits.Take(targetCount).ToList();
+        }
+
         var indexes = new SortedSet<int> { 0, candidateCommits.Count - 1 };
         double lastIndex = candidateCommits.Count - 1;
         for (int i = 1; i < targetCount - 1; i++)

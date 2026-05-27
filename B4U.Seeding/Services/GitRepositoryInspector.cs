@@ -17,7 +17,7 @@ internal sealed class GitRepositoryInspector
 
     public async Task<string> ResolveCommitAsync(string revision, CancellationToken cancellationToken = default)
     {
-        string output = await RunTextAsync(["rev-parse", revision], cancellationToken).ConfigureAwait(false);
+        string output = await RunTextAsync(["rev-parse", $"{revision}^{{commit}}"], cancellationToken).ConfigureAwait(false);
         return output.Trim();
     }
 
@@ -33,16 +33,16 @@ internal sealed class GitRepositoryInspector
 
     public async Task<IReadOnlyList<string>> GetReplayCandidatesAsync(CancellationToken cancellationToken = default)
     {
-        string output = await RunTextAsync(["rev-list", "--reverse", "--topo-order", "--no-merges", _settings.GitSource.LowerTag], cancellationToken).ConfigureAwait(false);
+        string lowerTagCommit = await ResolveCommitAsync(_settings.GitSource.LowerTag, cancellationToken).ConfigureAwait(false);
+        string output = await RunTextAsync(
+            ["rev-list", "--reverse", "--topo-order", "--no-merges", $"{_settings.GitSource.LowerTag}..{_settings.GitSource.UpperTag}"],
+            cancellationToken).ConfigureAwait(false);
         string[] commits = output
             .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        if (commits.Length == 0)
-        {
-            throw new InvalidOperationException($"No replay commits were found for '{_settings.GitSource.LowerTag}'.");
-        }
-
-        return commits;
+        var results = new List<string>(commits.Length + 1) { lowerTagCommit };
+        results.AddRange(commits);
+        return results;
     }
 
     public async Task<GitCommitMetadata> GetCommitMetadataAsync(string commitSha, CancellationToken cancellationToken = default)
@@ -131,6 +131,68 @@ internal sealed class GitRepositoryInspector
             if (File.Exists(tempArchivePath))
             {
                 File.Delete(tempArchivePath);
+            }
+        }
+    }
+
+    public async Task ExportChangedPathsAsync(
+        string revision,
+        string destinationRoot,
+        IReadOnlyCollection<string> repoRelativePaths,
+        CancellationToken cancellationToken = default)
+    {
+        if (repoRelativePaths.Count == 0)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(destinationRoot);
+
+        foreach (string[] pathBatch in repoRelativePaths
+                     .Where(path => !string.IsNullOrWhiteSpace(path) && IsIncluded(path))
+                     .Distinct(StringComparer.OrdinalIgnoreCase)
+                     .Chunk(200))
+        {
+            if (pathBatch.Length == 0)
+            {
+                continue;
+            }
+
+            string tempArchivePath = Path.Combine(Path.GetTempPath(), $"b4u-seed-{Guid.NewGuid():N}.tar");
+            try
+            {
+                EnsureWritableTargets(destinationRoot, pathBatch);
+                await RunAsync(
+                    new[] { "archive", "--format=tar", $"--output={tempArchivePath}", revision }.Concat(pathBatch),
+                    captureOutput: false,
+                    cancellationToken).ConfigureAwait(false);
+
+                TarFile.ExtractToDirectory(tempArchivePath, destinationRoot, overwriteFiles: true);
+            }
+            finally
+            {
+                if (File.Exists(tempArchivePath))
+                {
+                    File.Delete(tempArchivePath);
+                }
+            }
+        }
+
+        RemoveExcludedPaths(destinationRoot);
+    }
+
+    private static void EnsureWritableTargets(string destinationRoot, IReadOnlyList<string> repoRelativePaths)
+    {
+        foreach (string repoRelativePath in repoRelativePaths)
+        {
+            string localPath = Path.Combine(destinationRoot, repoRelativePath.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(localPath))
+            {
+                EnsureWritable(localPath);
+            }
+            else if (Directory.Exists(localPath))
+            {
+                EnsureDirectoryWritable(localPath);
             }
         }
     }
@@ -265,6 +327,14 @@ internal sealed class GitRepositoryInspector
         if ((attributes & FileAttributes.ReadOnly) != 0)
         {
             File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+        }
+    }
+
+    private static void EnsureDirectoryWritable(string rootPath)
+    {
+        foreach (string filePath in Directory.EnumerateFiles(rootPath, "*", SearchOption.AllDirectories))
+        {
+            EnsureWritable(filePath);
         }
     }
 
