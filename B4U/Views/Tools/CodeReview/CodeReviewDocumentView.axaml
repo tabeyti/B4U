@@ -266,27 +266,27 @@
 
                         <!-- Transitions / Actions section -->
                         <StackPanel Spacing="6">
-                            <TextBlock Text="Actions" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.65" />
+                            <TextBlock Text="Actions" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.65"/>
                             <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Approve" Margin="0,0,4,4"
+                                <Button Content="Approve" Margin="0,0,0,0"
                                         Theme="{DynamicResource OutlineButton}"
                                         Command="{Binding ApproveCommand}"
                                         IsVisible="{Binding CanApprove}"
                                         IsEnabled="{Binding !IsActionBusy}"
                                         Classes="Flat Small" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
-                                <Button Content="Needs Revision" Margin="0,0,4,4"
+                                <Button Content="Needs Revision" Margin="0,0,0,0"
                                         Theme="{DynamicResource OutlineButton}"
                                         Command="{Binding RequestRevisionsCommand}"
                                         IsVisible="{Binding CanRequestRevisions}"
                                         IsEnabled="{Binding !IsActionBusy}"
                                         Classes="Flat Small" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
-                                <Button Content="Reject" Margin="0,0,4,4"
+                                <Button Content="Reject" Margin="0,0,0,0"
                                         Theme="{DynamicResource OutlineButton}"
                                         Command="{Binding RejectCommand}"
                                         IsVisible="{Binding CanReject}"
                                         IsEnabled="{Binding !IsActionBusy}"
                                         Classes="Flat Small" Padding="8,4" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
-                                <Button Content="Archive" Margin="0,0,4,4"
+                                <Button Content="Archive" Margin="0,0,0,0"
                                         Theme="{DynamicResource OutlineButton}"
                                         Command="{Binding ArchiveCommand}"
                                         IsVisible="{Binding CanArchive}"

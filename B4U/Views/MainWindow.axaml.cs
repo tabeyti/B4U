@@ -6,6 +6,7 @@ using ReactiveUI.Avalonia;
 using ReactiveUI;
 using System;
 using Avalonia.Input;
+using Avalonia.Platform;
 using Avalonia.VisualTree;
 using B4U.Configurations;
 using B4U.ViewModels;
@@ -196,6 +197,52 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        RestoreSavedWindowPosition();
         Focus();
+    }
+
+    private void RestoreSavedWindowPosition()
+    {
+        if (ViewModel?.LayoutSettings.WindowLayout.Position is not { } savedPosition)
+        {
+            return;
+        }
+
+        // Don't force a position while maximized/fullscreen; let the platform place it.
+        if (WindowState != WindowState.Normal)
+        {
+            return;
+        }
+
+        PixelPoint pixelPoint = savedPosition.GetPixelPoint();
+        if (!IsPointOnAnyScreen(pixelPoint))
+        {
+            return;
+        }
+
+        Position = pixelPoint;
+    }
+
+    private bool IsPointOnAnyScreen(PixelPoint point)
+    {
+        Screens? screens = Screens;
+        if (screens is null)
+        {
+            return true;
+        }
+
+        foreach (Screen screen in screens.All)
+        {
+            PixelRect area = screen.WorkingArea;
+            if (point.X >= area.X
+                && point.X < area.X + area.Width
+                && point.Y >= area.Y
+                && point.Y < area.Y + area.Height)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

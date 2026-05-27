@@ -11,6 +11,13 @@ namespace B4U.Views.Tools.CodeReview;
 
 public partial class CodeReviewFilesChangedView : ReactiveUserControl<CodeReviewDocumentViewModel>
 {
+    private const double MinDrawerHeight = 180;
+    private const double MaxDrawerHeight = 620;
+
+    private bool _isResizingDrawer;
+    private double _resizeStartY;
+    private double _resizeStartHeight;
+
     public CodeReviewFilesChangedView()
     {
         InitializeComponent();
@@ -45,5 +52,44 @@ public partial class CodeReviewFilesChangedView : ReactiveUserControl<CodeReview
     private void OnCommentThreadEditRequested(object? sender, CommentEventArgs e)
     {
         ViewModel?.ThreadsVm.BeginEditComment(e.Comment);
+    }
+
+    private void OnDrawerResizeHandlePressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not InputElement inputElement || FileCommentsDrawer is null)
+        {
+            return;
+        }
+
+        _isResizingDrawer = true;
+        _resizeStartY = e.GetPosition(this).Y;
+        _resizeStartHeight = FileCommentsDrawer.Height;
+        e.Pointer.Capture(inputElement);
+        e.Handled = true;
+    }
+
+    private void OnDrawerResizeHandleMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_isResizingDrawer || FileCommentsDrawer is null)
+        {
+            return;
+        }
+
+        double currentY = e.GetPosition(this).Y;
+        double deltaY = _resizeStartY - currentY;
+        double targetHeight = _resizeStartHeight + deltaY;
+        FileCommentsDrawer.Height = double.Clamp(targetHeight, MinDrawerHeight, MaxDrawerHeight);
+        e.Handled = true;
+    }
+
+    private void OnDrawerResizeHandleReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (sender is InputElement)
+        {
+            e.Pointer.Capture(null);
+        }
+
+        _isResizingDrawer = false;
+        e.Handled = true;
     }
 }
