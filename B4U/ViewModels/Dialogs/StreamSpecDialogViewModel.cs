@@ -5,6 +5,7 @@ using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 using System;
+using System.Reactive;
 using System.Threading.Tasks;
 
 namespace B4U.ViewModels.Dialogs;
@@ -34,6 +35,11 @@ public partial class StreamSpecDialogViewModel : DialogViewModelBase
             _ => $"Edit Stream Spec: {spec.Stream}"
         };
         PrimaryActionText = mode == StreamSpecDialogMode.Create ? "Create" : "Save";
+        bool startsInReadOnly = mode == StreamSpecDialogMode.ReadOnly;
+        IsReadOnly = startsInReadOnly;
+        IsEditable = !startsInReadOnly;
+        CanEnterEditMode = startsInReadOnly;
+        EditCommand = ReactiveCommand.Create(EnterEditMode, this.WhenAnyValue(vm => vm.CanEnterEditMode));
 
         Stream = spec.Stream;
         Name = spec.Name;
@@ -62,10 +68,12 @@ public partial class StreamSpecDialogViewModel : DialogViewModelBase
 
     public StreamSpecRecord Spec { get; }
     public StreamSpecDialogMode Mode { get; }
-    public bool IsReadOnly => Mode == StreamSpecDialogMode.ReadOnly;
-    public bool IsEditable => !IsReadOnly;
+    public ReactiveCommand<Unit, Unit> EditCommand { get; }
     public string PrimaryActionText { get; }
     public string Title { get; }
+    [Reactive] private bool _isReadOnly;
+    [Reactive] private bool _isEditable;
+    [Reactive] private bool _canEnterEditMode;
 
     [Reactive] private string _stream = string.Empty;
     [Reactive] private string _name = string.Empty;
@@ -82,6 +90,14 @@ public partial class StreamSpecDialogViewModel : DialogViewModelBase
     [Reactive] private string _componentsText = string.Empty;
     [Reactive] private string _rawSpecText = string.Empty;
     [Reactive] private string _validationMessage = string.Empty;
+
+    private void EnterEditMode()
+    {
+        IsReadOnly = false;
+        IsEditable = true;
+        CanEnterEditMode = false;
+        ValidationMessage = string.Empty;
+    }
 
     public StreamSpecRecord BuildWorkingSpec()
     {

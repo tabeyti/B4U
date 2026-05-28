@@ -190,8 +190,7 @@
                                              Content="{Binding}">
                                     <nodify:Node.ContentTemplate>
                                         <DataTemplate x:DataType="vm:Tools.Streams.StreamGraphNodeViewModel">
-                                            <Border Padding="{DynamicResource AppVar.Thickness.Tight}"
-                                                    ContextRequested="OnStreamGraphNodeContextRequested">
+                                            <Border Padding="{DynamicResource AppVar.Thickness.Tight}">
                                                 <Grid RowDefinitions="Auto,Auto,Auto,Auto"
                                                       ColumnDefinitions="Auto,*,Auto"
                                                       RowSpacing="{DynamicResource AppVar.Spacing.ExtraTight}"

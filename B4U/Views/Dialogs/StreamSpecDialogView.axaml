@@ -141,18 +141,25 @@
             </TabControl>
         </Border>
 
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" Margin="0,8,0,0">
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,8,0,0">
             <TextBlock Grid.Column="0"
                        Text="{Binding ValidationMessage}"
                        Foreground="{DynamicResource AppBrush.Warning}"
                        VerticalAlignment="Center"/>
             <Button Grid.Column="1"
+                    Content="Edit"
+                    Command="{Binding EditCommand}"
+                    Margin="0,0,8,0"
+                    MinWidth="90"
+                    Classes="Secondary"
+                    IsVisible="{Binding CanEnterEditMode}"/>
+            <Button Grid.Column="2"
                     Content="Cancel"
                     Command="{Binding CancelCommand}"
                     Margin="0,0,8,0"
                     MinWidth="90"
                     Classes="Tertiary"/>
-            <Button Grid.Column="2"
+            <Button Grid.Column="3"
                     Content="{Binding PrimaryActionText}"
                     Command="{Binding OKCommand}"
                     MinWidth="90"
