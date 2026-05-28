@@ -117,6 +117,11 @@ namespace B4U.Configuration
         public OnboardingSettings Onboarding { get; set; } = new();
 
         /// <summary>
+        /// Settings for stream workspace switching behavior.
+        /// </summary>
+        public StreamWorkspaceSettings StreamWorkspaces { get; set; } = new();
+
+        /// <summary>
         /// Diagnostics settings for native Perforce command execution.
         /// </summary>
         public NativeLoggingSettings NativeLogging { get; set; } = new();
@@ -227,6 +232,7 @@ namespace B4U.Configuration
             TopBarAnimation = userSettings.TopBarAnimation?.Clone() ?? new TopBarAnimationSettings();
             SystemTray = userSettings.SystemTray?.Clone() ?? new SystemTraySettings();
             Onboarding = userSettings.Onboarding?.Clone() ?? new OnboardingSettings();
+            StreamWorkspaces = userSettings.StreamWorkspaces ?? new StreamWorkspaceSettings();
             NativeLogging = userSettings.NativeLogging?.Clone() ?? new NativeLoggingSettings();
             ContextMenus = userSettings.ContextMenus?.Clone() ?? new ContextMenuSettings();
         }

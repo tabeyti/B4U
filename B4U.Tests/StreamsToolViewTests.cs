@@ -113,6 +113,11 @@ public sealed class StreamsToolViewTests
             return Task.FromResult<IReadOnlyList<OpenedStreamSpecRecord>>([]);
         }
 
+        public Task<IstatRecord?> GetIntegrationStatusAsync(string stream, StreamGraphHintScope scope, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IstatRecord?>(null);
+        }
+
         public Task<string?> SwitchStreamAsync(StreamSwitchRequest request, CancellationToken cancellationToken = default)
         {
             return Task.FromResult<string?>("switched");

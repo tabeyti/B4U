@@ -15,4 +15,6 @@ public interface IStreamService
     Task<SpecSaveResult> SaveStreamSpecAsync(StreamSpecRecord spec, bool force = false, CancellationToken cancellationToken = default);
     Task<StreamCommandResult> CheckOutCurrentStreamSpecAsync(string? changeId = null, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<OpenedStreamSpecRecord>> GetOpenedStreamSpecsAsync(string? changeId = null, CancellationToken cancellationToken = default);
+    Task<IstatRecord?> GetIntegrationStatusAsync(string stream, StreamGraphHintScope scope, CancellationToken cancellationToken = default);
+    Task<string?> SwitchStreamAsync(StreamSwitchRequest request, CancellationToken cancellationToken = default);
 }

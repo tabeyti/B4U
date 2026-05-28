@@ -178,3 +178,5 @@ B4U.Seeding/seedsettings.json
 site/
 native/perforce_native.dll
 native/perforce_native.pdb
+
+B4U.Seeding/.b4u-seeding/

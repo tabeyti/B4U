@@ -61,4 +61,40 @@ public sealed class StreamGraphLayoutServiceTests
         Assert.Equal(1, positions["//Depot/dev"].Depth);
         Assert.Equal(2, positions["//Depot/task"].Depth);
     }
+
+    [Fact]
+    public void ComputeLayout_SeparatesSiblingsInSameBand()
+    {
+        var streams = new[]
+        {
+            new StreamRecord { Stream = "//Depot/main", Parent = "none", Type = "mainline" },
+            new StreamRecord { Stream = "//Depot/dev-a", Parent = "//Depot/main", Type = "development" },
+            new StreamRecord { Stream = "//Depot/dev-b", Parent = "//Depot/main", Type = "development" }
+        };
+
+        var sut = new StreamGraphLayoutService();
+
+        IReadOnlyDictionary<string, B4U.Models.Streams.StreamGraphLayoutPosition> positions = sut.ComputeLayout(streams);
+
+        Assert.NotEqual(positions["//Depot/dev-a"].Y, positions["//Depot/dev-b"].Y);
+    }
+
+    [Fact]
+    public void BuildEdges_ReturnsOnlyVisibleParentChildEdges()
+    {
+        var streams = new[]
+        {
+            new StreamRecord { Stream = "//Depot/main", Parent = "none", Type = "mainline" },
+            new StreamRecord { Stream = "//Depot/dev", Parent = "//Depot/main", Type = "development" },
+            new StreamRecord { Stream = "//Other/release", Parent = "//Other/main", Type = "release" }
+        };
+
+        var sut = new StreamGraphLayoutService();
+
+        IReadOnlyList<B4U.Models.Streams.StreamGraphEdge> edges = sut.BuildEdges(streams);
+
+        B4U.Models.Streams.StreamGraphEdge edge = Assert.Single(edges);
+        Assert.Equal("//Depot/main", edge.ParentStream);
+        Assert.Equal("//Depot/dev", edge.ChildStream);
+    }
 }

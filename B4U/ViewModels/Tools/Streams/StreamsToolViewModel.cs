@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
+using Avalonia.Controls.Templates;
+using Avalonia.Media;
 using B4U.Common;
 using B4U.Configuration;
 using B4U.Models.Streams;
@@ -43,6 +45,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     public ObservableCollection<StreamRecord> DisplayableStreams { get; } = [];
     public ObservableCollection<StreamTreeItemViewModel> StreamRoots { get; } = [];
     public ObservableCollection<StreamGraphNodeViewModel> GraphNodes { get; } = [];
+    public ObservableCollection<StreamGraphEdgeViewModel> GraphEdges { get; } = [];
 
     public FlatTreeDataGridSource<StreamRecord> ListSource { get; }
     public HierarchicalTreeDataGridSource<StreamTreeItemViewModel> TreeSource { get; }
@@ -60,7 +63,13 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     [Reactive] private bool _showDeleted;
     [Reactive] private bool _showUnloadedTaskStreams;
     [Reactive] private int _maxResults = 1000;
+    [Reactive] private bool _canWorkInSelectedStream;
     [Reactive] private string _resultTotals = string.Empty;
+    [Reactive] private StreamGraphNodeViewModel? _selectedGraphNode;
+    [Reactive] private string _selectedStreamHintText = "Select a stream to query merge/copy hints.";
+    [Reactive] private bool _isLoadingStreamHints;
+    [Reactive] private double _graphNodeWidth = StreamGraphNodeViewModel.NodeWidth;
+    private int _hintLoadVersion;
 
     public StreamsToolViewModel(
         ILogger logger,
@@ -112,6 +121,29 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         this.WhenAnyValue(vm => vm.IsTreeMode)
             .Subscribe(treeMode => CurrentSource = treeMode ? TreeSource : ListSource);
 
+        this.WhenAnyValue(vm => vm.SelectedGraphNode)
+            .Subscribe(node =>
+            {
+                ApplyGraphSelection(node);
+                _ = LoadSelectedStreamHintsAsync(node?.Stream);
+            });
+
+        this.WhenAnyValue(vm => vm.GraphNodeWidth)
+            .Subscribe(width =>
+            {
+                double clamped = Math.Clamp(width, 200d, 360d);
+                if (Math.Abs(clamped - width) > 0.1d)
+                {
+                    GraphNodeWidth = clamped;
+                    return;
+                }
+
+                for (int i = 0; i < GraphNodes.Count; i++)
+                {
+                    GraphNodes[i].Width = clamped;
+                }
+            });
+
         Observable.Merge(
                 this.WhenAnyValue(vm => vm.DepotFilter).Select(_ => 0),
                 this.WhenAnyValue(vm => vm.MainlineFilter).Select(_ => 0),
@@ -148,6 +180,15 @@ public partial class StreamsToolViewModel : ToolViewModelBase
             IsLoading = true;
             StreamQuery query = BuildQuery();
             IReadOnlyList<StreamRecord> streams = await _streamService.GetStreamsAsync(query);
+            string currentStream = _appState.UserInfo.ClientStream ?? string.Empty;
+            foreach (StreamRecord stream in streams)
+            {
+                stream.IsCurrentWorkspaceStream = string.Equals(
+                    stream.Stream,
+                    currentStream,
+                    StringComparison.OrdinalIgnoreCase);
+            }
+
             AllStreams.Clear();
             AllStreams.AddRange(streams);
             RefreshDisplay();
@@ -543,6 +584,9 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         DisplayableStreams.Clear();
         StreamRoots.Clear();
         GraphNodes.Clear();
+        GraphEdges.Clear();
+        SelectedGraphNode = null;
+        SelectedStreamHintText = "Select a stream to query merge/copy hints.";
         SelectedStream = null;
         _appState.ActiveStreamRecord = null;
         _appState.ActiveStreamPath = null;
@@ -563,6 +607,25 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         {
             Columns =
             {
+                new TemplateColumn<StreamRecord>(
+                    string.Empty,
+                    new FuncDataTemplate<StreamRecord>((record, _) =>
+                    {
+                        if (record?.IsCurrentWorkspaceStream != true)
+                        {
+                            return null;
+                        }
+
+                        var icon = new Optris.Icons.Avalonia.Icon
+                        {
+                            Value = ThemeResourceResolver.ResolveIcon(AppIconKeys.StatusApproved),
+                            Foreground = ThemeResourceResolver.ResolveBrush("AppBrush.Success", new SolidColorBrush(Color.FromRgb(0x4A, 0x90, 0xE2), 0.85)),
+                            FontSize = ThemeResourceResolver.ResolveDouble(AppVarKeys.FontSizeH6, 14)
+                        };
+                        icon.Classes.Add("Success");
+                        return icon;
+                    }),
+                    width: new GridLength(32)),
                 new TextColumn<StreamRecord, string>("Stream", x => x.Stream, width: new GridLength(2, GridUnitType.Star)),
                 new TextColumn<StreamRecord, string>("Type", x => x.Type, width: new GridLength(120)),
                 new TextColumn<StreamRecord, string>("Parent", x => x.Parent, width: new GridLength(2, GridUnitType.Star)),
@@ -578,6 +641,25 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         {
             Columns =
             {
+                new TemplateColumn<StreamTreeItemViewModel>(
+                    string.Empty,
+                    new FuncDataTemplate<StreamTreeItemViewModel>((item, _) =>
+                    {
+                        if (item?.Record.IsCurrentWorkspaceStream != true)
+                        {
+                            return null;
+                        }
+
+                        var icon = new Optris.Icons.Avalonia.Icon
+                        {
+                            Value = ThemeResourceResolver.ResolveIcon(AppIconKeys.StatusApproved),
+                            Foreground = ThemeResourceResolver.ResolveBrush("AppBrush.Success", new SolidColorBrush(Color.FromRgb(0x4A, 0x90, 0xE2), 0.85)),
+                            FontSize = ThemeResourceResolver.ResolveDouble(AppVarKeys.FontSizeH6, 14)
+                        };
+                        icon.Classes.Add("Success");
+                        return icon;
+                    }),
+                    width: new GridLength(32)),
                 new HierarchicalExpanderColumn<StreamTreeItemViewModel>(
                     new TextColumn<StreamTreeItemViewModel, string>("Stream", x => x.Stream, width: new GridLength(2, GridUnitType.Star)),
                     x => x.Children,
@@ -597,7 +679,10 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         DisplayableStreams.Clear();
         DisplayableStreams.AddRange(AllStreams.Where(PassesClientFilters));
         RebuildTree();
-        BuildGraphNodes(SelectedStream);
+        if (IsGraphMode)
+        {
+            BuildGraphNodes(SelectedStream);
+        }
         ResultTotals = IsGraphMode
             ? $"{GraphNodes.Count} / {AllStreams.Count}"
             : $"{(IsTreeMode ? StreamRoots.Count : DisplayableStreams.Count)} / {AllStreams.Count}";
@@ -695,6 +780,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     private void SetSelectedStream(StreamRecord? stream)
     {
         SelectedStream = stream;
+        CanWorkInSelectedStream = stream is not null && !stream.IsCurrentWorkspaceStream;
         _appState.ActiveStreamRecord = stream;
         _appState.ActiveStreamPath = stream?.Stream;
         if (IsGraphMode)
@@ -703,8 +789,48 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         }
     }
 
+    private void ApplyGraphSelection(StreamGraphNodeViewModel? node)
+    {
+        for (int i = 0; i < GraphNodes.Count; i++)
+        {
+            StreamGraphNodeViewModel graphNode = GraphNodes[i];
+            bool related = node == null || graphNode == node || IsGraphNodeRelated(graphNode, node);
+            graphNode.Opacity = node == null || related ? 1d : 0.25d;
+        }
+
+        for (int i = 0; i < GraphEdges.Count; i++)
+        {
+            StreamGraphEdgeViewModel edge = GraphEdges[i];
+            edge.SetHighlightState(node != null && edge.IsRelatedTo(node), node != null);
+        }
+
+        if (node != null && !ReferenceEquals(SelectedStream, node.Stream))
+        {
+            SelectedStream = node.Stream;
+            CanWorkInSelectedStream = !node.Stream.IsCurrentWorkspaceStream;
+            _appState.ActiveStreamRecord = node.Stream;
+            _appState.ActiveStreamPath = node.Stream.Stream;
+        }
+    }
+
+    private bool IsGraphNodeRelated(StreamGraphNodeViewModel graphNode, StreamGraphNodeViewModel selected)
+    {
+        for (int i = 0; i < GraphEdges.Count; i++)
+        {
+            StreamGraphEdgeViewModel edge = GraphEdges[i];
+            if ((edge.ParentNode == selected && edge.ChildNode == graphNode)
+                || (edge.ChildNode == selected && edge.ParentNode == graphNode))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void BuildGraphNodes(StreamRecord? focus)
     {
+        GraphEdges.Clear();
         GraphNodes.Clear();
         IReadOnlyList<StreamRecord> source = DisplayableStreams;
         if (source.Count == 0)
@@ -724,15 +850,125 @@ public partial class StreamsToolViewModel : ToolViewModelBase
 
         IReadOnlyDictionary<string, StreamGraphLayoutPosition> layout =
             _streamGraphLayoutService.ComputeLayout(graphStreams, focus?.Stream);
+        var nodesByPath = new Dictionary<string, StreamGraphNodeViewModel>(StringComparer.OrdinalIgnoreCase);
 
         foreach (StreamRecord stream in graphStreams.OrderBy(s => s.Stream, StringComparer.OrdinalIgnoreCase))
         {
             if (layout.TryGetValue(stream.Stream, out StreamGraphLayoutPosition pos))
             {
                 bool isContextOnly = !DisplayableStreams.Any(s => string.Equals(s.Stream, stream.Stream, StringComparison.OrdinalIgnoreCase));
-                GraphNodes.Add(new StreamGraphNodeViewModel(stream, pos.X, pos.Y, isContextOnly));
+                var node = new StreamGraphNodeViewModel(stream, pos.X, pos.Y, isContextOnly);
+                node.Width = GraphNodeWidth;
+                GraphNodes.Add(node);
+                nodesByPath[stream.Stream] = node;
+                if (focus is not null && string.Equals(stream.Stream, focus.Stream, StringComparison.OrdinalIgnoreCase))
+                {
+                    SelectedGraphNode = node;
+                }
             }
         }
+
+        IReadOnlyList<StreamGraphEdge> edges = _streamGraphLayoutService.BuildEdges(graphStreams);
+        for (int i = 0; i < edges.Count; i++)
+        {
+            StreamGraphEdge edge = edges[i];
+            if (nodesByPath.TryGetValue(edge.ParentStream, out StreamGraphNodeViewModel? parentNode)
+                && nodesByPath.TryGetValue(edge.ChildStream, out StreamGraphNodeViewModel? childNode))
+            {
+                GraphEdges.Add(new StreamGraphEdgeViewModel(edge, parentNode, childNode));
+            }
+        }
+
+        if (focus is null)
+        {
+            SelectedGraphNode = GraphNodes.FirstOrDefault();
+        }
+        else if (SelectedGraphNode is null || !string.Equals(SelectedGraphNode.Path, focus.Stream, StringComparison.OrdinalIgnoreCase))
+        {
+            SelectedGraphNode = GraphNodes.FirstOrDefault(node => string.Equals(node.Path, focus.Stream, StringComparison.OrdinalIgnoreCase));
+        }
+
+        ApplyGraphSelection(SelectedGraphNode);
+    }
+
+    private async Task LoadSelectedStreamHintsAsync(StreamRecord? stream)
+    {
+        int version = Interlocked.Increment(ref _hintLoadVersion);
+        if (stream is null || string.IsNullOrWhiteSpace(stream.Stream))
+        {
+            SelectedStreamHintText = "Select a stream to query merge/copy hints.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(stream.Parent) || string.Equals(stream.Parent, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            SelectedStreamHintText = "Mainline stream has no parent integration hints.";
+            return;
+        }
+
+        try
+        {
+            IsLoadingStreamHints = true;
+            IstatRecord? status = await _streamService.GetIntegrationStatusAsync(
+                stream.Stream,
+                StreamGraphHintScope.FilesAndSpec);
+            if (version != Volatile.Read(ref _hintLoadVersion))
+            {
+                return;
+            }
+
+            SelectedStreamHintText = status is null
+                ? "No merge/copy hint status returned."
+                : BuildHintText(status);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to load stream graph hint status for {Stream}", stream.Stream);
+            if (version == Volatile.Read(ref _hintLoadVersion))
+            {
+                SelectedStreamHintText = "Failed to load merge/copy hints.";
+            }
+        }
+        finally
+        {
+            if (version == Volatile.Read(ref _hintLoadVersion))
+            {
+                IsLoadingStreamHints = false;
+            }
+        }
+    }
+
+    private static string BuildHintText(IstatRecord status)
+    {
+        var actions = new List<string>();
+        if (status.CanMergeFromParent)
+        {
+            actions.Add("merge down available");
+        }
+
+        if (status.CanCopyFromParent)
+        {
+            actions.Add("copy down available");
+        }
+
+        if (status.CanMergeToParent)
+        {
+            actions.Add("merge up available");
+        }
+
+        if (status.CanCopyToParent)
+        {
+            actions.Add("copy up available");
+        }
+
+        if (status.ResolveStatus is not null)
+        {
+            actions.Add("resolve needed");
+        }
+
+        return actions.Count == 0
+            ? "No pending merge/copy action reported."
+            : string.Join(", ", actions);
     }
 
     private HashSet<string> BuildFocusContext(string focusStream)

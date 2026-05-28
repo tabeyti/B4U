@@ -113,4 +113,38 @@ public sealed class StreamService : IStreamService
             return [];
         }
     }
+
+    /// <inheritdoc />
+    public async Task<IstatRecord?> GetIntegrationStatusAsync(
+        string stream,
+        StreamGraphHintScope scope,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _perforceService.IstatAsync(stream, scope, allDirections: true, reverse: false, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to load stream integration status for {Stream}", stream);
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> SwitchStreamAsync(
+        StreamSwitchRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _perforceService.SwitchStreamAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to switch stream to {Stream}", request.Stream);
+            return ex.Message;
+        }
+    }
 }

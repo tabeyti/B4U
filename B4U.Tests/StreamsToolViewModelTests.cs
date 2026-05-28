@@ -101,6 +101,63 @@ public sealed class StreamsToolViewModelTests
         Assert.Equal("//Ace/main", appState.ActiveStreamRecord?.Stream);
     }
 
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task ShowInStreamGraph_BuildsNodifyGraphAndLoadsSelectedHints()
+    {
+        var service = new FakeStreamService
+        {
+            Streams =
+            [
+                new StreamRecord { Stream = "//Ace/main", Parent = "none", Type = "mainline", Name = "Main", Owner = "alice" },
+                new StreamRecord { Stream = "//Ace/dev", Parent = "//Ace/main", Type = "development", Name = "Dev", Owner = "bob" },
+                new StreamRecord { Stream = "//Ace/task", Parent = "//Ace/dev", Type = "task", Name = "Task", Owner = "bob" }
+            ],
+            Status = new IstatRecord
+            {
+                Stream = "//Ace/dev",
+                Parent = "//Ace/main",
+                FromParentMergeStatus = string.Empty,
+                ToParentCopyStatus = string.Empty
+            }
+        };
+        AppState appState = new();
+        StreamsToolViewModel vm = CreateViewModel(service, appState);
+
+        await vm.RefreshCommand.Execute().ToTask();
+        await vm.ShowInStreamGraphCommand.Execute(service.Streams[1]).ToTask();
+
+        Assert.True(vm.IsGraphMode);
+        Assert.Equal(3, vm.GraphNodes.Count);
+        Assert.Equal(2, vm.GraphEdges.Count);
+        Assert.Equal("//Ace/dev", vm.SelectedGraphNode?.Path);
+        Assert.Equal("//Ace/dev", appState.ActiveStreamPath);
+        Assert.Equal("//Ace/dev", service.LastStatusStream);
+        Assert.Contains("merge down", vm.SelectedStreamHintText);
+        Assert.Contains("copy up", vm.SelectedStreamHintText);
+    }
+
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task SelectingGraphNode_SyncsActiveStream()
+    {
+        var service = new FakeStreamService
+        {
+            Streams =
+            [
+                new StreamRecord { Stream = "//Ace/main", Parent = "none", Type = "mainline", Name = "Main", Owner = "alice" },
+                new StreamRecord { Stream = "//Ace/dev", Parent = "//Ace/main", Type = "development", Name = "Dev", Owner = "bob" }
+            ]
+        };
+        AppState appState = new();
+        StreamsToolViewModel vm = CreateViewModel(service, appState);
+
+        await vm.RefreshCommand.Execute().ToTask();
+        await vm.ToggleGraphModeCommand.Execute().ToTask();
+        vm.SelectedGraphNode = vm.GraphNodes.Single(node => node.Path == "//Ace/dev");
+
+        Assert.Equal("//Ace/dev", vm.SelectedStream?.Stream);
+        Assert.Equal("//Ace/dev", appState.ActiveStreamPath);
+    }
+
     private static StreamsToolViewModel CreateViewModel(FakeStreamService streamService, AppState? appState = null)
     {
         var logger = new LoggerConfiguration().CreateLogger();
@@ -128,7 +185,10 @@ public sealed class StreamsToolViewModelTests
     private sealed class FakeStreamService : IStreamService
     {
         public IReadOnlyList<StreamRecord> Streams { get; set; } = [];
+        public IstatRecord? Status { get; set; }
         public StreamQuery? LastQuery { get; private set; }
+        public string? LastStatusStream { get; private set; }
+        public StreamGraphHintScope? LastStatusScope { get; private set; }
 
         public Task<IReadOnlyList<StreamRecord>> GetStreamsAsync(
             StreamQuery query,
@@ -156,6 +216,13 @@ public sealed class StreamsToolViewModelTests
         public Task<IReadOnlyList<OpenedStreamSpecRecord>> GetOpenedStreamSpecsAsync(string? changeId = null, CancellationToken cancellationToken = default)
         {
             return Task.FromResult<IReadOnlyList<OpenedStreamSpecRecord>>([]);
+        }
+
+        public Task<IstatRecord?> GetIntegrationStatusAsync(string stream, StreamGraphHintScope scope, CancellationToken cancellationToken = default)
+        {
+            LastStatusStream = stream;
+            LastStatusScope = scope;
+            return Task.FromResult(Status);
         }
 
         public Task<string?> SwitchStreamAsync(StreamSwitchRequest request, CancellationToken cancellationToken = default)

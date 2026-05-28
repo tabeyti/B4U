@@ -163,4 +163,12 @@
     <x:String x:Key="AppIcon.Graph.Fit">mdi-fit-to-screen</x:String>
     <x:String x:Key="AppIcon.Graph.Focus">mdi-image-filter-center-focus</x:String>
     <x:String x:Key="AppIcon.Graph.Reset">mdi-restore</x:String>
+    <x:String x:Key="AppIcon.Stream.Type.Mainline">mdi-source-branch</x:String>
+    <x:String x:Key="AppIcon.Stream.Type.Release">mdi-package-variant-closed</x:String>
+    <x:String x:Key="AppIcon.Stream.Type.Development">mdi-cube-outline</x:String>
+    <x:String x:Key="AppIcon.Stream.Type.Virtual">mdi-layers-outline</x:String>
+    <x:String x:Key="AppIcon.Stream.Type.Task">mdi-checkbox-marked-outline</x:String>
+    <x:String x:Key="AppIcon.Stream.Type.Sparse">mdi-filter-variant</x:String>
+    <x:String x:Key="AppIcon.Stream.Type.User">mdi-account</x:String>
+    <x:String x:Key="AppIcon.Stream.CurrentWorkspace">mdi-monitor</x:String>
 </ResourceDictionary>

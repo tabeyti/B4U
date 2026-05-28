@@ -1,5 +1,6 @@
 using Avalonia.Data.Converters;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using B4U.Core.Extensions;
@@ -77,5 +78,30 @@ public sealed class DurationMillisToStringConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         return Avalonia.Data.BindingOperations.DoNothing;
+    }
+}
+
+/// <summary>
+/// Converts a duration and an external refresh tick to display text.
+/// The tick value is ignored but forces the binding to re-evaluate.
+/// </summary>
+public sealed class DurationWithRefreshConverter : IMultiValueConverter
+{
+    public static readonly DurationWithRefreshConverter Instance = new();
+
+    public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (values.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        return values[0] switch
+        {
+            long ms => ms.MillisToString(),
+            int ms => ((long)ms).MillisToString(),
+            TimeSpan duration => ((long)duration.TotalMilliseconds).MillisToString(),
+            _ => string.Empty
+        };
     }
 }

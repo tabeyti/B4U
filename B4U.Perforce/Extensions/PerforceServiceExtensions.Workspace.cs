@@ -59,6 +59,44 @@ public static partial class PerforceServiceExtensions
         return results;
     }
 
+    public static async Task<IReadOnlyList<WorkspaceRecord>> StreamWorkspacesAsync(
+        this PerforceService svc,
+        string stream,
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(StreamWorkspacesAsync));
+        if (string.IsNullOrWhiteSpace(stream))
+        {
+            return [];
+        }
+
+        string? output = await svc.RunAsync("clients", "-S", stream).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return [];
+        }
+
+        try
+        {
+            var results = new List<WorkspaceRecord>();
+            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                WorkspaceRecord? rec = JsonSerializer.Deserialize<WorkspaceRecord>(line, svc.SerializerOptions);
+                if (rec != null)
+                {
+                    results.Add(rec);
+                }
+            }
+
+            return results;
+        }
+        catch (Exception ex)
+        {
+            svc.Logger.Error(ex, "Error deserializing stream workspace records for {Stream}", stream);
+            return [];
+        }
+    }
+
     /// <summary>
     /// Gets full workspace spec for the provided workspace name using "p4 client -o".
     /// </summary>

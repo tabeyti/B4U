@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using B4U.Models.Streams;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
@@ -8,10 +9,11 @@ namespace B4U.Services.Tools;
 
 public sealed class StreamGraphLayoutService : IStreamGraphLayoutService
 {
-    private const double OriginX = 56;
-    private const double OriginY = 72;
-    private const double ColumnWidth = 260;
-    private const double BandHeight = 150;
+    private const double OriginX = 72;
+    private const double OriginY = 96;
+    private const double ColumnWidth = 320;
+    private const double BandHeight = 190;
+    private const double SiblingOffset = 132;
 
     public IReadOnlyDictionary<string, StreamGraphLayoutPosition> ComputeLayout(
         IReadOnlyList<StreamRecord> streams,
@@ -29,17 +31,72 @@ public sealed class StreamGraphLayoutService : IStreamGraphLayoutService
             streamByPath[stream.Stream] = stream;
         }
 
-        Dictionary<string, StreamGraphLayoutPosition> positions = new(streamByPath.Count, StringComparer.OrdinalIgnoreCase);
+        var layoutInputs = new List<(string StreamPath, StreamRecord Stream, int Depth, int Band)>(streamByPath.Count);
         foreach ((string streamPath, StreamRecord stream) in streamByPath)
         {
             int depth = ComputeDepth(stream, streamByPath);
             int band = ComputeBand(stream, streamByPath);
-            double x = OriginX + (depth * ColumnWidth);
-            double y = OriginY + ((band + 2) * BandHeight);
-            positions[streamPath] = new StreamGraphLayoutPosition(x, y, depth, band);
+            layoutInputs.Add((streamPath, stream, depth, band));
+        }
+
+        Dictionary<string, StreamGraphLayoutPosition> positions = new(streamByPath.Count, StringComparer.OrdinalIgnoreCase);
+        var grouped = layoutInputs
+            .GroupBy(item => (item.Depth, item.Band))
+            .OrderBy(group => group.Key.Depth)
+            .ThenBy(group => group.Key.Band);
+        foreach (var group in grouped)
+        {
+            List<(string StreamPath, StreamRecord Stream, int Depth, int Band)> items = group
+                .OrderBy(item => GetSiblingSortKey(item.Stream), StringComparer.OrdinalIgnoreCase)
+                .ThenBy(item => item.StreamPath, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            double centerOffset = (items.Count - 1) * SiblingOffset / 2d;
+            for (int i = 0; i < items.Count; i++)
+            {
+                (string streamPath, _, int depth, int band) = items[i];
+                double x = OriginX + (depth * ColumnWidth);
+                double y = OriginY + ((band + 2) * BandHeight) + (i * SiblingOffset) - centerOffset;
+                positions[streamPath] = new StreamGraphLayoutPosition(x, y, depth, band);
+            }
         }
 
         return positions;
+    }
+
+    public IReadOnlyList<StreamGraphEdge> BuildEdges(IReadOnlyList<StreamRecord> streams)
+    {
+        var streamPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < streams.Count; i++)
+        {
+            if (!string.IsNullOrWhiteSpace(streams[i].Stream))
+            {
+                streamPaths.Add(streams[i].Stream);
+            }
+        }
+
+        var edges = new List<StreamGraphEdge>();
+        for (int i = 0; i < streams.Count; i++)
+        {
+            StreamRecord stream = streams[i];
+            if (string.IsNullOrWhiteSpace(stream.Stream)
+                || string.IsNullOrWhiteSpace(stream.Parent)
+                || string.Equals(stream.Parent, "none", StringComparison.OrdinalIgnoreCase)
+                || !streamPaths.Contains(stream.Parent))
+            {
+                continue;
+            }
+
+            edges.Add(new StreamGraphEdge(stream.Parent, stream.Stream));
+        }
+
+        edges.Sort((left, right) =>
+        {
+            int parent = string.Compare(left.ParentStream, right.ParentStream, StringComparison.OrdinalIgnoreCase);
+            return parent != 0
+                ? parent
+                : string.Compare(left.ChildStream, right.ChildStream, StringComparison.OrdinalIgnoreCase);
+        });
+        return edges;
     }
 
     private static int ComputeDepth(StreamRecord stream, IReadOnlyDictionary<string, StreamRecord> streamByPath)
@@ -89,5 +146,12 @@ public sealed class StreamGraphLayoutService : IStreamGraphLayoutService
         }
 
         return 0;
+    }
+
+    private static string GetSiblingSortKey(StreamRecord stream)
+    {
+        return string.IsNullOrWhiteSpace(stream.Parent)
+            ? stream.Stream
+            : $"{stream.Parent}/{stream.Stream}";
     }
 }

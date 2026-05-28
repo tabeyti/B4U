@@ -9,4 +9,6 @@ public interface IStreamGraphLayoutService
     IReadOnlyDictionary<string, StreamGraphLayoutPosition> ComputeLayout(
         IReadOnlyList<StreamRecord> streams,
         string? focusStream = null);
+
+    IReadOnlyList<StreamGraphEdge> BuildEdges(IReadOnlyList<StreamRecord> streams);
 }

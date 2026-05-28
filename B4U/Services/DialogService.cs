@@ -545,15 +545,19 @@ namespace B4U.Services
                 var viewModel = new WorkspaceDetailsDialogViewModel(_logger, _notificationService, workspaceSpec);
                 var options = new DialogOptions
                 {
+                    Mode = DialogMode.None,
+                    Button = DialogButton.None,
                     CanDragMove = true,
-                    IsCloseButtonVisible = true
+                    IsCloseButtonVisible = true,
+                    StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
                 };
 
-                Show<WorkspaceDetailsDialogView, WorkspaceDetailsDialogViewModel>(
+                bool? result = await ShowDialogWithResultAsync<WorkspaceDetailsDialogView, WorkspaceDetailsDialogViewModel, bool?>(
                     viewModel,
-                    options);
+                    options,
+                    vm => vm.Content.EditRequested).ConfigureAwait(false);
 
-                return viewModel.Content.EditRequested;
+                return result == true;
             }
             catch (Exception ex)
             {

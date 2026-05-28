@@ -158,4 +158,12 @@ public static class AppIconKeys
     public const string GraphFit = "AppIcon.Graph.Fit";
     public const string GraphFocus = "AppIcon.Graph.Focus";
     public const string GraphReset = "AppIcon.Graph.Reset";
+    public const string StreamTypeMainline = "AppIcon.Stream.Type.Mainline";
+    public const string StreamTypeRelease = "AppIcon.Stream.Type.Release";
+    public const string StreamTypeDevelopment = "AppIcon.Stream.Type.Development";
+    public const string StreamTypeVirtual = "AppIcon.Stream.Type.Virtual";
+    public const string StreamTypeTask = "AppIcon.Stream.Type.Task";
+    public const string StreamTypeSparse = "AppIcon.Stream.Type.Sparse";
+    public const string StreamTypeUser = "AppIcon.Stream.Type.User";
+    public const string StreamCurrentWorkspace = "AppIcon.Stream.CurrentWorkspace";
 }

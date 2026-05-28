@@ -16,4 +16,9 @@ public sealed class StreamRecord
     public string Access { get; set; } = string.Empty;
     public string ParentView { get; set; } = string.Empty;
     public string Path { get; set; } = string.Empty;
+
+    /// <summary>
+    /// True when this stream matches the current workspace stream.
+    /// </summary>
+    public bool IsCurrentWorkspaceStream { get; set; }
 }

@@ -107,6 +107,7 @@ public partial class CommandLogViewModel : ToolViewModelBase
     [Reactive] private bool _isDetailsPanelExpanded = false;
     [Reactive] private bool _isPerforceMode = true;
     [Reactive] private bool _isSwarmMode = false;
+    [Reactive] private long _durationRefreshTick;
 
     public CommandLogViewModel(
         ILogger logger,
@@ -302,15 +303,16 @@ public partial class CommandLogViewModel : ToolViewModelBase
 
     private void RefreshRunningCommandDurations()
     {
+        bool hasRunningEntries = false;
+
         if (IsPerforceMode)
         {
             for (int i = 0; i < VisibleEntries.Count; i++)
             {
                 if (VisibleEntries[i].IsRunning)
                 {
-                    var entry = VisibleEntries[i];
-                    VisibleEntries.RemoveAt(i);
-                    VisibleEntries.Insert(i, entry);
+                    hasRunningEntries = true;
+                    break;
                 }
             }
         }
@@ -320,11 +322,15 @@ public partial class CommandLogViewModel : ToolViewModelBase
             {
                 if (VisibleSwarmEntries[i].IsRunning)
                 {
-                    var entry = VisibleSwarmEntries[i];
-                    VisibleSwarmEntries.RemoveAt(i);
-                    VisibleSwarmEntries.Insert(i, entry);
+                    hasRunningEntries = true;
+                    break;
                 }
             }
+        }
+
+        if (hasRunningEntries)
+        {
+            DurationRefreshTick++;
         }
     }
 
