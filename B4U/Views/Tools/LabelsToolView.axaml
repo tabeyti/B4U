@@ -121,25 +121,22 @@
                             </StackPanel>
                         </TabItem>
                         <TabItem Header="Files">
-                            <Grid RowDefinitions="Auto,*">
-                                <u:ToolBar Grid.Row="0" HorizontalAlignment="Stretch" Orientation="Horizontal">
-                                    <Button Classes="Small"
-                                            Content="Show in Navigator"
-                                            Command="{Binding ShowSelectedFileInNavigatorCommand}" />
-                                    <Button Classes="Small"
-                                            Content="Show in History"
-                                            Command="{Binding ShowSelectedFileInHistoryCommand}" />
-                                    <Button Classes="Small"
-                                            Content="Diff Against Workspace"
-                                            Command="{Binding DiffSelectedFileAgainstWorkspaceCommand}" />
-                                    <Button Classes="Small"
-                                            Content="Copy Depot Path"
-                                            Command="{Binding CopySelectedFileDepotPathCommand}" />
-                                    <Button Classes="Small"
-                                            Content="Copy Revision Spec"
-                                            Command="{Binding CopySelectedFileRevisionSpecCommand}" />
-                                </u:ToolBar>
-                                <ctrls:FlatFileGridControl Grid.Row="1" DataContext="{Binding LabelFilesGrid}">
+                            <Grid>
+                                <ctrls:FlatFileGridControl DataContext="{Binding LabelFilesGrid}">
+                                    <ctrls:FlatFileGridControl.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Show In: Navigator"
+                                                      Command="{Binding $parent[UserControl].((tools:LabelsToolViewModel)DataContext).ShowSelectedFileInNavigatorCommand}"/>
+                                            <MenuItem Header="Show In: History"
+                                                      Command="{Binding $parent[UserControl].((tools:LabelsToolViewModel)DataContext).ShowSelectedFileInHistoryCommand}"/>
+                                            <MenuItem Header="Diff Against Workspace"
+                                                      Command="{Binding $parent[UserControl].((tools:LabelsToolViewModel)DataContext).DiffSelectedFileAgainstWorkspaceCommand}"/>
+                                            <MenuItem Header="Copy Depot Path"
+                                                      Command="{Binding $parent[UserControl].((tools:LabelsToolViewModel)DataContext).CopySelectedFileDepotPathCommand}"/>
+                                            <MenuItem Header="Copy Revision Spec"
+                                                      Command="{Binding $parent[UserControl].((tools:LabelsToolViewModel)DataContext).CopySelectedFileRevisionSpecCommand}"/>
+                                        </ContextMenu>
+                                    </ctrls:FlatFileGridControl.ContextMenu>
                                     <ctrls:FlatFileGridControl.Resources>
                                         <DataTemplate x:Key="LabelFileActionCell" x:DataType="p4r:FilesFileRecord">
                                             <i:Icon Value="{Binding Icon}"
