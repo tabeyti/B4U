@@ -6,6 +6,8 @@
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:ctrls="using:B4U.Controls"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:Interaction="using:Avalonia.Xaml.Interactivity"
              xmlns:nodify="https://miroiu.github.io/nodify"
              mc:Ignorable="d"
              d:DesignWidth="1100"
@@ -105,73 +107,9 @@
                 <TreeDataGrid Source="{Binding CurrentSource}"
                               CanUserSortColumns="True"
                               IsVisible="{Binding !IsGraphMode}">
-                <TreeDataGrid.ContextMenu>
-                    <ContextMenu>
-                        <MenuItem Header="View Stream"
-                                  Tag="streams.view"
-                                  Command="{Binding ViewStreamSpecCommand}"
-                                  CommandParameter="{Binding SelectedStream}">
-                            <MenuItem.Icon>
-                                <i:Icon Value="{DynamicResource AppIcon.Action.ViewDetails}"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem Header="Copy Stream Location"
-                                  Tag="streams.copyPath"
-                                  Command="{Binding CopyStreamLocationCommand}"
-                                  CommandParameter="{Binding SelectedStream}">
-                            <MenuItem.Icon>
-                                <i:Icon Value="{DynamicResource AppIcon.Content.Copy}"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem Header="Work in this Stream"
-                                  Tag="streams.workInStream"
-                                  IsEnabled="{Binding CanWorkInSelectedStream}"
-                                  Command="{Binding WorkInStreamCommand}"
-                                  CommandParameter="{Binding SelectedStream}" />
-                        <MenuItem Header="New Workspace"
-                                  Tag="streams.newWorkspace"
-                                  Command="{Binding NewWorkspaceForStreamCommand}"
-                                  CommandParameter="{Binding SelectedStream}" />
-                        <MenuItem Header="Create New Stream from Selection"
-                                  Tag="streams.createFrom"
-                                  Command="{Binding CreateStreamFromCommand}"
-                                  CommandParameter="{Binding SelectedStream}">
-                            <MenuItem.Icon>
-                                <i:Icon Value="{DynamicResource AppIcon.Add}"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem Header="Edit Stream"
-                                  Tag="streams.edit"
-                                  Command="{Binding EditStreamSpecCommand}"
-                                  CommandParameter="{Binding SelectedStream}">
-                            <MenuItem.Icon>
-                                <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <Separator />
-                        <MenuItem Header="Check Out Stream"
-                                  Tag="streams.checkout"
-                                  Command="{Binding CheckOutStreamCommand}"
-                                  CommandParameter="{Binding SelectedStream}" />
-                        <MenuItem Header="Check Out and Edit Stream"
-                                  Tag="streams.checkoutEdit"
-                                  Command="{Binding CheckOutAndEditStreamCommand}"
-                                  CommandParameter="{Binding SelectedStream}" />
-                        <MenuItem Header="Check Out and Convert Stream to noinherit"
-                                  Tag="streams.checkoutNoInherit"
-                                  Command="{Binding CheckOutAndConvertToNoInheritCommand}"
-                                  CommandParameter="{Binding SelectedStream}" />
-                        <Separator />
-                        <MenuItem Header="Show in Depot Tree"
-                                  Tag="streams.showInDepotTree"
-                                  Command="{Binding ShowInDepotTreeCommand}"
-                                  CommandParameter="{Binding SelectedStream}" />
-                        <MenuItem Header="Show in Stream Graph"
-                                  Tag="streams.showInGraph"
-                                  Command="{Binding ShowInStreamGraphCommand}"
-                                  CommandParameter="{Binding SelectedStream}" />
-                    </ContextMenu>
-                </TreeDataGrid.ContextMenu>
+                <Interaction.Behaviors>
+                    <behav:TreeDataGridStreamContextMenuBehavior/>
+                </Interaction.Behaviors>
                 <TreeDataGrid.Styles>
                     <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
@@ -252,7 +190,8 @@
                                              Content="{Binding}">
                                     <nodify:Node.ContentTemplate>
                                         <DataTemplate x:DataType="vm:Tools.Streams.StreamGraphNodeViewModel">
-                                            <Border Padding="{DynamicResource AppVar.Thickness.Tight}">
+                                            <Border Padding="{DynamicResource AppVar.Thickness.Tight}"
+                                                    ContextRequested="OnStreamGraphNodeContextRequested">
                                                 <Grid RowDefinitions="Auto,Auto,Auto,Auto"
                                                       ColumnDefinitions="Auto,*,Auto"
                                                       RowSpacing="{DynamicResource AppVar.Spacing.ExtraTight}"

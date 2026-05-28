@@ -15,5 +15,6 @@ public static class ContextMenuRegistrations
         SplatRegistrations.RegisterLazySingleton<IFileContextMenuService, FileContextMenuService>();
         SplatRegistrations.RegisterLazySingleton<IChangelistContextMenuService, ChangelistContextMenuService>();
         SplatRegistrations.RegisterLazySingleton<IWorkspaceContextMenuService, WorkspaceContextMenuService>();
+        SplatRegistrations.RegisterLazySingleton<IStreamContextMenuService, StreamContextMenuService>();
     }
 }

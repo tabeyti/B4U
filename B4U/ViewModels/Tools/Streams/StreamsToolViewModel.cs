@@ -789,6 +789,14 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         }
     }
 
+    /// <summary>
+    /// Selects the graph node that should receive context menu commands.
+    /// </summary>
+    public void SelectGraphNodeForContextMenu(StreamGraphNodeViewModel node)
+    {
+        SelectedGraphNode = node;
+    }
+
     private void ApplyGraphSelection(StreamGraphNodeViewModel? node)
     {
         for (int i = 0; i < GraphNodes.Count; i++)
