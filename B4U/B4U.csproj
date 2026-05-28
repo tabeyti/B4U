@@ -10,6 +10,7 @@
         <AssemblyTitle>B4U</AssemblyTitle>
         <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
         <ApplicationManifest>app.manifest</ApplicationManifest>
+        <NoWarn>$(NoWarn);AVLN5001</NoWarn>
     </PropertyGroup>
 
 

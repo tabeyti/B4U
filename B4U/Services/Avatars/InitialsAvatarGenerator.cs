@@ -104,18 +104,17 @@ public static class InitialsAvatarGenerator
         using var textPaint = new SKPaint
         {
             Color = SKColors.White,
-            IsAntialias = true,
-            TextAlign = SKTextAlign.Center,
-            TextSize = size * 0.4f,
-            Typeface = SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold)
+            IsAntialias = true
         };
+        using var textTypeface = SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold);
+        using var textFont = new SKFont(textTypeface, size * 0.4f);
 
         // Center text vertically
         SKRect textBounds = new();
-        textPaint.MeasureText(initials, ref textBounds);
+        textFont.MeasureText(initials, out textBounds, textPaint);
         float y = (size / 2f) - textBounds.MidY;
 
-        canvas.DrawText(initials, size / 2f, y, textPaint);
+        canvas.DrawText(initials, size / 2f, y, SKTextAlign.Center, textFont, textPaint);
 
         // Convert to Avalonia Bitmap
         using SKImage image = surface.Snapshot();

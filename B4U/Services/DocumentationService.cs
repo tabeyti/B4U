@@ -44,6 +44,12 @@ public sealed class DocumentationService : IDocumentationService
             string resolvedTarget = ResolveTarget(target);
             if (TryCreateWebViewUri(resolvedTarget, out Uri? webViewUri))
             {
+                if (webViewUri is null)
+                {
+                    OpenViaShell(resolvedTarget);
+                    return;
+                }
+
                 IDialogService? dialogService = Locator.Current.GetService<IDialogService>();
                 if (dialogService != null)
                 {
@@ -106,12 +112,12 @@ public sealed class DocumentationService : IDocumentationService
 
         if (TryResolveDocSiteTarget(target, out string? docSiteTarget))
         {
-            return docSiteTarget;
+            return docSiteTarget ?? string.Empty;
         }
 
         if (TryResolveBundledDocTarget(target, out string? bundledTarget))
         {
-            return bundledTarget;
+            return bundledTarget ?? string.Empty;
         }
 
         string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
@@ -123,7 +129,7 @@ public sealed class DocumentationService : IDocumentationService
 
         if (TryResolveSourceMarkdownFallback(target, repoRoot, out string? markdownFallback))
         {
-            return markdownFallback;
+            return markdownFallback ?? string.Empty;
         }
 
         return repoTargetPath;

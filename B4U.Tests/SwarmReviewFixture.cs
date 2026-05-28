@@ -55,7 +55,7 @@ internal sealed class SwarmReviewFixture : IAsyncDisposable
         string description = $"B4U Swarm functional review fixture {DateTimeOffset.UtcNow:O}";
         await File.WriteAllTextAsync(localPath, description, TestContext.Current.CancellationToken).ConfigureAwait(false);
 
-        string changeId = await authorContext.PerforceService.CreatePendingChangeAsync(
+        string? changeId = await authorContext.PerforceService.CreatePendingChangeAsync(
             "B4U Swarm functional review fixture",
             TestContext.Current.CancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(changeId))
@@ -64,7 +64,8 @@ internal sealed class SwarmReviewFixture : IAsyncDisposable
             return (null, reason);
         }
 
-        string? addOutput = await authorContext.PerforceService.RunRawAsync("add", ["-c", changeId, localPath]).ConfigureAwait(false);
+        string nonNullChangeId = changeId;
+        string? addOutput = await authorContext.PerforceService.RunRawAsync("add", ["-c", nonNullChangeId, localPath]).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(addOutput))
         {
             reason = "Could not add fixture file to pending changelist.";
@@ -103,7 +104,7 @@ internal sealed class SwarmReviewFixture : IAsyncDisposable
             authorContext,
             description,
             localPath,
-            changeId,
+            nonNullChangeId,
             shelvedFile.DepotFile,
             review.Id), null);
     }

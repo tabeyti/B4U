@@ -89,7 +89,8 @@ public class LayoutService : ILayoutService
             SortOrder = _layoutSettings.Layouts.Count
         };
         layout.GenerateDockLayoutFileName();
-        _dockState.Save(_currentLayout);
+        if (null != _currentLayout)
+            _dockState.Save(_currentLayout);
 
         // If this is set as default, clear default flag from other layouts
         if (isDefault)

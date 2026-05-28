@@ -5,5 +5,7 @@
 
     <!-- Test projects in this repo target one TFM today, but keep future multi-TFM tests sequential. -->
     <TestTfmsInParallel>false</TestTfmsInParallel>
+    <UsedAvaloniaProducts></UsedAvaloniaProducts>
+    <NoWarn>$(NoWarn);NU1900</NoWarn>
   </PropertyGroup>
 </Project>

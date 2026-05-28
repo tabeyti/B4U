@@ -78,7 +78,7 @@ namespace B4U.Services
                 _logger.Debug("Showing modal dialog: {ViewType} with {ViewModelType}", typeof(TView).Name, typeof(TViewModel).Name);
                 
                 // Use ShowCustomModal (not ShowModal) to support IDialogContext for proper close handling. Dawg.
-                await Dialog.ShowCustomModal<TView, TViewModel, object>(viewModel, options: options);
+                await Dialog.ShowCustomAsync<TView, TViewModel, object>(viewModel, options: options);
                 
                 _logger.Debug("Modal dialog closed: {ViewType}", typeof(TView).Name);
             }
@@ -99,7 +99,7 @@ namespace B4U.Services
                 _logger.Debug("Showing modal dialog with result: {ViewType} with {ViewModelType} expecting {ResultType}", 
                     typeof(TView).Name, typeof(TViewModel).Name, typeof(TResult).Name);
                 
-                var result = await Dialog.ShowCustomModal<TView, TViewModel, TResult>(viewModel, options: options);
+                var result = await Dialog.ShowCustomAsync<TView, TViewModel, TResult>(viewModel, options: options);
                 
                 _logger.Debug("Modal dialog with result closed: {ViewType}, result: {Result}", typeof(TView).Name, result);
                 return result;
@@ -151,7 +151,7 @@ namespace B4U.Services
                     typeof(TView).Name, typeof(TViewModel).Name, hostId ?? "default");
                 
                 await Dispatcher.UIThread.InvokeAsync(async () =>
-                    await OverlayDialog.ShowCustomModal<TView, TViewModel, object>(viewModel, hostId, options: options)
+                    await OverlayDialog.ShowCustomAsync<TView, TViewModel, object>(viewModel, hostId, options: options)
                 );
                 
                 _logger.Debug("Overlay modal dialog closed: {ViewType}", typeof(TView).Name);
@@ -174,7 +174,7 @@ namespace B4U.Services
                 _logger.Debug("Showing overlay modal dialog with result: {ViewType} with {ViewModelType} expecting {ResultType}, host: {HostId}", 
                     typeof(TView).Name, typeof(TViewModel).Name, typeof(TResult).Name, hostId ?? "default");
                 
-                var result = await OverlayDialog.ShowCustomModal<TView, TViewModel, TResult>(viewModel, hostId, options: options);
+                var result = await OverlayDialog.ShowCustomAsync<TView, TViewModel, TResult>(viewModel, hostId, options: options);
                 
                 _logger.Debug("Overlay modal dialog with result closed: {ViewType}, result: {Result}", typeof(TView).Name, result);
                 return result;

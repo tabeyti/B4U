@@ -162,14 +162,15 @@ public sealed class DiffMinimapAdapter : IDisposable
         var lineMap = DiffLineMapper.BuildMap(doc.Text);
         for (int i = 0; i < lineMap.Count; i++)
         {
+            var mappedLine = lineMap[i];
             List<CodeReviewLineAnchor> anchors = new(2);
-            if (lineMap[i].NewLine.HasValue)
+            if (mappedLine.NewLine.HasValue)
             {
-                anchors.Add(new CodeReviewLineAnchor(CodeReviewLineSide.Right, lineMap[i].NewLine.Value));
+                anchors.Add(new CodeReviewLineAnchor(CodeReviewLineSide.Right, mappedLine.NewLine.Value));
             }
-            if (lineMap[i].OldLine.HasValue)
+            if (mappedLine.OldLine.HasValue)
             {
-                anchors.Add(new CodeReviewLineAnchor(CodeReviewLineSide.Left, lineMap[i].OldLine.Value));
+                anchors.Add(new CodeReviewLineAnchor(CodeReviewLineSide.Left, mappedLine.OldLine.Value));
             }
             commentLineMap.Add(anchors);
         }

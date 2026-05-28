@@ -81,8 +81,6 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
     private AdornerLayer? _adornerLayer;
     private Border? _dragPreview;
     private Control? _draggedControl;
-    private Point _draggedControlTopLeftAtDragStart;
-    private bool _hasDraggedControlTopLeftAtDragStart;
 
     // Multi-selection and visual feedback support
     private List<object> _selectedItems = new();
@@ -275,19 +273,6 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
             _draggedControl = _selectedListBoxItems[0];
         }
 
-        // Cache dragged row position at drag start so wheel scrolling during drag
-        // does not change preview anchoring on subsequent pointer moves.
-        _hasDraggedControlTopLeftAtDragStart = false;
-        if (_draggedControl != null)
-        {
-            var itemTopLeft = _draggedControl.TranslatePoint(new Point(0, 0), AssociatedObject);
-            if (itemTopLeft != null)
-            {
-                _draggedControlTopLeftAtDragStart = itemTopLeft.Value;
-                _hasDraggedControlTopLeftAtDragStart = true;
-            }
-        }
-
         // Apply visual feedback to selected items
         foreach (var item in _selectedListBoxItems)
         {
@@ -408,7 +393,6 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
         _pointer?.Capture(null);
         _pointer = null;
         _adornerLayer = null;
-        _hasDraggedControlTopLeftAtDragStart = false;
         _selectedItems.Clear();
         _selectedListBoxItems.Clear();
     }

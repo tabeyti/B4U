@@ -32,8 +32,8 @@ public sealed class DiffToolViewModelTests
         var documents = viewModel.DocumentDock!.VisibleDockables!.OfType<DiffDocumentViewModel>().ToList();
 
         Assert.Equal(2, documents.Count);
-        Assert.Single(documents.Where(document => !document.IsLivePreview));
-        Assert.Same(documents.Single(document => !document.IsLivePreview), viewModel.ActiveDocument);
+        DiffDocumentViewModel snapshot = Assert.Single(documents, document => !document.IsLivePreview);
+        Assert.Same(snapshot, viewModel.ActiveDocument);
     }
 
     [Fact]
@@ -55,8 +55,8 @@ public sealed class DiffToolViewModelTests
         var documents = viewModel.DocumentDock!.VisibleDockables!.OfType<DiffDocumentViewModel>().ToList();
 
         Assert.Equal(2, documents.Count);
-        Assert.Single(documents.Where(document => !document.IsLivePreview));
-        Assert.Same(documents.Single(document => !document.IsLivePreview), viewModel.ActiveDocument);
+        DiffDocumentViewModel snapshot = Assert.Single(documents, document => !document.IsLivePreview);
+        Assert.Same(snapshot, viewModel.ActiveDocument);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class DiffToolViewModelTests
         var documents = viewModel.DocumentDock!.VisibleDockables!.OfType<DiffDocumentViewModel>().ToList();
 
         Assert.Equal(2, documents.Count);
-        Assert.Single(documents.Where(document => !document.IsLivePreview));
+        _ = Assert.Single(documents, document => !document.IsLivePreview);
     }
 
     [Fact]
@@ -109,8 +109,8 @@ public sealed class DiffToolViewModelTests
         var documents = viewModel.DocumentDock!.VisibleDockables!.OfType<DiffDocumentViewModel>().ToList();
 
         Assert.Equal(2, documents.Count);
-        Assert.Single(documents.Where(document => !document.IsLivePreview));
-        Assert.Same(documents.Single(document => !document.IsLivePreview), viewModel.ActiveDocument);
+        DiffDocumentViewModel snapshot = Assert.Single(documents, document => !document.IsLivePreview);
+        Assert.Same(snapshot, viewModel.ActiveDocument);
     }
 
     [Fact]

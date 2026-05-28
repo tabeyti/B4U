@@ -30,14 +30,14 @@ namespace B4U.Configuration
         /// The selected theme mode for the application.
         /// </summary>
         [Reactive]
-        public ThemeMode Theme { get; set; } = ThemeMode.Dark;
+        private ThemeMode _theme = ThemeMode.Dark;
 
         /// <summary>
         /// Flag indicating whether to restore the window size/position
         /// on application load.
         /// </summary>
         [Reactive]
-        public bool RestoreWindowLayout { get; set; }
+        private bool _restoreWindowLayout = false;
 
         /// <summary>
         /// The directory where this configuration is saved. Not stored within the
@@ -147,7 +147,7 @@ namespace B4U.Configuration
         /// 1.0 means default token sizes.
         /// </summary>
         [Reactive]
-        public double FontScale { get; set; } = DefaultFontScale;
+        private double _fontScale = DefaultFontScale;
 
         /// <summary>
         /// Default value for page size.

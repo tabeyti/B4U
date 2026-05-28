@@ -881,16 +881,17 @@ public sealed class CodeReviewServiceTests
         Assert.Equal(29521, comments[0].Id);
         Assert.Equal("dmateus", comments[0].User);
         Assert.Equal("nitpick: auto abuse", comments[0].Body);
-        Assert.NotNull(comments[0].Context);
-        Assert.Equal("//hopper/main/Hopper/Source/Hopper/Private/AutoPlayers/Behavior/AutomationFlowNodeLibrary.cpp", comments[0].Context!.File);
-        Assert.Equal(78, comments[0].Context.RightLine);
-        Assert.Equal(1, comments[0].Context.Version); // string "1" → int 1
-        Assert.Equal(JsonValueKind.Array, comments[0].Context.Content!.Value.ValueKind);
+        SwarmApiCommentContext firstContext = Assert.IsType<SwarmApiCommentContext>(comments[0].Context);
+        Assert.Equal("//hopper/main/Hopper/Source/Hopper/Private/AutoPlayers/Behavior/AutomationFlowNodeLibrary.cpp", firstContext.File);
+        Assert.Equal(78, firstContext.RightLine);
+        Assert.Equal(1, firstContext.Version);
+        Assert.Equal(JsonValueKind.Array, firstContext.Content!.Value.ValueKind);
 
         // Second comment: reply with int version
         Assert.Equal(29524, comments[1].Id);
-        Assert.Equal(29523, comments[1].Context!.Comment);
-        Assert.Equal(2, comments[1].Context.Version); // int 2 → int 2
+        SwarmApiCommentContext secondContext = Assert.IsType<SwarmApiCommentContext>(comments[1].Context);
+        Assert.Equal(29523, secondContext.Comment);
+        Assert.Equal(2, secondContext.Version);
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -1522,3 +1523,5 @@ internal class CodeReviewStubSwarmService : ISwarmService
     public virtual Task<bool> VoteOnReviewAsync(int reviewId, string vote, int? version = null) => Task.FromResult(false);
     public Task<SwarmUserInfo?> GetUserInfoAsync(string username) => Task.FromResult<SwarmUserInfo?>(null);
 }
+
+
