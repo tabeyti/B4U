@@ -64,6 +64,12 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             return true;
         }
 
+        if (contextDataContext is LabelFilesGridViewModel)
+        {
+            context = ContextMenuContext.LabelFile;
+            return true;
+        }
+
         if (contextDataContext is HistoryToolViewModel)
         {
             if (selectedItems.OfType<FileHistoryRowViewModel>().Any())
@@ -256,6 +262,16 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
                 D("submitted.file.copyDepotPaths", ContextMenuContext.SubmittedChangeFile, "Copy depot paths"),
                 D("submitted.file.copyLocalPath", ContextMenuContext.SubmittedChangeFile, "Copy local path"),
                 D("submitted.file.copyLocalPaths", ContextMenuContext.SubmittedChangeFile, "Copy local paths")
+            ],
+            [ContextMenuContext.LabelFile] =
+            [
+                D("labels.file.showInNavigator", ContextMenuContext.LabelFile, "Show in Navigator"),
+                D("labels.file.showInHistory", ContextMenuContext.LabelFile, "Show in History"),
+                D("labels.file.diffWorkspace", ContextMenuContext.LabelFile, "Diff against workspace"),
+                D("labels.file.copyDepotPath", ContextMenuContext.LabelFile, "Copy depot path"),
+                D("labels.file.copyDepotPaths", ContextMenuContext.LabelFile, "Copy depot paths"),
+                D("labels.file.copyRevisionSpec", ContextMenuContext.LabelFile, "Copy revision spec"),
+                D("labels.file.copyRevisionSpecs", ContextMenuContext.LabelFile, "Copy revision specs")
             ],
             [ContextMenuContext.WorkspaceRow] =
             [

@@ -123,20 +123,6 @@
                         <TabItem Header="Files">
                             <Grid>
                                 <ctrls:FlatFileGridControl DataContext="{Binding LabelFilesGrid}">
-                                    <ctrls:FlatFileGridControl.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="Show In: Navigator"
-                                                      Command="{Binding $parent[UserControl].((tools:LabelsToolViewModel)DataContext).ShowSelectedFileInNavigatorCommand}"/>
-                                            <MenuItem Header="Show In: History"
-                                                      Command="{Binding $parent[UserControl].((tools:LabelsToolViewModel)DataContext).ShowSelectedFileInHistoryCommand}"/>
-                                            <MenuItem Header="Diff Against Workspace"
-                                                      Command="{Binding $parent[UserControl].((tools:LabelsToolViewModel)DataContext).DiffSelectedFileAgainstWorkspaceCommand}"/>
-                                            <MenuItem Header="Copy Depot Path"
-                                                      Command="{Binding $parent[UserControl].((tools:LabelsToolViewModel)DataContext).CopySelectedFileDepotPathCommand}"/>
-                                            <MenuItem Header="Copy Revision Spec"
-                                                      Command="{Binding $parent[UserControl].((tools:LabelsToolViewModel)DataContext).CopySelectedFileRevisionSpecCommand}"/>
-                                        </ContextMenu>
-                                    </ctrls:FlatFileGridControl.ContextMenu>
                                     <ctrls:FlatFileGridControl.Resources>
                                         <DataTemplate x:Key="LabelFileActionCell" x:DataType="p4r:FilesFileRecord">
                                             <i:Icon Value="{Binding Icon}"

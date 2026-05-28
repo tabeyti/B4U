@@ -29,6 +29,12 @@ internal sealed class FileContextMenuSelectionFactory
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .Distinct()
             .ToList();
+        List<FilesFileRecord> labelFiles = selectedItems.OfType<FilesFileRecord>().ToList();
+        List<string> labelDepotFiles = labelFiles
+            .Select(f => f.DepotFile)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct()
+            .ToList();
 
         return contextDataContext switch
         {
@@ -37,6 +43,7 @@ internal sealed class FileContextMenuSelectionFactory
             OpenedFilesGridViewModel => new OpenedFilesSelection(fileItems, depotFiles),
             ShelvedFilesGridViewModel => new ShelvedFilesSelection(fileItems, depotFiles),
             ChangeDetailsViewModel changeDetailsViewModel => new SubmittedFilesSelection(describedFiles, describedDepotFiles, changeDetailsViewModel),
+            LabelFilesGridViewModel => new LabelFilesSelection(labelFiles, labelDepotFiles),
             _ => new UnknownFileContextMenuSelection(depotFiles, navPaths, fileItems)
         };
     }

@@ -11,6 +11,7 @@ public enum ContextMenuContext
     HistoryChangelist,
     HistoryFileRevision,
     SubmittedChangeFile,
+    LabelFile,
     WorkspaceRow,
     StreamRow
 }

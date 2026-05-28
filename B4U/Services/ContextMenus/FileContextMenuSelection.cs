@@ -37,6 +37,11 @@ internal sealed record SubmittedFilesSelection(
     ChangeDetailsViewModel ChangeDetailsViewModel)
     : FileContextMenuSelection(ExternalToolContext.SubmittedChange, DepotFiles, [], []);
 
+internal sealed record LabelFilesSelection(
+    IReadOnlyList<FilesFileRecord> Files,
+    IReadOnlyList<string> DepotFiles)
+    : FileContextMenuSelection(ExternalToolContext.None, DepotFiles, [], []);
+
 internal sealed record UnknownFileContextMenuSelection(
     IReadOnlyList<string> DepotFiles,
     IReadOnlyList<string> NavPaths,

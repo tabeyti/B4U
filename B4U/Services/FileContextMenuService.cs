@@ -33,6 +33,7 @@ public class FileContextMenuService : IFileContextMenuService
     private readonly OpenedFilesContextMenuBuilder _openedFilesBuilder;
     private readonly ShelvedFilesContextMenuBuilder _shelvedFilesBuilder;
     private readonly SubmittedFilesContextMenuBuilder _submittedFilesBuilder;
+    private readonly LabelFilesContextMenuBuilder _labelFilesBuilder;
     private readonly FileContextMenuSelectionFactory _selectionFactory;
     private readonly IContextMenuComposer _contextMenuComposer;
 
@@ -55,6 +56,7 @@ public class FileContextMenuService : IFileContextMenuService
         _openedFilesBuilder = new OpenedFilesContextMenuBuilder(commandRelay, clipboardService, notificationService);
         _shelvedFilesBuilder = new ShelvedFilesContextMenuBuilder(commandRelay, clipboardService, notificationService);
         _submittedFilesBuilder = new SubmittedFilesContextMenuBuilder(commandRelay, clipboardService, notificationService);
+        _labelFilesBuilder = new LabelFilesContextMenuBuilder(commandRelay, clipboardService, notificationService);
         _selectionFactory = new FileContextMenuSelectionFactory();
     }
 
@@ -91,6 +93,10 @@ public class FileContextMenuService : IFileContextMenuService
                     submittedSelection.DescribedFiles,
                     submittedSelection.DepotFiles,
                     submittedSelection.ChangeDetailsViewModel);
+                break;
+
+            case LabelFilesSelection labelSelection:
+                _labelFilesBuilder.Build(flyout, labelSelection.Files, labelSelection.DepotFiles);
                 break;
 
             default:
