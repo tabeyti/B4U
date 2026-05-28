@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools.Streams;
 using ReactiveUI.Avalonia;
@@ -14,6 +15,11 @@ public partial class StreamsToolView : ReactiveUserControl<StreamsToolViewModel>
     public StreamsToolView()
     {
         InitializeComponent();
+        StreamGraphEditor.AddHandler(
+            InputElement.PointerReleasedEvent,
+            OnStreamGraphNodePointerReleased,
+            RoutingStrategies.Tunnel | RoutingStrategies.Bubble,
+            handledEventsToo: true);
     }
 
     private void OnFitGraphToScreenClick(object? sender, RoutedEventArgs e)
@@ -34,11 +40,28 @@ public partial class StreamsToolView : ReactiveUserControl<StreamsToolViewModel>
         StreamGraphEditor.BringIntoView(center);
     }
 
-    private void OnStreamGraphNodeContextRequested(object? sender, ContextRequestedEventArgs e)
+    private void OnStreamGraphNodePointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (sender is not Control sourceControl
-            || sourceControl.DataContext is not StreamGraphNodeViewModel graphNode
-            || ViewModel == null)
+        if (e.InitialPressMouseButton != MouseButton.Right
+            || ViewModel == null
+            || e.Source is not Control sourceControl)
+        {
+            return;
+        }
+
+        Nodify.ItemContainer? itemContainer = sourceControl as Nodify.ItemContainer;
+        if (itemContainer?.DataContext is not StreamGraphNodeViewModel graphNode)
+        {
+            return;
+        }
+
+        ShowStreamGraphNodeContextMenu(itemContainer, graphNode);
+        e.Handled = true;
+    }
+
+    private void ShowStreamGraphNodeContextMenu(Control placementTarget, StreamGraphNodeViewModel graphNode)
+    {
+        if (ViewModel == null)
         {
             return;
         }
@@ -52,7 +75,6 @@ public partial class StreamsToolView : ReactiveUserControl<StreamsToolViewModel>
         }
 
         MenuFlyout flyout = service.BuildFor(ViewModel, [graphNode]);
-        flyout.ShowAt(sourceControl, true);
-        e.Handled = true;
+        flyout.ShowAt(placementTarget, true);
     }
 }
