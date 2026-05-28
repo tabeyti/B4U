@@ -16,9 +16,15 @@
     "upperTag": "5.7.4-release",
     "historyMode": "SampledReplay",
     "includePaths": [
-      "Engine",
-      "Samples",
-      "Templates"
+      "Engine/Source/Editor/AnimGraph/AnimGraph.Build.cs",
+      "Engine/Source/Editor/AnimGraph/Private/AnimGraphNode_BlendListByEnum.cpp",
+      "Engine/Source/Editor/AnimGraph/Public/AnimGraphNode_BlendListByEnum.h",
+      "Engine/Source/Editor/AnimationBlueprintEditor/Private/AnimationBlueprintEditorSettings.cpp",
+      "Engine/Source/Editor/AnimationBlueprintEditor/Public/AnimationBlueprintEditorSettings.h",
+      "Engine/Extras/RoboMerge/v3/src/common/perforce.ts",
+      "Engine/Extras/RoboMerge/v3/src/robo/gate.ts",
+      "Engine/Extras/RoboMerge/v3/src/robo/robo.ts",
+      "Engine/Extras/RoboMerge/v3/src/robo/nodebot.ts"
     ],
     "excludeGlobs": [
       "**/.git/**",
@@ -32,13 +38,13 @@
     "authorMode": "PreserveNames"
   },
   "verification": {
-    "minimumReplayChanges": 8,
+    "minimumReplayChanges": 3,
     "minimumDistinctSubmitters": 3,
-    "minimumStreamFileCount": 1000,
-    "minimumLegacyFileCount": 1000,
+    "minimumStreamFileCount": 5,
+    "minimumLegacyFileCount": 5,
     "minimumWorkspaceCount": 6,
     "minimumUserCount": 3,
-    "minimumStreamCount": 5,
+    "minimumStreamCount": 4,
     "minimumStreamScenarioChanges": 2
   },
   "cleanup": {

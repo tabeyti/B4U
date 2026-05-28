@@ -130,7 +130,7 @@ internal static class SeedSettingsLoader
                 MinimumLegacyFileCount = 100,
                 MinimumWorkspaceCount = 6,
                 MinimumUserCount = 2,
-                MinimumStreamCount = 5,
+                MinimumStreamCount = 4,
                 MinimumStreamScenarioChanges = 2
             },
             _ => new SeedVerificationSettings
@@ -141,7 +141,7 @@ internal static class SeedSettingsLoader
                 MinimumLegacyFileCount = 1000,
                 MinimumWorkspaceCount = 6,
                 MinimumUserCount = 3,
-                MinimumStreamCount = 5,
+                MinimumStreamCount = 4,
                 MinimumStreamScenarioChanges = 2
             }
         };

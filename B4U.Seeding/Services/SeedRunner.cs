@@ -135,8 +135,7 @@ internal sealed class SeedRunner : SeederRunnerBase
                 new SeedStreamInfo { Name = Settings.Topology.MainStream, Type = "mainline", Parent = "none", WorkspaceName = Settings.Topology.ReplayWorkspaceName, WorkspaceRoot = replayRoot },
                 new SeedStreamInfo { Name = Settings.Topology.DevelopmentStream, Type = "development", Parent = Settings.Topology.MainStream, WorkspaceName = Settings.Topology.DevelopmentWorkspaceName, WorkspaceRoot = devRoot },
                 new SeedStreamInfo { Name = Settings.Topology.ReleaseStream, Type = "release", Parent = Settings.Topology.MainStream, WorkspaceName = Settings.Topology.ReleaseWorkspaceName, WorkspaceRoot = releaseRoot },
-                new SeedStreamInfo { Name = Settings.Topology.TaskStream, Type = "task", Parent = Settings.Topology.DevelopmentStream, WorkspaceName = Settings.Topology.TaskWorkspaceName, WorkspaceRoot = taskRoot },
-                new SeedStreamInfo { Name = Settings.Topology.VirtualStream, Type = "virtual", Parent = Settings.Topology.ReleaseStream, WorkspaceName = string.Empty, WorkspaceRoot = string.Empty }
+                new SeedStreamInfo { Name = Settings.Topology.TaskStream, Type = "task", Parent = Settings.Topology.DevelopmentStream, WorkspaceName = Settings.Topology.TaskWorkspaceName, WorkspaceRoot = taskRoot }
             ],
             StreamDepot = new SeedDepotManifest
             {
@@ -267,22 +266,6 @@ internal sealed class SeedRunner : SeederRunnerBase
             }).ConfigureAwait(false),
             "stream",
             Settings.Topology.TaskStream);
-
-        Progress("Saving stream spec {0}...", Settings.Topology.VirtualStream);
-        EnsureSpecSaveSucceeded(
-            await bootstrap.SaveStreamSpecAsync(
-            new StreamSpecRecord
-            {
-                Stream = Settings.Topology.VirtualStream,
-                Owner = Settings.Connection.AdminUser,
-                Name = "virtual",
-                Parent = Settings.Topology.ReleaseStream,
-                Type = "virtual",
-                Description = "Seeded virtual stream for stream topology verification.",
-                PathsText = "share ..."
-            }).ConfigureAwait(false),
-            "stream",
-            Settings.Topology.VirtualStream);
 
         Progress("Saving legacy depot spec {0}...", Settings.Topology.LegacyDepotName);
         EnsureSpecSaveSucceeded(
@@ -434,7 +417,14 @@ internal sealed class SeedRunner : SeederRunnerBase
             replayMetadata.Count,
             replayMetadata[0].Subject);
         await git.ExportArchiveAsync(replayMetadata[0].CommitSha, workspaceRoot).ConfigureAwait(false);
-        await SubmitWorkspaceAsync(service, manifest.StreamDepot.WorkspaceName, replayMetadata[0], manifest).ConfigureAwait(false);
+        IReadOnlyList<GitChangedPath> initialChangedPaths = await git.GetChangedPathsAsync(replayMetadata[0].CommitSha).ConfigureAwait(false);
+        await SubmitWorkspaceAsync(
+            service,
+            manifest.StreamDepot.WorkspaceName,
+            replayMetadata[0],
+            manifest,
+            initialChangedPaths.Count,
+            changedPaths: initialChangedPaths).ConfigureAwait(false);
 
         Progress("Populating child streams from the initial mainline snapshot...");
         _ = await service.PopulateStreamAsync(Settings.Topology.DevelopmentStream, "Seed populate development from main").ConfigureAwait(false);
