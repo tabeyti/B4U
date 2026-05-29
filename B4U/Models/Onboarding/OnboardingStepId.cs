@@ -9,6 +9,7 @@ public enum OnboardingStepId
     Connection,
     ExternalTools,
     SettingsImports,
+    Appearance,
     GuidedHelp,
     Finish
 }

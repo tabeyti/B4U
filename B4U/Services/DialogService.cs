@@ -1226,12 +1226,31 @@ namespace B4U.Services
                     IsEmbeddedHost = true
                 };
 
+                if (Locator.Current.GetService(typeof(IAutoRefreshService)) is not IAutoRefreshService autoRefreshService ||
+                    Locator.Current.GetService(typeof(IContextMenuRegistry)) is not IContextMenuRegistry contextMenuRegistry ||
+                    Locator.Current.GetService(typeof(IContextMenuSettingsService)) is not IContextMenuSettingsService contextMenuSettingsService)
+                {
+                    _logger.Error("Required settings services were not found in DI container");
+                    await _notificationService.NotifyError("Settings services not available", "Configuration Error");
+                    return null;
+                }
+
+                var appearanceSettingsViewModel = new SettingsDialogViewModel(
+                    _userSettings,
+                    autoRefreshService,
+                    _perforceService,
+                    contextMenuRegistry,
+                    contextMenuSettingsService,
+                    _notificationService,
+                    _logger);
+
                 var viewModel = new OnboardingDialogViewModel(
                     _logger,
                     _notificationService,
                     _userSettings,
                     onboardingConnectionManagerViewModel,
                     onboardingExternalToolsViewModel,
+                    appearanceSettingsViewModel,
                     Locator.Current.GetService<IDocumentationService>()!,
                     isStartup,
                     initialStepIndex);

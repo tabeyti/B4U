@@ -27,6 +27,15 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
 
     public ConnectionManagerViewModel ConnectionManager { get; }
     public ExternalToolsViewModel ExternalTools { get; }
+    /// <summary>
+    /// Gets the embedded settings model used for appearance and animation onboarding.
+    /// </summary>
+    public SettingsDialogViewModel AppearanceSettings { get; }
+
+    /// <summary>
+    /// Gets the onboarding-visible appearance settings pages.
+    /// </summary>
+    public ObservableCollection<SettingsPageOption> AppearanceSettingsPages { get; }
 
     [Reactive] private OnboardingStepViewModel _selectedStep = null!;
     [Reactive] private bool _showOnStartup;
@@ -41,6 +50,7 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         UserSettings userSettings,
         ConnectionManagerViewModel connectionManagerViewModel,
         ExternalToolsViewModel externalToolsViewModel,
+        SettingsDialogViewModel appearanceSettingsViewModel,
         IDocumentationService documentationService,
         bool isStartup,
         int initialStepIndex = 0)
@@ -49,6 +59,11 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         _userSettings = userSettings;
         ConnectionManager = connectionManagerViewModel;
         ExternalTools = externalToolsViewModel;
+        AppearanceSettings = appearanceSettingsViewModel;
+        AppearanceSettingsPages = new ObservableCollection<SettingsPageOption>(
+            AppearanceSettings.SettingsPages.Where(static page =>
+                page.Id is SettingsPageId.Appearance or SettingsPageId.Animation));
+        AppearanceSettings.SelectedPage = AppearanceSettingsPages[0];
         _documentationService = documentationService;
         ShowOnStartup = isStartup;
         Steps =
@@ -57,6 +72,7 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
             new OnboardingStepViewModel(OnboardingStepId.Connection, "Connection", "Import or add Perforce connections", AppIconKeys.ConnectionManager),
             new OnboardingStepViewModel(OnboardingStepId.ExternalTools, "External Tools", "Import and edit P4V custom tools", AppIconKeys.ExternalTools),
             new OnboardingStepViewModel(OnboardingStepId.SettingsImports, "Settings Imports", "Other import-ready settings", AppIconKeys.Settings),
+            new OnboardingStepViewModel(OnboardingStepId.Appearance, "Appearance", "Theme and top bar animation", AppIconKeys.SettingsPageAppearance),
             new OnboardingStepViewModel(OnboardingStepId.Finish, "Finish", "Summary and launch actions", AppIconKeys.StatusSuccessOutline)
         ];
 
@@ -64,6 +80,8 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
 
         SelectedStep = Steps[Math.Clamp(initialStepIndex, 0, Steps.Count - 1)];
         this.WhenAnyValue(x => x.SelectedStep)
+            .Subscribe(_ => RefreshStepState());
+        AppearanceSettings.WhenAnyValue(x => x.HasChanges)
             .Subscribe(_ => RefreshStepState());
         RefreshStepState();
     }
@@ -129,6 +147,11 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     public bool IsSettingsImportsStep => SelectedStep.Id == OnboardingStepId.SettingsImports;
 
     /// <summary>
+    /// Gets a value indicating whether the Appearance step is active.
+    /// </summary>
+    public bool IsAppearanceStep => SelectedStep.Id == OnboardingStepId.Appearance;
+
+    /// <summary>
     /// Gets a value indicating whether the Finish step is active.
     /// </summary>
     public bool IsFinishStep => SelectedStep.Id == OnboardingStepId.Finish;
@@ -192,6 +215,7 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     [ReactiveCommand]
     private void Skip()
     {
+        AppearanceSettings.RestoreAppearanceAndAnimationSettings();
         Result = new OnboardingCompletionResult
         {
             Skipped = true
@@ -215,9 +239,14 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     }
 
     [ReactiveCommand]
-    private void SelectStep(OnboardingStepViewModel? step)
+    private async Task SelectStep(OnboardingStepViewModel? step)
     {
         if (step == null || ReferenceEquals(step, SelectedStep))
+        {
+            return;
+        }
+
+        if (!await PersistStepIfNeededAsync().ConfigureAwait(false))
         {
             return;
         }
@@ -303,6 +332,12 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         RefreshStepState();
     }
 
+    protected override Task<bool> OnCancelAsync()
+    {
+        AppearanceSettings.RestoreAppearanceAndAnimationSettings();
+        return base.OnCancelAsync();
+    }
+
     private OnboardingStepViewModel GetStep(OnboardingStepId id)
     {
         return Steps.First(step => step.Id == id);
@@ -310,6 +345,13 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
 
     private async Task<bool> PersistStepIfNeededAsync()
     {
+        if (SelectedStep.Id == OnboardingStepId.Appearance)
+        {
+            AppearanceSettings.SaveAppearanceAndAnimationSettings();
+            RefreshStepState();
+            return true;
+        }
+
         if (SelectedStep.Id != OnboardingStepId.ExternalTools)
         {
             return true;
@@ -337,6 +379,7 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         this.RaisePropertyChanged(nameof(IsConnectionStep));
         this.RaisePropertyChanged(nameof(IsExternalToolsStep));
         this.RaisePropertyChanged(nameof(IsSettingsImportsStep));
+        this.RaisePropertyChanged(nameof(IsAppearanceStep));
         this.RaisePropertyChanged(nameof(IsFinishStep));
         this.RaisePropertyChanged(nameof(SavedConnectionCount));
         this.RaisePropertyChanged(nameof(ActiveConnectionDisplay));
@@ -352,6 +395,7 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
             OnboardingStepId.Connection => ConnectionManager.Connections.Count > 0,
             OnboardingStepId.ExternalTools => _externalToolsSkipped || ExternalTools.Tools.Count > 0,
             OnboardingStepId.SettingsImports => _diffMergeSettingsImported,
+            OnboardingStepId.Appearance => !AppearanceSettings.HasChanges,
             OnboardingStepId.Finish => false,
             _ => false
         };

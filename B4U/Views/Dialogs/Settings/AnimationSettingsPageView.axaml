@@ -61,6 +61,18 @@
                 </Panel>
             </Border>
 
+            <Border IsVisible="{Binding IsNoAnimationPatternSelected}"
+                    Background="{DynamicResource AppBrush.Surface.Primary}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12">
+                <TextBlock Text="Top bar animation is disabled. Select Ribbon or Ethereal to enable and tune animation."
+                           Classes="Tertiary"
+                           TextWrapping="Wrap"
+                           FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+            </Border>
+
             <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsRibbonPatternSelected}">
                 <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"

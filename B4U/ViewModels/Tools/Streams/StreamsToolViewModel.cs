@@ -26,6 +26,13 @@ using System.Threading.Tasks;
 
 namespace B4U.ViewModels.Tools.Streams;
 
+public enum StreamsViewMode
+{
+    List,
+    Tree,
+    Graph
+}
+
 public partial class StreamsToolViewModel : ToolViewModelBase
 {
     private readonly ILogger _logger;
@@ -49,11 +56,17 @@ public partial class StreamsToolViewModel : ToolViewModelBase
 
     public FlatTreeDataGridSource<StreamRecord> ListSource { get; }
     public HierarchicalTreeDataGridSource<StreamTreeItemViewModel> TreeSource { get; }
+    public IReadOnlyList<SelectionListOption> ViewModeOptions { get; } =
+    [
+        new SelectionListOption("List", StreamsViewMode.List, AppIconKeys.EntityList),
+        new SelectionListOption("Tree", StreamsViewMode.Tree, AppIconKeys.EntityBranch),
+        new SelectionListOption("Graph", StreamsViewMode.Graph, AppIconKeys.ToolRevisionGraph)
+    ];
 
     [Reactive] private object? _currentSource;
     [Reactive] private StreamRecord? _selectedStream;
-    [Reactive] private bool _isTreeMode;
-    [Reactive] private bool _isGraphMode;
+    [Reactive] private StreamsViewMode _viewMode = StreamsViewMode.List;
+    [Reactive] private SelectionListOption? _selectedViewModeOption;
     [Reactive] private string _depotFilter = string.Empty;
     [Reactive] private string _mainlineFilter = string.Empty;
     [Reactive] private string _ownerFilter = string.Empty;
@@ -70,6 +83,8 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     [Reactive] private bool _isLoadingStreamHints;
     [Reactive] private double _graphNodeWidth = StreamGraphNodeViewModel.NodeWidth;
     private int _hintLoadVersion;
+    public bool IsTreeMode => ViewMode == StreamsViewMode.Tree;
+    public bool IsGraphMode => ViewMode == StreamsViewMode.Graph;
 
     public StreamsToolViewModel(
         ILogger logger,
@@ -107,19 +122,43 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         ListSource.RowSelection.SelectionChanged += OnListSelectionChanged;
         TreeSource.RowSelection!.SingleSelect = true;
         TreeSource.RowSelection.SelectionChanged += OnTreeSelectionChanged;
+        SelectedViewModeOption = ResolveViewModeOption(ViewMode);
 
         this.WhenAnyValue(
-                vm => vm.IsGraphMode,
-                vm => vm.IsTreeMode,
+                vm => vm.ViewMode,
                 vm => vm.DisplayableStreams.Count,
                 vm => vm.AllStreams.Count,
-                (graphMode, treeMode, displayable, total) => graphMode
+                (viewMode, displayable, total) => viewMode == StreamsViewMode.Graph
                     ? $"{GraphNodes.Count} / {total}"
-                    : $"{(treeMode ? StreamRoots.Count : displayable)} / {total}")
+                    : $"{(viewMode == StreamsViewMode.Tree ? StreamRoots.Count : displayable)} / {total}")
             .BindTo(this, vm => vm.ResultTotals);
 
-        this.WhenAnyValue(vm => vm.IsTreeMode)
-            .Subscribe(treeMode => CurrentSource = treeMode ? TreeSource : ListSource);
+        this.WhenAnyValue(vm => vm.ViewMode)
+            .Subscribe(mode =>
+            {
+                CurrentSource = mode == StreamsViewMode.Tree ? TreeSource : ListSource;
+                this.RaisePropertyChanged(nameof(IsTreeMode));
+                this.RaisePropertyChanged(nameof(IsGraphMode));
+                SelectionListOption resolved = ResolveViewModeOption(mode);
+                if (!ReferenceEquals(SelectedViewModeOption, resolved))
+                {
+                    SelectedViewModeOption = resolved;
+                }
+                if (mode == StreamsViewMode.Graph)
+                {
+                    BuildGraphNodes(SelectedStream);
+                }
+            });
+
+        this.WhenAnyValue(vm => vm.SelectedViewModeOption)
+            .Where(option => option is not null)
+            .Subscribe(option =>
+            {
+                if (option!.Value is StreamsViewMode selectedMode && selectedMode != ViewMode)
+                {
+                    ViewMode = selectedMode;
+                }
+            });
 
         this.WhenAnyValue(vm => vm.SelectedGraphNode)
             .Subscribe(node =>
@@ -203,23 +242,6 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         {
             IsLoading = false;
             _refreshGate.Release();
-        }
-    }
-
-    [ReactiveCommand]
-    private void ToggleTreeMode()
-    {
-        IsGraphMode = false;
-        IsTreeMode = !IsTreeMode;
-    }
-
-    [ReactiveCommand]
-    private void ToggleGraphMode()
-    {
-        IsGraphMode = !IsGraphMode;
-        if (IsGraphMode)
-        {
-            BuildGraphNodes(SelectedStream);
         }
     }
 
@@ -540,7 +562,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
             SetSelectedStream(target);
         }
 
-        IsGraphMode = true;
+        ViewMode = StreamsViewMode.Graph;
         BuildGraphNodes(target);
     }
 
@@ -1011,5 +1033,10 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         }
 
         return context;
+    }
+
+    private SelectionListOption ResolveViewModeOption(StreamsViewMode mode)
+    {
+        return ViewModeOptions.First(option => option.Value is StreamsViewMode candidate && candidate == mode);
     }
 }

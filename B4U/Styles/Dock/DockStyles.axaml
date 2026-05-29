@@ -416,7 +416,7 @@
 	  <Setter Property="FontWeight" Value="Bold"/>
 	</Style>
 
-	<!--Ensure tab label fonts are bound to our theme font's for scaling-->
+	<!--Ensure all tab label fonts are bound to our theme font's for scaling-->
 	<Style Selector="dock|ToolTabStripItem /template/ ContentPresenter#PART_HeaderPresenter">
 		<Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}"/>
 	</Style>
@@ -430,6 +430,9 @@
                         VerticalAlignment="Center" />
             </DataTemplate>
         </Setter>
+    </Style>
+    <Style Selector="dock|DocumentTabStripItem /template/ ContentPresenter#PART_HeaderPresenter">
+		<Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}"/>
     </Style>
 
 </Styles>

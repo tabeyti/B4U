@@ -69,6 +69,7 @@ public partial class SettingsDialogViewModel
     /// </summary>
     public ObservableCollection<AnimationPatternOption> AnimationPatternOptions { get; } =
     [
+        new AnimationPatternOption("None", TopBarAnimationPattern.None, "No animated top bar background"),
         new AnimationPatternOption("Ribbon", TopBarAnimationPattern.Ribbon, "Layered wave ribbons"),
         new AnimationPatternOption("Ethereal", TopBarAnimationPattern.Ethereal, "Volumetric horizontal light streaks"),
     ];
@@ -87,6 +88,11 @@ public partial class SettingsDialogViewModel
     /// True when the ethereal animation pattern is selected.
     /// </summary>
     public bool IsEtherealPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.Ethereal;
+
+    /// <summary>
+    /// True when no animation pattern is selected.
+    /// </summary>
+    public bool IsNoAnimationPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.None;
 
     /// <summary>
     /// Number of ribbons rendered in the top-bar ribbon animation.
@@ -307,6 +313,7 @@ public partial class SettingsDialogViewModel
 
                 this.RaisePropertyChanged(nameof(IsRibbonPatternSelected));
                 this.RaisePropertyChanged(nameof(IsEtherealPatternSelected));
+                this.RaisePropertyChanged(nameof(IsNoAnimationPatternSelected));
                 ApplyTopBarAnimation();
                 UpdateHasChanges();
             });
@@ -555,6 +562,7 @@ public partial class SettingsDialogViewModel
 
         this.RaisePropertyChanged(nameof(IsRibbonPatternSelected));
         this.RaisePropertyChanged(nameof(IsEtherealPatternSelected));
+        this.RaisePropertyChanged(nameof(IsNoAnimationPatternSelected));
         ApplyTopBarAnimation();
     }
 

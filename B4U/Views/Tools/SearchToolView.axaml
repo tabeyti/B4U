@@ -4,12 +4,16 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:B4U.ViewModels"
              xmlns:behav="using:B4U.Behaviors"
+             xmlns:conv="using:B4U.Converters"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="1100"
              d:DesignHeight="650"
              x:DataType="vm:Tools.SearchToolViewModel"
              x:Class="B4U.Views.Tools.SearchToolView">
+    <UserControl.Resources>
+        <conv:FirstLineOnlyConverter x:Key="FirstLineOnlyConverter"/>
+    </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="TextBlock.search-section-title">
             <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H6}"/>
@@ -262,6 +266,21 @@
                 <TreeDataGrid Grid.Column="0"
                               Source="{Binding ResultsSource}"
                               CanUserSortColumns="True">
+                    <TreeDataGrid.Resources>
+                        <DataTemplate x:Key="DescriptionCell" x:DataType="vm:Tools.SearchResultRowViewModel">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}"
+                                        VerticalAlignment="Center">
+                                <i:Icon Value="{DynamicResource AppIcon.Status.Info}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        Foreground="{DynamicResource AppBrush.Entity.Account}"
+                                        VerticalAlignment="Center"
+                                        ToolTip.Tip="{Binding Description}"/>
+                                <TextBlock Text="{Binding Description, Converter={StaticResource FirstLineOnlyConverter}}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </TreeDataGrid.Resources>
                     <Interaction.Behaviors>
                         <behav:TreeDataGridSmoothScrollBehavior/>
                     </Interaction.Behaviors>

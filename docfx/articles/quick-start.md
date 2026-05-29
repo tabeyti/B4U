@@ -17,7 +17,7 @@ On first launch, B4U opens onboarding. The default flow is:
 2. Connection setup
 3. External tools
 4. Settings import
-5. Guided help
+5. Appearance
 6. Finish
 
 You can move step-by-step, skip, or jump directly to a specific step.
@@ -47,7 +47,15 @@ Expected result: your common custom actions are available in B4U menus and tool 
 
 Expected result: diff/merge behavior starts closer to your existing setup.
 
-## Step 4: Open Core Help Pages
+## Step 4: Choose Appearance (Optional)
+
+1. Open the `Appearance` step.
+2. Use `Appearance` to choose the theme, compact mode, and font scale.
+3. Use `Animation` to choose and tune the top bar background.
+
+Expected result: B4U starts with your preferred visual theme and top bar animation.
+
+## Step 5: Open Core Help Pages
 
 From onboarding, open:
 
@@ -61,7 +69,7 @@ Or use these links directly:
 - [Features And Settings](features/README.md)
 - [B4U vs P4V](b4u-vs-p4v.md)
 
-## Step 5: Run A Minimal Daily Workflow
+## Step 6: Run A Minimal Daily Workflow
 
 1. Open [Nav](tools/nav.md) and verify depot/workspace visibility.
 2. Open [Pending](tools/pending.md) and check your changelists.

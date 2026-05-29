@@ -166,10 +166,15 @@ public partial class SearchToolViewModel : ToolViewModelBase
                     "Match",
                     row => row.MatchSummary,
                     width: new GridLength(1.2, GridUnitType.Star)),
-                new TextColumn<SearchResultRowViewModel, string>(
+                new TemplateColumn<SearchResultRowViewModel>(
                     "Description",
-                    row => row.Description,
-                    width: new GridLength(4, GridUnitType.Star))
+                    "DescriptionCell",
+                    width: new GridLength(4, GridUnitType.Star),
+                    options: new TemplateColumnOptions<SearchResultRowViewModel>
+                    {
+                        CompareAscending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(x?.Description, y?.Description),
+                        CompareDescending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(y?.Description, x?.Description)
+                    })
             }
         };
         ResultsSource.RowSelection!.SingleSelect = true;

@@ -11,12 +11,17 @@ public enum TopBarAnimationPattern
     /// <summary>
     /// Layered animated ribbon waves.
     /// </summary>
-    Ribbon,
+    Ribbon = 0,
 
     /// <summary>
     /// Horizontal volumetric ethereal streaks.
     /// </summary>
-    Ethereal
+    Ethereal = 1,
+
+    /// <summary>
+    /// No animated top-bar background.
+    /// </summary>
+    None = 2
 }
 
 /// <summary>

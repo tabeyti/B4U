@@ -714,6 +714,39 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     }
 
     /// <summary>
+    /// Saves only appearance and top-bar animation settings without closing the owning dialog.
+    /// </summary>
+    public void SaveAppearanceAndAnimationSettings()
+    {
+        if (SelectedTheme != null)
+        {
+            _userSettings.Theme = SelectedTheme.Mode;
+            _originalTheme = SelectedTheme.Mode;
+        }
+
+        _userSettings.IsCompactMode = IsCompactMode;
+        _originalIsCompactMode = IsCompactMode;
+
+        _userSettings.FontScale = FontScale;
+        _originalFontScale = FontScale;
+
+        CommitOriginalAnimationSettings();
+
+        _userSettings.Save();
+        UpdateHasChanges();
+    }
+
+    /// <summary>
+    /// Restores appearance and top-bar animation previews that were not saved.
+    /// </summary>
+    public void RestoreAppearanceAndAnimationSettings()
+    {
+        ApplyTheme(_originalTheme);
+        ApplyFontScale(_originalFontScale);
+        RestoreOriginalAnimationSettings();
+    }
+
+    /// <summary>
     /// Override to save settings before closing.
     /// </summary>
     protected override Task<bool> OnOKAsync()
@@ -792,9 +825,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     protected override Task<bool> OnCancelAsync()
     {
         // Revert to original theme
-        ApplyTheme(_originalTheme);
-        ApplyFontScale(_originalFontScale);
-        RestoreOriginalAnimationSettings();
+        RestoreAppearanceAndAnimationSettings();
         _logger.Debug("Settings cancelled, reverted to original theme: {Theme}", _originalTheme);
         return base.OnCancelAsync();
     }

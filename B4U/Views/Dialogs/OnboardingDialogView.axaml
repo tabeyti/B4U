@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:dialogs="using:B4U.ViewModels.Dialogs"
+             xmlns:settingsViews="using:B4U.Views.Dialogs.Settings"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              x:Class="B4U.Views.Dialogs.OnboardingDialogView"
@@ -123,23 +124,25 @@
                     <Grid Grid.Row="1">
 
                         <!--Welcome step-->
-                        <StackPanel Spacing="10"
-                                    IsVisible="{Binding IsWelcomeStep}">
+                        <StackPanel Spacing="10" IsVisible="{Binding IsWelcomeStep}">
                             <TextBlock Text="How did you get this tool? I guess it doesn't matter; apologies for the mess. Feel free to import your P4V setup, verify connection details, and look at some docs. Or don't!" />
                             <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
                                     CornerRadius="8"
                                     Padding="12">
                                 <StackPanel Spacing="8">
-                                    <TextBlock Text="Jump To Step"
-                                               FontWeight="SemiBold" />
+                                    <TextBlock Text="Jump To Step" FontWeight="SemiBold" />
                                     <ItemsControl ItemsSource="{Binding QuickJumpSteps}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="dialogs:OnboardingStepViewModel">
-                                                <Button Content="{Binding Title}"
-                                                        Margin="5"
-                                                        Command="{Binding DataContext.SelectStepCommand, ElementName=Root}"
-                                                        CommandParameter="{Binding .}"
-                                                        HorizontalAlignment="Left" />
+                                                <StackPanel Orientation="Horizontal">
+                                                    <i:Icon Value="mdi-arrow-right-thin" Opacity=".5"/>
+                                                    <Button Content="{Binding Title}"
+                                                            Margin="0 5 0 5"
+                                                            Theme="{DynamicResource BorderlessButton}"
+                                                            Command="{Binding DataContext.SelectStepCommand, ElementName=Root}"
+                                                            CommandParameter="{Binding .}"
+                                                            HorizontalAlignment="Left" />
+                                                </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -149,8 +152,11 @@
                                         Spacing="8">
                                 <Button Content="Start Setup"
                                         Classes="Primary Success"
+                                        Padding="5 3 5 3"
+                                        FontSize="{DynamicResource AppVar.FontSize.H6}"
                                         Command="{Binding StartSetupCommand}" />
                                 <Button Content="View B4U docs"
+                                        Theme="{DynamicResource BorderlessButton}"
                                         Command="{Binding OpenB4UDocsCommand}" />
                             </StackPanel>
                         </StackPanel>
@@ -228,6 +234,88 @@
                                 </StackPanel>
                             </Border>
                         </StackPanel>
+
+                        <!--Appearance-->
+                        <Grid RowDefinitions="Auto,*"
+                              RowSpacing="10"
+                              IsVisible="{Binding IsAppearanceStep}">
+                            <StackPanel Grid.Row="0"
+                                        Spacing="4">
+                                <TextBlock Text="Choose the application theme and tune the animated top bar. Changes preview immediately and are saved when you leave this step." />
+                                <TextBlock Text="Use Appearance for theme, compact mode, and typography. Use Animation for the top bar pattern and shader tuning."
+                                           Classes="Tertiary"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Grid Grid.Row="1"
+                                  ColumnDefinitions="220,*"
+                                  ColumnSpacing="10"
+                                  DataContext="{Binding AppearanceSettings}"
+                                  x:DataType="dialogs:SettingsDialogViewModel">
+                                <Border Grid.Column="0"
+                                        Background="{DynamicResource AppBrush.Surface.Secondary}"
+                                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="8">
+                                    <u:SelectionList ItemsSource="{Binding $parent[UserControl].((dialogs:OnboardingDialogViewModel)DataContext).AppearanceSettingsPages}"
+                                                     SelectedItem="{Binding SelectedPage}">
+                                        <u:SelectionList.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Vertical"/>
+                                            </ItemsPanelTemplate>
+                                        </u:SelectionList.ItemsPanel>
+                                        <u:SelectionList.Indicator>
+                                            <Border Padding="0"
+                                                    Opacity=".5"
+                                                    HorizontalAlignment="Stretch"
+                                                    Background="{DynamicResource SystemAccentColor}"/>
+                                        </u:SelectionList.Indicator>
+                                        <u:SelectionList.ItemTemplate>
+                                            <DataTemplate x:DataType="dialogs:SettingsPageOption">
+                                                <Border Padding="8"
+                                                        CornerRadius="6"
+                                                        HorizontalAlignment="Stretch">
+                                                    <Grid ColumnDefinitions="Auto,*"
+                                                          RowDefinitions="Auto,Auto"
+                                                          ColumnSpacing="8">
+                                                        <i:Icon Grid.Column="0"
+                                                                Grid.RowSpan="2"
+                                                                Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                                                FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                                                VerticalAlignment="Top"
+                                                                Foreground="{DynamicResource AppBrush.Accent.Interactive}" />
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding Title}"
+                                                                   FontWeight="SemiBold"
+                                                                   Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}" />
+                                                        <TextBlock Grid.Column="1"
+                                                                   Grid.Row="1"
+                                                                   Text="{Binding Description}"
+                                                                   TextWrapping="Wrap"
+                                                                   Classes="Tertiary" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </u:SelectionList.ItemTemplate>
+                                    </u:SelectionList>
+                                </Border>
+
+                                <Border Grid.Column="1"
+                                        Background="{DynamicResource AppBrush.Surface.Secondary}"
+                                        CornerRadius="8"
+                                        Padding="10">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <Grid HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Top">
+                                            <settingsViews:AppearanceSettingsPageView/>
+                                            <settingsViews:AnimationSettingsPageView/>
+                                        </Grid>
+                                    </ScrollViewer>
+                                </Border>
+                            </Grid>
+                        </Grid>
 
                         <StackPanel Spacing="10"
                                     IsVisible="{Binding IsFinishStep}">

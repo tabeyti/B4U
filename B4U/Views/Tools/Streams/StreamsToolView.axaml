@@ -27,7 +27,7 @@
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
                     Background="{DynamicResource AppBrush.Surface.Subtle}">
-                <Grid ColumnDefinitions="1.2*,1.1*,1*,1.6*,2*,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                <Grid ColumnDefinitions="1.2*,1.1*,1*,1.6*,2*,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBox Grid.Column="0"
                              Classes="Small ClearButton"
@@ -72,13 +72,30 @@
                                       IconSize="{DynamicResource AppVar.FontSize.H6}"
                                       Command="{Binding RefreshCommand}"
                                       ToolTip.Tip="Refresh Streams"/>
-                    <ctrls:IconButton Grid.Column="9"
-                                      Classes="Small"
-                                      Theme="{DynamicResource BorderlessButton}"
-                                      Icon="{DynamicResource AppIcon.Entity.List}"
-                                      IconSize="{DynamicResource AppVar.FontSize.H6}"
-                                      Command="{Binding ToggleTreeModeCommand}"
-                                      ToolTip.Tip="Toggle List/Tree"/>
+                    <u:SelectionList Grid.Column="9"
+                                     Classes="Compact"
+                                     ItemsSource="{Binding ViewModeOptions}"
+                                     SelectedItem="{Binding SelectedViewModeOption}">
+                         <u:SelectionList.Indicator>
+                            <Border Padding="0"
+                                    CornerRadius="10"
+                                    Opacity=".5"
+                                    HorizontalAlignment="Stretch"
+                                    Background="{DynamicResource SystemAccentColor}"/>
+                        </u:SelectionList.Indicator>
+                        <u:SelectionList.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </u:SelectionList.ItemsPanel>
+                        <u:SelectionList.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SelectionListOption">
+							    <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}" 
+                                           Text="{Binding Text}"
+                                           Margin="5"/>
+                            </DataTemplate>
+                        </u:SelectionList.ItemTemplate>
+                    </u:SelectionList>
                     <ctrls:IconButton Grid.Column="10"
                                       Classes="Small"
                                       Theme="{DynamicResource BorderlessButton}"
@@ -87,13 +104,6 @@
                                       Command="{Binding EditStreamSpecCommand}"
                                       CommandParameter="{Binding SelectedStream}"
                                       ToolTip.Tip="Edit Stream Spec"/>
-                    <ctrls:IconButton Grid.Column="11"
-                                      Classes="Small"
-                                      Theme="{DynamicResource BorderlessButton}"
-                                      Icon="{DynamicResource AppIcon.Tool.RevisionGraph}"
-                                      IconSize="{DynamicResource AppVar.FontSize.H6}"
-                                      Command="{Binding ToggleGraphModeCommand}"
-                                      ToolTip.Tip="Toggle Stream Graph"/>
                 </Grid>
             </Border>
 

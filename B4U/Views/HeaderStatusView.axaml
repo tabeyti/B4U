@@ -23,7 +23,7 @@
 					IsHitTestVisible="False"/>
             
 			<!--Background Animation-->
-            <Panel Grid.Row="1" IsHitTestVisible="False">
+            <Panel Grid.Row="1" IsHitTestVisible="False" Background="{DynamicResource AppBrush.Surface.AppPrimary}">
 			    <ctrls:RibbonBackground Opacity="1"/>
                 <ctrls:EtherealBackground Opacity="1"/>
             </Panel>
