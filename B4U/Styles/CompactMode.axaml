@@ -68,14 +68,16 @@
     </Style>
 
     <Style Selector="views|HeaderStatusView Border#UserAvatarBadge">
-        <Setter Property="Width" Value="32" />
-        <Setter Property="Height" Value="32" />
-        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="CornerRadius" Value="24" />
+        <Setter Property="Margin" Value="0,0,8,0" />
     </Style>
     <Style Selector="views|HeaderStatusView:compact Border#UserAvatarBadge">
-        <Setter Property="Width" Value="24" />
-        <Setter Property="Height" Value="24" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Margin" Value="0,0,128,0" />
     </Style>
     <Style Selector="views|HeaderStatusView ProgressBar#UserAvatarLoading">
         <Setter Property="Width" Value="24" />

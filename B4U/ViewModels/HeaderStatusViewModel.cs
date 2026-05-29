@@ -6,6 +6,7 @@ using B4U.State;
 using B4U.Configuration;
 using ReactiveUI;
 using System;
+using System.Collections.Specialized;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using ReactiveUI.SourceGenerators;
@@ -20,6 +21,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
     [Reactive] private bool _isCompactMode = false;
     [Reactive] private Bitmap? _currentUserAvatar;
     [Reactive] private bool _isLoadingAvatar;
+    [Reactive] private bool _hasAvailableConnections;
 
     private readonly ILogger _logger;
     private readonly INotificationService _notificationService;
@@ -29,6 +31,8 @@ public partial class HeaderStatusViewModel : ViewModelBase
     private readonly IRefreshCoordinator _refreshCoordinator;
     private readonly IOnboardingService _onboardingService;
     private readonly IDocumentationService _documentationService;
+    private ConnectionInfo? _selectedConnection;
+    private bool _isSyncingSelectedConnection;
 
     public HeaderStatusViewModel(
         ILogger logger,
@@ -54,11 +58,14 @@ public partial class HeaderStatusViewModel : ViewModelBase
         ConnManager = connectionManager;
 
         IsCompactMode = _userSettings.IsCompactMode;
+        HasAvailableConnections = ConnManager.AvailableConnections.Count > 0;
 
         _userSettings.WhenAnyValue(us => us.IsCompactMode).Subscribe(isCompact =>
         {
             IsCompactMode = isCompact;
         });
+
+        ConnManager.AvailableConnections.CollectionChanged += OnAvailableConnectionsChanged;
 
         // Load avatar when connection changes
         ConnManager.WhenAnyValue(cm => cm.ActiveConnection)
@@ -67,10 +74,48 @@ public partial class HeaderStatusViewModel : ViewModelBase
             .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => LoadCurrentUserAvatarAsync());
 
+        ConnManager.WhenAnyValue(cm => cm.ActiveConnection)
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .Subscribe(connection =>
+            {
+                _isSyncingSelectedConnection = true;
+                SelectedConnection = connection;
+                _isSyncingSelectedConnection = false;
+            });
+
         // Initial load if already connected
         if (ConnManager.ActiveConnection != null)
         {
             LoadCurrentUserAvatarAsync();
+        }
+    }
+
+    private void OnAvailableConnectionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        HasAvailableConnections = ConnManager.AvailableConnections.Count > 0;
+    }
+
+    public ConnectionInfo? SelectedConnection
+    {
+        get => _selectedConnection;
+        set
+        {
+            if (ReferenceEquals(_selectedConnection, value))
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _selectedConnection, value);
+
+            if (_isSyncingSelectedConnection || value == null || value.IsActive)
+            {
+                return;
+            }
+
+            SwitchConnectionCommand.Execute(value)
+                .Subscribe(
+                    _ => { },
+                    ex => _logger.Warning(ex, "Failed to switch active connection from header combo box."));
         }
     }
 

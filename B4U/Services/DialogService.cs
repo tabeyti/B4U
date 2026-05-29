@@ -418,6 +418,13 @@ namespace B4U.Services
                 await ShowModalAsync<SettingsDialogView, SettingsDialogViewModel>(viewModel, options);
 
                 var result = viewModel.DialogResult == true;
+                if (!result)
+                {
+                    // Ensure appearance previews are reverted when the dialog is closed without Save
+                    // (including window close/title-bar close, not only Cancel command).
+                    viewModel.RestoreAppearanceAndAnimationSettings();
+                }
+
                 _logger.Debug("Settings dialog closed, saved: {Result}", result);
                 return result;
             }

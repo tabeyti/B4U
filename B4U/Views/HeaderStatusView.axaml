@@ -15,6 +15,24 @@
              xmlns:views="clr-namespace:B4U.Views"
              x:DataType="vm:HeaderStatusViewModel"
              x:Class="B4U.Views.HeaderStatusView">
+    <UserControl.Styles>
+        <Style Selector="ComboBox.ConnectionPicker">
+            <Setter Property="Padding" Value="0 0 3 0" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+        <Style Selector="ComboBox.ConnectionPicker /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="ComboBox.ConnectionPicker /template/ ToggleButton#PART_DropDownButton">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Width" Value="12" />
+            <Setter Property="MinWidth" Value="12" />
+        </Style>
+        <Style Selector="ComboBox.ConnectionPicker /template/ PathIcon">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+        </Style>
+    </UserControl.Styles>
     <Grid>
         <!-- Header layout -->
         <Grid RowDefinitions="Auto,Auto">
@@ -57,7 +75,6 @@
                                     <TextBlock Grid.Row="0"
                                                Grid.Column="0"
                                                VerticalAlignment="Center"
-
                                                Foreground="{DynamicResource AppBrush.Text.Primary}"
                                                Text="User"
                                                Margin="0,0,5,0" />
@@ -72,11 +89,19 @@
                                                Foreground="{DynamicResource AppBrush.Text.Primary}"
                                                Text="Client"
                                                Margin="0,0,5,0" />
-                                    <SelectableTextBlock Grid.Row="1"
-                                                         Grid.Column="1"
-                                                         VerticalAlignment="Center"
-                                                         Margin="0,0,5,2"
-                                                         Text="{Binding ConnManager.ActiveConnection.Client, FallbackValue=''}" />
+                                    <ComboBox Grid.Row="1"
+                                              Grid.Column="1"
+                                              Classes="Bordered ConnectionPicker"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,5,2"
+                                              ItemsSource="{Binding ConnManager.AvailableConnections}"
+                                              SelectedItem="{Binding SelectedConnection}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ConnectionInfo">
+                                                <TextBlock Text="{Binding Client}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                     <TextBlock Grid.Row="2"
                                                Grid.Column="0"
                                                VerticalAlignment="Center"
@@ -93,7 +118,7 @@
                                         Grid.Column="2"
                                         Theme="{DynamicResource BorderlessButton}"
                                         VerticalAlignment="Top"
-                                        IsVisible="{Binding ConnManager.AvailableConnections, Converter={x:Static conv:CommonStaticConverters.IsNotEmpty}}"
+                                        IsVisible="{Binding HasAvailableConnections}"
                                         HorizontalAlignment="Right">
 									<i:Icon Value="{DynamicResource AppIcon.ChevronDown}" FontWeight="ExtraLight"/>
                                     <Button.Flyout>
@@ -137,42 +162,52 @@
 											Margin="5 0 0 0"
                                             VerticalAlignment="Center"
                                             IsVisible="{Binding ConnManager.ActiveConnection, Converter={x:Static conv:CommonStaticConverters.IsNotNull}}">
-                                    <SelectableTextBlock VerticalAlignment="Center"
-                                                         Margin="0,0,5,0"
-                                                         Text="{Binding ConnManager.ActiveConnection.Client, FallbackValue=''}" />
+                                    <ComboBox Grid.Row="1"
+                                              Grid.Column="1"
+                                              Classes="Bordered ConnectionPicker"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,5,2"
+                                              ItemsSource="{Binding ConnManager.AvailableConnections}"
+                                              SelectedItem="{Binding SelectedConnection}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ConnectionInfo">
+                                                <TextBlock Text="{Binding Client}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                     <SelectableTextBlock Margin="0,0,5,0"
                                                          Text="{Binding ConnManager.ActiveConnection.Port, FallbackValue=''}"
                                                          VerticalAlignment="Center" />
                                     <SelectableTextBlock VerticalAlignment="Center"
                                                          Margin="0,0,5,0"
                                                          Text="{Binding ConnManager.ActiveConnection.User, FallbackValue=''}" />
-									<Button Classes="Primary"
-											Theme="{DynamicResource BorderlessButton}"
-											VerticalAlignment="Center"
-											IsVisible="{Binding ConnManager.AvailableConnections, Converter={x:Static conv:CommonStaticConverters.IsNotEmpty}}"
-											HorizontalAlignment="Right">
-										<i:Icon Value="{DynamicResource AppIcon.ChevronDown}"/>
-										<Button.Flyout>
-											<MenuFlyout ItemsSource="{Binding ConnManager.AvailableConnections}">
-												<MenuFlyout.ItemContainerTheme>
-													<ControlTheme TargetType="MenuItem"
-																  BasedOn="{StaticResource {x:Type MenuItem}}"
-																  x:DataType="vm:ConnectionInfo">
-														<Setter Property="CommandParameter" Value="{Binding .}" />
-														<Setter Property="Command" Value="{Binding $parent[UserControl].DataContext.SwitchConnectionCommand}"/>
-													</ControlTheme>
-												</MenuFlyout.ItemContainerTheme>
-												<MenuFlyout.ItemTemplate>
-													<DataTemplate x:DataType="vm:ConnectionInfo">
-														<TextBlock Text="{Binding Name}"
-																   IsEnabled="{Binding !IsActive}" />
-													</DataTemplate>
-												</MenuFlyout.ItemTemplate>
-											</MenuFlyout>
-										</Button.Flyout>
-									</Button>
                                 </StackPanel>
                             </Border>
+                            <Button Classes="Primary"
+											Theme="{DynamicResource BorderlessButton}"
+											VerticalAlignment="Center"
+											IsVisible="{Binding HasAvailableConnections}"
+											HorizontalAlignment="Right">
+								<i:Icon Value="{DynamicResource AppIcon.ChevronDown}"/>
+								<Button.Flyout>
+									<MenuFlyout ItemsSource="{Binding ConnManager.AvailableConnections}">
+										<MenuFlyout.ItemContainerTheme>
+											<ControlTheme TargetType="MenuItem"
+															BasedOn="{StaticResource {x:Type MenuItem}}"
+															x:DataType="vm:ConnectionInfo">
+												<Setter Property="CommandParameter" Value="{Binding .}" />
+												<Setter Property="Command" Value="{Binding $parent[UserControl].DataContext.SwitchConnectionCommand}"/>
+											</ControlTheme>
+										</MenuFlyout.ItemContainerTheme>
+										<MenuFlyout.ItemTemplate>
+											<DataTemplate x:DataType="vm:ConnectionInfo">
+												<TextBlock Text="{Binding Name}"
+															IsEnabled="{Binding !IsActive}" />
+											</DataTemplate>
+										</MenuFlyout.ItemTemplate>
+									</MenuFlyout>
+								</Button.Flyout>
+							</Button>
                         </StackPanel>
                     </StackPanel>
                     
@@ -236,9 +271,6 @@
                     <!-- User Avatar (always shows - either from provider or generated initials) -->
                     <Border x:Name="UserAvatarBadge"
                             Grid.Column="2"
-                            Width="48"
-                            Height="48"
-                            CornerRadius="9999"
                             HorizontalAlignment="Right"
                             Padding="2"
                             BorderThickness="2"
@@ -268,4 +300,3 @@
         </Grid>
     </Grid>
 </UserControl>
-

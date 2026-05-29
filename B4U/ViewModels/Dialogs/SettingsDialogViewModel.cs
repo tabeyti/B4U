@@ -549,7 +549,12 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         // Track compact mode changes
         this.WhenAnyValue(x => x.IsCompactMode)
             .Skip(1)
-            .Subscribe(_ => UpdateHasChanges());
+            .Subscribe(isCompact =>
+            {
+                // Preview compact mode in real-time, same behavior as theme/font previews.
+                _userSettings.IsCompactMode = isCompact;
+                UpdateHasChanges();
+            });
 
         this.WhenAnyValue(x => x.FontScale)
             .Skip(1)
@@ -742,6 +747,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     public void RestoreAppearanceAndAnimationSettings()
     {
         ApplyTheme(_originalTheme);
+        _userSettings.IsCompactMode = _originalIsCompactMode;
         ApplyFontScale(_originalFontScale);
         RestoreOriginalAnimationSettings();
     }

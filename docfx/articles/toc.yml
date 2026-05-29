@@ -140,3 +140,7 @@
     href: design/pending-control-design.md
   - name: Revert Selected Lines
     href: design/revert-selected-lines-design.md
+- name: Internal Planning
+  items:
+  - name: Runtime Connection Switching
+    href: planning/runtime-connection-switching-plan.md
