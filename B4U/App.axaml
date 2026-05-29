@@ -85,7 +85,8 @@
         <FluentTheme />
         <DockFluentTheme />
         <StyleInclude Source="avares://Avalonia.Controls.TreeDataGrid/Themes/Fluent.axaml"/>
-        <u-semi:SemiTheme Locale="en-US"/>
+        <semi:SemiTheme Locale="en-US" />
+        <semi:UrsaSemiTheme Locale="en-US" />
         <semi:AvaloniaEditSemiTheme />
         <semi:SemiPopupAnimations />
         <semi:DataGridSemiTheme />
