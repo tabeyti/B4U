@@ -29,10 +29,12 @@
     <x:String x:Key="AppIcon.Tool.Workspaces">mdi-laptop-account</x:String>
     <x:String x:Key="AppIcon.Tool.Users">mdi-account-multiple</x:String>
     <x:String x:Key="AppIcon.Tool.Labels">mdi-label-multiple-outline</x:String>
-    <x:String x:Key="AppIcon.Tool.Streams">mdi-source-branch</x:String>
+    <x:String x:Key="AppIcon.Tool.Streams">mdi-tailwind</x:String>
     <x:String x:Key="AppIcon.Tool.Pending">mdi-source-branch</x:String>
     <x:String x:Key="AppIcon.Nav.Mode.Depot">mdi-database</x:String>
+    <x:String x:Key="AppIcon.Nav.Mode.Depot.Stream">mdi-database-arrow-right</x:String>
     <x:String x:Key="AppIcon.Nav.Mode.Workspace">mdi-folder-account</x:String>
+    <x:String x:Key="AppIcon.Nav.Folder.Stream">mdi-folder-arrow-left-right</x:String>
     <x:String x:Key="AppIcon.Pending.Layout.Split">mdi-view-split-vertical</x:String>
     <x:String x:Key="AppIcon.Pending.Layout.Changelists">mdi-view-list</x:String>
     <x:String x:Key="AppIcon.Pending.Layout.Details">mdi-file-document-outline</x:String>

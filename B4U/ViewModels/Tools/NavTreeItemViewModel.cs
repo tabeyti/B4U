@@ -22,6 +22,7 @@ public partial class NavTreeItemViewModel : TreeItemBase
     [Reactive] private DateTime _modTime;
     [Reactive] private bool _isCheckedOut = false;
     [Reactive] private bool _isOutOfDate = false;
+    [Reactive] private bool _isStreamDepot = false;
 
     public FStatRecord? FstatRecord { get; private set; }
     public DepotRecord? DepotRecord { get; private set; }
@@ -56,7 +57,14 @@ public partial class NavTreeItemViewModel : TreeItemBase
             .GetAwaiter()
             .GetResult();
 
-        items.AddRange(dirs.Select(r => new NavTreeItemViewModel(r, _perforceService)));
+        items.AddRange(dirs.Select(r =>
+        {
+            var child = new NavTreeItemViewModel(r, _perforceService)
+            {
+                IsStreamDepot = IsStreamDepot
+            };
+            return child;
+        }));
         HasLoadedChildren = true;
         return items;
     }
@@ -87,6 +95,7 @@ public partial class NavTreeItemViewModel : TreeItemBase
         ModTime = DateTime.MinValue;
         IsCheckedOut = false;
         IsOutOfDate = false;
+        IsStreamDepot = string.Equals(record.Type, "stream", StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task RefreshLoadedChildrenAsync()
@@ -145,7 +154,11 @@ public partial class NavTreeItemViewModel : TreeItemBase
             }
             else
             {
-                Children.Insert(index, new NavTreeItemViewModel(incoming, _perforceService));
+                var child = new NavTreeItemViewModel(incoming, _perforceService)
+                {
+                    IsStreamDepot = IsStreamDepot
+                };
+                Children.Insert(index, child);
             }
         }
 

@@ -5,6 +5,7 @@ using System.IO;
 using Avalonia.Data.Converters;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using B4U.Common;
 using B4U.Services;
 using B4U.ViewModels.Tools;
 
@@ -67,11 +68,15 @@ public static class DepotTreeIconRegistry
         
         if (vm.IsRoot)
         {
-            return _map["depot"];
+            return _map[vm.IsStreamDepot ? "depot:stream" : "depot"];
         }
 
         if (vm.IsDirectory)
         {
+            if (vm.IsStreamDepot && IsTopLevelStreamsFolder(vm))
+            {
+                return _map["dir:stream"];
+            }
             return _map[vm.IsExpanded ? "dir:open" : "dir:closed"];
         }        
 
@@ -86,7 +91,8 @@ public static class DepotTreeIconRegistry
     {
         if (_isInitialized) return;
 
-        Register("depot", "mdi-database", Colors.Plum);
+        Register("depot", ThemeResourceResolver.ResolveIcon(AppIconKeys.NavModeDepot), Colors.Plum);
+        Register("depot:stream", ThemeResourceResolver.ResolveIcon(AppIconKeys.NavModeDepotStream), Colors.Plum);
         
         // Default file icon
         Register("default", "mdi-file-document", Colors.Gray);
@@ -94,6 +100,7 @@ public static class DepotTreeIconRegistry
         // Directory icons
         Register("dir:closed", "mdi-folder", Colors.CornflowerBlue);
         Register("dir:open", "mdi-folder-open", Colors.CornflowerBlue);
+        Register("dir:stream", ThemeResourceResolver.ResolveIcon(AppIconKeys.NavFolderStream), Colors.CornflowerBlue);
 
         // Code files
         Register(".cs", "mdi-language-csharp", Colors.MediumPurple);
@@ -153,5 +160,17 @@ public static class DepotTreeIconRegistry
         Register(".p4ignore", "mdi-source-branch", Colors.DarkCyan);
 
         _isInitialized = true;
+    }
+
+    private static bool IsTopLevelStreamsFolder(NavTreeItemViewModel vm)
+    {
+        if (!string.Equals(vm.Name, "streams", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        string trimmed = vm.Path.Trim('/');
+        string[] segments = trimmed.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return segments.Length == 2;
     }
 }

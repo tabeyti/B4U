@@ -62,6 +62,28 @@ public partial class NavToolViewModel : ToolViewModelBase
     /// </summary>
     [JsonIgnore]
     public IReadOnlyList<NavViewMode> NavModes { get; } = [NavViewMode.Depot, NavViewMode.Workspace];
+    [JsonIgnore]
+    public IReadOnlyList<SelectionListOption> DepotTypeFilterOptions { get; } =
+    [
+        new SelectionListOption("Entire Depot Tree", NavDepotTypeFilter.None),
+        new SelectionListOption("Local", NavDepotTypeFilter.Local),
+        new SelectionListOption("Stream", NavDepotTypeFilter.Stream),
+        new SelectionListOption("Spec", NavDepotTypeFilter.Spec),
+        new SelectionListOption("Remote", NavDepotTypeFilter.Remote),
+        new SelectionListOption("Graph", NavDepotTypeFilter.Graph)
+    ];
+    [JsonIgnore]
+    public IReadOnlyList<SelectionListOption> StreamTypeFilterOptions { get; } =
+    [
+        new SelectionListOption("No Filter", NavStreamTypeFilter.None),
+        new SelectionListOption("All Types", NavStreamTypeFilter.All),
+        new SelectionListOption("Mainline", NavStreamTypeFilter.Mainline),
+        new SelectionListOption("Development", NavStreamTypeFilter.Development),
+        new SelectionListOption("Dev Sparse", NavStreamTypeFilter.DevSparse),
+        new SelectionListOption("Release", NavStreamTypeFilter.Release),
+        new SelectionListOption("Rel Sparse", NavStreamTypeFilter.RelSparse),
+        new SelectionListOption("Task", NavStreamTypeFilter.Task)
+    ];
 
     /// <summary>
     /// Whether the depot tree is currently visible.
@@ -74,6 +96,11 @@ public partial class NavToolViewModel : ToolViewModelBase
     /// </summary>
     [JsonIgnore]
     public bool IsWorkspaceMode => SelectedNavMode == NavViewMode.Workspace;
+    [Reactive] private bool _isFiltersExpanded = true;
+    [Reactive] private bool _restrictToWorkspaceView;
+    [Reactive] private bool _showDeletedDepotFiles;
+    [Reactive] private SelectionListOption? _selectedDepotTypeFilterOption;
+    [Reactive] private SelectionListOption? _selectedStreamTypeFilterOption;
 
     /// <summary>
     /// The workspace root path from the current connection.
@@ -177,6 +204,36 @@ public partial class NavToolViewModel : ToolViewModelBase
 
         CreateDepotTreeHierarchy();
         CreateWorkspaceTreeHierarchy();
+        RestrictToWorkspaceView = SelectedNavMode == NavViewMode.Workspace;
+        SelectedDepotTypeFilterOption = ResolveDepotTypeFilterOption(NavDepotTypeFilter.None);
+        SelectedStreamTypeFilterOption = ResolveStreamTypeFilterOption(NavStreamTypeFilter.None);
+
+        this.WhenAnyValue(vm => vm.RestrictToWorkspaceView)
+            .Skip(1)
+            .Subscribe(restrict =>
+            {
+                NavViewMode wanted = restrict ? NavViewMode.Workspace : NavViewMode.Depot;
+                if (SelectedNavMode != wanted)
+                {
+                    SelectedNavMode = wanted;
+                }
+            });
+
+        this.WhenAnyValue(vm => vm.SelectedNavMode)
+            .Subscribe(mode => RestrictToWorkspaceView = mode == NavViewMode.Workspace);
+
+        this.WhenAnyValue(vm => vm.SelectedDepotTypeFilterOption, vm => vm.SelectedStreamTypeFilterOption, vm => vm.ShowDeletedDepotFiles)
+            .Skip(1)
+            .Throttle(TimeSpan.FromMilliseconds(150), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .Subscribe(_ignored =>
+            {
+                if (SelectedNavMode == NavViewMode.Depot)
+                {
+                    Dispatcher.UIThread.Post(
+                        () => _ = RefreshCurrentViewAsync(),
+                        DeferredDispatchPriority);
+                }
+            });
     }
 
     public async Task Initialize()
@@ -254,7 +311,8 @@ public partial class NavToolViewModel : ToolViewModelBase
     private async Task RefreshDepotTreeInPlaceAsync()
     {
         IReadOnlyList<DepotRecord> depots = await (LoadDepotsOverride?.Invoke() ?? _perforceService.DepotsAsync());
-        _navTreeService.ReconcileDepotRootItems(DepotRootItems, depots);
+        IReadOnlyList<DepotRecord> filteredDepots = ApplyDepotTypeFilter(depots);
+        _navTreeService.ReconcileDepotRootItems(DepotRootItems, filteredDepots);
 
         List<NavTreeItemViewModel> expandedRoots = DepotRootItems
             .Where(item => item.HasLoadedChildren && item.IsExpanded)
@@ -264,6 +322,8 @@ public partial class NavToolViewModel : ToolViewModelBase
         {
             await Task.WhenAll(batch.Select(rootItem => rootItem.RefreshLoadedChildrenAsync()));
         }
+
+        await ApplyDepotTreeFiltersAsync();
     }
 
     internal IDisposable SuppressExternalDepotPathNavigation()
@@ -294,9 +354,11 @@ public partial class NavToolViewModel : ToolViewModelBase
             IReadOnlyList<DepotRecord> depots = await (LoadDepotsOverride?.Invoke() ?? _perforceService.DepotsAsync());
             if (depots is not null)
             {
-                _navTreeService.ReconcileDepotRootItems(DepotRootItems, depots);
+                IReadOnlyList<DepotRecord> filteredDepots = ApplyDepotTypeFilter(depots);
+                _navTreeService.ReconcileDepotRootItems(DepotRootItems, filteredDepots);
                 // Initial sorting by path/name column
                 DepotItemsSource.SortBy(DepotItemsSource.Columns[0], System.ComponentModel.ListSortDirection.Ascending);
+                await ApplyDepotTreeFiltersAsync();
             }
         }
         catch (Exception ex)
@@ -1062,4 +1124,179 @@ public partial class NavToolViewModel : ToolViewModelBase
             Interlocked.Decrement(ref _owner._suppressExternalDepotPathNavigationCount);
         }
     }
+
+    private IReadOnlyList<DepotRecord> ApplyDepotTypeFilter(IReadOnlyList<DepotRecord> depots)
+    {
+        NavDepotTypeFilter filter = SelectedDepotTypeFilterOption?.Value as NavDepotTypeFilter? ?? NavDepotTypeFilter.None;
+        if (filter == NavDepotTypeFilter.None)
+        {
+            return depots;
+        }
+
+        string wanted = filter switch
+        {
+            NavDepotTypeFilter.Local => "local",
+            NavDepotTypeFilter.Stream => "stream",
+            NavDepotTypeFilter.Spec => "spec",
+            NavDepotTypeFilter.Remote => "remote",
+            NavDepotTypeFilter.Graph => "graph",
+            _ => string.Empty
+        };
+
+        if (string.IsNullOrWhiteSpace(wanted))
+        {
+            return depots;
+        }
+
+        return depots
+            .Where(depot => string.Equals((depot.Type ?? string.Empty).Trim(), wanted, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
+    private async Task ApplyDepotTreeFiltersAsync()
+    {
+        IReadOnlyDictionary<string, string>? streamTypeByPath = await TryLoadStreamTypeMapAsync();
+        for (int i = 0; i < DepotRootItems.Count; i++)
+        {
+            FilterLoadedChildren(DepotRootItems[i], streamTypeByPath);
+        }
+    }
+
+    private void FilterLoadedChildren(NavTreeItemViewModel parent, IReadOnlyDictionary<string, string>? streamTypeByPath)
+    {
+        if (!parent.HasLoadedChildren)
+        {
+            return;
+        }
+
+        for (int i = parent.Children.Count - 1; i >= 0; i--)
+        {
+            NavTreeItemViewModel child = parent.Children[i];
+            if (!ShouldIncludeChild(parent, child, streamTypeByPath))
+            {
+                parent.Children.RemoveAt(i);
+                continue;
+            }
+
+            if (child.IsDirectory && child.HasLoadedChildren)
+            {
+                FilterLoadedChildren(child, streamTypeByPath);
+            }
+        }
+    }
+
+    private bool ShouldIncludeChild(
+        NavTreeItemViewModel parent,
+        NavTreeItemViewModel child,
+        IReadOnlyDictionary<string, string>? streamTypeByPath)
+    {
+        if (!ShowDeletedDepotFiles && string.Equals(child.FstatRecord?.HeadAction, "delete", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        NavStreamTypeFilter streamFilter = SelectedStreamTypeFilterOption?.Value as NavStreamTypeFilter? ?? NavStreamTypeFilter.None;
+        if (streamFilter == NavStreamTypeFilter.None)
+        {
+            return true;
+        }
+
+        if (!string.Equals(parent.DepotRecord?.Type, "stream", StringComparison.OrdinalIgnoreCase)
+            && parent.DepotRecord is not null)
+        {
+            return false;
+        }
+
+        if (parent.DepotRecord is null)
+        {
+            return true;
+        }
+
+        if (streamFilter == NavStreamTypeFilter.All)
+        {
+            return true;
+        }
+
+        if (streamTypeByPath is null || !streamTypeByPath.TryGetValue(child.Path, out string? streamType))
+        {
+            return true;
+        }
+
+        return MatchesStreamType(streamFilter, streamType);
+    }
+
+    private async Task<IReadOnlyDictionary<string, string>?> TryLoadStreamTypeMapAsync()
+    {
+        NavStreamTypeFilter streamFilter = SelectedStreamTypeFilterOption?.Value as NavStreamTypeFilter? ?? NavStreamTypeFilter.None;
+        if (streamFilter == NavStreamTypeFilter.None)
+        {
+            return null;
+        }
+
+        try
+        {
+            IReadOnlyList<StreamRecord> streams = await _perforceService.StreamsAsync(
+                new StreamQuery
+                {
+                    PathSpec = "//...",
+                    Fields = "Stream,Type",
+                    MaxResults = 10000
+                });
+            return streams
+                .Where(stream => !string.IsNullOrWhiteSpace(stream.Stream))
+                .ToDictionary(stream => stream.Stream, stream => stream.Type ?? string.Empty, StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to load stream type metadata for nav filter.");
+            return null;
+        }
+    }
+
+    private static bool MatchesStreamType(NavStreamTypeFilter filter, string streamType)
+    {
+        string normalized = (streamType ?? string.Empty).Trim().ToLowerInvariant();
+        return filter switch
+        {
+            NavStreamTypeFilter.Mainline => normalized.Contains("mainline", StringComparison.Ordinal),
+            NavStreamTypeFilter.Development => normalized == "development",
+            NavStreamTypeFilter.DevSparse => normalized.Contains("development") && normalized.Contains("sparse"),
+            NavStreamTypeFilter.Release => normalized == "release",
+            NavStreamTypeFilter.RelSparse => normalized.Contains("release") && normalized.Contains("sparse"),
+            NavStreamTypeFilter.Task => normalized.Contains("task", StringComparison.Ordinal),
+            _ => true
+        };
+    }
+
+    private SelectionListOption ResolveDepotTypeFilterOption(NavDepotTypeFilter filter)
+    {
+        return DepotTypeFilterOptions.First(option => option.Value is NavDepotTypeFilter candidate && candidate == filter);
+    }
+
+    private SelectionListOption ResolveStreamTypeFilterOption(NavStreamTypeFilter filter)
+    {
+        return StreamTypeFilterOptions.First(option => option.Value is NavStreamTypeFilter candidate && candidate == filter);
+    }
+}
+
+public enum NavDepotTypeFilter
+{
+    None,
+    Local,
+    Stream,
+    Spec,
+    Remote,
+    Graph
+}
+
+public enum NavStreamTypeFilter
+{
+    None,
+    All,
+    Mainline,
+    Development,
+    DevSparse,
+    Release,
+    RelSparse,
+    Task
 }

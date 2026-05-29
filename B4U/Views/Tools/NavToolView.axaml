@@ -16,9 +16,9 @@
         <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter"/>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,1,*">
+    <Grid RowDefinitions="Auto,Auto,1,*">
         <!-- Navigation Mode Selector -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="5">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{DynamicResource AppVar.Thickness.Tight}">
             <u:SelectionList Grid.Column="0"
                              ItemsSource="{Binding NavModes}"
                              SelectedItem="{Binding SelectedNavMode}">
@@ -63,7 +63,54 @@
             </Button>
         </Grid>
 
-        <Border Grid.Row="1" Height="1">
+        <Expander Grid.Row="1"
+                  IsExpanded="{Binding IsFiltersExpanded}"
+                  Header="Options and Filters"
+                  Margin="{DynamicResource AppVar.Thickness.Tight}">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto"
+                  ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                <StackPanel Grid.Column="0"
+                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                    <TextBlock Text="Depot Type"
+                               FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                    <ComboBox Classes="Small"
+                              ItemsSource="{Binding DepotTypeFilterOptions}"
+                              SelectedItem="{Binding SelectedDepotTypeFilterOption}"
+                              DisplayMemberBinding="{Binding Text}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                    <TextBlock Text="Stream Type"
+                               FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                    <ComboBox Classes="Small"
+                              ItemsSource="{Binding StreamTypeFilterOptions}"
+                              SelectedItem="{Binding SelectedStreamTypeFilterOption}"
+                              DisplayMemberBinding="{Binding Text}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2"
+                            VerticalAlignment="Bottom"
+                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                    <CheckBox Content="Show Deleted Depot Files"
+                              IsChecked="{Binding ShowDeletedDepotFiles}" />
+                    <CheckBox Content="Restrict to Workspace View"
+                              IsChecked="{Binding RestrictToWorkspaceView}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="3"
+                            VerticalAlignment="Bottom"
+                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                    <Label Classes="Ghost"
+                           Theme="{StaticResource TagLabel}"
+                           Content="Bookmark Folder Filter: none" />
+                </StackPanel>
+            </Grid>
+        </Expander>
+
+        <Border Grid.Row="2" Height="1">
             <ProgressBar IsIndeterminate="True"
 						 Height="1"
 						 CornerRadius="0"
@@ -72,7 +119,7 @@
         </Border>
 
         <!-- Depot Tree (visible when in Depot mode) -->
-        <TreeDataGrid Grid.Row="2"
+        <TreeDataGrid Grid.Row="3"
                       Source="{Binding DepotItemsSource}"
                       IsVisible="{Binding IsDepotMode}"
                       x:Name="DepotTreeDataGrid">
@@ -139,7 +186,7 @@
         </TreeDataGrid>
 
         <!-- Workspace Tree (visible when in Workspace mode) -->
-        <TreeDataGrid Grid.Row="2"
+        <TreeDataGrid Grid.Row="3"
                       Source="{Binding WorkspaceItemsSource}"
                       IsVisible="{Binding IsWorkspaceMode}"
                       x:Name="WorkspaceTreeDataGrid">
