@@ -1,5 +1,6 @@
 using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
+using B4U.Perforce.Models;
 using SerilogTimings.Extensions;
 
 namespace B4U.Perforce;
@@ -225,6 +226,22 @@ public static partial class PerforceServiceExtensions
         string depotPath,
         CancellationToken cancellationToken = default)
     {
+        return await IntegratedAsync(
+            svc,
+            depotPath,
+            new PerforceIntegratedQueryOptions(),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Lists integration records for a depot path with explicit query options.
+    /// </summary>
+    public static async Task<IReadOnlyList<IntegratedRecord>> IntegratedAsync(
+        this PerforceService svc,
+        string depotPath,
+        PerforceIntegratedQueryOptions options,
+        CancellationToken cancellationToken = default)
+    {
         using var _ = svc.Logger.TimeOperation(nameof(IntegratedAsync));
 
         if (string.IsNullOrWhiteSpace(depotPath))
@@ -232,7 +249,21 @@ public static partial class PerforceServiceExtensions
             return [];
         }
 
-        string? output = await svc.RunAsync("integrated", [depotPath]).ConfigureAwait(false);
+        var args = new List<string>(5);
+        if (options.IntoOnly)
+        {
+            args.Add("--into-only");
+        }
+
+        if (options.MaxResults > 0)
+        {
+            args.Add("-m");
+            args.Add(options.MaxResults.ToString());
+        }
+
+        args.Add(depotPath);
+
+        string? output = await svc.RunAsync("integrated", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<IntegratedRecord>(
             output,
             svc.SerializerOptions,

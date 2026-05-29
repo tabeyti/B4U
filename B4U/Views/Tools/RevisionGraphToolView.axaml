@@ -44,47 +44,63 @@
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
             <Grid RowDefinitions="Auto,Auto" 
-                  RowSpacing="8"
+                  RowSpacing="{DynamicResource AppVar.Spacing.Tight}"
                   HorizontalAlignment="Stretch">
 			    <TextBlock Classes="Small" Text="{Binding CurrentPath}"/>	
-                <ItemsControl Grid.Row="1">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10"/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
+                <WrapPanel Grid.Row="1"
+                           Orientation="Horizontal"
+                           ItemSpacing="{DynamicResource AppVar.Spacing.Tight}"
+                           LineSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock Text="Mode:" VerticalAlignment="Center"/>
+                    <ComboBox Width="170"
+                              SelectedItem="{Binding HistoryMode}"
+                              ItemsSource="{Binding HistoryModeOptions}"/>
+                    <TextBlock Text="Direction:" VerticalAlignment="Center"/>
+                    <ComboBox Width="200"
+                              SelectedItem="{Binding Direction}"
+                              ItemsSource="{Binding DirectionOptions}"/>
+                    <TextBlock Text="Include:" VerticalAlignment="Center"/>
+                    <TextBox Classes="Small ClearButton"
+                             Width="180"
+                             Watermark="path1;path2"
+                             Text="{Binding IncludePathFilterText}"/>
+                    <TextBlock Text="Exclude:" VerticalAlignment="Center"/>
+                    <TextBox Classes="Small ClearButton"
+                             Width="180"
+                             Watermark="path1;path2"
+                             Text="{Binding ExcludePathFilterText}"/>
                     <TextBlock Text="Max Revisions:" VerticalAlignment="Center"
-                               Padding="3"
+                               Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
                                Background="{DynamicResource AppBrush.FillSubtle}"/>
-                    <NumericUpDown Grid.Column="2"
+                    <NumericUpDown
                                    Classes="Small"
                                    Minimum="10"
                                    Maximum="5000"
                                    Increment="50" 
                                    Value="{Binding MaxRevisions}"/>
                     <u:ToolBarSeparator/>
-                    <Button Grid.Column="3"
+                    <Button
                             Theme="{StaticResource BorderlessButton}"
                             Classes="Small"
                             ToolTip.Tip="Refresh"
                             Command="{Binding RefreshCommand}">
                         <i:Icon Value="{DynamicResource AppIcon.Refresh}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                     </Button>
-                    <Button Grid.Column="4"
+                    <Button
                             Theme="{StaticResource BorderlessButton}"
                             Classes="Small"
                             Click="OnFitToScreenClick"
                             ToolTip.Tip="Fit graph to view">
                         <i:Icon Value="{DynamicResource AppIcon.Graph.Fit}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                     </Button>
-                    <Button Grid.Column="5"
+                    <Button
                             Theme="{StaticResource BorderlessButton}"
                             Classes="Small"
                             Click="OnBringSelectedIntoViewClick"
                             ToolTip.Tip="Bring selected revision into view">
                         <i:Icon Value="{DynamicResource AppIcon.Graph.Focus}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                     </Button>
-                    <Button Grid.Column="6"
+                    <Button
                             Theme="{StaticResource BorderlessButton}"
                             Classes="Small"
                             Command="{Binding ResetLayoutCommand}"
@@ -92,45 +108,47 @@
                         <i:Icon Value="{DynamicResource AppIcon.Graph.Reset}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                     </Button>
                     <u:ToolBarSeparator/>
-                    <Button Grid.Column="7"
+                    <Button
                             Classes="Small"
                             Command="{Binding OpenChangelistCommand}">
                         <TextBlock Text="Open CL"/>
                     </Button>
-                    <Button Grid.Column="8"
+                    <Button
                             Classes="Small"
                             Command="{Binding DiffPreviousCommand}">
                         <TextBlock Text="Diff Prev"/>
                     </Button>
-                    <Button Grid.Column="9"
+                    <Button
                             Classes="Small"
                             Command="{Binding GetRevisionCommand}">
                         <TextBlock Text="Get Rev"/>
                     </Button>
-                    <Button Grid.Column="10"
+                    <Button
                             Classes="Small"
                             Command="{Binding BlameRevisionCommand}">
                         <TextBlock Text="Blame"/>
                     </Button>
-                    <Button Grid.Column="11"
+                    <Button
                             Classes="Small"
                             Command="{Binding CopyRevisionSpecCommand}">
                         <TextBlock Text="Copy Spec"/>
                     </Button>
-                    <CheckBox Grid.Column="12"
+                    <CheckBox
                               VerticalAlignment="Center"
                               IsChecked="{Binding ShowOnlyRelatedToSelection}"
                               Content="Related only"/>
-                    <CheckBox Grid.Column="13"
+                    <CheckBox
                               VerticalAlignment="Center"
                               IsChecked="{Binding ShowIntegrationLabels}"
                               Content="Edge labels"/>
-                    <TextBlock Grid.Column="14"
-                               HorizontalAlignment="Right"
+                    <TextBlock
                                VerticalAlignment="Center"
                                Text="{Binding ResultTotals}"
                                Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                </ItemsControl>                    
+                    <TextBlock VerticalAlignment="Center"
+                               Text="{Binding QueryCostText}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                </WrapPanel>                    
                 
             </Grid>
         </Border>
@@ -253,7 +271,7 @@
                     Grid.Column="2"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
                     Background="{DynamicResource AppBrush.Surface.Base}">
-                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,*"
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,*"
                       VerticalAlignment="Top"
                       RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBlock Grid.Row="0"
@@ -311,6 +329,18 @@
                                Text="{Binding SelectedRelationship.DisplayText}"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <Expander Grid.Row="10"
+                              Header="Lane visibility">
+                        <ListBox ItemsSource="{Binding LaneFilters}"
+                                 BorderThickness="0">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vmt:RevisionGraphLaneFilterItemViewModel">
+                                    <CheckBox IsChecked="{Binding IsVisible}"
+                                              Content="{Binding DepotFile}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Expander>
                 </Grid>
             </Border>
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using B4U.Perforce.Models;
 using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
@@ -300,14 +301,59 @@ public static partial class PerforceServiceExtensions
 
     public static async Task<FileLogRecord?> FileLogAsync(this PerforceService svc, string path, int maxNumRevisions, CancellationToken cancellationToken = default)
     {
+        IReadOnlyList<FileLogRecord> records = await FileLogAsync(
+            svc,
+            path,
+            new PerforceFileLogQueryOptions(maxNumRevisions),
+            cancellationToken).ConfigureAwait(false);
+        return records.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Runs filelog with explicit query options and returns all matched file records.
+    /// </summary>
+    public static async Task<IReadOnlyList<FileLogRecord>> FileLogAsync(
+        this PerforceService svc,
+        string path,
+        PerforceFileLogQueryOptions options,
+        CancellationToken cancellationToken = default)
+    {
         using var _ = svc.Logger.TimeOperation(nameof(FileLogAsync));
-        string? output = await svc.RunAsync("filelog", [$"-m{maxNumRevisions}", $"{path}"]).ConfigureAwait(false);
-        if (null == output) return null;
-        IReadOnlyList<FileLogRecord> parsed = PerforceJsonRecordParser.ParseRecords<FileLogRecord>(
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return [];
+        }
+
+        int maxRevisions = Math.Clamp(options.MaxRevisions, 1, 5000);
+        var args = new List<string>(6);
+        if (options.IncludeLongDescriptions)
+        {
+            args.Add("-l");
+        }
+
+        if (options.IncludeFileTypes)
+        {
+            args.Add("-t");
+        }
+
+        if (options.FollowBranches)
+        {
+            args.Add("-i");
+        }
+
+        if (options.ContentHistory)
+        {
+            args.Add("-h");
+        }
+
+        args.Add($"-m{maxRevisions}");
+        args.Add(path);
+
+        string? output = await svc.RunAsync("filelog", args.ToArray()).ConfigureAwait(false);
+        return PerforceJsonRecordParser.ParseRecords<FileLogRecord>(
             output,
             svc.SerializerOptions,
             svc.Logger,
             nameof(FileLogAsync));
-        return parsed.FirstOrDefault();
     }
 }

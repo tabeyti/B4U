@@ -37,12 +37,30 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     [Reactive] private RevisionGraphNodeViewModel? _selectedNode;
     [Reactive] private RevisionGraphEdgeViewModel? _selectedRelationship;
     [Reactive] private string _resultTotals = "0 nodes";
+    [Reactive] private RevisionGraphHistoryMode _historyMode = RevisionGraphHistoryMode.Linear;
+    [Reactive] private RevisionGraphDirection _direction = RevisionGraphDirection.AncestorsAndDescendants;
+    [Reactive] private string _includePathFilterText = string.Empty;
+    [Reactive] private string _excludePathFilterText = string.Empty;
+    [Reactive] private string _queryCostText = "Linear mode: low cost.";
     [Reactive] private bool _showOnlyRelatedToSelection;
     [Reactive] private bool _showIntegrationLabels = true;
 
     public ObservableCollection<RevisionGraphNodeViewModel> Nodes { get; } = [];
     public ObservableCollection<RevisionGraphEdgeViewModel> Edges { get; } = [];
     public ObservableCollection<RevisionGraphEdgeViewModel> SelectedRelationships { get; } = [];
+    public ObservableCollection<RevisionGraphLaneFilterItemViewModel> LaneFilters { get; } = [];
+    public IReadOnlyList<RevisionGraphHistoryMode> HistoryModeOptions { get; } =
+    [
+        RevisionGraphHistoryMode.Linear,
+        RevisionGraphHistoryMode.FollowBranches,
+        RevisionGraphHistoryMode.ContentHistory
+    ];
+    public IReadOnlyList<RevisionGraphDirection> DirectionOptions { get; } =
+    [
+        RevisionGraphDirection.AncestorsAndDescendants,
+        RevisionGraphDirection.AncestorsOnly,
+        RevisionGraphDirection.DescendantsOnly
+    ];
     public RevisionGraph? Graph { get; private set; }
 
     public RevisionGraphToolViewModel(
@@ -85,6 +103,18 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
 
         this.WhenAnyValue(vm => vm.SelectedNode, vm => vm.ShowOnlyRelatedToSelection)
             .Subscribe(_ => RefreshRelationshipState());
+
+        this.WhenAnyValue(vm => vm.HistoryMode)
+            .Subscribe(mode =>
+            {
+                QueryCostText = mode switch
+                {
+                    RevisionGraphHistoryMode.Linear => "Linear mode: low cost.",
+                    RevisionGraphHistoryMode.FollowBranches => "Follow branches: medium cost, broader scope.",
+                    RevisionGraphHistoryMode.ContentHistory => "Content history: high cost; use selectively.",
+                    _ => "Query mode selected."
+                };
+            });
 
         this.WhenAnyValue(vm => vm.ShowIntegrationLabels)
             .Subscribe(showLabels => ApplyIntegrationLabelVisibility(showLabels));
@@ -231,10 +261,10 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             var request = new RevisionGraphRequest(
                 fileRecord.DepotFile,
                 MaxRevisions,
-                RevisionGraphHistoryMode.Linear,
-                RevisionGraphDirection.AncestorsAndDescendants,
-                [],
-                []);
+                HistoryMode,
+                Direction,
+                ParseFilters(IncludePathFilterText),
+                ParseFilters(ExcludePathFilterText));
 
             RevisionGraph graph = await _revisionGraphService.LoadAsync(request);
             if (loadVersion != Volatile.Read(ref _loadVersion))
@@ -246,7 +276,8 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             ApplyGraph(graph);
             StatusText = graph.Nodes.Count == 0
                 ? "No revisions returned for this file."
-                : $"Loaded {graph.Nodes.Count} revisions.";
+                : $"Loaded {graph.Nodes.Count} revisions across {graph.Summary.LaneCount} lanes."
+                    + (graph.Summary.IsTruncated ? " Results are truncated by max revision limit." : string.Empty);
         }
         catch (Exception ex)
         {
@@ -280,6 +311,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         }
 
         ApplyLayout(graph);
+        RebuildLaneFilters(graph);
 
         for (int i = 0; i < graph.Edges.Count; i++)
         {
@@ -319,21 +351,24 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         SelectedRelationships.Clear();
 
         bool hasSelection = SelectedNode != null;
+        HashSet<string> visibleLanes = GetVisibleLaneSet();
         for (int i = 0; i < Nodes.Count; i++)
         {
             RevisionGraphNodeViewModel node = Nodes[i];
+            bool laneVisible = visibleLanes.Contains(node.DepotFile);
             bool related = !hasSelection || node == SelectedNode || IsNodeRelated(node);
-            node.IsVisible = !ShowOnlyRelatedToSelection || related;
+            node.IsVisible = laneVisible && (!ShowOnlyRelatedToSelection || related);
             node.Opacity = hasSelection && node != SelectedNode && !related ? 0.25d : 1d;
         }
 
         for (int i = 0; i < Edges.Count; i++)
         {
             RevisionGraphEdgeViewModel edge = Edges[i];
+            bool laneVisible = visibleLanes.Contains(edge.SourceNode.DepotFile) && visibleLanes.Contains(edge.TargetNode.DepotFile);
             bool related = hasSelection && SelectedNode != null && edge.IsRelatedTo(SelectedNode);
             edge.SetHighlightState(related, hasSelection);
-            edge.IsVisible = !ShowOnlyRelatedToSelection || !hasSelection || related;
-            if (related)
+            edge.IsVisible = laneVisible && (!ShowOnlyRelatedToSelection || !hasSelection || related);
+            if (related && edge.IsVisible)
             {
                 SelectedRelationships.Add(edge);
             }
@@ -368,6 +403,60 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         }
 
         return false;
+    }
+
+    private void RebuildLaneFilters(RevisionGraph graph)
+    {
+        Dictionary<string, bool> existing = LaneFilters.ToDictionary(lane => lane.DepotFile, lane => lane.IsVisible, StringComparer.Ordinal);
+        LaneFilters.Clear();
+        for (int i = 0; i < graph.Lanes.Count; i++)
+        {
+            RevisionGraphLane lane = graph.Lanes[i];
+            bool isVisible = !existing.TryGetValue(lane.DepotFile, out bool persisted) || persisted;
+            var laneViewModel = new RevisionGraphLaneFilterItemViewModel(lane.DepotFile, isVisible);
+            laneViewModel.WhenAnyValue(x => x.IsVisible)
+                .Subscribe(_ => RefreshRelationshipState());
+            LaneFilters.Add(laneViewModel);
+        }
+    }
+
+    private HashSet<string> GetVisibleLaneSet()
+    {
+        HashSet<string> lanes = new(StringComparer.Ordinal);
+        for (int i = 0; i < LaneFilters.Count; i++)
+        {
+            RevisionGraphLaneFilterItemViewModel lane = LaneFilters[i];
+            if (lane.IsVisible)
+            {
+                lanes.Add(lane.DepotFile);
+            }
+        }
+
+        if (lanes.Count == 0 && Graph != null)
+        {
+            for (int i = 0; i < Graph.Lanes.Count; i++)
+            {
+                lanes.Add(Graph.Lanes[i].DepotFile);
+            }
+        }
+
+        return lanes;
+    }
+
+    private static IReadOnlyList<string> ParseFilters(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return [];
+        }
+
+        string[] parts = raw.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+        {
+            return [];
+        }
+
+        return parts;
     }
 
 }

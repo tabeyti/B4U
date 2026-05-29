@@ -36,6 +36,33 @@ Known current limits:
 - No follow-branch/content-history mode toggles yet.
 - Edge labels are currently shown through edge tooltips and right-pane relationship details, not inline canvas text.
 
+## Status Checkpoint (2026-05-29)
+
+The implementation has advanced beyond the original milestone notes, but this plan was not fully updated afterward.
+
+Confirmed current implementation state from code:
+
+- Graph domain records are in place under `B4U/Models/RevisionGraph/`.
+- `IRevisionGraphService` + `RevisionGraphService` are wired and active.
+- Revision sequence edges and first-degree integration edges are projected.
+- Integration edge-kind normalization exists (`RevisionGraphIntegrationNormalizer`), with focused tests.
+- Deterministic layout service exists (`IRevisionGraphLayoutService` + `RevisionGraphLayoutService`) with tests.
+- Nodify projection models for nodes/connectors/edges are implemented.
+- Revision Graph tool is registered in composition/tool catalog/view locator and has a real view.
+- Implemented actions include: open changelist, show in history, diff previous, get revision, blame revision, copy revision spec.
+
+Remaining gaps to treat as active plan scope:
+
+- `RevisionGraphRequest.HistoryMode` and `Direction` are defined but currently not used to vary Perforce query behavior.
+- Include/exclude path filters are defined in request shape but not yet applied in service projection.
+- No `Diff Selected` two-node workflow yet.
+- No lane visibility/filter panel yet.
+- No explicit query-cost messaging tied to `FollowBranches`/`ContentHistory` because those modes are not surfaced.
+- No cancellation token source wiring in ViewModel for superseding/abort of in-flight loads; current guard is load-version based.
+- No minimap/navigator and no async lane hydration strategy yet.
+
+Practical resume point: continue from Milestone 3 with mode/direction/filter execution, then Milestone 4 workflow completion (`Diff Selected` and optional Merge & Copy handoff).
+
 ## Why This Tool Matters
 
 The value is not "draw P4V again." B4U should make the revision graph an investigation surface:
@@ -660,7 +687,7 @@ Completion notes:
 - `RevisionGraphService` now creates integration edges, adds lanes for related files, and emits placeholder nodes when integration endpoints are outside the bounded filelog set.
 - ViewModel/view now provide legend, relationship highlighting, selected-edge details, and a related-only visibility mode.
 
-### Milestone 3: Follow Branch History And Filters
+### Milestone 3: Follow Branch History And Filters (In Progress)
 
 Goal: make the tool useful on real branch-heavy files without overwhelming the user.
 
@@ -684,7 +711,7 @@ Acceptance:
 - Expensive modes are explicit and visible.
 - Filtered-out lanes do not break selected node details or command routing.
 
-### Milestone 4: Workflow Integration
+### Milestone 4: Workflow Integration (Partially Implemented)
 
 Goal: connect graph insights to existing B4U tools.
 
@@ -695,6 +722,15 @@ Deliverables:
 - `Blame at Revision` for selected node.
 - `Diff Selected` for two compatible nodes.
 - Optional `Open Merge & Copy` seeded by selected edge/source/target.
+
+Implemented subset:
+
+- `Show in History`, `Blame at Revision`, `Open Changelist`, `Diff Previous`, `Get Revision`, and `Copy Revision Spec`.
+
+Remaining for milestone completion:
+
+- `Diff Selected` from two compatible selected nodes.
+- Optional Merge & Copy handoff from selected relationship/node context.
 
 Acceptance:
 

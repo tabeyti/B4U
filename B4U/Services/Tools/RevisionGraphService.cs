@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using B4U.Models.RevisionGraph;
 using B4U.Perforce;
+using B4U.Perforce.Models;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
 using Serilog;
@@ -11,7 +12,7 @@ using Serilog;
 namespace B4U.Services.Tools;
 
 /// <summary>
-/// Builds a bounded, single-file revision graph from filelog data.
+/// Builds a bounded revision graph from filelog and integrated data.
 /// </summary>
 public sealed class RevisionGraphService : IRevisionGraphService
 {
@@ -34,13 +35,29 @@ public sealed class RevisionGraphService : IRevisionGraphService
         }
 
         int maxRevisions = Math.Clamp(request.MaxRevisions, 1, 5000);
-        FileLogRecord? fileLog = await _perforceService.FileLogAsync(request.DepotFile, maxRevisions, cancellationToken).ConfigureAwait(false);
-        if (fileLog == null)
+        var fileLogOptions = new PerforceFileLogQueryOptions(
+            maxRevisions,
+            IncludeLongDescriptions: true,
+            IncludeFileTypes: true,
+            FollowBranches: request.HistoryMode is RevisionGraphHistoryMode.FollowBranches or RevisionGraphHistoryMode.ContentHistory,
+            ContentHistory: request.HistoryMode == RevisionGraphHistoryMode.ContentHistory);
+
+        IReadOnlyList<FileLogRecord> fileLogs = await _perforceService
+            .FileLogAsync(request.DepotFile, fileLogOptions, cancellationToken)
+            .ConfigureAwait(false);
+        if (fileLogs.Count == 0)
         {
             return EmptyGraph();
         }
 
-        List<RevisionGraphNode> nodes = BuildNodes(fileLog);
+        List<FileLogRecord> filteredFileLogs = ApplyPathFilters(fileLogs, request.IncludePathFilters, request.ExcludePathFilters);
+        if (filteredFileLogs.Count == 0)
+        {
+            return EmptyGraph();
+        }
+
+        List<RevisionGraphLane> lanes = BuildLanes(filteredFileLogs, request.DepotFile);
+        List<RevisionGraphNode> nodes = BuildNodes(filteredFileLogs);
         List<RevisionGraphEdge> edges = BuildRevisionEdges(nodes);
         HashSet<RevisionGraphNodeId> existingNodeIds = new(nodes.Count);
         foreach (RevisionGraphNode node in nodes)
@@ -48,12 +65,16 @@ public sealed class RevisionGraphService : IRevisionGraphService
             existingNodeIds.Add(node.Id);
         }
 
-        List<RevisionGraphLane> lanes = [new RevisionGraphLane(fileLog.DepotFile, 0)];
-
-        IReadOnlyList<IntegratedRecord> integratedRecords = await _perforceService.IntegratedAsync(request.DepotFile, cancellationToken).ConfigureAwait(false);
+        var integratedQueryOptions = new PerforceIntegratedQueryOptions(
+            IntoOnly: request.Direction == RevisionGraphDirection.DescendantsOnly,
+            MaxResults: 0);
+        IReadOnlyList<IntegratedRecord> integratedRecords = await _perforceService
+            .IntegratedAsync(request.DepotFile, integratedQueryOptions, cancellationToken)
+            .ConfigureAwait(false);
+        integratedRecords = FilterIntegratedRecordsForDirection(integratedRecords, request.DepotFile, request.Direction);
         AppendIntegrationProjection(nodes, edges, lanes, existingNodeIds, integratedRecords);
 
-        RevisionGraphNodeId? focusNodeId = nodes.Count > 0 ? nodes[0].Id : null;
+        RevisionGraphNodeId? focusNodeId = ResolveFocusNodeId(nodes, request.DepotFile);
         bool isTruncated = nodes.Count >= maxRevisions;
         return new RevisionGraph(
             lanes,
@@ -63,48 +84,58 @@ public sealed class RevisionGraphService : IRevisionGraphService
             new RevisionGraphSummary(nodes.Count, edges.Count, lanes.Count, isTruncated));
     }
 
-    private List<RevisionGraphNode> BuildNodes(FileLogRecord fileLog)
+    private List<RevisionGraphNode> BuildNodes(IReadOnlyList<FileLogRecord> fileLogs)
     {
-        int count = MinCount(
-            fileLog.Revisions.Count,
-            fileLog.Actions.Count,
-            fileLog.Changes.Count,
-            fileLog.Times.Count,
-            fileLog.Users.Count,
-            fileLog.Descriptions.Count);
-
-        List<RevisionGraphNode> nodes = new(count);
-        for (int i = 0; i < count; i++)
+        int capacity = 0;
+        for (int i = 0; i < fileLogs.Count; i++)
         {
-            long revision = fileLog.Revisions[i];
-            long change = fileLog.Changes[i];
-            long unixTime = fileLog.Times[i];
-            string action = fileLog.Actions[i];
-            string user = fileLog.Users[i];
-            string description = fileLog.Descriptions[i];
-            string fileType = i < fileLog.FileTypes.Count ? fileLog.FileTypes[i] : string.Empty;
-            DateTimeOffset submittedAt;
-            try
-            {
-                submittedAt = DateTimeOffset.FromUnixTimeSeconds(unixTime);
-            }
-            catch (ArgumentOutOfRangeException)
-            {
-                _logger.Warning("Invalid filelog time {Time} for {DepotFile}#{Revision}", unixTime, fileLog.DepotFile, revision);
-                submittedAt = DateTimeOffset.UnixEpoch;
-            }
+            capacity += fileLogs[i].Revisions.Count;
+        }
 
-            nodes.Add(new RevisionGraphNode(
-                new RevisionGraphNodeId(fileLog.DepotFile, revision),
-                fileLog.DepotFile,
-                revision,
-                change,
-                action,
-                submittedAt,
-                user,
-                fileType,
-                description,
-                ToNodeKind(action)));
+        List<RevisionGraphNode> nodes = new(Math.Max(capacity, 4));
+        for (int fileIndex = 0; fileIndex < fileLogs.Count; fileIndex++)
+        {
+            FileLogRecord fileLog = fileLogs[fileIndex];
+            int count = MinCount(
+                fileLog.Revisions.Count,
+                fileLog.Actions.Count,
+                fileLog.Changes.Count,
+                fileLog.Times.Count,
+                fileLog.Users.Count,
+                fileLog.Descriptions.Count);
+
+            for (int i = 0; i < count; i++)
+            {
+                long revision = fileLog.Revisions[i];
+                long change = fileLog.Changes[i];
+                long unixTime = fileLog.Times[i];
+                string action = fileLog.Actions[i];
+                string user = fileLog.Users[i];
+                string description = fileLog.Descriptions[i];
+                string fileType = i < fileLog.FileTypes.Count ? fileLog.FileTypes[i] : string.Empty;
+                DateTimeOffset submittedAt;
+                try
+                {
+                    submittedAt = DateTimeOffset.FromUnixTimeSeconds(unixTime);
+                }
+                catch (ArgumentOutOfRangeException)
+                {
+                    _logger.Warning("Invalid filelog time {Time} for {DepotFile}#{Revision}", unixTime, fileLog.DepotFile, revision);
+                    submittedAt = DateTimeOffset.UnixEpoch;
+                }
+
+                nodes.Add(new RevisionGraphNode(
+                    new RevisionGraphNodeId(fileLog.DepotFile, revision),
+                    fileLog.DepotFile,
+                    revision,
+                    change,
+                    action,
+                    submittedAt,
+                    user,
+                    fileType,
+                    description,
+                    ToNodeKind(action)));
+            }
         }
 
         return nodes;
@@ -117,19 +148,36 @@ public sealed class RevisionGraphService : IRevisionGraphService
             return [];
         }
 
-        List<RevisionGraphEdge> edges = new(nodes.Count - 1);
-        for (int i = 0; i < nodes.Count - 1; i++)
+        Dictionary<string, List<RevisionGraphNode>> nodesByDepotFile = new(StringComparer.Ordinal);
+        for (int i = 0; i < nodes.Count; i++)
         {
-            RevisionGraphNode source = nodes[i + 1];
-            RevisionGraphNode target = nodes[i];
-            edges.Add(new RevisionGraphEdge(
-                source.Id,
-                target.Id,
-                RevisionGraphEdgeKind.RevisionNext,
-                "revision-next",
-                source.Change.ToString(),
-                false,
-                false));
+            RevisionGraphNode node = nodes[i];
+            if (!nodesByDepotFile.TryGetValue(node.DepotFile, out List<RevisionGraphNode>? bucket))
+            {
+                bucket = [];
+                nodesByDepotFile[node.DepotFile] = bucket;
+            }
+
+            bucket.Add(node);
+        }
+
+        List<RevisionGraphEdge> edges = [];
+        foreach ((string _, List<RevisionGraphNode> fileNodes) in nodesByDepotFile)
+        {
+            fileNodes.Sort(static (left, right) => right.Revision.CompareTo(left.Revision));
+            for (int i = 0; i < fileNodes.Count - 1; i++)
+            {
+                RevisionGraphNode source = fileNodes[i + 1];
+                RevisionGraphNode target = fileNodes[i];
+                edges.Add(new RevisionGraphEdge(
+                    source.Id,
+                    target.Id,
+                    RevisionGraphEdgeKind.RevisionNext,
+                    "revision-next",
+                    source.Change.ToString(),
+                    false,
+                    false));
+            }
         }
 
         return edges;
@@ -279,5 +327,144 @@ public sealed class RevisionGraphService : IRevisionGraphService
             [],
             null,
             new RevisionGraphSummary(0, 0, 0, false));
+    }
+
+    private static List<FileLogRecord> ApplyPathFilters(
+        IReadOnlyList<FileLogRecord> fileLogs,
+        IReadOnlyList<string> includeFilters,
+        IReadOnlyList<string> excludeFilters)
+    {
+        List<string> includes = NormalizePathFilters(includeFilters);
+        List<string> excludes = NormalizePathFilters(excludeFilters);
+        if (includes.Count == 0 && excludes.Count == 0)
+        {
+            return [.. fileLogs];
+        }
+
+        List<FileLogRecord> filtered = [];
+        for (int i = 0; i < fileLogs.Count; i++)
+        {
+            FileLogRecord log = fileLogs[i];
+            string depotFile = log.DepotFile;
+            bool includeMatch = includes.Count == 0 || MatchesAnyFilter(depotFile, includes);
+            bool excludeMatch = excludes.Count > 0 && MatchesAnyFilter(depotFile, excludes);
+            if (includeMatch && !excludeMatch)
+            {
+                filtered.Add(log);
+            }
+        }
+
+        return filtered;
+    }
+
+    private static List<RevisionGraphLane> BuildLanes(IReadOnlyList<FileLogRecord> fileLogs, string focusDepotFile)
+    {
+        var uniquePaths = new List<string>(fileLogs.Count);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        if (!string.IsNullOrWhiteSpace(focusDepotFile))
+        {
+            uniquePaths.Add(focusDepotFile);
+            seen.Add(focusDepotFile);
+        }
+
+        for (int i = 0; i < fileLogs.Count; i++)
+        {
+            string depotFile = fileLogs[i].DepotFile;
+            if (seen.Add(depotFile))
+            {
+                uniquePaths.Add(depotFile);
+            }
+        }
+
+        List<RevisionGraphLane> lanes = new(uniquePaths.Count);
+        for (int i = 0; i < uniquePaths.Count; i++)
+        {
+            lanes.Add(new RevisionGraphLane(uniquePaths[i], i));
+        }
+
+        return lanes;
+    }
+
+    private static IReadOnlyList<IntegratedRecord> FilterIntegratedRecordsForDirection(
+        IReadOnlyList<IntegratedRecord> records,
+        string focusDepotFile,
+        RevisionGraphDirection direction)
+    {
+        if (direction == RevisionGraphDirection.AncestorsAndDescendants || string.IsNullOrWhiteSpace(focusDepotFile))
+        {
+            return records;
+        }
+
+        List<IntegratedRecord> filtered = [];
+        for (int i = 0; i < records.Count; i++)
+        {
+            IntegratedRecord record = records[i];
+            bool include = direction switch
+            {
+                RevisionGraphDirection.AncestorsOnly => string.Equals(record.ToFile, focusDepotFile, StringComparison.Ordinal),
+                RevisionGraphDirection.DescendantsOnly => string.Equals(record.FromFile, focusDepotFile, StringComparison.Ordinal),
+                _ => true
+            };
+
+            if (include)
+            {
+                filtered.Add(record);
+            }
+        }
+
+        return filtered;
+    }
+
+    private static RevisionGraphNodeId? ResolveFocusNodeId(IReadOnlyList<RevisionGraphNode> nodes, string depotFile)
+    {
+        RevisionGraphNode? focusNode = null;
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            RevisionGraphNode node = nodes[i];
+            if (!string.Equals(node.DepotFile, depotFile, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (focusNode == null || node.Revision > focusNode.Revision)
+            {
+                focusNode = node;
+            }
+        }
+
+        if (focusNode != null)
+        {
+            return focusNode.Id;
+        }
+
+        return nodes.Count > 0 ? nodes[0].Id : null;
+    }
+
+    private static List<string> NormalizePathFilters(IReadOnlyList<string> rawFilters)
+    {
+        List<string> normalized = [];
+        for (int i = 0; i < rawFilters.Count; i++)
+        {
+            string candidate = rawFilters[i].Trim();
+            if (!string.IsNullOrWhiteSpace(candidate))
+            {
+                normalized.Add(candidate);
+            }
+        }
+
+        return normalized;
+    }
+
+    private static bool MatchesAnyFilter(string path, IReadOnlyList<string> filters)
+    {
+        for (int i = 0; i < filters.Count; i++)
+        {
+            if (path.Contains(filters[i], StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
