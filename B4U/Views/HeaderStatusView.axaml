@@ -250,6 +250,7 @@
                                             <i:Icon Value="{DynamicResource AppIcon.Status.Help}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <Separator/>
                                     <MenuItem Header="Settings"
                                               Command="{Binding OpenSettingsCommand}">
                                         <MenuItem.Icon>

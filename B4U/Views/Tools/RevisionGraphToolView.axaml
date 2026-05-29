@@ -254,34 +254,43 @@
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
                     Background="{DynamicResource AppBrush.Surface.Base}">
                 <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,*"
+                      VerticalAlignment="Top"
                       RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBlock Grid.Row="0"
+                               VerticalAlignment="Top"
                                Text="{Binding SelectedNode.RevisionSpec}"
                                FontWeight="SemiBold"
                                FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                     <TextBlock Grid.Row="1"
+                               VerticalAlignment="Top"
                                Text="{Binding SelectedNode.Action}"
                                Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
                     <TextBlock Grid.Row="2"
+                               VerticalAlignment="Top"
                                Text="{Binding SelectedNode.User}"
                                Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
                     <TextBlock Grid.Row="3"
+                               VerticalAlignment="Top"
                                Text="{Binding SelectedNode.SubmittedAtText}"
                                Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
                     <TextBlock Grid.Row="4"
                                Text="{Binding SelectedNode.FileType}"
+                               VerticalAlignment="Top"
                                Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
                     <TextBox Grid.Row="5"
                              Text="{Binding SelectedNode.Description}"
+                             VerticalAlignment="Top"
                              IsReadOnly="True"
                              TextWrapping="Wrap"
                              AcceptsReturn="True"
                              MinHeight="92"/>
 
                     <TextBlock Grid.Row="6"
+                               VerticalAlignment="Top"
                                Text="Related Edges"
                                FontWeight="SemiBold"/>
                     <ListBox Grid.Row="7"
+                             VerticalAlignment="Top"
                              ItemsSource="{Binding SelectedRelationships}"
                              SelectedItem="{Binding SelectedRelationship, Mode=TwoWay}"
                              MinHeight="84">
@@ -294,9 +303,11 @@
                     </ListBox>
 
                     <TextBlock Grid.Row="8"
+                               VerticalAlignment="Top"
                                Text="Selected Edge"
                                FontWeight="SemiBold"/>
                     <TextBlock Grid.Row="9"
+                               VerticalAlignment="Top"
                                Text="{Binding SelectedRelationship.DisplayText}"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource AppBrush.Text.Secondary}"/>

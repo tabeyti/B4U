@@ -31,6 +31,12 @@
     <x:String x:Key="AppIcon.Tool.Labels">mdi-label-multiple-outline</x:String>
     <x:String x:Key="AppIcon.Tool.Streams">mdi-tailwind</x:String>
     <x:String x:Key="AppIcon.Tool.Pending">mdi-source-branch</x:String>
+    <x:String x:Key="AppIcon.Tool.Blame">mdi-fire</x:String>
+    <x:String x:Key="AppIcon.Tool.ChangeDetails">mdi-source-commit</x:String>
+    <x:String x:Key="AppIcon.Tool.CodeReview">mdi-monitor-eye</x:String>
+    <x:String x:Key="AppIcon.Tool.MergeCopy">mdi-source-branch</x:String>
+    <x:String x:Key="AppIcon.Tool.RevisionGraph">mdi-graph-outline</x:String>
+    <x:String x:Key="AppIcon.Tool.Default">mdi-tools</x:String>
     <x:String x:Key="AppIcon.Nav.Mode.Depot">mdi-database</x:String>
     <x:String x:Key="AppIcon.Nav.Mode.Depot.Stream">mdi-database-arrow-right</x:String>
     <x:String x:Key="AppIcon.Nav.Mode.Workspace">mdi-folder-account</x:String>
@@ -105,12 +111,6 @@
     <x:String x:Key="AppIcon.Status.Draft">mdi-file-document-edit-outline</x:String>
     <x:String x:Key="AppIcon.Status.Archived">mdi-archive-outline</x:String>
     <x:String x:Key="AppIcon.Status.Dead">mdi-close-octagon-outline</x:String>
-    <x:String x:Key="AppIcon.Tool.Blame">mdi-fire</x:String>
-    <x:String x:Key="AppIcon.Tool.ChangeDetails">mdi-source-commit</x:String>
-    <x:String x:Key="AppIcon.Tool.CodeReview">mdi-comment-check-outline</x:String>
-    <x:String x:Key="AppIcon.Tool.MergeCopy">mdi-source-branch</x:String>
-    <x:String x:Key="AppIcon.Tool.RevisionGraph">mdi-graph-outline</x:String>
-    <x:String x:Key="AppIcon.Tool.Default">mdi-tools</x:String>
     <x:String x:Key="AppIcon.Entity.FileOutline">mdi-file-outline</x:String>
     <x:String x:Key="AppIcon.Entity.FolderOutline">mdi-folder-outline</x:String>
     <x:String x:Key="AppIcon.Entity.BookmarkOutline">mdi-bookmark-outline</x:String>
