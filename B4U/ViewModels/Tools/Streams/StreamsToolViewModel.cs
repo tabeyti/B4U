@@ -47,6 +47,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     private readonly AppState _appState;
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
     private bool _hasLoaded;
+    private bool _isSynchronizingSelection;
 
     public ObservableCollection<StreamRecord> AllStreams { get; } = [];
     public ObservableCollection<StreamRecord> DisplayableStreams { get; } = [];
@@ -696,11 +697,10 @@ public partial class StreamsToolViewModel : ToolViewModelBase
 
     private void RefreshDisplay()
     {
-        ListSource.RowSelection?.Clear();
-        TreeSource.RowSelection?.Clear();
         DisplayableStreams.Clear();
         DisplayableStreams.AddRange(AllStreams.Where(PassesClientFilters));
         RebuildTree();
+        SynchronizeListAndTreeSelection();
         if (IsGraphMode)
         {
             BuildGraphNodes(SelectedStream);
@@ -791,11 +791,21 @@ public partial class StreamsToolViewModel : ToolViewModelBase
 
     private void OnListSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<StreamRecord> args)
     {
+        if (_isSynchronizingSelection)
+        {
+            return;
+        }
+
         SetSelectedStream(ListSource.RowSelection?.SelectedItem);
     }
 
     private void OnTreeSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<StreamTreeItemViewModel> args)
     {
+        if (_isSynchronizingSelection)
+        {
+            return;
+        }
+
         SetSelectedStream(TreeSource.RowSelection?.SelectedItem?.Record);
     }
 
@@ -805,6 +815,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         CanWorkInSelectedStream = stream is not null && !stream.IsCurrentWorkspaceStream;
         _appState.ActiveStreamRecord = stream;
         _appState.ActiveStreamPath = stream?.Stream;
+        SynchronizeListAndTreeSelection();
         if (IsGraphMode)
         {
             BuildGraphNodes(stream);
@@ -840,7 +851,118 @@ public partial class StreamsToolViewModel : ToolViewModelBase
             CanWorkInSelectedStream = !node.Stream.IsCurrentWorkspaceStream;
             _appState.ActiveStreamRecord = node.Stream;
             _appState.ActiveStreamPath = node.Stream.Stream;
+            SynchronizeListAndTreeSelection();
         }
+    }
+
+    private void SynchronizeListAndTreeSelection()
+    {
+        if (_isSynchronizingSelection)
+        {
+            return;
+        }
+
+        _isSynchronizingSelection = true;
+        try
+        {
+            SynchronizeListSelection();
+            SynchronizeTreeSelection();
+        }
+        finally
+        {
+            _isSynchronizingSelection = false;
+        }
+    }
+
+    private void SynchronizeListSelection()
+    {
+        ITreeSelectionModel? selection = ListSource.RowSelection;
+        if (selection is null)
+        {
+            return;
+        }
+
+        selection.BeginBatchUpdate();
+        try
+        {
+            selection.Clear();
+            if (SelectedStream is null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < DisplayableStreams.Count; i++)
+            {
+                if (string.Equals(DisplayableStreams[i].Stream, SelectedStream.Stream, StringComparison.OrdinalIgnoreCase))
+                {
+                    selection.Select(new IndexPath(i));
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            selection.EndBatchUpdate();
+        }
+    }
+
+    private void SynchronizeTreeSelection()
+    {
+        ITreeSelectionModel? selection = TreeSource.RowSelection;
+        if (selection is null)
+        {
+            return;
+        }
+
+        selection.BeginBatchUpdate();
+        try
+        {
+            selection.Clear();
+            if (SelectedStream is null)
+            {
+                return;
+            }
+
+            IndexPath? path = FindTreePathForSelectedStream(StreamRoots, SelectedStream.Stream, null);
+            if (path.HasValue)
+            {
+                selection.Select(path.Value);
+            }
+        }
+        finally
+        {
+            selection.EndBatchUpdate();
+        }
+    }
+
+    private static IndexPath? FindTreePathForSelectedStream(
+        ObservableCollection<StreamTreeItemViewModel> items,
+        string streamPath,
+        IndexPath? parentPath)
+    {
+        for (int i = 0; i < items.Count; i++)
+        {
+            StreamTreeItemViewModel item = items[i];
+            IndexPath currentPath = parentPath is null
+                ? new IndexPath(i)
+                : new IndexPath(parentPath.Append(i));
+
+            if (string.Equals(item.Stream, streamPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return currentPath;
+            }
+
+            if (item.Children.Count > 0)
+            {
+                IndexPath? childPath = FindTreePathForSelectedStream(item.Children, streamPath, currentPath);
+                if (childPath is not null)
+                {
+                    return childPath;
+                }
+            }
+        }
+
+        return null;
     }
 
     private bool IsGraphNodeRelated(StreamGraphNodeViewModel graphNode, StreamGraphNodeViewModel selected)

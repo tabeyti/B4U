@@ -209,7 +209,7 @@
                                                       ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                                                     <i:Icon Grid.Row="0"
                                                             Grid.Column="0"
-                                                            Value="{Binding StreamTypeIconKey}"
+                                                            Value="{Binding StreamTypeIconKey, Converter={StaticResource IconResourceKeyConverter}}"
                                                             FontSize="{DynamicResource AppVar.FontSize.H6}"
                                                             Foreground="{DynamicResource AppBrush.Text.Secondary}"
                                                             VerticalAlignment="Center" />
@@ -217,9 +217,11 @@
                                                                Grid.Column="1"
                                                                Text="{Binding Name}"
                                                                FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AppBrush.Text.Primary}"
                                                                TextTrimming="CharacterEllipsis" />
                                                     <Label Grid.Row="0"
                                                            Grid.Column="2"
+                                                           HorizontalAlignment="Right"
                                                            Classes="Ghost"
                                                            Theme="{StaticResource TagLabel}"
                                                            Content="{Binding Type}" />
@@ -239,12 +241,16 @@
                                                         <Border IsVisible="{Binding IsCurrentWorkspaceStream}"
                                                                 Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
                                                                 Background="{DynamicResource AppBrush.Fill.Subtle}"
+                                                                CornerRadius="10"
                                                                 BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
                                                                 BorderThickness="1">
                                                             <StackPanel Orientation="Horizontal"
                                                                         Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
-                                                                <i:Icon Value="{DynamicResource AppIcon.Stream.CurrentWorkspace}" />
-                                                                <TextBlock Text="workspace" />
+                                                                <i:Icon Value="{DynamicResource AppIcon.Stream.CurrentWorkspace}" 
+                                                                        Foreground="{DynamicResource AppBrush.Warning}"/>
+                                                                <TextBlock Text="workspace" 
+                                                                           VerticalAlignment="Center"
+                                                                           Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
                                                             </StackPanel>
                                                         </Border>
                                                         <Label Classes="Ghost"
@@ -320,8 +326,7 @@
                         </StackPanel>
                     </Border>
 
-                    <GridSplitter Grid.Column="1"
-                                  ShowsPreview="True" />
+                    <GridSplitter Grid.Column="1" ShowsPreview="True" />
 
                     <Border Grid.Column="2"
                             Padding="{DynamicResource AppVar.Thickness.Tight}"

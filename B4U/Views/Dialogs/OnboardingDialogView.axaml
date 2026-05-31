@@ -163,7 +163,7 @@
 
                         <!--Connection step-->
                         <Grid IsVisible="{Binding IsConnectionStep}"
-                              RowDefinitions="Auto,Auto,Auto,Auto,*"
+                              RowDefinitions="Auto,Auto,Auto,*"
                               RowSpacing="10">
                             <TextBlock Grid.Row="0"
                                        Text="Already using P4V? Import recent connections and workspaces from ApplicationSettings.xml." />
@@ -175,12 +175,9 @@
                                         Command="{Binding ImportConnectionsFromP4VCommand}" />
                             </StackPanel>
                             <TextBlock Grid.Row="2"
-                                       Text="{Binding ActiveConnectionDisplay, StringFormat='Active connection: {0}'}"
-                                       Classes="Tertiary" />
-                            <TextBlock Grid.Row="3"
                                        Text="{Binding SavedConnectionCount, StringFormat='Saved connections: {0}'}"
                                        Classes="Tertiary" />
-                            <ScrollViewer Grid.Row="4"
+                            <ScrollViewer Grid.Row="3"
                                           HorizontalScrollBarVisibility="Disabled"
                                           VerticalScrollBarVisibility="Auto"
                                           VerticalAlignment="Stretch">

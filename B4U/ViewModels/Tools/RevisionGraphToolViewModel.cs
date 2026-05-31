@@ -197,6 +197,27 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     }
 
     [ReactiveCommand]
+    private async Task DiffSelected()
+    {
+        List<RevisionGraphNodeViewModel> selectedNodes = ResolveSelectedNodes();
+        if (selectedNodes.Count != 2)
+        {
+            await _notificationService.NotifyWarning("Select exactly two revisions to diff.", "Diff Selected");
+            return;
+        }
+
+        RevisionGraphNodeViewModel left = selectedNodes[0];
+        RevisionGraphNodeViewModel right = selectedNodes[1];
+        if (!string.Equals(left.DepotFile, right.DepotFile, StringComparison.Ordinal))
+        {
+            await _notificationService.NotifyWarning("Diff Selected requires revisions from the same depot file.", "Diff Selected");
+            return;
+        }
+
+        await _diffCoordinatorService.ShowExplicitDiffAsync(left.RevisionSpec, right.RevisionSpec);
+    }
+
+    [ReactiveCommand]
     private async Task GetRevision()
     {
         if (SelectedNode == null)
@@ -457,6 +478,27 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         }
 
         return parts;
+    }
+
+    private List<RevisionGraphNodeViewModel> ResolveSelectedNodes()
+    {
+        List<RevisionGraphNodeViewModel> selected = [];
+        for (int i = 0; i < Nodes.Count; i++)
+        {
+            RevisionGraphNodeViewModel node = Nodes[i];
+            if (node.IsSelected)
+            {
+                selected.Add(node);
+            }
+        }
+
+        if (selected.Count == 0 && SelectedNode != null)
+        {
+            selected.Add(SelectedNode);
+        }
+
+        selected.Sort(static (left, right) => right.Revision.CompareTo(left.Revision));
+        return selected;
     }
 
 }

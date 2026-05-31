@@ -120,6 +120,11 @@
                     </Button>
                     <Button
                             Classes="Small"
+                            Command="{Binding DiffSelectedCommand}">
+                        <TextBlock Text="Diff Selected"/>
+                    </Button>
+                    <Button
+                            Classes="Small"
                             Command="{Binding GetRevisionCommand}">
                         <TextBlock Text="Get Rev"/>
                     </Button>
@@ -173,6 +178,7 @@
                                  Background="Transparent"
                                  MaxViewportZoom="2.5"
                                  DisableAutoPanning="True"
+                                 CanSelectMultipleItems="True"
                                  BringIntoViewSpeed="900"
                                  BringIntoViewMaxDuration="0.35">
                 <nodify:NodifyEditor.Resources>

@@ -72,6 +72,7 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
                 new MenuItem { Header = "Open Changelist", Command = ViewModel.OpenNodeChangelistCommand, CommandParameter = graphNode },
                 new MenuItem { Header = "Show in History", Command = ViewModel.ShowInHistoryCommand },
                 new MenuItem { Header = "Diff Previous", Command = ViewModel.DiffPreviousCommand },
+                new MenuItem { Header = "Diff Selected", Command = ViewModel.DiffSelectedCommand },
                 new MenuItem { Header = "Get Revision", Command = ViewModel.GetRevisionCommand },
                 new MenuItem { Header = "Blame Revision", Command = ViewModel.BlameRevisionCommand },
                 new MenuItem { Header = "Copy Revision Spec", Command = ViewModel.CopyRevisionSpecCommand }
