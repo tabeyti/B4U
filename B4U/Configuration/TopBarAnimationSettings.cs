@@ -232,7 +232,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default sweeping sheen strength.
     /// </summary>
-    public const double DefaultSheenStrength = 0.25;
+    public const double DefaultSheenStrength = 1.0;
 
     /// <summary>
     /// Minimum sweeping sheen strength.
@@ -247,7 +247,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default sweeping sheen band width.
     /// </summary>
-    public const double DefaultSheenWidth = 0.04;
+    public const double DefaultSheenWidth = 0.17;
 
     /// <summary>
     /// Minimum sweeping sheen band width.
@@ -337,7 +337,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default outer marching step count for ethereal rendering.
     /// </summary>
-    public const double DefaultEtherealIterations = 40.0;
+    public const double DefaultEtherealIterations = 62.0;
 
     /// <summary>
     /// Minimum outer marching step count for ethereal rendering.
@@ -352,7 +352,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default ethereal base march step size.
     /// </summary>
-    public const double DefaultEtherealStepBase = 0.03;
+    public const double DefaultEtherealStepBase = 0.025;
 
     /// <summary>
     /// Minimum ethereal base march step size.
@@ -367,7 +367,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default ethereal density-driven step growth.
     /// </summary>
-    public const double DefaultEtherealStepGrowth = 0.13;
+    public const double DefaultEtherealStepGrowth = 0.12;
 
     /// <summary>
     /// Minimum ethereal density-driven step growth.
@@ -382,7 +382,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default inner detail contribution for ethereal rendering.
     /// </summary>
-    public const double DefaultEtherealDetailStrength = 1.0;
+    public const double DefaultEtherealDetailStrength = 0.45;
 
     /// <summary>
     /// Minimum inner detail contribution for ethereal rendering.
@@ -427,7 +427,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default visible band height for ethereal rendering.
     /// </summary>
-    public const double DefaultEtherealBandHeight = 0.6;
+    public const double DefaultEtherealBandHeight = 0.55;
 
     /// <summary>
     /// Minimum visible band height for ethereal rendering.
@@ -442,7 +442,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default visible band softness for ethereal rendering.
     /// </summary>
-    public const double DefaultEtherealBandSoftness = 0.15;
+    public const double DefaultEtherealBandSoftness = 0.5;
 
     /// <summary>
     /// Minimum visible band softness for ethereal rendering.

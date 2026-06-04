@@ -54,6 +54,7 @@ public sealed class DiffHeaderElementGenerator : VisualLineElementGenerator
             Child = new TextBlock
             {
                 Text = $"Lines {left} → {right}",
+                VerticalAlignment = VerticalAlignment.Center,
                 FontWeight = FontWeight.ExtraLight
             }
         };

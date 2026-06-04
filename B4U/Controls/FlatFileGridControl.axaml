@@ -115,10 +115,6 @@
                             </ItemsControl>
                         </Border>
                     </u:ToolBar>
-                    <TextBlock Text="{Binding ResultTotals}"
-                                FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                Margin="2"
-                                IsVisible="{Binding ShowResultTotals}"/>
                 </StackPanel>
             </Expander>
 
@@ -141,18 +137,37 @@
                 </TreeDataGrid.Styles>
             </TreeDataGrid>
 
-            <u:Pagination Grid.Row="2"
-                            Margin="4"
-                            HorizontalAlignment="Right"
-                            PageSize="{Binding PageSize}"
-                            PageSizeOptions="{Binding PageSizeOptions}"
-                            CurrentPage="{Binding CurrentPage}"
-                            ShowQuickJump="True"
-                            ShowPageSizeSelector="True"
-                            Theme="{DynamicResource TinyPagination}"
-                            Command="{Binding LoadPageCommand}"
-                            CommandParameter="{Binding $self.CurrentPage}"
-                            TotalCount="{Binding TotalCount}" />
+            <StackPanel Grid.Row="2"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Spacing="{DynamicResource AppVar.Spacing.Tight}"
+                        Margin="{DynamicResource AppVar.Thickness.ExtraTight}">
+                <Border BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="1"
+                        CornerRadius="5"
+                        Padding="5 0 5 0">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Text="Total files:"
+                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding ShowResultTotals}"/>
+                        <TextBlock Text="{Binding TotalCount}"
+                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding ShowResultTotals}"/>
+                    </StackPanel>
+                </Border>
+                <u:Pagination PageSize="{Binding PageSize}"
+                              PageSizeOptions="{Binding PageSizeOptions}"
+                              CurrentPage="{Binding CurrentPage}"
+                              ShowQuickJump="True"
+                              ShowPageSizeSelector="True"
+                              Theme="{DynamicResource TinyPagination}"
+                              Command="{Binding LoadPageCommand}"
+                              CommandParameter="{Binding $self.CurrentPage}"
+                              TotalCount="{Binding TotalCount}" />
+            </StackPanel>
         </Grid>
 
     </Grid>

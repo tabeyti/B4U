@@ -4,7 +4,7 @@
 
 ## Overview
 
-B4Uimplements automatic authentication handling when Perforce commands fail due to invalid or expired passwords. When a password error is detected, a non-blocking password dialog appears, allowing users to re-authenticate seamlessly without restarting the application.
+B4U implements automatic authentication handling when Perforce commands fail due to invalid or expired passwords. When a password or expired-session error is detected, a non-blocking password dialog appears so users can re-authenticate without restarting the application.
 
 ---
 
@@ -12,14 +12,14 @@ B4Uimplements automatic authentication handling when Perforce commands fail due 
 
 ### Callback Pattern
 
-The authentication system uses a callback pattern at the `PerforceService.RunNativeAsync()` level:
+The authentication system uses a callback pattern at the `PerforceService` native execution level:
 
 ```csharp
 // In B4U.Perforce/PerforceService.cs
-public Func<string, string, Task<string?>>? PasswordRequestCallback { get; set; }
+public Func<string, string, Task<bool>>? LoginRequestCallback { get; set; }
 ```
 
-The callback signature is: `(user, client) => Task<password?>`
+The callback signature is: `(user, client) => Task<bool>`
 
 ### Flow
 
@@ -32,15 +32,15 @@ calls RunNativeAsync("changes", [...])
     v
 [Password Error Detected?]
     v Yes
-calls PasswordRequestCallback(user, client)
+calls LoginRequestCallback(user, client)
     v
 PerforceAuthenticationService shows dialog
     v
 User enters password
     v
-Update connection password
+Run p4 login and refresh tickets
     v
-RunNativeAsync retries with new password
+Retry command with the stale password cleared
     v
 Success -> return to extension method
 ```
@@ -56,7 +56,7 @@ Success -> return to extension method
 Manages the authentication flow and dialog coordination:
 - Shows password dialog (overlay modal)
 - Prevents duplicate prompts for concurrent failures
-- Updates ConnectionManager with new password
+- Clears stale connection passwords after successful ticket login
 - Coordinates with PerforceService callback
 
 ### PasswordDialog
@@ -72,9 +72,10 @@ Modern UI dialog with:
 
 ### PerforceService Changes
 
-- Added `PasswordRequestCallback` property
-- Added `IsPasswordError()` method to detect auth failures
-- Modified `RunNativeAsync()` with retry logic (up to 3 attempts)
+- Added `LoginRequestCallback` property
+- Added authentication retry detection for expired sessions and password failures
+- Runs native tagged, raw, and progress commands through the authentication retry executor where appropriate
+- Discards native pooled connections after recoverable transport resets so retries do not reuse a broken `ClientApi` handle
 - Pattern detection: `{"data":"Perforce password (P4PASSWD) invalid or unset."}`
 
 ---
@@ -112,6 +113,7 @@ var openedFiles = await _perforceService.OpenedAsync(changeId);
 - **Connection Update**: Updates active connection password on success
 - **Startup Preflight**: Restored connections must pass `p4 login -s` before any tool startup queries run
 - **Ticket Retry**: Commands retried after login drop stale password values and use the newly-created ticket
+- **Transport Reset Recovery**: Native `TCP send failed`, `WSAECONNRESET`, and connection-reset failures discard the pooled connection before retrying, allowing the next attempt to surface normal expired-session handling.
 
 ---
 

@@ -257,9 +257,19 @@
                     </Style>
                     <Style Selector="ListBoxItem:selected">
                         <Setter Property="Background"
-                                Value="{DynamicResource RadioButtonCardCheckDefaultBorderBrush}" />
+                                Value="Transparent" />
                         <Setter Property="CornerRadius"
                                 Value="0" />
+                    </Style>
+                    <Style Selector="ListBoxItem:selected /template/ Border#HoverOverlay">
+                        <Setter Property="Background"
+                                Value="Transparent" />
+                    </Style>
+                    <Style Selector="ListBoxItem:selected Border.PendingChangeRow">
+                        <Setter Property="BorderBrush"
+                                Value="{DynamicResource AppBrush.Accent.Primary}" />
+                        <Setter Property="BorderThickness"
+                                Value="2" />
                     </Style>
                     <Style Selector="ListBoxItem:pointerover">
                         <Setter Property="CornerRadius"

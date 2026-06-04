@@ -20,6 +20,7 @@ public class DiffLineNumberMargin : LineNumberMargin
 {
     const double Gap = 8; // spacing between left and right number columns (in px)
     const double SidePadding = 6; // symmetric padding on both sides
+    const double HeaderLineYOffsetRatio = 0.10; // bias the separator slightly upward relative to line height
 
     private static readonly IBrush ActiveLineBg = new SolidColorBrush(Color.FromArgb(28, 255, 183, 77));
 
@@ -72,6 +73,7 @@ public class DiffLineNumberMargin : LineNumberMargin
 
         return new Size(totalWidth, 0);
     }
+
     public override void Render(DrawingContext ctx)
     {
         IBrush separatorBrush = ThemeResourceResolver.ResolveBrush("AppBrush.Border.Subtle", Brushes.Transparent);
@@ -115,12 +117,12 @@ public class DiffLineNumberMargin : LineNumberMargin
 
             if (map.IsHeader)
             {
-                double middleY = y + vLine.Height / 2;
+                double middleY = y + (vLine.Height / 2.0);
+                middleY -= vLine.Height * HeaderLineYOffsetRatio;
                 var pen = new Pen(separatorBrush, 1);
-                ctx.DrawLine(pen, new Point(SidePadding , middleY), new Point(Bounds.Width - SidePadding, middleY));
+                ctx.DrawLine(pen, new Point(0, middleY), new Point(Bounds.Width, middleY));
                 continue;
             }
-
 
             ctx.DrawText(ftLeft, new Point(xLeft, y));
             ctx.DrawText(ftRight, new Point(xRight, y));

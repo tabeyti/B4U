@@ -15,3 +15,5 @@ Changes are applied immediately for preview through `UserSettings.TopBarAnimatio
 ## Implementation
 
 `B4U/Controls/RibbonBackground.cs` owns the ribbon runtime shader and `B4U/Controls/EtherealBackground.cs` owns the ethereal runtime shader. `B4U/Assets/bg-ribbon.glsl` and `B4U/Assets/ethereal.glsl` are the standalone shader source references. Keep uniform names aligned when adding shader parameters so settings can remain tweakable through the dialog.
+
+Each shader control pauses its frame timer and elapsed shader clock while its containing window is inactive. This avoids queuing animation invalidations while the OS throttles background rendering and resumes from the same shader time when focus returns.

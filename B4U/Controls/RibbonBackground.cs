@@ -27,11 +27,14 @@ public class RibbonBackground : Control
     private const string RibbonPalette3ColorKey = "AppBrush.Surface.AppPrimary.Palette3";
     private const string RibbonPalette4ColorKey = "AppBrush.Surface.AppPrimary.Palette4";
 
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly Stopwatch _clock = new();
     private readonly DispatcherTimer _timer;
     private readonly SKRuntimeEffect _effect;
+    private Window? _animationWindow;
     private IDisposable? _settingsSubscription;
     private ThemeVariant? _lastThemeVariant;
+    private bool _isAttachedToVisualTree;
+    private bool _isApplicationActive = true;
 
     private TopBarAnimationPattern _pattern = TopBarAnimationSettings.DefaultPattern;
     private int _ribbonCount = TopBarAnimationSettings.DefaultRibbonCount;
@@ -181,20 +184,18 @@ vec4 main(vec2 fragCoord) {
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _isAttachedToVisualTree = true;
+        SubscribeToWindowActivity();
         SubscribeToSettings();
-        if (!_timer.IsEnabled)
-        {
-            _timer.Start();
-        }
+        UpdateAnimationState();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        if (_timer.IsEnabled)
-        {
-            _timer.Stop();
-        }
+        _isAttachedToVisualTree = false;
+        UnsubscribeFromWindowActivity();
+        StopAnimation();
 
         _settingsSubscription?.Dispose();
         _settingsSubscription = null;
@@ -259,6 +260,7 @@ vec4 main(vec2 fragCoord) {
             .Subscribe(_ =>
             {
                 ApplyAnimationSettings(settings);
+                UpdateAnimationState();
                 InvalidateVisual();
             });
     }
@@ -289,6 +291,93 @@ vec4 main(vec2 fragCoord) {
         _sheenWidth = (float)Math.Clamp(settings.SheenWidth, TopBarAnimationSettings.MinSheenWidth, TopBarAnimationSettings.MaxSheenWidth);
         _sheenSpeed = (float)Math.Clamp(settings.SheenSpeed, TopBarAnimationSettings.MinSheenSpeed, TopBarAnimationSettings.MaxSheenSpeed);
         _sheenFrequency = (float)Math.Clamp(settings.SheenFrequency, TopBarAnimationSettings.MinSheenFrequency, TopBarAnimationSettings.MaxSheenFrequency);
+    }
+
+    private void SubscribeToWindowActivity()
+    {
+        if (TopLevel.GetTopLevel(this) is not Window window || ReferenceEquals(_animationWindow, window))
+        {
+            return;
+        }
+
+        UnsubscribeFromWindowActivity();
+        _animationWindow = window;
+        _isApplicationActive = ApplicationWindowActivity.HasActiveWindow(window);
+        window.Activated += OnWindowActivated;
+        window.Deactivated += OnWindowDeactivated;
+    }
+
+    private void UnsubscribeFromWindowActivity()
+    {
+        if (_animationWindow == null)
+        {
+            _isApplicationActive = true;
+            return;
+        }
+
+        _animationWindow.Activated -= OnWindowActivated;
+        _animationWindow.Deactivated -= OnWindowDeactivated;
+        _animationWindow = null;
+        _isApplicationActive = true;
+    }
+
+    private void OnWindowActivated(object? sender, EventArgs e)
+    {
+        _isApplicationActive = true;
+        UpdateAnimationState();
+        InvalidateVisual();
+    }
+
+    private void OnWindowDeactivated(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_animationWindow == null)
+            {
+                return;
+            }
+
+            _isApplicationActive = ApplicationWindowActivity.HasActiveWindow(_animationWindow);
+            UpdateAnimationState();
+        });
+    }
+
+    private void UpdateAnimationState()
+    {
+        if (_isAttachedToVisualTree && _isApplicationActive && _pattern == TopBarAnimationPattern.Ribbon)
+        {
+            StartAnimation();
+        }
+        else
+        {
+            StopAnimation();
+        }
+    }
+
+    private void StartAnimation()
+    {
+        if (!_clock.IsRunning)
+        {
+            _clock.Start();
+        }
+
+        if (!_timer.IsEnabled)
+        {
+            _timer.Start();
+        }
+    }
+
+    private void StopAnimation()
+    {
+        if (_timer.IsEnabled)
+        {
+            _timer.Stop();
+        }
+
+        if (_clock.IsRunning)
+        {
+            _clock.Stop();
+        }
     }
 
     private void UpdateThemeColorsIfNeeded()
