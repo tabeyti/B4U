@@ -16,6 +16,8 @@ namespace B4U.Services.Tools;
 /// </summary>
 public sealed class RevisionGraphService : IRevisionGraphService
 {
+    private const int MaxRelatedStreamCandidates = 96;
+
     private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
 
@@ -51,6 +53,16 @@ public sealed class RevisionGraphService : IRevisionGraphService
         }
 
         List<FileLogRecord> filteredFileLogs = ApplyPathFilters(fileLogs, request.IncludePathFilters, request.ExcludePathFilters);
+        if (request.HistoryMode is RevisionGraphHistoryMode.FollowBranches or RevisionGraphHistoryMode.ContentHistory)
+        {
+            IReadOnlyList<FileLogRecord> relatedStreamFileLogs = await LoadRelatedStreamFileHeadsAsync(
+                request.DepotFile,
+                request.IncludePathFilters,
+                request.ExcludePathFilters,
+                cancellationToken).ConfigureAwait(false);
+            AppendMissingFileLogs(filteredFileLogs, relatedStreamFileLogs);
+        }
+
         if (filteredFileLogs.Count == 0)
         {
             return EmptyGraph();
@@ -438,6 +450,225 @@ public sealed class RevisionGraphService : IRevisionGraphService
         }
 
         return nodes.Count > 0 ? nodes[0].Id : null;
+    }
+
+    private async Task<IReadOnlyList<FileLogRecord>> LoadRelatedStreamFileHeadsAsync(
+        string focusDepotFile,
+        IReadOnlyList<string> includePathFilters,
+        IReadOnlyList<string> excludePathFilters,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetDepotRootPath(focusDepotFile, out string depotRootPath))
+        {
+            return [];
+        }
+
+        try
+        {
+            IReadOnlyList<StreamRecord> streams = await _perforceService.StreamsAsync(
+                new StreamQuery
+                {
+                    PathSpec = $"{depotRootPath}/...",
+                    IncludeUnloadedTaskStreams = true,
+                    MaxResults = MaxRelatedStreamCandidates,
+                    Fields = "Stream,Parent,Type,Name,Path"
+                },
+                cancellationToken).ConfigureAwait(false);
+            List<string> candidatePaths = [];
+            StreamRecord? focusStream = ResolveContainingStream(streams, focusDepotFile);
+            if (focusStream != null)
+            {
+                string streamSuffix = focusDepotFile[focusStream.Stream.Length..];
+                AppendMissingPaths(candidatePaths, BuildRelatedStreamFileCandidates(streams, focusStream.Stream, streamSuffix));
+            }
+
+            IReadOnlyList<FStatRecord> siblingDirectories = await _perforceService.DirsAsync([depotRootPath], cancellationToken).ConfigureAwait(false);
+            AppendMissingPaths(candidatePaths, BuildRelatedDepotDirectoryFileCandidates(siblingDirectories, focusDepotFile));
+            if (candidatePaths.Count == 0)
+            {
+                return [];
+            }
+
+            List<FileLogRecord> fileLogs = [];
+            var options = new PerforceFileLogQueryOptions(
+                MaxRevisions: 1,
+                IncludeLongDescriptions: true,
+                IncludeFileTypes: true);
+            for (int i = 0; i < candidatePaths.Count; i++)
+            {
+                IReadOnlyList<FileLogRecord> candidateLogs = await _perforceService.FileLogAsync(
+                    candidatePaths[i],
+                    options,
+                    cancellationToken).ConfigureAwait(false);
+                AppendMissingFileLogs(fileLogs, ApplyPathFilters(candidateLogs, includePathFilters, excludePathFilters));
+            }
+
+            return fileLogs;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to load related stream revision graph lanes for {DepotFile}", focusDepotFile);
+            return [];
+        }
+    }
+
+    private static List<string> BuildRelatedStreamFileCandidates(
+        IReadOnlyList<StreamRecord> streams,
+        string focusStream,
+        string suffix)
+    {
+        List<string> candidatePaths = [];
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        for (int i = 0; i < streams.Count && candidatePaths.Count < MaxRelatedStreamCandidates; i++)
+        {
+            string stream = streams[i].Stream;
+            if (string.IsNullOrWhiteSpace(stream) || string.Equals(stream, focusStream, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string candidate = $"{stream}{suffix}";
+            if (seen.Add(candidate))
+            {
+                candidatePaths.Add(candidate);
+            }
+        }
+
+        return candidatePaths;
+    }
+
+    private static List<string> BuildRelatedDepotDirectoryFileCandidates(
+        IReadOnlyList<FStatRecord> siblingDirectories,
+        string focusDepotFile)
+    {
+        if (!TryGetFirstLevelDepotPath(focusDepotFile, out string focusRoot))
+        {
+            return [];
+        }
+
+        string suffix = focusDepotFile[focusRoot.Length..];
+        List<string> candidatePaths = [];
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        for (int i = 0; i < siblingDirectories.Count && candidatePaths.Count < MaxRelatedStreamCandidates; i++)
+        {
+            string root = siblingDirectories[i].Dir;
+            if (string.IsNullOrWhiteSpace(root) || string.Equals(root, focusRoot, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string candidate = $"{root}{suffix}";
+            if (seen.Add(candidate))
+            {
+                candidatePaths.Add(candidate);
+            }
+        }
+
+        return candidatePaths;
+    }
+
+    private static StreamRecord? ResolveContainingStream(IReadOnlyList<StreamRecord> streams, string depotFile)
+    {
+        StreamRecord? best = null;
+        for (int i = 0; i < streams.Count; i++)
+        {
+            StreamRecord stream = streams[i];
+            if (string.IsNullOrWhiteSpace(stream.Stream) || !IsDepotPathUnderStream(depotFile, stream.Stream))
+            {
+                continue;
+            }
+
+            if (best == null || stream.Stream.Length > best.Stream.Length)
+            {
+                best = stream;
+            }
+        }
+
+        return best;
+    }
+
+    private static bool IsDepotPathUnderStream(string depotFile, string stream)
+    {
+        return depotFile.Length > stream.Length
+            && depotFile.StartsWith(stream, StringComparison.Ordinal)
+            && depotFile[stream.Length] == '/';
+    }
+
+    private static bool TryGetDepotRootPath(string depotFile, out string depotRootPath)
+    {
+        depotRootPath = string.Empty;
+        if (string.IsNullOrWhiteSpace(depotFile) || !depotFile.StartsWith("//", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        int slashIndex = depotFile.IndexOf('/', 2);
+        if (slashIndex <= 2)
+        {
+            return false;
+        }
+
+        depotRootPath = depotFile[..slashIndex];
+        return true;
+    }
+
+    private static bool TryGetFirstLevelDepotPath(string depotFile, out string firstLevelDepotPath)
+    {
+        firstLevelDepotPath = string.Empty;
+        if (!TryGetDepotRootPath(depotFile, out string depotRootPath))
+        {
+            return false;
+        }
+
+        int slashIndex = depotFile.IndexOf('/', depotRootPath.Length + 1);
+        if (slashIndex <= depotRootPath.Length)
+        {
+            return false;
+        }
+
+        firstLevelDepotPath = depotFile[..slashIndex];
+        return true;
+    }
+
+    private static void AppendMissingPaths(List<string> target, IReadOnlyList<string> candidates)
+    {
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<string> existing = new(target, StringComparer.Ordinal);
+        for (int i = 0; i < candidates.Count && target.Count < MaxRelatedStreamCandidates; i++)
+        {
+            string candidate = candidates[i];
+            if (!string.IsNullOrWhiteSpace(candidate) && existing.Add(candidate))
+            {
+                target.Add(candidate);
+            }
+        }
+    }
+
+    private static void AppendMissingFileLogs(List<FileLogRecord> target, IReadOnlyList<FileLogRecord> candidates)
+    {
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<string> existing = new(StringComparer.Ordinal);
+        for (int i = 0; i < target.Count; i++)
+        {
+            existing.Add(target[i].DepotFile);
+        }
+
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            FileLogRecord candidate = candidates[i];
+            if (!string.IsNullOrWhiteSpace(candidate.DepotFile) && candidate.Revisions.Count > 0 && existing.Add(candidate.DepotFile))
+            {
+                target.Add(candidate);
+            }
+        }
     }
 
     private static List<string> NormalizePathFilters(IReadOnlyList<string> rawFilters)

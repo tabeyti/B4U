@@ -1,9 +1,8 @@
-using ReactiveUI.Avalonia;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using B4U.ViewModels.Tools;
+using ReactiveUI.Avalonia;
+using XieJiang.Gantt.Avalonia.LaneGraph;
 
 namespace B4U.Views.Tools;
 
@@ -12,64 +11,40 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
     public RevisionGraphToolView()
     {
         InitializeComponent();
-        Editor.AddHandler(
-            InputElement.PointerReleasedEvent,
-            OnRevisionGraphNodePointerReleased,
-            RoutingStrategies.Tunnel | RoutingStrategies.Bubble,
-            handledEventsToo: true);
-    }
-
-    private void OnFitToScreenClick(object? sender, RoutedEventArgs e)
-    {
-        Editor.FitToScreen();
     }
 
     private void OnBringSelectedIntoViewClick(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel?.SelectedNode == null)
+        if (ViewModel?.SelectedLaneNode != null)
         {
-            return;
+            RevisionLaneGraph.BringNodeIntoView(ViewModel.SelectedLaneNode);
         }
-
-        Point center = ViewModel.SelectedNode.Location + new Vector(
-            RevisionGraphNodeViewModel.NodeWidth / 2d,
-            RevisionGraphNodeViewModel.NodeHeight / 2d);
-        Editor.BringIntoView(center);
     }
 
-    private void OnRevisionGraphNodePointerReleased(object? sender, PointerReleasedEventArgs e)
+    private void OnZoomInClick(object? sender, RoutedEventArgs e)
     {
-        if (e.InitialPressMouseButton != MouseButton.Right
-            || ViewModel == null
-            || e.Source is not Control sourceControl)
-        {
-            return;
-        }
-
-        Nodify.ItemContainer? itemContainer = sourceControl as Nodify.ItemContainer;
-        if (itemContainer?.DataContext is not RevisionGraphNodeViewModel graphNode)
-        {
-            return;
-        }
-
-        ShowNodeContextMenu(itemContainer, graphNode);
-        e.Handled = true;
+        RevisionLaneGraph.ZoomIn();
     }
 
-    private void ShowNodeContextMenu(Control placementTarget, RevisionGraphNodeViewModel graphNode)
+    private void OnZoomOutClick(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel == null)
+        RevisionLaneGraph.ZoomOut();
+    }
+
+    private void OnLaneGraphNodeContextRequested(object? sender, LaneNodeContextRequestedEventArgs e)
+    {
+        if (ViewModel == null
+            || e.Node.Content is not RevisionGraphNodeContent content)
         {
             return;
         }
 
-        ViewModel.SelectedNode = graphNode;
-
-        var flyout = new MenuFlyout
+        ViewModel.SelectedNode = content.Node;
+        e.ContextMenu = new ContextMenu
         {
             Items =
             {
-                new MenuItem { Header = "Open Changelist", Command = ViewModel.OpenNodeChangelistCommand, CommandParameter = graphNode },
+                new MenuItem { Header = "Open Changelist", Command = ViewModel.OpenNodeChangelistCommand, CommandParameter = content.Node },
                 new MenuItem { Header = "Show in History", Command = ViewModel.ShowInHistoryCommand },
                 new MenuItem { Header = "Diff Previous", Command = ViewModel.DiffPreviousCommand },
                 new MenuItem { Header = "Diff Selected", Command = ViewModel.DiffSelectedCommand },
@@ -78,7 +53,5 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
                 new MenuItem { Header = "Copy Revision Spec", Command = ViewModel.CopyRevisionSpecCommand }
             }
         };
-
-        flyout.ShowAt(placementTarget, true);
     }
 }

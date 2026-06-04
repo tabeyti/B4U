@@ -52,6 +52,7 @@ project.fragment.lock.json
 !packages/Dock*.snupkg
 !packages/HotAvalonia*.nupkg
 !packages/NodifyAvalonia*.nupkg
+!packages/*Gantt.Avalonia*.nupkg
 
 # MSBuild
 *.binlog

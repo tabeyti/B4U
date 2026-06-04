@@ -11,8 +11,11 @@ using B4U.Perforce.Models;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
 using B4U.State;
+using Avalonia.Media;
 using ReactiveUI.SourceGenerators;
 using Serilog;
+using XieJiang.Gantt.Avalonia;
+using XieJiang.Gantt.Avalonia.LaneGraph;
 
 namespace B4U.ViewModels.Tools;
 
@@ -37,22 +40,26 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     [Reactive] private RevisionGraphNodeViewModel? _selectedNode;
     [Reactive] private RevisionGraphEdgeViewModel? _selectedRelationship;
     [Reactive] private string _resultTotals = "0 nodes";
-    [Reactive] private RevisionGraphHistoryMode _historyMode = RevisionGraphHistoryMode.Linear;
+    [Reactive] private RevisionGraphHistoryMode _historyMode = RevisionGraphHistoryMode.FollowBranches;
     [Reactive] private RevisionGraphDirection _direction = RevisionGraphDirection.AncestorsAndDescendants;
     [Reactive] private string _includePathFilterText = string.Empty;
     [Reactive] private string _excludePathFilterText = string.Empty;
     [Reactive] private string _queryCostText = "Linear mode: low cost.";
     [Reactive] private bool _showOnlyRelatedToSelection;
     [Reactive] private bool _showIntegrationLabels = true;
+    [Reactive] private DateModes _ganttDateMode = DateModes.Weekly;
+    [Reactive] private int _laneGraphVersion;
+    [Reactive] private LaneNode? _selectedLaneNode;
 
     public ObservableCollection<RevisionGraphNodeViewModel> Nodes { get; } = [];
     public ObservableCollection<RevisionGraphEdgeViewModel> Edges { get; } = [];
     public ObservableCollection<RevisionGraphEdgeViewModel> SelectedRelationships { get; } = [];
     public ObservableCollection<RevisionGraphLaneFilterItemViewModel> LaneFilters { get; } = [];
+    public LaneGraphModel LaneGraphModel { get; } = new();
     public IReadOnlyList<RevisionGraphHistoryMode> HistoryModeOptions { get; } =
     [
-        RevisionGraphHistoryMode.Linear,
         RevisionGraphHistoryMode.FollowBranches,
+        RevisionGraphHistoryMode.Linear,
         RevisionGraphHistoryMode.ContentHistory
     ];
     public IReadOnlyList<RevisionGraphDirection> DirectionOptions { get; } =
@@ -60,6 +67,13 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         RevisionGraphDirection.AncestorsAndDescendants,
         RevisionGraphDirection.AncestorsOnly,
         RevisionGraphDirection.DescendantsOnly
+    ];
+    public IReadOnlyList<DateModes> GanttDateModeOptions { get; } =
+    [
+        DateModes.Weekly,
+        DateModes.Monthly,
+        DateModes.Seasonally,
+        DateModes.Yearly
     ];
     public RevisionGraph? Graph { get; private set; }
 
@@ -103,6 +117,21 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
 
         this.WhenAnyValue(vm => vm.SelectedNode, vm => vm.ShowOnlyRelatedToSelection)
             .Subscribe(_ => RefreshRelationshipState());
+
+        this.WhenAnyValue(vm => vm.SelectedNode)
+            .Subscribe(SyncSelectedLaneNode);
+
+        this.WhenAnyValue(vm => vm.SelectedLaneNode)
+            .Subscribe(node =>
+            {
+                if (node?.Content is RevisionGraphNodeContent content && SelectedNode != content.Node)
+                {
+                    SelectedNode = content.Node;
+                }
+            });
+
+        this.WhenAnyValue(vm => vm.GanttDateMode)
+            .Subscribe(_ => RebuildVisibleLaneGraphProjection());
 
         this.WhenAnyValue(vm => vm.HistoryMode)
             .Subscribe(mode =>
@@ -317,15 +346,17 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
 
     private void ApplyGraph(RevisionGraph graph)
     {
+        LaneGraphModel.Lanes.Clear();
+        LaneGraphModel.Nodes.Clear();
+        LaneGraphModel.Edges.Clear();
         Edges.Clear();
         Nodes.Clear();
         Dictionary<RevisionGraphNodeId, RevisionGraphNodeViewModel> nodesById = new(graph.Nodes.Count);
+        Dictionary<RevisionGraphNodeId, string?> previousRevisionSpecsById = BuildPreviousRevisionSpecs(graph.Nodes);
         for (int i = 0; i < graph.Nodes.Count; i++)
         {
             RevisionGraphNode node = graph.Nodes[i];
-            string? previousRevisionSpec = i + 1 < graph.Nodes.Count
-                ? $"{graph.Nodes[i + 1].DepotFile}#{graph.Nodes[i + 1].Revision}"
-                : null;
+            previousRevisionSpecsById.TryGetValue(node.Id, out string? previousRevisionSpec);
             var nodeViewModel = new RevisionGraphNodeViewModel(node, previousRevisionSpec);
             Nodes.Add(nodeViewModel);
             nodesById[node.Id] = nodeViewModel;
@@ -396,6 +427,191 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         }
 
         SelectedRelationship = SelectedRelationships.FirstOrDefault();
+        RebuildVisibleLaneGraphProjection();
+    }
+
+    private void RebuildVisibleLaneGraphProjection()
+    {
+        LaneGraphModel.Lanes.Clear();
+        LaneGraphModel.Nodes.Clear();
+        LaneGraphModel.Edges.Clear();
+
+        List<RevisionGraphNodeViewModel> graphNodes = [.. Nodes];
+        graphNodes.Sort(static (left, right) =>
+        {
+            int depotCompare = string.Compare(left.DepotFile, right.DepotFile, StringComparison.Ordinal);
+            if (depotCompare != 0)
+            {
+                return depotCompare;
+            }
+
+            long leftColumn = GetColumnKey(left.Node);
+            long rightColumn = GetColumnKey(right.Node);
+            int columnCompare = leftColumn.CompareTo(rightColumn);
+            return columnCompare != 0 ? columnCompare : left.Revision.CompareTo(right.Revision);
+        });
+
+        Dictionary<long, int> columnIndexes = Graph == null
+            ? []
+            : BuildColumnIndexes(Graph.Nodes);
+        Dictionary<string, Lane> lanesByDepotFile = BuildLanes();
+        var columnAxis = new DiscreteColumnAxis<long>(
+            [.. columnIndexes.Keys.Order()],
+            GetColumnWidth(),
+            static column => column > 0 ? column.ToString() : string.Empty);
+        LaneGraphModel.ColumnAxis = columnAxis;
+
+        Dictionary<RevisionGraphNodeViewModel, LaneNode> graphNodesByNode = new(graphNodes.Count);
+        for (int i = 0; i < graphNodes.Count; i++)
+        {
+            RevisionGraphNodeViewModel node = graphNodes[i];
+            long columnKey = GetColumnKey(node.Node);
+            if (!columnIndexes.TryGetValue(columnKey, out int columnIndex)
+                || !lanesByDepotFile.ContainsKey(node.DepotFile))
+            {
+                continue;
+            }
+
+            var content = new RevisionGraphNodeContent(
+                node,
+                node.Change > 0 ? node.Change.ToString() : $"#{node.Revision}",
+                GetNodeBrush(node.Node.Kind),
+                $"{node.RevisionSpec}  {node.Action} by {node.User}");
+            var graphNode = new LaneNode(node.DepotFile, columnIndex, content: content)
+            {
+                IsVisible = node.IsVisible
+            };
+            LaneGraphModel.Nodes.Add(graphNode);
+            graphNodesByNode[node] = graphNode;
+        }
+
+        for (int i = 0; i < Edges.Count; i++)
+        {
+            RevisionGraphEdgeViewModel edge = Edges[i];
+            if (!edge.IsVisible
+                || !graphNodesByNode.TryGetValue(edge.SourceNode, out LaneNode? sourceNode)
+                || !graphNodesByNode.TryGetValue(edge.TargetNode, out LaneNode? targetNode))
+            {
+                continue;
+            }
+
+            LaneGraphModel.Edges.Add(new LaneEdge(sourceNode, targetNode, edge));
+        }
+
+        LaneGraphVersion++;
+        SyncSelectedLaneNode(SelectedNode);
+    }
+
+    private Dictionary<string, Lane> BuildLanes()
+    {
+        Dictionary<string, Lane> lanesByDepotFile = new(StringComparer.Ordinal);
+        HashSet<string> visibleLanes = GetVisibleLaneSet();
+        IReadOnlyList<RevisionGraphLane> graphLanes = Graph?.Lanes ?? [];
+        for (int i = 0; i < graphLanes.Count; i++)
+        {
+            string depotFile = graphLanes[i].DepotFile;
+            if (!visibleLanes.Contains(depotFile))
+            {
+                continue;
+            }
+
+            var lane = new Lane(depotFile, new RevisionGraphLaneContent(depotFile, GetLaneBrush(i)))
+            {
+                IsVisible = visibleLanes.Contains(depotFile)
+            };
+            LaneGraphModel.Lanes.Add(lane);
+            lanesByDepotFile[depotFile] = lane;
+        }
+
+        return lanesByDepotFile;
+    }
+
+    private static Dictionary<long, int> BuildColumnIndexes(IReadOnlyList<RevisionGraphNode> nodes)
+    {
+        List<long> columnKeys = new(nodes.Count);
+        HashSet<long> seen = [];
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            long columnKey = GetColumnKey(nodes[i]);
+            if (seen.Add(columnKey))
+            {
+                columnKeys.Add(columnKey);
+            }
+        }
+
+        columnKeys.Sort();
+        Dictionary<long, int> columnIndexes = new(columnKeys.Count);
+        for (int i = 0; i < columnKeys.Count; i++)
+        {
+            columnIndexes[columnKeys[i]] = i;
+        }
+
+        return columnIndexes;
+    }
+
+    private static long GetColumnKey(RevisionGraphNode node)
+    {
+        return node.Change > 0 ? node.Change : node.Revision;
+    }
+
+    private double GetColumnWidth()
+    {
+        return GanttDateMode switch
+        {
+            DateModes.Weekly => 96d,
+            DateModes.Monthly => 72d,
+            DateModes.Seasonally => 48d,
+            DateModes.Yearly => 32d,
+            _ => 72d
+        };
+    }
+
+    private static IBrush GetNodeBrush(RevisionGraphNodeKind kind)
+    {
+        return kind switch
+        {
+            RevisionGraphNodeKind.Add => ThemeResourceResolver.ResolveBrush(AppBrushKeys.Success, Brushes.Green),
+            RevisionGraphNodeKind.Delete => ThemeResourceResolver.ResolveBrush(AppBrushKeys.Danger, Brushes.Red),
+            RevisionGraphNodeKind.Branch or RevisionGraphNodeKind.Merge or RevisionGraphNodeKind.Copy => ThemeResourceResolver.ResolveBrush(AppBrushKeys.Info, Brushes.SteelBlue),
+            RevisionGraphNodeKind.Unknown => ThemeResourceResolver.ResolveBrush(AppBrushKeys.TextSubtle, Brushes.Gray),
+            _ => ThemeResourceResolver.ResolveBrush(AppBrushKeys.AccentPrimary, Brushes.DodgerBlue)
+        };
+    }
+
+    private static IBrush GetLaneBrush(int index)
+    {
+        string key = (index % 5) switch
+        {
+            0 => AppBrushKeys.AccentPrimary,
+            1 => AppBrushKeys.Success,
+            2 => AppBrushKeys.Warning,
+            3 => AppBrushKeys.Info,
+            _ => AppBrushKeys.TextSubtle
+        };
+        return ThemeResourceResolver.ResolveBrush(key, Brushes.Gray);
+    }
+
+    private void SyncSelectedLaneNode(RevisionGraphNodeViewModel? selectedNode)
+    {
+        if (selectedNode == null)
+        {
+            SelectedLaneNode = null;
+            return;
+        }
+
+        for (int i = 0; i < LaneGraphModel.Nodes.Count; i++)
+        {
+            LaneNode node = LaneGraphModel.Nodes[i];
+            if (node.Content is RevisionGraphNodeContent content && content.Node == selectedNode)
+            {
+                if (!ReferenceEquals(SelectedLaneNode, node))
+                {
+                    SelectedLaneNode = node;
+                }
+
+                return;
+            }
+        }
     }
 
     private void ApplyIntegrationLabelVisibility(bool showLabels)
@@ -478,6 +694,36 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         }
 
         return parts;
+    }
+
+    private static Dictionary<RevisionGraphNodeId, string?> BuildPreviousRevisionSpecs(IReadOnlyList<RevisionGraphNode> nodes)
+    {
+        Dictionary<string, List<RevisionGraphNode>> nodesByDepotFile = new(StringComparer.Ordinal);
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            RevisionGraphNode node = nodes[i];
+            if (!nodesByDepotFile.TryGetValue(node.DepotFile, out List<RevisionGraphNode>? laneNodes))
+            {
+                laneNodes = [];
+                nodesByDepotFile[node.DepotFile] = laneNodes;
+            }
+
+            laneNodes.Add(node);
+        }
+
+        Dictionary<RevisionGraphNodeId, string?> previousById = new(nodes.Count);
+        foreach ((string depotFile, List<RevisionGraphNode> laneNodes) in nodesByDepotFile)
+        {
+            laneNodes.Sort(static (left, right) => right.Revision.CompareTo(left.Revision));
+            for (int i = 0; i < laneNodes.Count; i++)
+            {
+                previousById[laneNodes[i].Id] = i + 1 < laneNodes.Count
+                    ? $"{depotFile}#{laneNodes[i + 1].Revision}"
+                    : null;
+            }
+        }
+
+        return previousById;
     }
 
     private List<RevisionGraphNodeViewModel> ResolveSelectedNodes()
