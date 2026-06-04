@@ -18,7 +18,7 @@ public sealed class OnboardingSettings
     public int SkippedVersion { get; set; }
 
     /// <summary>
-    /// Whether onboarding should show on next startup.
+    /// Whether onboarding should be forced to show on next startup.
     /// </summary>
     public bool ShowOnStartup { get; set; }
 
@@ -51,4 +51,3 @@ public sealed class OnboardingSettings
             LastStepId = LastStepId
         };
 }
-

@@ -20,7 +20,7 @@ On first launch, B4U opens onboarding. The default flow is:
 5. Appearance
 6. Finish
 
-You can move step-by-step, skip, or jump directly to a specific step.
+You can move step-by-step or jump directly to a specific step. The Connection step is required: B4U blocks continuing, skipping, or finishing onboarding until one Perforce connection is active.
 
 ## Step 1: Set Up A Connection
 

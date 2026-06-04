@@ -11,6 +11,7 @@ This section documents behavior that spans multiple tools, including authenticat
 | [Context Menus](context-menus.md) | File/changelist menu behavior |
 | [Drag and Drop](drag-drop.md) | Drag operations across tools |
 | [Layouts](layouts.md) | Saving and restoring tool arrangements |
+| [Onboarding](onboarding.md) | First-run setup and startup display policy |
 | [Reconcile Offline Work](reconcile.md) | Detecting and reconciling local changes |
 | [Syncing](syncing.md) | Get latest and revision sync behavior |
 | [External Tools](external-tools.md) | User-defined external command launchers |

@@ -103,6 +103,7 @@ public sealed class OnboardingService : IOnboardingService
         settings.SkippedVersion = CurrentVersion;
         settings.SkippedAtUtc = DateTimeOffset.UtcNow;
         settings.ShowOnStartup = false;
+        settings.LastStepId = null;
         _userSettings.Onboarding = settings;
         _userSettings.Save();
     }

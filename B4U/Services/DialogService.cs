@@ -1267,7 +1267,10 @@ namespace B4U.Services
                     MainWindowViewModel.LocalHost,
                     CreateCenteredOverlayOptions("Welcome To B4U")).ConfigureAwait(false);
 
-                return viewModel.Result;
+                return viewModel.Result ?? new B4U.Models.Onboarding.OnboardingCompletionResult
+                {
+                    Skipped = true
+                };
             }
             catch (Exception ex)
             {

@@ -38,8 +38,7 @@ public interface IOnboardingService
     void MarkSkipped();
 
     /// <summary>
-    /// Resets onboarding so it appears at next startup.
+    /// Forces onboarding to appear at next startup.
     /// </summary>
     void Reset();
 }
-

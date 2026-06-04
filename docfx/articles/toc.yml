@@ -76,6 +76,8 @@
     href: features/drag-drop.md
   - name: Layouts
     href: features/layouts.md
+  - name: Onboarding
+    href: features/onboarding.md
   - name: Reconcile Offline Work
     href: features/reconcile.md
   - name: External Tools

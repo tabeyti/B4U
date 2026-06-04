@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System;
+using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -40,6 +41,7 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     [Reactive] private OnboardingStepViewModel _selectedStep = null!;
     [Reactive] private bool _showOnStartup;
     [Reactive] private string _diffMergeImportSummary = "Not imported yet.";
+    [Reactive] private string? _connectionRequirementMessage;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OnboardingDialogViewModel"/> class. Duh.
@@ -60,6 +62,7 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         ConnectionManager = connectionManagerViewModel;
         ExternalTools = externalToolsViewModel;
         AppearanceSettings = appearanceSettingsViewModel;
+        ConnectionRequirementMessage = GetDefaultConnectionRequirementMessage();
         AppearanceSettingsPages = new ObservableCollection<SettingsPageOption>(
             AppearanceSettings.SettingsPages.Where(static page =>
                 page.Id is SettingsPageId.Appearance or SettingsPageId.Animation));
@@ -69,7 +72,7 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         Steps =
         [
             new OnboardingStepViewModel(OnboardingStepId.Welcome, "Welcome", "Overview and jump links", AppIconKeys.StatusHelp),
-            new OnboardingStepViewModel(OnboardingStepId.Connection, "Connection", "Import or add Perforce connections", AppIconKeys.ConnectionManager),
+            new OnboardingStepViewModel(OnboardingStepId.Connection, "Connection", "Required: activate a Perforce connection", AppIconKeys.ConnectionManager),
             new OnboardingStepViewModel(OnboardingStepId.ExternalTools, "External Tools", "Import and edit P4V custom tools", AppIconKeys.ExternalTools),
             new OnboardingStepViewModel(OnboardingStepId.SettingsImports, "Settings Imports", "Other import-ready settings", AppIconKeys.Settings),
             new OnboardingStepViewModel(OnboardingStepId.Appearance, "Appearance", "Theme and top bar animation", AppIconKeys.SettingsPageAppearance),
@@ -83,6 +86,15 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
             .Subscribe(_ => RefreshStepState());
         AppearanceSettings.WhenAnyValue(x => x.HasChanges)
             .Subscribe(_ => RefreshStepState());
+        ConnectionManager.WhenAnyValue(x => x.ActiveConnection)
+            .Subscribe(_ =>
+            {
+                ConnectionRequirementMessage = HasActiveConnection
+                    ? null
+                    : GetDefaultConnectionRequirementMessage();
+                RefreshStepState();
+            });
+        ConnectionManager.Connections.CollectionChanged += OnConnectionsChanged;
         RefreshStepState();
     }
 
@@ -114,12 +126,23 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     /// <summary>
     /// Gets a value indicating whether the Next action is enabled.
     /// </summary>
-    public bool CanGoNext => StepIndex < Steps.Count - 1;
+    public bool CanGoNext => StepIndex < Steps.Count - 1
+        && (SelectedStep.Id != OnboardingStepId.Connection || HasActiveConnection);
 
     /// <summary>
     /// Gets a value indicating whether the wizard can finish.
     /// </summary>
-    public bool CanFinish => SelectedStep.Id == OnboardingStepId.Finish;
+    public bool CanFinish => SelectedStep.Id == OnboardingStepId.Finish && HasActiveConnection;
+
+    /// <summary>
+    /// Gets a value indicating whether the primary action should be enabled.
+    /// </summary>
+    public bool CanUsePrimaryAction => CanFinish || CanGoNext;
+
+    /// <summary>
+    /// Gets a value indicating whether onboarding can be skipped.
+    /// </summary>
+    public bool CanSkip => true;
 
     /// <summary>
     /// Gets the current step title.
@@ -160,6 +183,16 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
 
     public string ActiveConnectionDisplay => ConnectionManager.ActiveConnectionDisplay;
 
+    /// <summary>
+    /// Gets a value indicating whether a Perforce connection is active.
+    /// </summary>
+    public bool HasActiveConnection => ConnectionManager.ActiveConnection != null;
+
+    /// <summary>
+    /// Gets a value indicating whether the connection requirement warning should be visible.
+    /// </summary>
+    public bool IsConnectionRequirementVisible => !HasActiveConnection;
+
     public int ExternalToolCount => ExternalTools.Tools.Count;
 
     /// <summary>
@@ -189,7 +222,8 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     {
         if (CanFinish)
         {
-            if (!await PersistStepIfNeededAsync().ConfigureAwait(false))
+            if (!await CanLeaveForStepAsync(null).ConfigureAwait(false)
+                || !await PersistStepIfNeededAsync().ConfigureAwait(false))
             {
                 return;
             }
@@ -203,17 +237,19 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
             return;
         }
 
-        if (!await PersistStepIfNeededAsync().ConfigureAwait(false))
+        OnboardingStepViewModel targetStep = Steps[StepIndex + 1];
+        if (!await CanLeaveForStepAsync(targetStep).ConfigureAwait(false)
+            || !await PersistStepIfNeededAsync().ConfigureAwait(false))
         {
             return;
         }
 
-        SelectedStep = Steps[StepIndex + 1];
+        SelectedStep = targetStep;
         RefreshStepState();
     }
 
     [ReactiveCommand]
-    private void Skip()
+    private async Task Skip()
     {
         AppearanceSettings.RestoreAppearanceAndAnimationSettings();
         Result = new OnboardingCompletionResult
@@ -246,7 +282,8 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
             return;
         }
 
-        if (!await PersistStepIfNeededAsync().ConfigureAwait(false))
+        if (!await CanLeaveForStepAsync(step).ConfigureAwait(false)
+            || !await PersistStepIfNeededAsync().ConfigureAwait(false))
         {
             return;
         }
@@ -334,6 +371,14 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
 
     protected override Task<bool> OnCancelAsync()
     {
+        if (Result == null)
+        {
+            Result = new OnboardingCompletionResult
+            {
+                Skipped = true
+            };
+        }
+
         AppearanceSettings.RestoreAppearanceAndAnimationSettings();
         return base.OnCancelAsync();
     }
@@ -360,6 +405,56 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         return await ExternalTools.SaveAsync().ConfigureAwait(false);
     }
 
+    private async Task<bool> CanLeaveForStepAsync(OnboardingStepViewModel? targetStep)
+    {
+        if (targetStep == null)
+        {
+            return await EnsureActiveConnectionAsync("Activate a Perforce connection before finishing onboarding.").ConfigureAwait(false);
+        }
+
+        if (!RequiresActiveConnectionBeforeSelecting(targetStep.Id))
+        {
+            return true;
+        }
+
+        bool canLeave = await EnsureActiveConnectionAsync("Activate a Perforce connection before continuing setup.").ConfigureAwait(false);
+        if (!canLeave)
+        {
+            SelectedStep = GetStep(OnboardingStepId.Connection);
+            RefreshStepState();
+        }
+
+        return canLeave;
+    }
+
+    private bool RequiresActiveConnectionBeforeSelecting(OnboardingStepId targetStepId)
+    {
+        if (HasActiveConnection)
+        {
+            return false;
+        }
+
+        if (targetStepId is OnboardingStepId.Welcome or OnboardingStepId.Connection)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private async Task<bool> EnsureActiveConnectionAsync(string message)
+    {
+        if (HasActiveConnection)
+        {
+            ConnectionRequirementMessage = null;
+            return true;
+        }
+
+        ConnectionRequirementMessage = message;
+        await _notificationService.NotifyWarning(message).ConfigureAwait(false);
+        return false;
+    }
+
     private void RefreshStepState()
     {
         foreach (OnboardingStepViewModel step in Steps)
@@ -372,6 +467,8 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         this.RaisePropertyChanged(nameof(CanGoBack));
         this.RaisePropertyChanged(nameof(CanGoNext));
         this.RaisePropertyChanged(nameof(CanFinish));
+        this.RaisePropertyChanged(nameof(CanUsePrimaryAction));
+        this.RaisePropertyChanged(nameof(CanSkip));
         this.RaisePropertyChanged(nameof(CurrentStepTitle));
         this.RaisePropertyChanged(nameof(PrimaryActionLabel));
         this.RaisePropertyChanged(nameof(StepIndex));
@@ -383,8 +480,11 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         this.RaisePropertyChanged(nameof(IsFinishStep));
         this.RaisePropertyChanged(nameof(SavedConnectionCount));
         this.RaisePropertyChanged(nameof(ActiveConnectionDisplay));
+        this.RaisePropertyChanged(nameof(HasActiveConnection));
+        this.RaisePropertyChanged(nameof(IsConnectionRequirementVisible));
         this.RaisePropertyChanged(nameof(ExternalToolCount));
         this.RaisePropertyChanged(nameof(DiffMergeImportSummary));
+        this.RaisePropertyChanged(nameof(ConnectionRequirementMessage));
     }
 
     private bool IsStepComplete(OnboardingStepId id)
@@ -392,7 +492,7 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         return id switch
         {
             OnboardingStepId.Welcome => true,
-            OnboardingStepId.Connection => ConnectionManager.Connections.Count > 0,
+            OnboardingStepId.Connection => HasActiveConnection,
             OnboardingStepId.ExternalTools => _externalToolsSkipped || ExternalTools.Tools.Count > 0,
             OnboardingStepId.SettingsImports => _diffMergeSettingsImported,
             OnboardingStepId.Appearance => !AppearanceSettings.HasChanges,
@@ -414,6 +514,16 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
         }
 
         return AppIconKeys.StatusInfoOutline;
+    }
+
+    private void OnConnectionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        RefreshStepState();
+    }
+
+    private static string GetDefaultConnectionRequirementMessage()
+    {
+        return "Required: activate a Perforce connection before continuing. Select a saved connection and click Activate, or add/import one first.";
     }
 
     private static string? DetectP4MergePath()
