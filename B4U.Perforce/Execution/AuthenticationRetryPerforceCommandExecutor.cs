@@ -112,6 +112,11 @@ internal sealed class AuthenticationRetryPerforceCommandExecutor : IPerforceComm
             {
                 return true;
             }
+
+            if (line.Contains("password has expired", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
         }
 
         return false;

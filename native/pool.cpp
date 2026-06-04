@@ -667,6 +667,8 @@ struct P4ConnectionPool
 
         // Keep JsonUser (and its callback sink) alive only for the Run call, and ensure
         // its destructor has drained in-flight callbacks before any connection teardown.
+        bool discardForRecoverableConnectionFailure = false;
+        std::string lastErrorMessage;
         {
             JsonUser ju(request.requestId, request.callback, request.userData, request.progressCallback, request.inputCallback);
 
@@ -679,6 +681,8 @@ struct P4ConnectionPool
 
             checkedOut.connection->api.SetArgv(static_cast<int>(argv.size()), argv.data());
             checkedOut.connection->api.Run(request.command.c_str(), &ju);
+            discardForRecoverableConnectionFailure = ju.SawRecoverableConnectionFailure();
+            lastErrorMessage = ju.LastErrorMessage();
         }
         native_logging::Logf(
             native_logging::Level::Info,
@@ -691,6 +695,18 @@ struct P4ConnectionPool
         {
             DiscardConnection(checkedOut.bucket, std::move(checkedOut.connection));
             return -2;
+        }
+
+        if (discardForRecoverableConnectionFailure)
+        {
+            native_logging::Logf(
+                native_logging::Level::Warning,
+                "Pool",
+                request.requestId,
+                "discarding connection after recoverable transport failure: %s",
+                lastErrorMessage.c_str());
+            DiscardConnection(checkedOut.bucket, std::move(checkedOut.connection));
+            return 0;
         }
 
         ReturnConnection(checkedOut.bucket, std::move(checkedOut.connection));

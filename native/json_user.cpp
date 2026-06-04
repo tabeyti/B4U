@@ -1,6 +1,39 @@
 #include "json_user.h"
 #include "native_logging.h"
 
+#include <algorithm>
+#include <cctype>
+
+namespace
+{
+bool ContainsOrdinalIgnoreCase(const std::string& text, const char* value)
+{
+    std::string loweredText = text;
+    std::transform(
+        loweredText.begin(),
+        loweredText.end(),
+        loweredText.begin(),
+        [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+
+    std::string loweredValue = value;
+    std::transform(
+        loweredValue.begin(),
+        loweredValue.end(),
+        loweredValue.begin(),
+        [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+
+    return loweredText.find(loweredValue) != std::string::npos;
+}
+
+bool IsRecoverableConnectionFailure(const std::string& message)
+{
+    return ContainsOrdinalIgnoreCase(message, "TCP send failed")
+        || ContainsOrdinalIgnoreCase(message, "WSAECONNRESET")
+        || ContainsOrdinalIgnoreCase(message, "connection reset")
+        || ContainsOrdinalIgnoreCase(message, "forcibly closed by the remote host");
+}
+}
+
 void
 JsonProgress::Emit(bool done, int fail)
 {
@@ -472,6 +505,10 @@ void JsonUser::HandleError(Error* e)
 {
     StrBuf msg;
     e->Fmt(&msg, EF_PLAIN);
+    _lastErrorMessage = msg.Text() ? msg.Text() : "";
+    _sawRecoverableConnectionFailure = _sawRecoverableConnectionFailure
+        || IsRecoverableConnectionFailure(_lastErrorMessage);
+
     _buf = '{';
     AddEsc("code", "error");
     AddEsc("severity", std::to_string(e->GetSeverity()).c_str());
@@ -525,4 +562,14 @@ void JsonUser::InputData(StrBuf* response, Error* e)
 
         e->Set(MsgClient::Fatal) << "Interactive input not supported";
     }
+}
+
+bool JsonUser::SawRecoverableConnectionFailure() const
+{
+    return _sawRecoverableConnectionFailure;
+}
+
+const std::string& JsonUser::LastErrorMessage() const
+{
+    return _lastErrorMessage;
 }

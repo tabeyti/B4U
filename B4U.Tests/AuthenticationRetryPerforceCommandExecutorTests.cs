@@ -52,6 +52,7 @@ public sealed class AuthenticationRetryPerforceCommandExecutorTests
 
     [Theory]
     [InlineData("TCP send failed. write: socket: WASAECONNRESET, An existing connection was forcibly closed by the remote host.")]
+    [InlineData("write: socket: WSAECONNRESET")]
     [InlineData("read: socket: connection reset by peer")]
     public void IsRecoverableConnectionFailure_IdentifiesNativeTransportReset(string message)
     {

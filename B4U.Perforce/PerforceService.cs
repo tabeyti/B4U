@@ -256,10 +256,17 @@ public class PerforceService
             OutputMode = PerforceCommandOutputMode.TaggedJson,
             ProgressMode = PerforceCommandProgressMode.Progress,
             Progress = progress,
-            IsCancellable = true
+            IsCancellable = true,
+            MaxAuthRetries = MaxAuthRetries,
+            AuthenticateAsync = BuildAuthenticateAsync()
         };
 
-        PerforceCommandResult result = await _nativeExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
+        PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
+        if (!result.Success)
+        {
+            return null;
+        }
+
         return _commandTextFormatter.SerializeJsonLines(result.Records);
     }
 
@@ -297,10 +304,17 @@ public class PerforceService
             OutputMode = PerforceCommandOutputMode.TaggedJson,
             ProgressMode = PerforceCommandProgressMode.DirectCallback,
             DirectProgressCallback = progressCallback,
-            IsCancellable = true
+            IsCancellable = true,
+            MaxAuthRetries = MaxAuthRetries,
+            AuthenticateAsync = BuildAuthenticateAsync()
         };
 
-        PerforceCommandResult result = await _nativeExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
+        PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
+        if (!result.Success)
+        {
+            return null;
+        }
+
         return _commandTextFormatter.SerializeJsonLines(result.Records);
     }
 
@@ -319,12 +333,19 @@ public class PerforceService
             CommandId = Guid.NewGuid(),
             Transport = PerforceCommandTransport.NativeRaw,
             OutputMode = PerforceCommandOutputMode.RawText,
-            IsCancellable = true
+            IsCancellable = true,
+            MaxAuthRetries = MaxAuthRetries,
+            AuthenticateAsync = BuildAuthenticateAsync()
         };
 
         try
         {
-            PerforceCommandResult result = await _nativeExecutor.ExecuteAsync(request).ConfigureAwait(false);
+            PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request).ConfigureAwait(false);
+            if (!result.Success)
+            {
+                return null;
+            }
+
             return _commandTextFormatter.ConvertRawTextRecordsToText(result.Records);
         }
         catch (Exception ex)
@@ -351,9 +372,7 @@ public class PerforceService
             OutputMode = PerforceCommandOutputMode.TaggedJson,
             IsCancellable = true,
             MaxAuthRetries = MaxAuthRetries,
-            AuthenticateAsync = LoginRequestCallback is null
-                ? null
-                : async () => await LoginRequestCallback(User!, Client!).ConfigureAwait(false)
+            AuthenticateAsync = BuildAuthenticateAsync()
         };
 
         try
@@ -435,6 +454,11 @@ public class PerforceService
         };
         return true;
     }
+
+    private Func<Task<bool>>? BuildAuthenticateAsync() =>
+        LoginRequestCallback is null
+            ? null
+            : async () => await LoginRequestCallback(User!, Client!).ConfigureAwait(false);
 
     private void EmitCommandStarted(PerforceCommandStartedTelemetry telemetry)
     {

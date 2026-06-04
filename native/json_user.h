@@ -60,6 +60,8 @@ class JsonUser : public ClientUser
 {
     std::shared_ptr<CallbackSink> _sink;
     std::string _buf;
+    bool _sawRecoverableConnectionFailure = false;
+    std::string _lastErrorMessage;
 
     void Send();
     void AddEsc(const char* key, const char* val);
@@ -81,4 +83,6 @@ public:
     void HandleError(Error* e) override;
     void Prompt(const StrPtr& msg, StrBuf& response, int noEcho, Error* e) override;
     void InputData(StrBuf* response, Error* e) override;
+    bool SawRecoverableConnectionFailure() const;
+    const std::string& LastErrorMessage() const;
 };

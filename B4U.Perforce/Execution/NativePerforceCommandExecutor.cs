@@ -37,6 +37,7 @@ internal sealed class NativePerforceCommandExecutor : IPerforceCommandExecutor
         }
 
         return message.Contains("TCP send failed", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("WSAECONNRESET", StringComparison.OrdinalIgnoreCase)
             || message.Contains("WASAECONNRESET", StringComparison.OrdinalIgnoreCase)
             || message.Contains("connection reset", StringComparison.OrdinalIgnoreCase)
             || message.Contains("forcibly closed by the remote host", StringComparison.OrdinalIgnoreCase);
