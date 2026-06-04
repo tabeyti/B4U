@@ -26,6 +26,7 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
         AddOpenAction(flyout, describedDepotFiles, isLocal: false);
         AddShowInNavigatorAction(flyout, describedDepotFiles);
         AddShowInHistoryAction(flyout, describedDepotFiles);
+        AddShowInRevisionGraphAction(flyout, describedDepotFiles);
         AddBlameAction(flyout, describedFiles);
         AddDiffAgainstPreviousRevisionAction(flyout, describedFiles, changeDetailsViewModel);
         AddDiffAgainstWorkspaceRevisionAction(flyout, describedFiles);

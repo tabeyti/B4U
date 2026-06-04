@@ -21,6 +21,7 @@ internal sealed class ShelvedFilesContextMenuBuilder : FileContextMenuBuilderBas
         AddSeparator(flyout);
         AddShowInNavigatorAction(flyout, depotFiles);
         AddShowInHistoryAction(flyout, depotFiles);
+        AddShowInRevisionGraphAction(flyout, depotFiles);
         AddHeadRevisionBlameAction(flyout, depotFiles);
         AddSeparator(flyout);
         AddDiffAgainstWorkspaceFileAction(flyout, fileItems);

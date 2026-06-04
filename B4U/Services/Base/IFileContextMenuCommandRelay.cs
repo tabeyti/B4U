@@ -33,6 +33,7 @@ public interface IFileContextMenuCommandRelay
     Task DiffAgainstWorkspaceAsync(string depotRevisionSpec);
     Task ShowInNavigatorAsync(string depotFile);
     Task ShowInHistoryAsync(string depotFile);
+    Task ShowInRevisionGraphAsync(string depotFile);
     Task DiffOpenedFileAgainstShelvedAsync(string depotFile, bool openInNewWindow = true);
     Task DiffShelvedFileAgainstWorkspaceAsync(string depotFile, bool openInNewWindow = true);
     Task DiffShelvedFileAgainstHaveRevisionAsync(string depotFile, bool openInNewWindow = true);

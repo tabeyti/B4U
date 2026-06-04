@@ -50,6 +50,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         AddSeparator(flyout);
         AddNavigatorOpenAction(flyout, adapter);
         AddNavigatorShowInHistoryAction(flyout, adapter);
+        AddNavigatorShowInRevisionGraphAction(flyout, adapter);
         AddNavigatorShowInSwarmAction(flyout, adapter);
         AddNavigatorBlameAction(flyout, adapter);
         AddNavigatorDiffLatestAction(flyout, adapter);
@@ -65,6 +66,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
             supportsSelectedCheckoutTarget: true,
             supportsCheckoutAndOpen: true,
             supportsMarkForAdd: false,
+            canShowInRevisionGraph: items => items.Count == 1 && !items[0].IsDirectory,
             getCheckoutPathsAsync: items => Task.FromResult(_selectionPathResolver.CollectDepotNavigatorPaths(
                 items,
                 recursiveDirectories: true,
@@ -139,6 +141,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
             supportsSelectedCheckoutTarget: false,
             supportsCheckoutAndOpen: false,
             supportsMarkForAdd: true,
+            canShowInRevisionGraph: items => items.Count == 1 && !items[0].IsDirectory,
             getCheckoutPathsAsync: items => _selectionPathResolver.ResolveWorkspaceDepotPathsAsync(
                 items,
                 recursiveDirectories: true,
@@ -546,6 +549,23 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
             });
     }
 
+    private void AddNavigatorShowInRevisionGraphAction<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            "Show in Revision Graph",
+            ToMenuIcon("AppIcon.Tool.RevisionGraph"),
+            adapter.CanShowInRevisionGraph(adapter.SelectedItems),
+            async () =>
+            {
+                IReadOnlyList<string> graphPaths = await adapter.GetDiffPathsAsync(adapter.SelectedItems);
+                if (graphPaths.Count == 1)
+                {
+                    await CommandRelay.ShowInRevisionGraphAsync(graphPaths[0]);
+                }
+            });
+    }
+
     private void AddNavigatorShowInSwarmAction<TItem>(MenuFlyout flyout, NavigatorSelectionAdapter<TItem> adapter)
     {
         AddAsyncMenuItem(
@@ -730,6 +750,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
             bool supportsMarkForAdd,
             Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> getCheckoutPathsAsync,
             Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> getMarkForAddPathsAsync,
+            Func<IReadOnlyList<TItem>, bool> canShowInRevisionGraph,
             Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> getMarkForDeletePathsAsync,
             Func<IReadOnlyList<TItem>, IReadOnlyList<TItem>> getRevertableItems,
             Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> getRevertPathsAsync,
@@ -758,6 +779,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
             SupportsMarkForAdd = supportsMarkForAdd;
             GetCheckoutPathsAsync = getCheckoutPathsAsync;
             GetMarkForAddPathsAsync = getMarkForAddPathsAsync;
+            CanShowInRevisionGraph = canShowInRevisionGraph;
             GetMarkForDeletePathsAsync = getMarkForDeletePathsAsync;
             GetRevertableItems = getRevertableItems;
             GetRevertPathsAsync = getRevertPathsAsync;
@@ -787,6 +809,7 @@ internal sealed class NavigatorContextMenuBuilder : FileContextMenuBuilderBase
         public bool SupportsMarkForAdd { get; }
         public Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> GetCheckoutPathsAsync { get; }
         public Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> GetMarkForAddPathsAsync { get; }
+        public Func<IReadOnlyList<TItem>, bool> CanShowInRevisionGraph { get; }
         public Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> GetMarkForDeletePathsAsync { get; }
         public Func<IReadOnlyList<TItem>, IReadOnlyList<TItem>> GetRevertableItems { get; }
         public Func<IReadOnlyList<TItem>, Task<IReadOnlyList<string>>> GetRevertPathsAsync { get; }

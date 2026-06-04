@@ -22,6 +22,7 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
         AddSeparator(flyout);
         AddShowInNavigatorAction(flyout, depotFiles);
         AddShowInHistoryAction(flyout, depotFiles);
+        AddShowInRevisionGraphAction(flyout, depotFiles);
         AddBlameAction(flyout, depotFiles);
         AddSeparator(flyout);
         AddDiffAgainstHaveRevisionAction(flyout, fileItems);

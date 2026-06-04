@@ -50,6 +50,7 @@ public sealed class FileContextMenuServiceTests
         Assert.Contains("Open", headers);
         Assert.Contains("Show in Navigator", headers);
         Assert.Contains("Show in History", headers);
+        Assert.Contains("Show in Revision Graph", headers);
         Assert.Contains("Diff against previous", headers);
         Assert.Contains("Diff against workspace", headers);
         Assert.Contains("Diff against latest revision", headers);
@@ -316,6 +317,7 @@ public sealed class FileContextMenuServiceTests
         Assert.Contains("Refresh Selection", headers);
         Assert.Contains("Open", headers);
         Assert.Contains("Show in History", headers);
+        Assert.Contains("Show in Revision Graph", headers);
         Assert.Contains("Show in Swarm", headers);
         Assert.Contains("Diff against latest revision", headers);
         Assert.Contains("Add Bookmark", headers);
@@ -550,6 +552,48 @@ public sealed class FileContextMenuServiceTests
     }
 
     [Fact]
+    public async Task WorkspaceNavigatorShowInRevisionGraph_ResolvesDepotPath()
+    {
+        var relay = new FakeCommandRelay();
+        string localPath = Path.Combine(Path.GetTempPath(), "B4U.Tests", Guid.NewGuid().ToString("N"), "a.txt");
+        relay.DepotPathsByLocalPath[localPath] = "//depot/main/a.txt";
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreateWorkspaceFile(localPath)
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<NavToolViewModel>(), selected);
+        MenuItem item = FindMenuItem(flyout, "Show in Revision Graph");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal("//depot/main/a.txt", relay.LastRevisionGraphPath);
+    }
+
+    [Fact]
+    public async Task OpenedFilesShowInRevisionGraph_DelegatesToRelay()
+    {
+        var relay = new FakeCommandRelay();
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreatePendingFile("//depot/main/a.txt", "12345", isUnresolved: false)
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<OpenedFilesGridViewModel>(), selected);
+        MenuItem item = FindMenuItem(flyout, "Show in Revision Graph");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal("//depot/main/a.txt", relay.LastRevisionGraphPath);
+    }
+
+    [Fact]
     public async Task WorkspaceNavigatorMarkForAdd_UsesSelectedLocalPath()
     {
         var relay = new FakeCommandRelay();
@@ -779,6 +823,7 @@ public sealed class FileContextMenuServiceTests
         public string? LastOpenedLocalPath { get; private set; }
         public string? LastOpenedDepotPath { get; private set; }
         public string? LastHistoryPath { get; private set; }
+        public string? LastRevisionGraphPath { get; private set; }
         public IReadOnlyList<string> LastReconcileDialogPaths { get; private set; } = [];
         public IReadOnlyList<string> LastCheckoutPaths { get; private set; } = [];
         public string? LastCheckoutChangeId { get; private set; }
@@ -897,6 +942,11 @@ public sealed class FileContextMenuServiceTests
         public Task ShowInHistoryAsync(string depotFile)
         {
             LastHistoryPath = depotFile;
+            return Task.CompletedTask;
+        }
+        public Task ShowInRevisionGraphAsync(string depotFile)
+        {
+            LastRevisionGraphPath = depotFile;
             return Task.CompletedTask;
         }
         public Task DiffOpenedFileAgainstShelvedAsync(string depotFile, bool openInNewWindow = false) => Task.CompletedTask;

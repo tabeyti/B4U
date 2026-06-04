@@ -157,6 +157,10 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
         _toolNavigationService.ShowInHistoryAsync(depotFile);
 
     /// <inheritdoc />
+    public Task ShowInRevisionGraphAsync(string depotFile) =>
+        _toolNavigationService.ShowInRevisionGraphAsync(depotFile);
+
+    /// <inheritdoc />
     public Task DiffOpenedFileAgainstShelvedAsync(string depotFile, bool openInNewWindow = true) =>
         _diffCoordinatorService.DiffOpenedFileAgainstShelvedAsync(depotFile, openInNewWindow);
 

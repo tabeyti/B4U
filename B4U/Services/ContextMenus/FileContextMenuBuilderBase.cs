@@ -99,6 +99,17 @@ internal abstract class FileContextMenuBuilderBase
         });
     }
 
+    protected void AddShowInRevisionGraphAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
+    {
+        AddAsyncMenuItem(flyout, "Show in Revision Graph", ToMenuIcon("AppIcon.Tool.RevisionGraph"), depotFiles.Count == 1, async () =>
+        {
+            if (depotFiles.Count == 1)
+            {
+                await CommandRelay.ShowInRevisionGraphAsync(depotFiles[0]);
+            }
+        });
+    }
+
     protected void AddBlameAction(
         MenuFlyout flyout,
         IReadOnlyList<string> depotFiles,

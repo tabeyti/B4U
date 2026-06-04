@@ -264,6 +264,7 @@ public sealed class SearchFunctionalTests
     {
         public Task ShowInNavigatorAsync(string depotFile) => Task.CompletedTask;
         public Task ShowInHistoryAsync(string depotFile) => Task.CompletedTask;
+        public Task ShowInRevisionGraphAsync(string depotFile) => Task.CompletedTask;
         public Task ShowUserInHistoryAsync(string user) => Task.CompletedTask;
         public Task ShowUserInWorkspacesAsync(string user) => Task.CompletedTask;
         public Task ShowUserInUsersAsync(string user) => Task.CompletedTask;

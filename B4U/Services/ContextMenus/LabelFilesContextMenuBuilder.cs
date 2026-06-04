@@ -20,6 +20,7 @@ internal sealed class LabelFilesContextMenuBuilder : FileContextMenuBuilderBase
     {
         AddShowInNavigatorAction(flyout, depotFiles);
         AddShowInHistoryAction(flyout, depotFiles);
+        AddShowInRevisionGraphAction(flyout, depotFiles);
         AddDiffAgainstWorkspaceAction(flyout, files);
         AddCopyDepotPathsAction(flyout, depotFiles);
         AddCopyRevisionSpecsAction(flyout, files);

@@ -33,6 +33,7 @@ public class ToolNavigationService : IToolNavigationService
     private readonly Func<UsersToolViewModel> _usersToolViewModelFactory;
     private readonly Func<ChangeDetailsToolViewModel> _changeDetailsToolViewModelFactory;
     private readonly Func<CodeReviewToolViewModel> _codeReviewToolViewModelFactory;
+    private readonly Func<RevisionGraphToolViewModel> _revisionGraphToolViewModelFactory;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ToolNavigationService"/> class.
@@ -49,7 +50,8 @@ public class ToolNavigationService : IToolNavigationService
         Func<WorkspacesToolViewModel> workspacesToolViewModelFactory,
         Func<UsersToolViewModel> usersToolViewModelFactory,
         Func<ChangeDetailsToolViewModel> changeDetailsToolViewModelFactory,
-        Func<CodeReviewToolViewModel> codeReviewToolViewModelFactory)
+        Func<CodeReviewToolViewModel> codeReviewToolViewModelFactory,
+        Func<RevisionGraphToolViewModel> revisionGraphToolViewModelFactory)
     {
         _logger = logger;
         _appState = appState;
@@ -63,6 +65,7 @@ public class ToolNavigationService : IToolNavigationService
         _usersToolViewModelFactory = usersToolViewModelFactory;
         _changeDetailsToolViewModelFactory = changeDetailsToolViewModelFactory;
         _codeReviewToolViewModelFactory = codeReviewToolViewModelFactory;
+        _revisionGraphToolViewModelFactory = revisionGraphToolViewModelFactory;
     }
 
     /// <inheritdoc />
@@ -127,6 +130,35 @@ public class ToolNavigationService : IToolNavigationService
         {
             _logger.Error(ex, "Failed to show file in history: {DepotFile}", depotFile);
             await _notificationService.NotifyError(ex, "Failed to show file in history");
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task ShowInRevisionGraphAsync(string depotFile)
+    {
+        if (string.IsNullOrWhiteSpace(depotFile))
+        {
+            await _notificationService.NotifyWarning("No file specified", "Revision Graph");
+            return;
+        }
+
+        try
+        {
+            IReadOnlyList<FStatRecord> fstatResults = await _perforceService.FstatAsync(depotFile);
+            FStatRecord? fileRecord = fstatResults.FirstOrDefault();
+            if (fileRecord == null || fileRecord.IsDirectory)
+            {
+                await _notificationService.NotifyWarning($"Could not find file: {depotFile}", "Revision Graph");
+                return;
+            }
+
+            GetDockFactory().ShowTool(GetRevisionGraphToolViewModel());
+            _appState.ActiveFileRecord = fileRecord;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to show file in revision graph: {DepotFile}", depotFile);
+            await _notificationService.NotifyError(ex, "Failed to show file in revision graph");
         }
     }
 
@@ -283,6 +315,8 @@ public class ToolNavigationService : IToolNavigationService
     private ChangeDetailsToolViewModel GetChangeDetailsToolViewModel() => _changeDetailsToolViewModelFactory();
 
     private CodeReviewToolViewModel GetCodeReviewToolViewModel() => _codeReviewToolViewModelFactory();
+
+    private RevisionGraphToolViewModel GetRevisionGraphToolViewModel() => _revisionGraphToolViewModelFactory();
 
     private DockFactory GetDockFactory() => _dockFactoryFactory();
 

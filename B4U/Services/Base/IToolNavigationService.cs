@@ -22,6 +22,11 @@ public interface IToolNavigationService
     Task ShowInHistoryAsync(string depotFile);
 
     /// <summary>
+    /// Activates the Revision Graph tool and loads integration history for the specified depot file.
+    /// </summary>
+    Task ShowInRevisionGraphAsync(string depotFile);
+
+    /// <summary>
     /// Activates the History tool and loads submitted change history for the specified user.
     /// </summary>
     Task ShowUserInHistoryAsync(string user);

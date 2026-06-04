@@ -122,6 +122,7 @@
         <TreeDataGrid Grid.Row="3"
                       Source="{Binding DepotItemsSource}"
                       IsVisible="{Binding IsDepotMode}"
+                      CanUserResizeColumns="True"
                       x:Name="DepotTreeDataGrid">
             <Interaction.Behaviors>
                 <behav:TreeDataGridSmoothScrollBehavior/>

@@ -60,7 +60,8 @@ public static class WorkflowRegistrations
             () => Locator.Current.GetService<B4U.ViewModels.Tools.WorkspacesToolViewModel>()!,
             () => Locator.Current.GetService<B4U.ViewModels.Tools.UsersToolViewModel>()!,
             () => Locator.Current.GetService<B4U.ViewModels.Tools.ChangeDetailsToolViewModel>()!,
-            () => Locator.Current.GetService<B4U.ViewModels.Tools.CodeReview.CodeReviewToolViewModel>()!),
+            () => Locator.Current.GetService<B4U.ViewModels.Tools.CodeReview.CodeReviewToolViewModel>()!,
+            () => Locator.Current.GetService<B4U.ViewModels.Tools.RevisionGraphToolViewModel>()!),
             typeof(IToolNavigationService));
         SplatRegistrations.RegisterLazySingleton<IResolveWorkflowService, ResolveWorkflowService>();
         SplatRegistrations.RegisterLazySingleton<IStreamWorkspaceService, StreamWorkspaceService>();
