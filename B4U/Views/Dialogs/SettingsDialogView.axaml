@@ -9,6 +9,7 @@
              xmlns:conv="using:B4U.Converters"
              xmlns:ctrls="using:B4U.Controls"
              xmlns:settingsViews="using:B4U.Views.Dialogs.Settings"
+             xmlns:anim="using:Avalonia.Animation"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
@@ -17,8 +18,12 @@
              x:DataType="vm:SettingsDialogViewModel"
              Background="{DynamicResource AppBrush.Surface.AppPrimary}"
              x:Class="B4U.Views.Dialogs.SettingsDialogView"
-             MinWidth="1024"
-             MinHeight="768">
+             Width="1280"
+             Height="1024"
+             MinWidth="1280"
+             MinHeight="1024"
+             MaxWidth="1280"
+             MaxHeight="1024">
 
 
     <UserControl.Styles>
@@ -28,7 +33,10 @@
     </UserControl.Styles>
 
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="24" RowSpacing="12">
+    <Grid RowDefinitions="Auto,*,Auto"
+          Margin="24"
+          RowSpacing="12"
+          ClipToBounds="True">
         <StackPanel Orientation="Horizontal" Spacing="8" Grid.Row="0">
             <i:Icon Value="{DynamicResource AppIcon.Settings}" FontSize="{DynamicResource AppVar.FontSize.H3}" Foreground="{DynamicResource SystemAccentColor}"/>
             <TextBlock Text="Settings"
@@ -38,7 +46,10 @@
                        Classes="H1" />
         </StackPanel>
 
-        <Grid Grid.Row="1" ColumnDefinitions="250,16,*" Margin="0,10,0,0">
+        <Grid Grid.Row="1"
+              ColumnDefinitions="250,16,*"
+              Margin="0,10,0,0"
+              ClipToBounds="True">
             <Border Grid.Column="0"
                     Background="{DynamicResource AppBrush.Surface.Primary}"
                     CornerRadius="8"
@@ -87,8 +98,11 @@
             <Border Grid.Column="2"
                     Background="{DynamicResource AppBrush.Surface.Primary}"
                     CornerRadius="8"
-                    Padding="16">
-                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+                    Padding="16"
+                    ClipToBounds="True">
+                <Grid RowDefinitions="Auto,Auto,*"
+                      RowSpacing="10"
+                      ClipToBounds="True">
                     <TextBlock Grid.Row="0"
                                Text="{Binding SelectedPage.Title}"
                                FontSize="{DynamicResource AppVar.FontSize.H6}"
@@ -98,20 +112,34 @@
                                Classes="Tertiary"
                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
 
-                    <ScrollViewer Grid.Row="2"
-                                  HorizontalScrollBarVisibility="Disabled">
-                        <Grid HorizontalAlignment="Stretch"
-                              VerticalAlignment="Top">
-                            <settingsViews:AppearanceSettingsPageView IsVisible="{Binding IsAppearancePageSelected}"/>
-                            <settingsViews:PerformanceSettingsPageView IsVisible="{Binding IsPerformancePageSelected}"/>
-                            <settingsViews:DisplaySettingsPageView IsVisible="{Binding IsDisplayPageSelected}"/>
-                            <settingsViews:AnimationSettingsPageView IsVisible="{Binding IsAnimationPageSelected}"/>
-                            <settingsViews:DiffSettingsPageView IsVisible="{Binding IsDiffPageSelected}"/>
-                            <settingsViews:MergeSettingsPageView IsVisible="{Binding IsMergePageSelected}"/>
-                            <settingsViews:SystemTraySettingsPageView IsVisible="{Binding IsSystemTrayPageSelected}"/>
-                            <settingsViews:ContextMenuSettingsPageView IsVisible="{Binding IsContextMenusPageSelected}"/>
-                        </Grid>
-                    </ScrollViewer>
+                    <TransitioningContentControl Grid.Row="2"
+                                                 Content="{Binding SelectedPage}"
+                                                 ClipToBounds="True">
+                        <TransitioningContentControl.PageTransition>
+                            <anim:PageSlide Duration="0:0:0.18" Orientation="Horizontal"/>
+                        </TransitioningContentControl.PageTransition>
+                        <TransitioningContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="vm:SettingsPageOption">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <Grid DataContext="{Binding $parent[UserControl].DataContext}"
+                                          x:DataType="vm:SettingsDialogViewModel"
+                                          HorizontalAlignment="Stretch"
+                                          VerticalAlignment="Top"
+                                          ClipToBounds="True">
+                                        <settingsViews:AppearanceSettingsPageView IsVisible="{Binding IsAppearancePageSelected}"/>
+                                        <settingsViews:PerformanceSettingsPageView IsVisible="{Binding IsPerformancePageSelected}"/>
+                                        <settingsViews:DisplaySettingsPageView IsVisible="{Binding IsDisplayPageSelected}"/>
+                                        <settingsViews:AnimationSettingsPageView IsVisible="{Binding IsAnimationPageSelected}"/>
+                                        <settingsViews:DiffSettingsPageView IsVisible="{Binding IsDiffPageSelected}"/>
+                                        <settingsViews:MergeSettingsPageView IsVisible="{Binding IsMergePageSelected}"/>
+                                        <settingsViews:SystemTraySettingsPageView IsVisible="{Binding IsSystemTrayPageSelected}"/>
+                                        <settingsViews:ContextMenuSettingsPageView IsVisible="{Binding IsContextMenusPageSelected}"/>
+                                    </Grid>
+                                </ScrollViewer>
+                            </DataTemplate>
+                        </TransitioningContentControl.ContentTemplate>
+                    </TransitioningContentControl>
                 </Grid>
             </Border>
         </Grid>

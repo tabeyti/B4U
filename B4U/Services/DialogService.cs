@@ -628,7 +628,7 @@ namespace B4U.Services
                 {
                     Mode = DialogMode.None,
                     Button = DialogButton.None,
-                    CanResize = true,
+                    CanResize = false,
                     CanDragMove = true,
                     StartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
                 };

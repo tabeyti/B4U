@@ -14,13 +14,15 @@
              x:DataType="vm:SettingsDialogViewModel"
              x:Class="B4U.Views.Dialogs.Settings.AnimationSettingsPageView"
              HorizontalAlignment="Stretch"
-             VerticalAlignment="Top">
+             VerticalAlignment="Stretch">
     <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
             CornerRadius="8"
             Padding="14"
-            IsVisible="{Binding IsAnimationPageSelected}">
-        <StackPanel Spacing="16">
-            <StackPanel Spacing="4">
+            IsVisible="{Binding IsAnimationPageSelected}"
+            VerticalAlignment="Stretch">
+        <Grid RowDefinitions="Auto,Auto,Auto,*"
+              RowSpacing="16">
+            <StackPanel Grid.Row="0" Spacing="4">
                 <TextBlock Text="Top Bar Background" Classes="Subtitle"/>
                 <TextBlock Text="Tune the animated top bar globally. Changes are previewed in real-time and are only persisted when saved."
                             Classes="Tertiary"
@@ -28,7 +30,7 @@
                             FontSize="{DynamicResource AppVar.FontSize.Small}"/>
             </StackPanel>
 
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Spacing="4">
                     <TextBlock Text="Pattern" Classes="Subtitle"/>
                     <TextBlock Text="Select which shader drives the top bar. Each pattern keeps its own tuning values."
@@ -50,7 +52,8 @@
             </Grid>
 
             <!-- Fixed preview height keeps the animated sample comparable to the app top bar. -->
-            <Border Height="72"
+            <Border Grid.Row="2"
+                    Height="72"
                     CornerRadius="6"
                     ClipToBounds="True"
                     BorderBrush="{DynamicResource AppBrush.Border.Default}"
@@ -61,24 +64,29 @@
                 </Panel>
             </Border>
 
-            <Border IsVisible="{Binding IsNoAnimationPatternSelected}"
-                    Background="{DynamicResource AppBrush.Surface.Primary}"
-                    BorderBrush="{DynamicResource AppBrush.Border.Default}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="12">
-                <TextBlock Text="Top bar animation is disabled. Select Ribbon or Ethereal to enable and tune animation."
-                           Classes="Tertiary"
-                           TextWrapping="Wrap"
-                           FontSize="{DynamicResource AppVar.FontSize.Small}"/>
-            </Border>
+            <ScrollViewer Grid.Row="3"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto"
+                          MaxHeight="360">
+                <StackPanel Spacing="16">
+                    <Border IsVisible="{Binding IsNoAnimationPatternSelected}"
+                            Background="{DynamicResource AppBrush.Surface.Primary}"
+                            BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12">
+                        <TextBlock Text="Top bar animation is disabled. Select Ribbon or Ethereal to enable and tune animation."
+                                   Classes="Tertiary"
+                                   TextWrapping="Wrap"
+                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                    </Border>
 
-            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsRibbonPatternSelected}">
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsRibbonPatternSelected}">
                 <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
-                        Width="330">
+                        Width="250">
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Composition" Classes="Subtitle"/>
@@ -167,7 +175,7 @@
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
-                        Width="330">
+                        Width="250">
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Motion" Classes="Subtitle"/>
@@ -286,7 +294,7 @@
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
-                        Width="330">
+                        Width="250">
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Edge Treatment" Classes="Subtitle"/>
@@ -405,7 +413,7 @@
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
-                        Width="330">
+                        Width="250">
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Depth &amp; Sheen" Classes="Subtitle"/>
@@ -573,12 +581,12 @@
                     </StackPanel>
                 </Border>
             </WrapPanel>
-            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsEtherealPatternSelected}">
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsEtherealPatternSelected}">
                 <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
-                        Width="330">
+                        Width="250">
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Ethereal Motion" Classes="Subtitle"/>
@@ -623,7 +631,7 @@
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
-                        Width="330">
+                        Width="250">
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Ethereal Structure" Classes="Subtitle"/>
@@ -668,7 +676,7 @@
                         CornerRadius="8"
                         Padding="12"
                         Margin="0,0,12,12"
-                        Width="330">
+                        Width="250">
                     <StackPanel Spacing="12">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Ethereal Tint" Classes="Subtitle"/>
@@ -695,7 +703,9 @@
                     </StackPanel>
                 </Border>
             </WrapPanel>
-        </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
     </Border>
 </UserControl>
 
