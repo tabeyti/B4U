@@ -9,4 +9,8 @@ internal interface IPerforceCommandExecutor
         CancellationToken cancellationToken = default);
 
     bool TryCancel(Guid commandId);
+
+    void ResetConnection(PerforceConnectionSettings connection)
+    {
+    }
 }

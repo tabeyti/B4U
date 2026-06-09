@@ -39,9 +39,10 @@ struct PooledConnection
     std::string connectionKey;
     bool isInitialized = false;
     bool isTagged = true;
+    uint64_t generation = 0;
 
-    explicit PooledConnection(const std::string& key, bool tagged)
-        : connectionKey(key), isTagged(tagged)
+    explicit PooledConnection(const std::string& key, bool tagged, uint64_t bucketGeneration)
+        : connectionKey(key), isTagged(tagged), generation(bucketGeneration)
     {
     }
 };
@@ -56,6 +57,7 @@ struct ConnectionBucket
     size_t handleCount = 0;
     size_t inUseCount = 0;
     size_t creatingCount = 0;
+    uint64_t generation = 0;
 
     explicit ConnectionBucket(const std::string& key, bool tagged)
         : connectionKey(key), isTagged(tagged)
@@ -185,7 +187,7 @@ void FinalizeConnection(std::unique_ptr<PooledConnection> connection)
     }
 }
 
-std::unique_ptr<PooledConnection> CreateConnection(const PendingRequest& request)
+std::unique_ptr<PooledConnection> CreateConnection(const PendingRequest& request, uint64_t bucketGeneration)
 {
     native_logging::Logf(
         native_logging::Level::Info,
@@ -196,7 +198,7 @@ std::unique_ptr<PooledConnection> CreateConnection(const PendingRequest& request
         request.user.c_str(),
         request.client.c_str(),
         request.useRawOutput ? 1 : 0);
-    auto connection = std::make_unique<PooledConnection>(request.connectionKey, !request.useRawOutput);
+    auto connection = std::make_unique<PooledConnection>(request.connectionKey, !request.useRawOutput, bucketGeneration);
 
     if (!request.port.empty())
     {
@@ -358,6 +360,15 @@ struct P4ConnectionPool
         }
     }
 
+    int DropConnection(const std::string& port, const std::string& user, const std::string& client)
+    {
+        int dropped = 0;
+        dropped += DropBucket(port + ":" + user + ":" + client);
+        dropped += DropBucket(port + ":" + user + ":" + client + ":raw");
+        capacityCv.notify_all();
+        return dropped;
+    }
+
     std::shared_ptr<ConnectionBucket> GetOrCreateBucket(const PendingRequest& request)
     {
         std::lock_guard<std::mutex> bucketsLock(bucketsMutex);
@@ -370,6 +381,61 @@ struct P4ConnectionPool
         auto bucket = std::make_shared<ConnectionBucket>(request.connectionKey, !request.useRawOutput);
         buckets.emplace(request.connectionKey, bucket);
         return bucket;
+    }
+
+    int DropBucket(const std::string& key)
+    {
+        std::shared_ptr<ConnectionBucket> bucket;
+        {
+            std::lock_guard<std::mutex> bucketsLock(bucketsMutex);
+            auto it = buckets.find(key);
+            if (it == buckets.end())
+            {
+                return 0;
+            }
+
+            bucket = it->second;
+        }
+
+        std::vector<std::unique_ptr<PooledConnection>> idleConnections;
+        size_t inUseCount = 0;
+        {
+            std::lock_guard<std::mutex> bucketLock(bucket->mutex);
+            ++bucket->generation;
+            idleConnections.swap(bucket->idleConnections);
+            inUseCount = bucket->inUseCount;
+            if (bucket->handleCount >= idleConnections.size())
+            {
+                bucket->handleCount -= idleConnections.size();
+            }
+            else
+            {
+                bucket->handleCount = 0;
+            }
+
+            bucket->cv.notify_all();
+        }
+
+        for (auto& connection : idleConnections)
+        {
+            FinalizeConnection(std::move(connection));
+            ReleaseLiveHandleSlot();
+        }
+
+        int invalidated = static_cast<int>(idleConnections.size() + inUseCount);
+        if (invalidated > 0)
+        {
+            native_logging::Logf(
+                native_logging::Level::Warning,
+                "Pool",
+                0,
+                "dropped connection bucket key=%s idle=%zu inUseMarkedStale=%zu",
+                key.c_str(),
+                idleConnections.size(),
+                inUseCount);
+        }
+
+        return invalidated;
     }
 
     bool ReserveGlobalHandleSlot(const PendingRequest& request)
@@ -517,7 +583,13 @@ struct P4ConnectionPool
                 return checkedOut;
             }
 
-            std::unique_ptr<PooledConnection> connection = CreateConnection(request);
+            uint64_t bucketGeneration = 0;
+            {
+                std::lock_guard<std::mutex> bucketLock(checkedOut.bucket->mutex);
+                bucketGeneration = checkedOut.bucket->generation;
+            }
+
+            std::unique_ptr<PooledConnection> connection = CreateConnection(request, bucketGeneration);
             if (!connection)
             {
                 native_logging::Log(native_logging::Level::Error, "Pool", request.requestId, "CreateConnection failed");
@@ -585,23 +657,65 @@ struct P4ConnectionPool
 
         connection->api.SetBreak(nullptr);
 
-        std::lock_guard<std::mutex> bucketLock(bucket->mutex);
-        if (bucket->inUseCount > 0)
+        bool isStale = false;
+        size_t handleCount = 0;
+        size_t inUseCount = 0;
+        size_t idleCount = 0;
+        std::string connectionKey;
         {
-            --bucket->inUseCount;
+            std::lock_guard<std::mutex> bucketLock(bucket->mutex);
+            if (bucket->inUseCount > 0)
+            {
+                --bucket->inUseCount;
+            }
+
+            isStale = connection->generation != bucket->generation;
+            if (isStale)
+            {
+                if (bucket->handleCount > 0)
+                {
+                    --bucket->handleCount;
+                }
+
+                bucket->cv.notify_all();
+            }
+            else
+            {
+                bucket->idleConnections.push_back(std::move(connection));
+                bucket->cv.notify_one();
+            }
+
+            handleCount = bucket->handleCount;
+            inUseCount = bucket->inUseCount;
+            idleCount = bucket->idleConnections.size();
+            connectionKey = bucket->connectionKey;
         }
 
-        bucket->idleConnections.push_back(std::move(connection));
-        bucket->cv.notify_one();
+        if (isStale)
+        {
+            FinalizeConnection(std::move(connection));
+            ReleaseLiveHandleSlot();
+            native_logging::Logf(
+                native_logging::Level::Warning,
+                "Pool",
+                0,
+                "discarded stale returned connection key=%s handleCount=%zu inUse=%zu idle=%zu",
+                connectionKey.c_str(),
+                handleCount,
+                inUseCount,
+                idleCount);
+            return;
+        }
+
         native_logging::Logf(
             native_logging::Level::Debug,
             "Pool",
             0,
             "returned connection key=%s handleCount=%zu inUse=%zu idle=%zu",
-            bucket->connectionKey.c_str(),
-            bucket->handleCount,
-            bucket->inUseCount,
-            bucket->idleConnections.size());
+            connectionKey.c_str(),
+            handleCount,
+            inUseCount,
+            idleCount);
     }
 
     void DiscardConnection(const std::shared_ptr<ConnectionBucket>& bucket, std::unique_ptr<PooledConnection> connection)
@@ -964,6 +1078,17 @@ int p4_pool_cancel_impl(P4PoolHandle poolHandle, uint64_t requestId)
     it->second->cancelled = true;
     native_logging::Log(native_logging::Level::Warning, "Pool", requestId, "cancel flag set");
     return 0;
+}
+
+int p4_pool_drop_connection_impl(P4PoolHandle poolHandle, const char* port, const char* user, const char* client)
+{
+    if (!poolHandle || !port || !user || !client)
+    {
+        return -1;
+    }
+
+    auto* pool = static_cast<P4ConnectionPool*>(poolHandle);
+    return pool->DropConnection(port, user, client);
 }
 
 void p4_pool_destroy_impl(P4PoolHandle poolHandle)

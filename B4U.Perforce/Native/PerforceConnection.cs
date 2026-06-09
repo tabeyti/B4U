@@ -163,6 +163,13 @@ public sealed class PerforceConnection : IDisposable
        public static extern int p4_pool_cancel(IntPtr poolHandle, ulong requestId);
 
        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+       public static extern int p4_pool_drop_connection(
+           IntPtr poolHandle,
+           string? port,
+           string? user,
+           string? client);
+
+       [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
        public static extern int p4_get_ticket(
            string? port,
            string? user,
@@ -508,6 +515,37 @@ public class PerforceConnectionPool : IDisposable
 
         int rc = PerforceConnection.Native.p4_pool_cancel(_poolHandle, nativeRequestId);
         return rc == 0;
+    }
+
+    /// <summary>
+    /// Drops cached tagged and raw native clients for a connection so the next command reinitializes auth state.
+    /// </summary>
+    public int DropConnection(string port, string user, string client)
+    {
+        ThrowIfDisposed();
+
+        int dropped = PerforceConnection.Native.p4_pool_drop_connection(_poolHandle, port, user, client);
+        if (dropped < 0)
+        {
+            _logger.Warning(
+                "Native Perforce pool failed to drop cached connection for {User}@{Port} ({Client})",
+                user,
+                port,
+                client);
+            return 0;
+        }
+
+        if (dropped > 0)
+        {
+            _logger.Information(
+                "Dropped {Count} cached native Perforce connection(s) for {User}@{Port} ({Client})",
+                dropped,
+                user,
+                port,
+                client);
+        }
+
+        return dropped;
     }
 
     public void Dispose()

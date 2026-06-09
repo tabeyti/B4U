@@ -59,4 +59,5 @@ int p4_pool_run_with_input_async_ex_impl(
     uint64_t requestId);
 
 int p4_pool_cancel_impl(P4PoolHandle poolHandle, uint64_t requestId);
+int p4_pool_drop_connection_impl(P4PoolHandle poolHandle, const char* port, const char* user, const char* client);
 void p4_pool_destroy_impl(P4PoolHandle poolHandle);

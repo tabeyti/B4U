@@ -14,6 +14,11 @@ internal sealed class NativePerforceCommandExecutor : IPerforceCommandExecutor
 
     public bool TryCancel(Guid commandId) => _connectionPool.CancelNativeCommand(commandId);
 
+    public void ResetConnection(PerforceConnectionSettings connection)
+    {
+        _connectionPool.DropConnection(connection.Port, connection.User, connection.Client);
+    }
+
     public async Task<PerforceCommandResult> ExecuteAsync(
         PerforceCommandRequest request,
         CancellationToken cancellationToken = default)

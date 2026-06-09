@@ -25,6 +25,7 @@ namespace B4U.Services
         private readonly UserSettings _userSettings;
         private readonly object _authSync = new();
         private Task<bool>? _authenticationTask;
+        private string? _authenticationConnectionKey;
         private bool _isAuthenticating = false;
         private PerforceService? _perforceService; // Stored reference for LoginAsync
 
@@ -64,22 +65,33 @@ namespace B4U.Services
         /// <param name="user">The Perforce username</param>
         /// <param name="client">The Perforce client workspace</param>
         /// <returns>True if login was successful, false otherwise</returns>
-        private Task<bool> LoginUserAsync(string user, string client)
+        private Task<bool> LoginUserAsync(string port, string user, string client)
         {
+            string requestedKey = BuildConnectionKey(port, user, client);
             lock (_authSync)
             {
                 if (_authenticationTask is { IsCompleted: false } authenticationTask)
                 {
-                    _logger.Debug("Authentication already in progress, joining existing prompt");
-                    return authenticationTask;
+                    if (string.Equals(_authenticationConnectionKey, requestedKey, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _logger.Debug("Authentication already in progress, joining existing prompt");
+                        return authenticationTask;
+                    }
+
+                    _logger.Warning(
+                        "Authentication already in progress for {ActiveConnection}; rejecting stale request for {RequestedConnection}",
+                        _authenticationConnectionKey,
+                        requestedKey);
+                    return Task.FromResult(false);
                 }
 
-                _authenticationTask = LoginUserCoreAsync(user, client);
+                _authenticationConnectionKey = requestedKey;
+                _authenticationTask = LoginUserCoreAsync(port, user, client);
                 return _authenticationTask;
             }
         }
 
-        private async Task<bool> LoginUserCoreAsync(string user, string client)
+        private async Task<bool> LoginUserCoreAsync(string port, string user, string client)
         {
             try
             {
@@ -90,11 +102,31 @@ namespace B4U.Services
 
                 _logger.Information("Requesting password authentication for user: {User}, client: {Client}", user, client);
 
+                var perforceService = _perforceService;
+                if (perforceService == null)
+                {
+                    _logger.Error("PerforceAuthenticationService is not initialized with PerforceService.");
+                    return false;
+                }
+
+                if (!IsCurrentConnection(perforceService, port, user, client))
+                {
+                    _logger.Warning(
+                        "Ignoring authentication request for stale connection {User}@{Port} ({Client}); current connection is {CurrentUser}@{CurrentPort} ({CurrentClient})",
+                        user,
+                        port,
+                        client,
+                        perforceService.User,
+                        perforceService.Port,
+                        perforceService.Client);
+                    return false;
+                }
+
                 var viewModel = new PasswordDialogViewModel(_logger, _notificationService)
                 {
                     Username = user,
                     Client = client,
-                    Port = _perforceService?.Port ?? "Unknown",
+                    Port = port,
                     Message = "Your Perforce password has expired or is invalid. Please re-authenticate to continue."
                 };
 
@@ -115,13 +147,6 @@ namespace B4U.Services
                 {
                     _logger.Information("User provided password, attempting p4 login (SavePassword: {SavePassword})", 
                         viewModel.SavePassword);
-
-                    var perforceService = _perforceService;
-                    if (perforceService == null)
-                    {
-                        _logger.Error("PerforceAuthenticationService is not initialized with PerforceService.");
-                        return false;
-                    }
 
                     // Use proper p4 login to create ticket instead of passing password with every command
                     bool loginSuccess = await perforceService.LoginAsync(viewModel.Password);
@@ -181,6 +206,7 @@ namespace B4U.Services
                 lock (_authSync)
                 {
                     _isAuthenticating = false;
+                    _authenticationConnectionKey = null;
                 }
             }
         }
@@ -198,5 +224,13 @@ namespace B4U.Services
                 }
             }
         }
+
+        private static bool IsCurrentConnection(PerforceService perforceService, string port, string user, string client) =>
+            string.Equals(perforceService.Port, port, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(perforceService.User, user, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(perforceService.Client, client, StringComparison.OrdinalIgnoreCase);
+
+        private static string BuildConnectionKey(string port, string user, string client) =>
+            $"{port}|{user}|{client}";
     }
 }

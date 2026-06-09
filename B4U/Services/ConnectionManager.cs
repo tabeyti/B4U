@@ -12,7 +12,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Reactive.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -32,11 +31,6 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
     private readonly PerforceService _perforceService;
     private readonly UserSettings _userSettings;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
     [Reactive] private ConnectionInfo? _activeConnection;
 
     public ObservableCollection<ConnectionInfo> AvailableConnections { get; } = [];
@@ -48,11 +42,6 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
         _connectionPool = new PerforceConnectionPool(logger, perforceService.NativeLoggingOptions);
         _perforceService = perforceService;
         _userSettings = userSettings;
-
-        // React to connection changes and update user info
-        this.WhenAnyValue(x => x.ActiveConnection)
-            .Where(conn => conn != null)
-            .Subscribe(async conn => await UpdateUserInfoAsync(conn!));
     }
 
     /// <summary>
@@ -124,18 +113,9 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
             _logger.Information("Added connection: {Name} ({Port})", name, port);
             SaveConnectionsToSettings();
 
-            // If this is the first connection, make it active
-            await _connectionLock.WaitAsync();
-            try
+            if (ActiveConnection == null)
             {
-                if (ActiveConnection == null)
-                {
-                    await SwitchToConnectionAsync(connection);
-                }
-            }
-            finally
-            {
-                _connectionLock.Release();
+                await SwitchToConnectionAsync(connection);
             }
 
             return true;
@@ -152,26 +132,13 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
     /// </summary>
     public async Task<bool> SwitchToConnectionAsync(ConnectionInfo connection)
     {
+        await _connectionLock.WaitAsync();
         try
         {
             if (!AvailableConnections.Contains(connection))
             {
                 _logger.Warning("Attempted to switch to unknown connection: {Name}", connection.Name);
                 return false;
-            }
-
-            var testResult = await TestConnectionAsync(connection);
-            if (!testResult.IsSuccess && !IsAuthenticationFailure(testResult.ErrorMessage))
-            {
-                _logger.Warning("Connection test failed for {Name}: {Error}", connection.Name, testResult.ErrorMessage);
-                return false;
-            }
-
-            if (!testResult.IsSuccess)
-            {
-                _logger.Information(
-                    "Connection test for {Name} requires authentication; continuing to login preflight",
-                    connection.Name);
             }
 
             string? previousPort = _perforceService.Port;
@@ -196,6 +163,8 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
                 return false;
             }
 
+            await UpdateUserInfoAsync(connection);
+
             ActiveConnection = connection;
             UpdateActiveConnectionFlags();
             _logger.Information("Switched to connection: {Name}", connection.Name);
@@ -210,6 +179,10 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
         {
             _logger.Error(ex, "Error switching to connection {Name}", connection.Name);
             return false;
+        }
+        finally
+        {
+            _connectionLock.Release();
         }
     }
 
@@ -264,13 +237,19 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
         if (ActiveConnection == null)
             throw new InvalidOperationException("No active connection available");
 
-        return await _connectionPool.RunAsync(
-            ActiveConnection.Port,
-            ActiveConnection.User,
-            ActiveConnection.Client,
-            ActiveConnection.Password,
-            cmd,
-            args);
+        string? output = await _perforceService.RunAsync(cmd, args).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return [];
+        }
+
+        List<JsonElement> records = [];
+        foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            records.Add(JsonSerializer.Deserialize<JsonElement>(line));
+        }
+
+        return records;
     }
 
     /// <summary>
@@ -304,14 +283,10 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
     {
         try
         {
-            var infoResult = await RunAsync("info");
-            if (infoResult.Any())
+            InfoRecord? infoRecord = await _perforceService.GetInfo().ConfigureAwait(false);
+            if (infoRecord != null)
             {
-                var infoRecord = JsonSerializer.Deserialize<InfoRecord>(infoResult.First().GetRawText(), JsonOptions);
-                if (infoRecord != null)
-                {
-                    _appState.UserInfo = infoRecord;
-                }
+                _appState.UserInfo = infoRecord;
             }
         }
         catch (Exception ex)
@@ -686,27 +661,6 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
         }
 
         return null;
-    }
-
-    private static bool IsAuthenticationFailure(string? message)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            return false;
-        }
-
-        return message.Contains("your session has expired", StringComparison.OrdinalIgnoreCase)
-            || (message.Contains("Perforce password", StringComparison.OrdinalIgnoreCase)
-                && (message.Contains("invalid", StringComparison.OrdinalIgnoreCase)
-                    || message.Contains("unset", StringComparison.OrdinalIgnoreCase)
-                    || message.Contains("missing", StringComparison.OrdinalIgnoreCase)
-                    || message.Contains("not set", StringComparison.OrdinalIgnoreCase)))
-            || ((message.Contains("P4PASSWD", StringComparison.OrdinalIgnoreCase)
-                    || message.Contains("P4PWD", StringComparison.OrdinalIgnoreCase))
-                && (message.Contains("invalid", StringComparison.OrdinalIgnoreCase)
-                    || message.Contains("unset", StringComparison.OrdinalIgnoreCase)
-                    || message.Contains("missing", StringComparison.OrdinalIgnoreCase)
-                    || message.Contains("not set", StringComparison.OrdinalIgnoreCase)));
     }
 
     private void UpdateActiveConnectionFlags()

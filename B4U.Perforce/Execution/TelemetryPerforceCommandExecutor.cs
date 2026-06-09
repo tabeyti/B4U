@@ -28,6 +28,8 @@ internal sealed class TelemetryPerforceCommandExecutor : IPerforceCommandExecuto
 
     public bool TryCancel(Guid commandId) => _inner.TryCancel(commandId);
 
+    public void ResetConnection(PerforceConnectionSettings connection) => _inner.ResetConnection(connection);
+
     public async Task<PerforceCommandResult> ExecuteAsync(
         PerforceCommandRequest request,
         CancellationToken cancellationToken = default)

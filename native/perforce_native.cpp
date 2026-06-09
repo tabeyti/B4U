@@ -282,6 +282,20 @@ p4_pool_cancel(P4PoolHandle poolHandle, uint64_t requestId)
     return p4_pool_cancel_impl(poolHandle, requestId);
 }
 
+DLL_EXPORT int
+p4_pool_drop_connection(P4PoolHandle poolHandle, const char* port, const char* user, const char* client)
+{
+    native_logging::Logf(
+        native_logging::Level::Warning,
+        "Exports",
+        0,
+        "p4_pool_drop_connection port=%s user=%s client=%s",
+        port ? port : "",
+        user ? user : "",
+        client ? client : "");
+    return p4_pool_drop_connection_impl(poolHandle, port, user, client);
+}
+
 DLL_EXPORT void
 p4_pool_destroy(P4PoolHandle poolHandle)
 {

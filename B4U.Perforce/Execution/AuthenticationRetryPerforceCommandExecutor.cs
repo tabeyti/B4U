@@ -50,6 +50,7 @@ internal sealed class AuthenticationRetryPerforceCommandExecutor : IPerforceComm
                 }
 
                 attempts++;
+                _inner.ResetConnection(currentRequest.Connection);
                 currentRequest = currentRequest with
                 {
                     Connection = currentRequest.Connection with

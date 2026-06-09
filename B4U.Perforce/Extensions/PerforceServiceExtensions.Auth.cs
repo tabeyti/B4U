@@ -26,12 +26,15 @@ public static partial class PerforceServiceExtensions
         try
         {
             svc.Logger.Information("Attempting p4 login for user {User}", svc.User);
+            svc.ResetActiveNativeConnection();
 
             // Call p4 login with input callback that provides password
             IReadOnlyList<JsonElement> result = await svc.RunWithInputAsync(
                 "login",
                 Array.Empty<string>(),
                 () => password).ConfigureAwait(false);
+
+            svc.ResetActiveNativeConnection();
 
             string? previousPassword = svc.Password;
             string? statusOutput;
@@ -49,6 +52,7 @@ public static partial class PerforceServiceExtensions
             if (success)
             {
                 svc.Logger.Information("p4 login successful - ticket created");
+                svc.ResetActiveNativeConnection();
             }
             else
             {

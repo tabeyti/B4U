@@ -1,5 +1,6 @@
 using System;
 using System.Reactive.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using ReactiveUI;
 using B4U.State;
@@ -32,6 +33,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
     private readonly ICommandLogService _commandLogService;
     private readonly ISwarmService _swarmService;
     private readonly DockFactory _dockFactory;
+    private readonly SemaphoreSlim _sessionRefreshGate = new(1, 1);
     private bool _started;
 
     /// <summary>
@@ -93,6 +95,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
 
     private async void OnConnectionVersionChanged()
     {
+        await _sessionRefreshGate.WaitAsync();
         try
         {
             await ClearConnectionScopedStateAsync();
@@ -113,10 +116,15 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         {
             _logger.Error(ex, "Error refreshing after connection change");
         }
+        finally
+        {
+            _sessionRefreshGate.Release();
+        }
     }
 
     private async Task OnWorkspaceSwitchRequestedAsync(string newWorkspace)
     {
+        await _sessionRefreshGate.WaitAsync();
         try
         {
             _logger.Information("Workspace switched to {Workspace}, refreshing dependent tools", newWorkspace);
@@ -138,6 +146,10 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         catch (Exception ex)
         {
             _logger.Error(ex, "Error refreshing after workspace switch to {Workspace}", newWorkspace);
+        }
+        finally
+        {
+            _sessionRefreshGate.Release();
         }
     }
 

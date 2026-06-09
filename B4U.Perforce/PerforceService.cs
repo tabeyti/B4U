@@ -42,7 +42,7 @@ public class PerforceService
     /// <summary>
     /// Callback invoked when authentication fails. Presents a login prompt and returns
     /// </summary>
-    public Func<string, string, Task<bool>>? LoginRequestCallback { get; set; }
+    public Func<string, string, string, Task<bool>>? LoginRequestCallback { get; set; }
 
     /// <summary>
     /// Raised before a Perforce command executes.
@@ -258,7 +258,7 @@ public class PerforceService
             Progress = progress,
             IsCancellable = true,
             MaxAuthRetries = MaxAuthRetries,
-            AuthenticateAsync = BuildAuthenticateAsync()
+            AuthenticateAsync = BuildAuthenticateAsync(connection!)
         };
 
         PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
@@ -306,7 +306,7 @@ public class PerforceService
             DirectProgressCallback = progressCallback,
             IsCancellable = true,
             MaxAuthRetries = MaxAuthRetries,
-            AuthenticateAsync = BuildAuthenticateAsync()
+            AuthenticateAsync = BuildAuthenticateAsync(connection!)
         };
 
         PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
@@ -335,7 +335,7 @@ public class PerforceService
             OutputMode = PerforceCommandOutputMode.RawText,
             IsCancellable = true,
             MaxAuthRetries = MaxAuthRetries,
-            AuthenticateAsync = BuildAuthenticateAsync()
+            AuthenticateAsync = BuildAuthenticateAsync(connection!)
         };
 
         try
@@ -372,7 +372,7 @@ public class PerforceService
             OutputMode = PerforceCommandOutputMode.TaggedJson,
             IsCancellable = true,
             MaxAuthRetries = MaxAuthRetries,
-            AuthenticateAsync = BuildAuthenticateAsync()
+            AuthenticateAsync = BuildAuthenticateAsync(connection!)
         };
 
         try
@@ -455,10 +455,23 @@ public class PerforceService
         return true;
     }
 
-    private Func<Task<bool>>? BuildAuthenticateAsync() =>
+    /// <summary>
+    /// Drops cached native clients for the active connection so the next command re-reads ticket state.
+    /// </summary>
+    public void ResetActiveNativeConnection()
+    {
+        if (!TryBuildNativeConnectionSettings(out PerforceConnectionSettings? connection))
+        {
+            return;
+        }
+
+        _connectionPool.DropConnection(connection!.Port, connection.User, connection.Client);
+    }
+
+    private Func<Task<bool>>? BuildAuthenticateAsync(PerforceConnectionSettings connection) =>
         LoginRequestCallback is null
             ? null
-            : async () => await LoginRequestCallback(User!, Client!).ConfigureAwait(false);
+            : async () => await LoginRequestCallback(connection.Port, connection.User, connection.Client).ConfigureAwait(false);
 
     private void EmitCommandStarted(PerforceCommandStartedTelemetry telemetry)
     {
