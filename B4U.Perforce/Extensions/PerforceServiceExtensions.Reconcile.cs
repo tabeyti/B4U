@@ -133,7 +133,7 @@ public static partial class PerforceServiceExtensions
             };
 
             output = await svc
-                .RunNativeWithProgressCallbackAsync("status", args, directCallback, cancellationToken)
+                .RunNativeWithProgressCallbackAsync("status", args, directCallback, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
         else
@@ -244,7 +244,7 @@ public static partial class PerforceServiceExtensions
             };
 
             output = await svc
-                .RunNativeWithProgressCallbackAsync("reconcile", args, directCallback, cancellationToken)
+                .RunNativeWithProgressCallbackAsync("reconcile", args, directCallback, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
         else

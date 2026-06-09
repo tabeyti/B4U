@@ -114,7 +114,7 @@ public sealed class PerforceAuthenticationFunctionalTests
         {
             PerforceService service = environment.CreateService(user, environment.AdminClient, "stale-password");
             int promptCount = 0;
-            service.LoginRequestCallback = async (requestedUser, requestedClient) =>
+            service.LoginRequestCallback = async (_, requestedUser, requestedClient) =>
             {
                 promptCount++;
                 Assert.Equal(user, requestedUser);
@@ -170,7 +170,7 @@ public sealed class PerforceAuthenticationFunctionalTests
             _ = await service.RunRawAsync("logout");
 
             int promptCount = 0;
-            service.LoginRequestCallback = async (requestedUser, requestedClient) =>
+            service.LoginRequestCallback = async (_, requestedUser, requestedClient) =>
             {
                 promptCount++;
                 Assert.Equal(user, requestedUser);

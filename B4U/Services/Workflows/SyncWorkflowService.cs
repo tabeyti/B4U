@@ -227,7 +227,7 @@ public class SyncWorkflowService : ISyncWorkflowService
         {
             try
             {
-                progressViewModel.Start(progressTitle, "Scanning for files to sync...", indeterminate: true);
+                progressViewModel.Start("Building sync plan", BuildSyncPlanDetails(queuedPaths), indeterminate: true);
 
                 SyncOptions executionOptions = options is null
                     ? new SyncOptions()
@@ -239,34 +239,7 @@ public class SyncWorkflowService : ISyncWorkflowService
                         Preview = false
                     };
 
-                SyncPreviewSummary previewSummary = await _perforceService.GetSyncPreviewSummaryAsync(
-                    queuedPaths,
-                    revision,
-                    executionOptions,
-                    progressViewModel.CancellationToken);
-
-                _logger.Debug(
-                    "Sync preview summary: total={TotalFiles} transfer={TransferFiles} delete={DeleteFiles} bytes={TotalBytes}",
-                    previewSummary.TotalFiles,
-                    previewSummary.TransferFiles,
-                    previewSummary.DeleteFiles,
-                    previewSummary.TotalTransferBytes);
-
-                if (previewSummary.TotalFiles == 0)
-                {
-                    await _notificationService.NotifyInfo(alreadyCurrentMessage);
-                    taskSource.TrySetResult(new CommandResult { Success = true, Message = alreadyCurrentMessage });
-                    return;
-                }
-
                 var accumulator = new SyncProgressAccumulator();
-                accumulator.SeedTotals(
-                    previewSummary.TotalFiles,
-                    previewSummary.TotalTransferBytes,
-                    $"Sync plan ready: {previewSummary.TotalFiles} file(s)");
-
-                WorkflowProgressPresenter.ApplySyncProgress(progressViewModel, accumulator.GetSnapshot());
-
                 long lastVersion = -1;
                 SyncPhase? lastPhase = null;
 
@@ -306,9 +279,38 @@ public class SyncWorkflowService : ISyncWorkflowService
                 };
                 samplingTimer.Start();
 
+                SyncPreviewSummary previewSummary;
                 IReadOnlyList<SyncRecord> results;
                 try
                 {
+                    previewSummary = await _perforceService.GetSyncPreviewSummaryWithAccumulatorAsync(
+                        queuedPaths,
+                        revision,
+                        executionOptions,
+                        accumulator,
+                        progressViewModel.CancellationToken);
+
+                    _logger.Debug(
+                        "Sync preview summary: total={TotalFiles} transfer={TransferFiles} delete={DeleteFiles} bytes={TotalBytes}",
+                        previewSummary.TotalFiles,
+                        previewSummary.TransferFiles,
+                        previewSummary.DeleteFiles,
+                        previewSummary.TotalTransferBytes);
+
+                    if (previewSummary.TotalFiles == 0)
+                    {
+                        await _notificationService.NotifyInfo(alreadyCurrentMessage);
+                        taskSource.TrySetResult(new CommandResult { Success = true, Message = alreadyCurrentMessage });
+                        return;
+                    }
+
+                    accumulator.SeedTotals(
+                        previewSummary.TotalFiles,
+                        previewSummary.TotalTransferBytes,
+                        BuildSyncPlanReadyDetails(previewSummary));
+
+                    WorkflowProgressPresenter.ApplySyncProgress(progressViewModel, accumulator.GetSnapshot());
+
                     results = await _perforceService
                         .SyncWithAccumulatorAsync(
                             queuedPaths,
@@ -403,6 +405,32 @@ public class SyncWorkflowService : ISyncWorkflowService
 
     private static string BuildQueuedPathSummary(IReadOnlyList<string> paths) =>
         WorkflowProgressPresenter.BuildQueuedPathSummary(paths);
+
+    private static string BuildSyncPlanDetails(IReadOnlyList<string> paths)
+    {
+        string pathSummary = WorkflowProgressPresenter.BuildQueuedPathSummary(paths);
+        return $"Previewing {pathSummary} before file transfer starts.";
+    }
+
+    private static string BuildSyncPlanReadyDetails(SyncPreviewSummary previewSummary)
+    {
+        if (previewSummary.DeleteFiles > 0 && previewSummary.TransferFiles > 0)
+        {
+            return $"Plan ready: {previewSummary.DeleteFiles} remove, {previewSummary.TransferFiles} copy.";
+        }
+
+        if (previewSummary.DeleteFiles > 0)
+        {
+            return $"Plan ready: {previewSummary.DeleteFiles} file(s) to remove.";
+        }
+
+        if (previewSummary.TransferFiles > 0)
+        {
+            return $"Plan ready: {previewSummary.TransferFiles} file(s) to copy.";
+        }
+
+        return $"Plan ready: {previewSummary.TotalFiles} file(s).";
+    }
 
     private static int CountNonEmptyLines(string? output) =>
         WorkflowProgressPresenter.CountNonEmptyLines(output);

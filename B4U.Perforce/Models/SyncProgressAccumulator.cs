@@ -103,6 +103,16 @@ public sealed class SyncProgressAccumulator
         lock (_lock)
         {
             _phase = SyncPhase.Completed;
+            if (_filesTotal > 0 && _filesCompleted < _filesTotal)
+            {
+                _filesCompleted = _filesTotal;
+            }
+
+            if (_bytesTotal > 0 && _bytesTransferred < _bytesTotal)
+            {
+                _bytesTransferred = _bytesTotal;
+            }
+
             _completed = true;
         }
 

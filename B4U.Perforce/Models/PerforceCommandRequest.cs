@@ -34,6 +34,7 @@ internal sealed record PerforceCommandRequest
     public PerforceCommandProgressMode ProgressMode { get; init; } = PerforceCommandProgressMode.None;
     public IProgress<PerforceProgressUpdate>? Progress { get; init; }
     public Action<PerforceProgressUpdate>? DirectProgressCallback { get; init; }
+    public Action<System.Text.Json.JsonElement>? DirectOutputCallback { get; init; }
     public Func<string>? InputProvider { get; init; }
     public bool IsCancellable { get; init; }
     public bool UseJsonElementsPreview { get; init; }

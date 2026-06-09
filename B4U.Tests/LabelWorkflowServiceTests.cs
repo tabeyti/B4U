@@ -146,7 +146,7 @@ public sealed class LabelWorkflowServiceTests
         });
 
         Assert.False(result);
-        Assert.Contains("failed", notifications.LastWarning ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Revision field", notifications.LastWarning ?? string.Empty, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

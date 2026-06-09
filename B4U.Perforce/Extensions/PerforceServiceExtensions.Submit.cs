@@ -73,7 +73,7 @@ public static partial class PerforceServiceExtensions
         string? output = !string.IsNullOrEmpty(svc.Port)
             && !string.IsNullOrEmpty(svc.User)
             && !string.IsNullOrEmpty(svc.Client)
-                ? await svc.RunNativeWithProgressCallbackAsync("submit", args, directCallback, cancellationToken).ConfigureAwait(false)
+                ? await svc.RunNativeWithProgressCallbackAsync("submit", args, directCallback, cancellationToken: cancellationToken).ConfigureAwait(false)
                 : await svc.RunRawAsync("submit", args).ConfigureAwait(false);
 
         accumulator.MarkCompleted();

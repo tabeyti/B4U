@@ -281,6 +281,7 @@ public class PerforceService
         string command,
         string[] args,
         Action<Native.PerforceProgressUpdate>? progressCallback,
+        Action<JsonElement>? outputCallback = null,
         CancellationToken cancellationToken = default)
     {
         if (!TryBuildNativeConnectionSettings(out PerforceConnectionSettings? connection))
@@ -304,6 +305,7 @@ public class PerforceService
             OutputMode = PerforceCommandOutputMode.TaggedJson,
             ProgressMode = PerforceCommandProgressMode.DirectCallback,
             DirectProgressCallback = progressCallback,
+            DirectOutputCallback = outputCallback,
             IsCancellable = true,
             MaxAuthRetries = MaxAuthRetries,
             AuthenticateAsync = BuildAuthenticateAsync(connection!)

@@ -138,6 +138,67 @@ public sealed class PerforceProgressFunctionalTests
     }
 
     [Fact]
+    public async Task SyncPreviewWithAccumulatorAsync_WhenRollingForward_StreamsPreviewRecords()
+    {
+        if (!ProgressFunctionalEnvironment.TryLoad(out ProgressFunctionalEnvironment? environment, out string? reason))
+        {
+            Console.WriteLine($"SKIP: {reason}");
+            return;
+        }
+
+        PerforceService service = await environment!.CreateServiceAsync();
+        string? info = await service.RunRawAsync("info");
+        if (string.IsNullOrWhiteSpace(info))
+        {
+            Console.WriteLine("SKIP: Could not query p4 info for sync preview progress test.");
+            return;
+        }
+
+        string? clientStream = ProgressFunctionalEnvironment.ReadInfoValue(info, "Client stream");
+        if (string.IsNullOrWhiteSpace(clientStream))
+        {
+            Console.WriteLine("SKIP: p4 info did not include Client stream.");
+            return;
+        }
+
+        string syncScope = BuildDepotRecursiveScope(clientStream);
+        string? rollbackChange = await ResolveRollbackChangeAsync(service, syncScope);
+        if (string.IsNullOrWhiteSpace(rollbackChange))
+        {
+            Console.WriteLine($"SKIP: Not enough submitted history on '{syncScope}' to exercise sync preview progress.");
+            return;
+        }
+
+        var accumulator = new SyncProgressAccumulator();
+        using var rollbackCts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        using var previewCts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        using var restoreCts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+
+        try
+        {
+            _ = await service.SyncToChangelistAsync([syncScope], rollbackChange!, cancellationToken: rollbackCts.Token);
+
+            SyncPreviewSummary summary = await service.GetSyncPreviewSummaryWithAccumulatorAsync(
+                [syncScope],
+                "#head",
+                options: null,
+                accumulator,
+                previewCts.Token);
+
+            SyncProgress snapshot = accumulator.GetSnapshot();
+
+            Assert.NotEqual(0, accumulator.Version);
+            Assert.NotEmpty(summary.Records);
+            Assert.True(snapshot.FilesTotal > 0);
+            Assert.Contains("Planning sync", snapshot.CurrentAction);
+        }
+        finally
+        {
+            _ = await service.SyncToHeadAsync([syncScope], cancellationToken: restoreCts.Token);
+        }
+    }
+
+    [Fact]
     public async Task SyncWithAccumulatorAsync_WhenCancelledOnLiveSeedWorkspace_ThrowsWithoutCrashing()
     {
         if (!ProgressFunctionalEnvironment.TryLoad(out ProgressFunctionalEnvironment? environment, out string? reason))
@@ -523,8 +584,36 @@ public sealed class PerforceProgressFunctionalTests
                 }
             }
 
-            environment = new ProgressFunctionalEnvironment(port, user, client, password);
+            client = TryReadSeedStreamWorkspace(current, out string? streamWorkspace)
+                ? streamWorkspace
+                : client;
+
+            environment = new ProgressFunctionalEnvironment(port, user, client!, password);
             return true;
+        }
+
+        private static bool TryReadSeedStreamWorkspace(string repoRoot, out string? workspaceName)
+        {
+            workspaceName = null;
+
+            string reportsRoot = Path.Combine(repoRoot, "B4U.Seeding", ".b4u-seeding", "reports");
+            if (!Directory.Exists(reportsRoot))
+            {
+                return false;
+            }
+
+            string? manifestPath = Directory
+                .GetFiles(reportsRoot, "seed-manifest.json", SearchOption.AllDirectories)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(manifestPath))
+            {
+                return false;
+            }
+
+            using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
+            workspaceName = ReadString(manifest.RootElement, "streamDepot", "workspaceName");
+            return !string.IsNullOrWhiteSpace(workspaceName);
         }
 
         private static string? ReadString(JsonElement root, params string[] path)

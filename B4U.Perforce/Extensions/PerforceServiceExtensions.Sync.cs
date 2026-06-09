@@ -238,7 +238,7 @@ public static partial class PerforceServiceExtensions
             };
 
             string? output = await svc
-                .RunNativeWithProgressCallbackAsync("sync", syncArgs, directCallback, cancellationToken)
+                .RunNativeWithProgressCallbackAsync("sync", syncArgs, directCallback, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             results = ParseSyncOutputInternal(svc, output);
@@ -641,6 +641,151 @@ public static partial class PerforceServiceExtensions
             cancellationToken).ConfigureAwait(false);
 
         return BuildSyncPreviewSummary(previewRecords);
+    }
+
+    /// <summary>
+    /// Computes a sync preview summary while publishing native preview output records to an accumulator.
+    /// </summary>
+    /// <param name="svc">Perforce service instance.</param>
+    /// <param name="paths">Depot paths to preview.</param>
+    /// <param name="revision">Optional revision specifier.</param>
+    /// <param name="options">Sync options to mirror for preview.</param>
+    /// <param name="accumulator">Accumulator updated as preview records arrive.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Aggregated preview summary.</returns>
+    public static async Task<SyncPreviewSummary> GetSyncPreviewSummaryWithAccumulatorAsync(
+        this PerforceService svc,
+        IReadOnlyList<string> paths,
+        string? revision,
+        SyncOptions? options,
+        SyncProgressAccumulator accumulator,
+        CancellationToken cancellationToken = default)
+    {
+        if (paths.Count == 0)
+        {
+            return new SyncPreviewSummary();
+        }
+
+        if (string.IsNullOrEmpty(svc.Port)
+            || string.IsNullOrEmpty(svc.User)
+            || string.IsNullOrEmpty(svc.Client))
+        {
+            return await svc.GetSyncPreviewSummaryAsync(paths, revision, options, cancellationToken).ConfigureAwait(false);
+        }
+
+        var previewOptions = options is null
+            ? new SyncOptions { Preview = true }
+            : new SyncOptions
+            {
+                Force = options.Force,
+                SafeUpdate = options.SafeUpdate,
+                ChangelistFilter = options.ChangelistFilter,
+                Preview = true
+            };
+
+        var args = new List<string>();
+        if (previewOptions.Force)
+        {
+            args.Add("-f");
+        }
+
+        if (previewOptions.SafeUpdate)
+        {
+            args.Add("-s");
+        }
+
+        args.Add("-n");
+
+        foreach (string path in paths)
+        {
+            args.Add(string.IsNullOrEmpty(revision) ? path : $"{path}{revision}");
+        }
+
+        var previewRecords = new List<SyncRecord>();
+        int transferFiles = 0;
+        int deleteFiles = 0;
+        long transferBytes = 0;
+        object gate = new();
+
+        void PublishPreviewRecord(JsonElement element)
+        {
+            if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty("depotFile", out _))
+            {
+                return;
+            }
+
+            SyncRecord? record = JsonSerializer.Deserialize<SyncRecord>(element.GetRawText(), svc.SerializerOptions);
+            if (record is null)
+            {
+                return;
+            }
+
+            lock (gate)
+            {
+                previewRecords.Add(record);
+                SyncActionKind actionKind = ClassifySyncAction(record.Action);
+                if (actionKind == SyncActionKind.Delete)
+                {
+                    deleteFiles++;
+                }
+                else if (actionKind == SyncActionKind.Transfer)
+                {
+                    transferFiles++;
+                    if (record.FileSize > 0)
+                    {
+                        transferBytes += record.FileSize;
+                    }
+                }
+
+                int plannedCount = previewRecords.Count;
+                accumulator.Update(
+                    SyncPhase.Scanning,
+                    filesTotal: plannedCount + 1,
+                    filesCompleted: plannedCount,
+                    bytesTotal: transferBytes,
+                    bytesTransferred: 0,
+                    currentFileBytesTransferred: 0,
+                    currentFileBytesTotal: 0,
+                    currentFile: record.DepotFile,
+                    currentAction: BuildStreamingPreviewAction(plannedCount, deleteFiles, transferFiles),
+                    deletesCompleted: 0);
+            }
+        }
+
+        string? output = await svc.RunNativeWithProgressCallbackAsync(
+            "sync",
+            args.ToArray(),
+            progressCallback: null,
+            outputCallback: PublishPreviewRecord,
+            cancellationToken).ConfigureAwait(false);
+
+        if (previewRecords.Count == 0)
+        {
+            IReadOnlyList<SyncRecord> parsed = ParseSyncOutputInternal(svc, output);
+            previewRecords.AddRange(parsed);
+        }
+
+        return BuildSyncPreviewSummary(previewRecords);
+    }
+
+    private static string BuildStreamingPreviewAction(int plannedCount, int deleteFiles, int transferFiles)
+    {
+        if (deleteFiles > 0 && transferFiles > 0)
+        {
+            return $"Planning sync: found {plannedCount} file(s), {deleteFiles} remove, {transferFiles} copy.";
+        }
+
+        if (deleteFiles > 0)
+        {
+            return $"Planning sync: found {plannedCount} file(s), {deleteFiles} remove.";
+        }
+
+        if (transferFiles > 0)
+        {
+            return $"Planning sync: found {plannedCount} file(s), {transferFiles} copy.";
+        }
+
+        return $"Planning sync: found {plannedCount} file(s).";
     }
 
     /// <summary>

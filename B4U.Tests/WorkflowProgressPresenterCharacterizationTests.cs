@@ -11,9 +11,24 @@ public sealed class WorkflowProgressPresenterCharacterizationTests
     private static readonly Type PresenterType =
         Type.GetType("B4U.Services.Workflows.WorkflowProgressPresenter, B4U", throwOnError: true)!;
 
+    private static readonly Type SyncWorkflowType =
+        Type.GetType("B4U.Services.Workflows.SyncWorkflowService, B4U", throwOnError: true)!;
+
     private static T InvokePrivateStatic<T>(string methodName, params object[] args)
     {
         MethodInfo? method = PresenterType.GetMethod(
+            methodName,
+            BindingFlags.NonPublic | BindingFlags.Static);
+
+        Assert.NotNull(method);
+
+        object? result = method!.Invoke(null, args);
+        return Assert.IsType<T>(result);
+    }
+
+    private static T InvokeSyncWorkflowPrivateStatic<T>(string methodName, params object[] args)
+    {
+        MethodInfo? method = SyncWorkflowType.GetMethod(
             methodName,
             BindingFlags.NonPublic | BindingFlags.Static);
 
@@ -105,6 +120,32 @@ public sealed class WorkflowProgressPresenterCharacterizationTests
             });
 
         Assert.Equal("Planned 12 file(s) (1.5 KB)", result);
+    }
+
+    [Fact]
+    public void BuildSyncPlanDetails_DescribesPreviewBeforeTransfer()
+    {
+        string result = InvokeSyncWorkflowPrivateStatic<string>(
+            "BuildSyncPlanDetails",
+            new List<string> { "//depot/main/..." });
+
+        Assert.Equal("Previewing //depot/main/... before file transfer starts.", result);
+    }
+
+    [Fact]
+    public void BuildSyncPlanReadyDetails_WithDeleteAndTransferCounts_ReturnsActionSummary()
+    {
+        string result = InvokeSyncWorkflowPrivateStatic<string>(
+            "BuildSyncPlanReadyDetails",
+            new SyncPreviewSummary
+            {
+                TotalFiles = 12,
+                DeleteFiles = 5,
+                TransferFiles = 7,
+                TotalTransferBytes = 1536
+            });
+
+        Assert.Equal("Plan ready: 5 remove, 7 copy.", result);
     }
 
     [Theory]

@@ -151,7 +151,7 @@ public sealed class StreamsToolViewModelTests
         StreamsToolViewModel vm = CreateViewModel(service, appState);
 
         await vm.RefreshCommand.Execute().ToTask();
-        await vm.ToggleGraphModeCommand.Execute().ToTask();
+        vm.ViewMode = StreamsViewMode.Graph;
         vm.SelectedGraphNode = vm.GraphNodes.Single(node => node.Path == "//Ace/dev");
 
         Assert.Equal("//Ace/dev", vm.SelectedStream?.Stream);
