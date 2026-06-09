@@ -111,14 +111,10 @@
                                Text="{Binding SelectedPage.Description}"
                                Classes="Tertiary"
                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
-
-                    <TransitioningContentControl Grid.Row="2"
-                                                 Content="{Binding SelectedPage}"
-                                                 ClipToBounds="True">
-                        <TransitioningContentControl.PageTransition>
-                            <anim:PageSlide Duration="0:0:0.18" Orientation="Horizontal"/>
-                        </TransitioningContentControl.PageTransition>
-                        <TransitioningContentControl.ContentTemplate>
+                    <ContentControl Grid.Row="2"
+                                    Content="{Binding SelectedPage}"
+                                    ClipToBounds="True">
+                         <ContentControl.ContentTemplate>
                             <DataTemplate x:DataType="vm:SettingsPageOption">
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                               VerticalScrollBarVisibility="Auto">
@@ -138,8 +134,11 @@
                                     </Grid>
                                 </ScrollViewer>
                             </DataTemplate>
-                        </TransitioningContentControl.ContentTemplate>
-                    </TransitioningContentControl>
+                         </ContentControl.ContentTemplate>
+						
+                    </ContentControl>
+
+                    
                 </Grid>
             </Border>
         </Grid>

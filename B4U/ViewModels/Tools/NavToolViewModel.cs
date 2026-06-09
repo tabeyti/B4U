@@ -96,7 +96,7 @@ public partial class NavToolViewModel : ToolViewModelBase
     /// </summary>
     [JsonIgnore]
     public bool IsWorkspaceMode => SelectedNavMode == NavViewMode.Workspace;
-    [Reactive] private bool _isFiltersExpanded = true;
+    [Reactive] private bool _isFiltersExpanded = false;
     [Reactive] private bool _restrictToWorkspaceView;
     [Reactive] private bool _showDeletedDepotFiles;
     [Reactive] private SelectionListOption? _selectedDepotTypeFilterOption;

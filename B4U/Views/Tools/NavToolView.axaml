@@ -66,7 +66,7 @@
         <Expander Grid.Row="1"
                   IsExpanded="{Binding IsFiltersExpanded}"
                   Header="Options and Filters"
-                  Margin="{DynamicResource AppVar.Thickness.Tight}">
+                  Margin="0">
             <Grid ColumnDefinitions="Auto,Auto,Auto,Auto"
                   ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                 <StackPanel Grid.Column="0"
