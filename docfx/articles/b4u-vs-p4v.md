@@ -1,158 +1,115 @@
 # B4U vs P4V
 
-B4U and P4V both work with Helix Core. The difference is not that one knows Perforce and the other does not. P4V is the established general-purpose client, with broad coverage for day-to-day Perforce operations, streams, labels, jobs, branch mappings, Revision Graph, Time-lapse View, P4 Code Review integration, custom tools, logs, and an Activity Monitor.
+B4U and P4V both work with Helix Core/P4 Server. This page is not a sales pitch; it is a capability map.
 
-B4U is built around a different bet: most developer time is lost between operations, not inside the Perforce command itself. It keeps the common working set of tools in one dockable shell, shares context between those tools, makes command activity easier to inspect, and lets you save different layouts for different modes of work.
+The comparison is split into three tables:
 
-This page focuses on practical differences. It should help you decide when B4U is the better daily client, when P4V is still the safer fallback, and how P4V workflows map to B4U.
+- **B4U-specific strengths**: things B4U currently does that P4V does not do, or does not do in the same integrated way.
+- **Practical parity**: workflows where B4U and P4V both cover the day-to-day need, even if the UI model differs.
+- **Known gaps**: areas where P4V is still the better tool or the safer fallback.
 
-## Summary
+The `Suggested visual` column calls out rows that would benefit from screenshots. Not every row needs an image. When screenshots are captured, place them under `docfx/images/b4u-vs-p4v/` and replace the capture notes with image links.
 
-Use B4U when you spend a lot of time moving between pending work, diffs, reviews, search, history, resolve, and command output. Use P4V when you need the broadest official client coverage, mature stream/label/job workflows, or a P4V-specific workflow your team already depends on.
+This page is based on the current B4U tool catalog and P4V 2026.1 documentation.
 
-The strongest B4U advantages are:
+## B4U-Specific Strengths
 
-- Multiple saved connections and workspace switching inside one application shell.
-- User-defined layouts for different work modes.
-- Dockable tools that route context to each other instead of forcing a chain of separate windows and dialogs.
-- Integrated Diff, Blame, Code Review, Search, Pending, Resolve, Revision Graph, and Command Log workflows.
-- Local change groups for organizing many active pending changelists.
-- Perforce and Swarm command visibility in one dedicated diagnostic tool.
-- External tool integration that can import P4V custom tools and override submit when a team requires a custom submit path.
+| Area | B4U Current State | P4V Comparison | Suggested Visual |
+|------|-------------------|----------------|------------------|
+| Runtime connection switching | B4U keeps saved connections in one shell and supports switching the active server/user/workspace context from the app. This is useful when bouncing between projects, clients, users, or servers during the same work session. | P4V supports recent and favorite connections, but connection context is more tied to the current client window/session. | Capture the header or tray connection switcher with multiple saved connections. |
+| Workflow layouts | B4U treats layouts as first-class user objects. A layout has a name, description, icon, color, default flag, sidebar entry, tool-switcher entry, and its own persisted dock arrangement. | P4V supports arranging panes, tabs, tear-offs, and visible UI areas, but not named task layouts in the same B4U workflow model. | Capture the layout sidebar with several named icons and one active layout. |
+| Docked tool handoff model | B4U tools are built to route context to each other: Pending to Diff/Resolve/Review, Search to History/Change Details, Revision Graph to Diff/Blame/History, Labels to Nav/History/Diff, Streams to Depot Tree/workspace actions, and Command Log beside active work. | P4V has many mature surfaces, but cross-surface flows often involve separate tabs, dialogs, utility windows, browser pages, or re-selecting the same object elsewhere. | Capture Pending, Diff, and Command Log docked together around the same changelist/file. |
+| Pending change groups | B4U adds local changelist groups with names, descriptions, colors, and grouped/ungrouped organization for pending changelists. This does not change server state; it is local organization for busy workspaces. | P4V has a mature Pending tab, but not this local changelist grouping layer. | Capture grouped changelists with distinct colors/descriptions. |
+| Built-in document-style Diff | B4U's Diff tool is a persistent docked workspace with live preview, pinned snapshot tabs, side-by-side syntax-highlighted editors, hunk navigation, context controls, and routes from multiple tools. | P4V supports diff workflows, P4 Merge, external diff tools, and local-file-to-shelved-revision comparison, but the standard model is more window/dialog oriented. | Capture multiple diff tabs with syntax-highlighted side-by-side content. |
+| Selected-line revert from Diff | B4U can revert selected changed lines from supported diff contexts, giving users a narrower revert operation than full-file revert. | P4V has mature file-level revert and merge/diff workflows, but not this same in-app selected-line revert workflow. | Capture selected changed lines with the revert-selection action visible. |
+| Desktop code review surface | B4U has a docked Code Review tool for review lists, review documents, files, activity, participants, versions, projects, comments, replies, reactions, task states, file read state, votes, and review transitions. | P4V integrates with P4 Code Review for creating/updating reviews, showing review state/id, and browser handoff. Detailed review work remains primarily in P4 Code Review/Swarm. | Capture a review document with files, comments/tasks, participants, and diff context. |
+| Review-aware Diff integration | B4U can attach review context to the same Diff surface used for normal file inspection, including comment indicators and line/comment workflows. | P4V links to P4 Code Review, but detailed review discussion is not part of a native docked diff workflow. | Capture inline comment markers or composer in the Diff tool. |
+| Mixed Perforce and review diagnostics | B4U's Command Log is a docked diagnostic tool for both Perforce commands and Swarm/P4 Code Review API calls, with status, timing, connection, output, warning/error details, filters, copy helpers, and supported cancellation. | P4V has Log and Activity Monitor, including improved command cancellation in 2026.1, but does not expose the same combined Perforce/Swarm diagnostic surface. | Capture filtered failed commands with the detail/output panel. |
+| Search planning | B4U's Search tool exposes changelist ID/range/path/user/client/status/description filters and shows planning/cost information before broad searches run. | P4V has search and filtering across views/specs, but B4U makes query scope and likely cost more explicit. | Capture search filters, plan/cost text, and results. |
+| Large-list handling as a standard pattern | B4U uses paginated and filterable grids across high-volume areas such as pending files, shelves, users, workspaces, labels, streams, and search results. | P4V has mature grids and improved visible-workspace refresh behavior, but B4U applies paging/filtering consistently as a product pattern. | Capture a large opened/shelved file grid with paging controls. |
+| Submit override | B4U can replace native submit with a configured external tool so teams can route submit through validators, build gates, ticket checks, or preflight wrappers. | P4V custom tools can support team workflows, but they do not replace the native submit action in the same explicit B4U setting. | Capture submit override configuration in External Tools/settings. |
+| External tool placement | B4U can import P4V custom tools, manage tools in-app, show external tools in supported context menus and the launcher, assign icons, and pass selected context. | P4V custom tools are mature and broad, but B4U integrates them into its docked launcher/context model and submit override path. | Capture an external tool in settings plus the same tool in a context menu or launcher. |
+| P4V migration onboarding | B4U's onboarding flow helps set up connections, import P4V connection/custom-tool settings, import diff/merge defaults, and choose appearance settings. | P4V has its own setup/preferences, but it is not designed as a migration path from another client. | Capture the P4V import step in onboarding. |
+| User identity visuals | B4U supports user avatars from Swarm, Gravatar, or generated initials and uses them in user-facing surfaces. | P4V mainly presents users through standard user/spec data. | Capture user avatars in the header, Users tool, or review participants. |
+| UI personalization | B4U supports multiple themes, compact mode, font scale, custom icon overrides, and configurable top-bar animation settings. | P4V has display preferences, but not the same application personalization surface. | Capture appearance/theme settings and a visibly customized shell. |
 
-## Direct Comparison
+## Practical Parity
 
-| Area | P4V | B4U | Practical Difference |
-|------|-----|-----|----------------------|
-| Application model | Opens a main window for a connection and uses a three-pane layout with tabs, dialogs, tear-offs, Log, Dashboard, and Activity Monitor. | Uses a single dockable workflow shell with saved connections, workspace switching, tool launcher, tool switcher, and saved layouts. | B4U is better when you want one shaped workspace that changes with the task instead of managing several independent client windows. |
-| Connection workflow | Supports recent and favorite connections; opening a connection displays a new P4V main window. | Keeps saved connections in the app and switches the active connection from the header, tray, or connection manager. | B4U is faster for people who bounce between projects, users, workspaces, or servers during the day. |
-| Layouts | Supports pane/tab visibility, toolbar/address bar docking, and tear-off views. | Saves named Dock.Avalonia layouts with their own tool arrangement, icon, color, default flag, and per-layout dock JSON. | B4U can keep separate layouts for coding, reviewing, resolving, investigating history, or integration work. |
-| Tool routing | Many workflows move through tabs, modal dialogs, external viewers, or separate utility windows. | Tools are dockable and designed to hand off context: Pending to Diff/Resolve/Review, Search to History/Change Details, Revision Graph to Diff/Blame/History, and Command Log beside any operation. | B4U reduces the number of times you manually re-find the same file, changelist, or review in another view. |
-| Pending changelists | Mature Pending tab for opened files, shelves, review badges, submit, and related actions. | Pending tool adds local change groups, unified grouped/ungrouped display, opened and shelved file grids, filtering, pagination, and review/status actions. | B4U is stronger when you carry many active changelists and need to bucket them by feature, fix, experiment, or integration. |
-| Diff workflow | Supports diff workflows and P4 Merge integration; P4V 2026.1 added local-file-to-shelved-revision comparison. | Built-in docked Diff tool with document tabs, snapshot tabs, syntax highlighting, hunk navigation, and routes from Pending, Code Review, History, and Change Details. | B4U keeps normal code inspection inside the client instead of making diff state feel disposable or detached. |
-| Blame/line history | Time-lapse View is powerful and includes line aging, lifetimes, direct/branch history modes, and revision navigation. | Blame is a focused annotate tool with syntax-highlighted source, grouped attribution gutter, preview and snapshot tabs, and changelist handoff. | P4V Time-lapse remains deeper for timeline visualization; B4U is simpler when you want quick line ownership tied back into the rest of the workflow. |
-| Code review | P4 Code Review integration can request/update reviews, show review state/id columns, badge changes, and open reviews in the browser. Review discussion still lives primarily in P4 Code Review. | Code Review tool lists reviews, opens review documents, shows files/activity/participants/versions/projects, supports comments, replies, reactions, voting, and state transitions, with open-in-Swarm as fallback. | B4U is better when review is part of the desktop workflow and you want review files, discussion, and diffs close together. |
-| Search | P4V provides search/filter capabilities across tabs and specs. | Search is a dedicated docked changelist search tool with ID/range/path/user/client/status/description filters, plan/cost summary, result grid, and handoff to History or Change Details. | B4U makes broad or expensive searches more explicit before they run. |
-| Resolve | Mature resolve workflows and integration with P4 Merge. | Dedicated docked Resolve tool with queue, batch actions, compare actions, command output, and interactive resolve cancellation/revert behavior. | B4U keeps the resolve queue, decisions, comparisons, and output visible together. Advanced merge editing can still require an external merge tool. |
-| Sync and reconcile | P4V has Get Revision/Get Latest workflows and 2026.1 progress improvements. | Sync and reconcile run through shared progress infrastructure, native progress callbacks where available, preview-first sync totals, cancellation, and post-operation refresh plans. | B4U puts long-running operations in a consistent progress model instead of hiding details behind one-off dialogs. |
-| Command visibility | Log tab, log preferences, and Activity Monitor show P4V command activity and can cancel operations. | Command Log is a full dockable tool for Perforce and Swarm activity with status, timing, connection, output, errors, filters, copy helpers, and cancellation for supported running Perforce commands. | P4V has caught up on operation visibility; B4U's advantage is keeping Perforce and Swarm diagnostics searchable and docked beside the work. |
-| External tools | Mature custom tools, variables, prompts, shortcuts, refresh-on-completion, context menu placement, import/export. | External tools can be managed in-app, imported from P4V, shown in supported context menus and the launcher, use icons, receive selected context, and replace B4U submit through submit override. | P4V is still broader for custom-tool ergonomics; B4U has a stronger team-workflow hook through submit override. |
-| Revision graph | Official Revision Graph can show integration history, filters, highlighting, details, and multiple graph windows. | Docked Revision Graph focuses on direct handoff from nodes to Change Details, Diff, Sync, Blame, and History. | P4V remains the reference graph viewer; B4U is useful when graph investigation should feed directly into other tools. |
-| User identity | Users list and user-oriented tabs are available in P4V. | B4U adds avatars from configured providers where available, plus generated initials fallback, and uses that identity system in user-facing surfaces. | B4U makes user-heavy review and investigation views easier to scan. |
-| Breadth | Official client with long-running coverage across files, streams, labels, jobs, branch mappings, admin-adjacent tools, P4 Merge, and P4 Admin. | Focuses on developer workflow surfaces first: pending, diff, review, search, history, resolve, command diagnostics, layouts, and context routing. | P4V is still the baseline for edge-case breadth. B4U is the client for the high-frequency developer loop. |
+| Workflow | B4U Current State | P4V Current State | Suggested Visual |
+|----------|-------------------|-------------------|------------------|
+| Depot and workspace browsing | Nav browses depot/workspace paths, exposes common file actions, supports status refresh, bookmarks, history/diff routing, sync actions, and context menus. | Depot and Workspace tabs are mature, including recent workspace refresh and unsynced-file visibility improvements. | Capture Nav with a file context menu open. |
+| Pending changelist basics | Pending supports changelist creation/edit/delete, opened files, shelved files, move/reopen, shelve/unshelve, revert, resolve entry points, submit entry points, and review actions. | Pending tab is mature and remains the official baseline for opened files, shelves, submit, and review indicators. | Capture selected changelist with opened and shelved grids. |
+| Shelving workflows | B4U supports shelving, unshelving, deleting shelved files, and diffing shelved content from Pending. | P4V has mature shelving and unshelving workflows. | Capture shelved file actions in Pending. |
+| Sync/Get Latest/Get Revision | B4U supports get latest, get revision, preview-first sync totals, progress reporting, cancellation, and post-operation refresh. | P4V has mature Get Latest/Get Revision workflows and 2026.1 progress/cancellation improvements. | Capture sync progress with totals/cancel action. |
+| Reconcile offline work | B4U documents reconcile as a cross-tool feature and routes reconcile-style workflows through its command/progress/refresh model. | P4V has mature reconcile offline work support. | Text-only unless there is a strong reconcile screenshot. |
+| Resolve | Resolve provides a docked queue, safe/auto/yours/theirs/merge actions, batch selection, compare actions, output, and diagnostics. | P4V has mature resolve workflows and P4 Merge integration. | Capture Resolve queue with compare/action controls. |
+| Submitted history and change details | B4U has docked History and Change Details tools with routes to Diff, Blame, Search, Undo, and file actions. | P4V has mature submitted changelist and file history views/dialogs. | Capture History beside Change Details. |
+| Labels | Labels supports create/edit/clone/delete, tag/untag, preview-before-apply behavior, label file browsing, sync-to-label, and routes to Nav/History/Diff. | P4V has mature label tabs and dialogs. | Capture label list plus selected label file list/actions. |
+| Streams daily workflow | Streams supports list/tree/graph views, filters, stream spec view/edit/create, stream checkout/edit actions, Work in this Stream, New Workspace, Show in Depot Tree, and merge/copy hints. | P4V has mature Streams tab and Stream Graph workflows. | Capture Streams tree or graph with Work in this Stream visible. |
+| Workspaces | Workspaces lists clients, filters by owner, pages large sets, shows the current workspace, opens details, and switches active workspace. | P4V has mature workspace/client management. | Capture owner filter and current workspace indicator. |
+| Users | Users lists users with pagination/filtering and can route selected user context into History. | P4V has user/spec views. | Capture Users grid with avatars/initials if available. |
+| Bookmarks/favorites | Bookmarks stores frequently used paths and changelists for quick access. | P4V has favorite/bookmark-style navigation patterns. | Capture Bookmarks if it helps first-time users understand the tool. |
+| Context menus | B4U has context-aware file, changelist, history, stream, label, and external-tool actions routed through workflow services. | P4V has mature context menus across its official views. | Capture one dense context menu that shows native and external-tool actions. |
+| External diff/merge fallback | B4U has built-in Diff but still supports external diff/merge configuration where needed. | P4V supports P4 Merge and external diff/merge configuration. | Text-only or capture diff/merge settings. |
+| Branch/integration basics | Merge & Copy combines branch spec browsing/editing, branch diff/preflight, and operation execution near Resolve and Command Log. | P4V has mature stream and classic branch/integrate/copy workflows. | Capture Merge & Copy with branch spec details and operation controls. |
+| Revision investigation handoff | B4U Revision Graph can feed Change Details, Diff, Sync, Blame, and History. | P4V Revision Graph is more mature, but both clients support visual revision investigation at a practical level. | Capture B4U Revision Graph with a node action menu. |
 
-## Where B4U Has A Real Edge
+## Known Gaps
 
-### Layouts For Different Work Modes
+| Area Where P4V Is Better | B4U Current State | Practical Guidance | Suggested Visual |
+|--------------------------|-------------------|--------------------|------------------|
+| Jobs | B4U does not currently have a first-class Jobs tool. | Use P4V for job search/query, job forms, job/changelist linkage, and job-related P4 Code Review context. | Text-only unless showing a future roadmap/gap page. |
+| Deep Time-lapse View workflows | B4U has Blame for line ownership and changelist handoff, but it is not a Time-lapse replacement. | Use P4V Time-lapse for line aging, revision lifetimes, timeline visualization, image history, and heavy revision archaeology. | Capture B4U Blame only if explaining the lighter alternative. |
+| Mature Revision Graph depth | B4U Revision Graph is useful for docked investigation and handoff, but it is not as deep as P4V's graph tooling. | Use P4V for advanced graph analysis, complex integration history visualization, labels/previews/details, and multiple graph windows. | Capture B4U Revision Graph only if the row should show what exists. |
+| Advanced stream graph and stream administration | B4U has a functional Streams tool for daily browsing, spec work, switching, and hints. | Use P4V for the most mature Stream Graph workflows and advanced stream administration. | Capture B4U Streams graph if you want to show the current baseline. |
+| Complex merge editing | B4U Resolve and Diff cover common inspection and batch decisions and can fall back to external merge tooling. | Use P4V/P4 Merge for complex interactive merge editing and edge-case resolve behavior. | Text-only or capture external merge configuration. |
+| Classic branch-spec breadth | B4U routes branch-spec work through Merge & Copy, but does not attempt to mirror every mature P4V branch workflow. | Use P4V when branch-spec administration or unusual integrate/copy workflows exceed B4U's Merge & Copy surface. | Capture Merge & Copy only if paired with a limitation note. |
+| Full custom-tool ergonomics | B4U supports external tools, P4V import, context placement, launcher placement, icons, and submit override. | Use P4V if you depend on its full custom-tool prompt, shortcut, refresh, and import/export ergonomics. | Text-only. |
+| Official long-tail Perforce coverage | B4U focuses on the high-frequency developer loop and does not clone every official P4V screen. | Use P4V for edge-case specs, mappings, admin-adjacent workflows, and anything not yet surfaced in B4U. | Text-only. |
+| P4V-specific team processes | B4U can import or recreate some workflows, but not every established P4V convention should be moved immediately. | Keep P4V available for team docs, training, scripts, and workflows that assume P4V behavior. | Text-only. |
 
-P4V lets you show, hide, tear off, and arrange parts of the client. B4U goes further by treating layout as a first-class workflow object.
+## Screenshot Priorities
 
-A layout can capture a complete arrangement of docked tools, then appear in the left layout sidebar and tool switcher. That means you can keep one layout for daily pending work, another for review, another for history investigation, and another for large resolves or integrations.
+If only a few screenshots are captured, prioritize rows where the UI explains the value faster than text:
 
-This is not cosmetic. It matters because the best arrangement for reviewing a Swarm change is not the best arrangement for resolving a branch merge, and neither is the best arrangement for browsing history.
+1. Change Groups
+2. Document-style Diff
+3. Selected-line revert
+4. Code Review plus review-aware Diff
+5. Command Log
+6. Layout sidebar
+7. Streams
+8. Labels
+9. Search planning
+10. External tools / submit override
 
-### Cross-Tool Context
+## P4V Baseline Used For This Page
 
-B4U tools are designed to pass useful context to each other:
+This comparison is based on P4V 2026.1 documentation and the current B4U tool catalog. Relevant P4V baseline points include:
 
-- Pending can open Diff, Resolve, or Code Review for the selected changelist or file.
-- Code Review uses the same in-app diff surface for review files.
-- Search results can open Change Details or feed History.
-- Revision Graph nodes can open related changelists, diffs, blame, sync, or history views.
-- Command Log can stay visible while the operation you are diagnosing is still running.
-
-That routing is the main product argument. B4U is not trying to make every operation look new. It is trying to remove the repeated "find the same thing again in another window" step.
-
-### Pending Work Organization
-
-P4V is solid for ordinary pending changelists. B4U adds a local organization layer on top: change groups.
-
-Change groups let you place pending changelists into named, persistent local buckets scoped to the active connection and workspace. This helps when your pending tab has stopped representing one task and has become a stack of feature work, fixes, experiments, partial integrations, and shelf-only work.
-
-Groups do not change Perforce server state. They are a local client organization feature, which is exactly why they can be used freely without affecting teammates.
-
-### Review Without Leaving The Client
-
-P4V integrates with P4 Code Review, especially for creating or updating reviews and showing review state. The actual review conversation is still usually browser-first.
-
-B4U's Code Review tool is meant to keep more of that workflow in the desktop client: review lists, review details, versions, changed files, activity, participants, comments, replies, reactions, votes, and state transitions. When B4U does not expose a server-side view yet, the open-in-Swarm action remains the escape hatch.
-
-The practical benefit is not "B4U replaces every Swarm page." The benefit is that review inspection can sit beside Diff, Pending, Command Log, and the rest of your Perforce context.
-
-### Command Diagnostics
-
-P4V's Log and Activity Monitor are useful, and P4V 2026.1 improved active-command cancellation. B4U still has a meaningful advantage for mixed Perforce and Swarm troubleshooting because Command Log is a dockable diagnostic surface rather than a bottom-pane utility.
-
-It tracks command text, status, duration, connection, output, errors, and warning details. It can switch between Perforce and Swarm command streams, filter the visible entries, copy useful diagnostic data, and request cancellation for supported running Perforce commands.
-
-For normal users this means fewer mystery failures. For engineers debugging a workflow or server integration, it means less guesswork.
-
-### Search With Cost Awareness
-
-Large depots punish vague searches. B4U's Search tool makes scope explicit through fields for changelist ID, range, path, user, client, status, and description. It also shows a plan/cost summary before execution.
-
-That is a small feature with a large practical effect: it nudges users toward bounded searches and makes potentially expensive queries visible before they hit the server.
-
-### Team-Specific Submit Flows
-
-P4V custom tools are mature and broad. B4U's important addition is submit override.
-
-If a team has a required wrapper around submit, such as validation, build gating, ticket checks, or a custom preflight, B4U can route submit through a configured external tool instead of its native submit workflow. The tool receives changelist and connection context and is responsible for the real submission.
-
-This is intentionally explicit. It lets a team make the client match the policy instead of relying on everyone to remember the correct external step.
-
-## Where P4V Is Still Stronger
-
-B4U is not a full P4V clone, and pretending otherwise would be wrong.
-
-Use P4V when you need:
-
-- The broadest official client coverage across streams, labels, jobs, branch mappings, remote mappings, and admin-adjacent workflows.
-- The mature P4V Revision Graph or Time-lapse View feature set.
-- P4 Merge behavior that B4U does not expose directly yet.
-- P4V custom-tool features that B4U has not matched, such as the full prompt/shortcut/import-export ergonomics.
-- A P4V-specific process your team already depends on and has not recreated in B4U.
-- A server-side P4 Code Review or Swarm screen that B4U does not expose yet.
-
-The intended migration path is pragmatic: use B4U for the high-frequency developer loop, and keep P4V available for workflows where its breadth or official tooling is still better.
-
-## Practical Migration Map
-
-| If You Do This In P4V | Use This In B4U |
-|-----------------------|-----------------|
-| Open recent or favorite connections | Header connection selector, tray connection switcher, or connection manager |
-| Import existing P4V connection setup | Onboarding or connection manager import |
-| Browse depot or workspace files | [Nav](tools/nav.md) |
-| Manage pending changelists and opened files | [Pending](tools/pending.md) |
-| Organize many active pending changelists | [Change Groups](features/change-groups.md) inside Pending |
-| Inspect submitted history | [History](tools/history.md) and [Change Details](tools/change-details.md) |
-| Diff workspace, submitted, or shelved content | [Diff](tools/diff.md) |
-| Keep multiple diffs available | Diff snapshot tabs |
-| Request or inspect reviews | [Code Review](tools/code-review.md) and [Swarm Integration](features/swarm.md) |
-| Investigate line ownership | [Blame](tools/blame.md) |
-| Use Time-lapse View for timeline-heavy analysis | Keep using P4V Time-lapse View |
-| Resolve conflicts | [Resolve](tools/resolve.md) |
-| Search changelists | [Search](tools/search.md) |
-| Track command output and failures | [Command Log](tools/command-log.md) |
-| Run custom tools | [External Tools](features/external-tools.md) |
-| Enforce a custom submit wrapper | External tool submit override |
-| Arrange the client for different tasks | [Layouts](features/layouts.md) and the layout sidebar |
-| Inspect revision relationships | [Revision Graph](tools/revision-graph.md) |
-
-## P4V Baseline Used For This Comparison
-
-This comparison assumes P4V 2026.1 behavior as documented by Perforce, including the three-pane layout, Log tab, Activity Monitor, recent/favorite connections, P4 Code Review integration, custom tools, Revision Graph, Time-lapse View, and 2026.1 workspace/cancellation/diff progress improvements.
+- P4V 2026.1 added unsynced workspace visibility, faster visible-workspace refresh, finer command cancellation, local-file-to-shelved-revision comparison, and more flexible stream filtering.
+- P4V Time-lapse View provides interactive file history, revision browsing, line aging/change context, and image-history support.
+- P4V Jobs workflows support job creation, job forms, Jobs tab browsing, and linking jobs to changelists.
+- P4V streams are mature and include Streams tab/Stream Graph workflows, stream specs, stream types, stream hierarchy visualization, and merge/copy rules.
+- P4V Revision Graph remains a separate mature graph window with integration history, details, labels, preview, navigator, and multiple graph support.
+- P4V custom tools support Tools menu placement, applicable context menus, variables, prompts, shortcuts, refresh-on-completion, and import/export.
+- P4V P4 Code Review integration supports request/update review workflows, badging, review id/state columns, and browser handoff.
 
 Useful Perforce references:
 
 - [P4V documentation](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/Home-p4v.html)
-- [Navigate P4V](https://help.perforce.com/helix-core/server-apps/p4v/2026.1/Content/P4V/using.navigating.html)
 - [What's new in P4V 2026.1](https://help.perforce.com/helix-core/server-apps/p4v/2026.1/Content/P4V/whats-new-2026-1.html)
-- [Integration with P4 Code Review](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/chapter.swarm.html)
+- [Manage jobs](https://help.perforce.com/helix-core/server-apps/p4v/2026.1/Content/P4V/branches.jobs.html)
+- [Time-lapse View](https://help.perforce.com/helix-core/server-apps/p4v/2026.1/Content/P4V/advanced_files.timelapse.html)
+- [About streams](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/streams.about.html)
+- [Stream Graph](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/streams.graph.html)
+- [Revision Graph](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/advanced_files.revgraph.html)
 - [Configure custom tools](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/advanced_options.custom.html)
+- [P4 Code Review integration](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/chapter.swarm.html)
 
 ## Related Help
 
+- [Quick Start](quick-start.md)
 - [Core Concepts](core-concepts.md)
 - [Tools Overview](tools/README.md)
 - [Features and Settings](features/README.md)
