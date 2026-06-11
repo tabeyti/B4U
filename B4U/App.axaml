@@ -11,7 +11,7 @@
 			 xmlns:b="https://www.myget.org/F/xamlbehaviors-nightly/api/v"
              xmlns:dialogHostAvalonia="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
              xmlns:dock="clr-namespace:Dock.Avalonia.Controls;assembly=Dock.Avalonia"
-             xmlns:ganttThemes="clr-namespace:XieJiang.Gantt.Avalonia.Themes;assembly=XieJiang.Gantt.Avalonia"
+             xmlns:laneGrapherThemes="using:B4U.LaneGrapher.Themes"
              RequestedThemeVariant="Dark"
              xmlns:avalonia_controls="using:Avalonia.Controls"
              xmlns:avalonia_controls_primitives="using:Avalonia.Controls.Primitives">
@@ -86,7 +86,7 @@
         <FluentTheme />
         <DockFluentTheme />
         <StyleInclude Source="avares://Avalonia.Controls.TreeDataGrid/Themes/Fluent.axaml"/>
-        <ganttThemes:GanttTheme />
+        <laneGrapherThemes:LaneGrapherTheme />
         <semi:SemiTheme Locale="en-US" />
         <semi:UrsaSemiTheme Locale="en-US" />
         <semi:AvaloniaEditSemiTheme />
