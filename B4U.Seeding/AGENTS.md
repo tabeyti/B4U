@@ -42,6 +42,7 @@ Sample commands:
 dotnet run --project B4U.Seeding -- seed --config B4U.Seeding/seedsettings.json
 dotnet run --project B4U.Seeding -- verify --config B4U.Seeding/seedsettings.json
 dotnet run --project B4U.Seeding -- cleanup --config B4U.Seeding/seedsettings.json
+dotnet run --project B4U.Seeding -- revision-graph-fixture --config B4U.Seeding/seedsettings.json
 ```
 
 Useful overrides:
@@ -52,6 +53,8 @@ Useful overrides:
 - `--history-mode`
 - `--max-replay-commits`
 - `--dry-run`
+
+The `revision-graph-fixture` verb creates one namespace-scoped stream depot/mainline stream/workspace and submits `RevisionGraphPerf/history-200.txt` 200 times for Revision Graph UI profiling.
 
 ## Validation
 

@@ -113,6 +113,7 @@ internal static class SeedCommandLine
           b4u-seed verify --config seedsettings.json [--dry-run]
           b4u-seed cleanup --config seedsettings.json [--dry-run]
           b4u-seed resolve-fixture --config seedsettings.json [--namespace value] [--port value] [--admin-user value] [--admin-client value] [--dry-run]
+          b4u-seed revision-graph-fixture --config seedsettings.json [--namespace value] [--port value] [--admin-user value] [--admin-client value] [--dry-run]
         """;
 }
 

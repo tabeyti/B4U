@@ -5,7 +5,8 @@ public enum SeedVerb
     Seed,
     Verify,
     Cleanup,
-    ResolveFixture
+    ResolveFixture,
+    RevisionGraphFixture
 }
 
 public enum SeedProfile
