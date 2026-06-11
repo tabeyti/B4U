@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading;
@@ -14,8 +15,8 @@ using B4U.State;
 using Avalonia.Media;
 using ReactiveUI.SourceGenerators;
 using Serilog;
-using XieJiang.Gantt.Avalonia;
-using XieJiang.Gantt.Avalonia.LaneGraph;
+using B4U.LaneGrapher;
+using B4U.LaneGrapher.LaneGraph;
 
 namespace B4U.ViewModels.Tools;
 
@@ -32,6 +33,11 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     private readonly INotificationService _notificationService;
 
     private FStatRecord? _pendingFileRecord;
+    private IReadOnlyDictionary<RevisionGraphNodeViewModel, IReadOnlyList<RevisionGraphEdgeViewModel>> _edgesByNode =
+        new Dictionary<RevisionGraphNodeViewModel, IReadOnlyList<RevisionGraphEdgeViewModel>>();
+    private Dictionary<RevisionGraphNodeViewModel, LaneNode> _laneNodesByNode = [];
+    private bool _lastProjectionUsedRelatedOnly;
+    private bool _isApplyingGraph;
     private int _loadVersion;
 
     [Reactive] private string _currentPath = string.Empty;
@@ -47,15 +53,15 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     [Reactive] private string _queryCostText = "Linear mode: low cost.";
     [Reactive] private bool _showOnlyRelatedToSelection;
     [Reactive] private bool _showIntegrationLabels = true;
-    [Reactive] private DateModes _ganttDateMode = DateModes.Weekly;
-    [Reactive] private int _laneGraphVersion;
+    [Reactive] private DateModes _laneGraphDateMode = DateModes.Weekly;
+    [Reactive] private LaneGraphModel _laneGraphModel = new();
     [Reactive] private LaneNode? _selectedLaneNode;
 
-    public ObservableCollection<RevisionGraphNodeViewModel> Nodes { get; } = [];
-    public ObservableCollection<RevisionGraphEdgeViewModel> Edges { get; } = [];
+    [Reactive] private IReadOnlyList<RevisionGraphNodeViewModel> _nodes = [];
+    [Reactive] private IReadOnlyList<RevisionGraphEdgeViewModel> _edges = [];
+
     public ObservableCollection<RevisionGraphEdgeViewModel> SelectedRelationships { get; } = [];
     public ObservableCollection<RevisionGraphLaneFilterItemViewModel> LaneFilters { get; } = [];
-    public LaneGraphModel LaneGraphModel { get; } = new();
     public IReadOnlyList<RevisionGraphHistoryMode> HistoryModeOptions { get; } =
     [
         RevisionGraphHistoryMode.FollowBranches,
@@ -68,7 +74,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         RevisionGraphDirection.AncestorsOnly,
         RevisionGraphDirection.DescendantsOnly
     ];
-    public IReadOnlyList<DateModes> GanttDateModeOptions { get; } =
+    public IReadOnlyList<DateModes> LaneGraphDateModeOptions { get; } =
     [
         DateModes.Weekly,
         DateModes.Monthly,
@@ -111,12 +117,18 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
                 }
             });
 
-        this.WhenAnyValue(vm => vm.Nodes.Count)
-            .Select(count => $"{count} nodes")
+        this.WhenAnyValue(vm => vm.Nodes)
+            .Select(nodes => $"{nodes.Count} nodes")
             .BindTo(this, vm => vm.ResultTotals);
 
         this.WhenAnyValue(vm => vm.SelectedNode, vm => vm.ShowOnlyRelatedToSelection)
-            .Subscribe(_ => RefreshRelationshipState());
+            .Subscribe(_ =>
+            {
+                if (!_isApplyingGraph)
+                {
+                    RefreshRelationshipState();
+                }
+            });
 
         this.WhenAnyValue(vm => vm.SelectedNode)
             .Subscribe(SyncSelectedLaneNode);
@@ -130,7 +142,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
                 }
             });
 
-        this.WhenAnyValue(vm => vm.GanttDateMode)
+        this.WhenAnyValue(vm => vm.LaneGraphDateMode)
             .Subscribe(_ => RebuildVisibleLaneGraphProjection());
 
         this.WhenAnyValue(vm => vm.HistoryMode)
@@ -302,6 +314,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     private async Task LoadForRecordAsync(FStatRecord fileRecord)
     {
         int loadVersion = Interlocked.Increment(ref _loadVersion);
+        Stopwatch totalWatch = Stopwatch.StartNew();
         try
         {
             IsLoading = true;
@@ -316,18 +329,43 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
                 ParseFilters(IncludePathFilterText),
                 ParseFilters(ExcludePathFilterText));
 
+            _logger.Information(
+                "RevisionGraphPerf LoadStart Path={DepotFile} MaxRevisions={MaxRevisions} HistoryMode={HistoryMode} Direction={Direction}",
+                request.DepotFile,
+                request.MaxRevisions,
+                request.HistoryMode,
+                request.Direction);
+            Stopwatch serviceWatch = Stopwatch.StartNew();
             RevisionGraph graph = await _revisionGraphService.LoadAsync(request);
+            serviceWatch.Stop();
+            _logger.Information(
+                "RevisionGraphPerf ServiceLoadComplete Path={DepotFile} Nodes={NodeCount} Edges={EdgeCount} Lanes={LaneCount} ElapsedMs={ElapsedMs:F1}",
+                request.DepotFile,
+                graph.Nodes.Count,
+                graph.Edges.Count,
+                graph.Lanes.Count,
+                serviceWatch.Elapsed.TotalMilliseconds);
             if (loadVersion != Volatile.Read(ref _loadVersion))
             {
                 return;
             }
 
+            Stopwatch applyWatch = Stopwatch.StartNew();
             Graph = graph;
             ApplyGraph(graph);
+            applyWatch.Stop();
             StatusText = graph.Nodes.Count == 0
                 ? "No revisions returned for this file."
                 : $"Loaded {graph.Nodes.Count} revisions across {graph.Summary.LaneCount} lanes."
                     + (graph.Summary.IsTruncated ? " Results are truncated by max revision limit." : string.Empty);
+            _logger.Information(
+                "RevisionGraphPerf LoadComplete Path={DepotFile} Nodes={NodeCount} Edges={EdgeCount} Lanes={LaneCount} ApplyGraphMs={ApplyGraphMs:F1} TotalMs={TotalMs:F1}",
+                request.DepotFile,
+                graph.Nodes.Count,
+                graph.Edges.Count,
+                graph.Lanes.Count,
+                applyWatch.Elapsed.TotalMilliseconds,
+                totalWatch.Elapsed.TotalMilliseconds);
         }
         catch (Exception ex)
         {
@@ -346,43 +384,97 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
 
     private void ApplyGraph(RevisionGraph graph)
     {
-        LaneGraphModel.Lanes.Clear();
-        LaneGraphModel.Nodes.Clear();
-        LaneGraphModel.Edges.Clear();
-        Edges.Clear();
-        Nodes.Clear();
-        Dictionary<RevisionGraphNodeId, RevisionGraphNodeViewModel> nodesById = new(graph.Nodes.Count);
-        Dictionary<RevisionGraphNodeId, string?> previousRevisionSpecsById = BuildPreviousRevisionSpecs(graph.Nodes);
-        for (int i = 0; i < graph.Nodes.Count; i++)
+        _isApplyingGraph = true;
+        Stopwatch totalWatch = Stopwatch.StartNew();
+        long resetTicks = 0;
+        long previousTicks = 0;
+        long nodeTicks = 0;
+        long layoutTicks = 0;
+        long filterTicks = 0;
+        long edgeTicks = 0;
+        long indexTicks = 0;
+        try
         {
-            RevisionGraphNode node = graph.Nodes[i];
-            previousRevisionSpecsById.TryGetValue(node.Id, out string? previousRevisionSpec);
-            var nodeViewModel = new RevisionGraphNodeViewModel(node, previousRevisionSpec);
-            Nodes.Add(nodeViewModel);
-            nodesById[node.Id] = nodeViewModel;
+            long stageStart = Stopwatch.GetTimestamp();
+            SelectedLaneNode = null;
+            SelectedRelationships.Clear();
+            _edgesByNode = new Dictionary<RevisionGraphNodeViewModel, IReadOnlyList<RevisionGraphEdgeViewModel>>();
+            _laneNodesByNode.Clear();
+            resetTicks = Stopwatch.GetTimestamp() - stageStart;
+
+            stageStart = Stopwatch.GetTimestamp();
+            Dictionary<RevisionGraphNodeId, RevisionGraphNodeViewModel> nodesById = new(graph.Nodes.Count);
+            Dictionary<RevisionGraphNodeId, string?> previousRevisionSpecsById = BuildPreviousRevisionSpecs(graph.Nodes);
+            previousTicks = Stopwatch.GetTimestamp() - stageStart;
+
+            stageStart = Stopwatch.GetTimestamp();
+            List<RevisionGraphNodeViewModel> nodes = new(graph.Nodes.Count);
+            for (int i = 0; i < graph.Nodes.Count; i++)
+            {
+                RevisionGraphNode node = graph.Nodes[i];
+                previousRevisionSpecsById.TryGetValue(node.Id, out string? previousRevisionSpec);
+                var nodeViewModel = new RevisionGraphNodeViewModel(node, previousRevisionSpec);
+                nodes.Add(nodeViewModel);
+                nodesById[node.Id] = nodeViewModel;
+            }
+
+            Nodes = nodes;
+            nodeTicks = Stopwatch.GetTimestamp() - stageStart;
+
+            stageStart = Stopwatch.GetTimestamp();
+            ApplyLayout(graph);
+            layoutTicks = Stopwatch.GetTimestamp() - stageStart;
+
+            stageStart = Stopwatch.GetTimestamp();
+            RebuildLaneFilters(graph);
+            filterTicks = Stopwatch.GetTimestamp() - stageStart;
+
+            stageStart = Stopwatch.GetTimestamp();
+            List<RevisionGraphEdgeViewModel> edges = new(graph.Edges.Count);
+            for (int i = 0; i < graph.Edges.Count; i++)
+            {
+                RevisionGraphEdge edge = graph.Edges[i];
+                if (!nodesById.TryGetValue(edge.SourceId, out RevisionGraphNodeViewModel? sourceNode))
+                {
+                    continue;
+                }
+
+                if (!nodesById.TryGetValue(edge.TargetId, out RevisionGraphNodeViewModel? targetNode))
+                {
+                    continue;
+                }
+
+                edges.Add(new RevisionGraphEdgeViewModel(edge, sourceNode, targetNode));
+            }
+
+            Edges = edges;
+            edgeTicks = Stopwatch.GetTimestamp() - stageStart;
+
+            stageStart = Stopwatch.GetTimestamp();
+            BuildRelationshipIndexes(edges);
+            indexTicks = Stopwatch.GetTimestamp() - stageStart;
+            SelectedNode = nodes.Count > 0 ? nodes[0] : null;
         }
-
-        ApplyLayout(graph);
-        RebuildLaneFilters(graph);
-
-        for (int i = 0; i < graph.Edges.Count; i++)
+        finally
         {
-            RevisionGraphEdge edge = graph.Edges[i];
-            if (!nodesById.TryGetValue(edge.SourceId, out RevisionGraphNodeViewModel? sourceNode))
-            {
-                continue;
-            }
-
-            if (!nodesById.TryGetValue(edge.TargetId, out RevisionGraphNodeViewModel? targetNode))
-            {
-                continue;
-            }
-
-            Edges.Add(new RevisionGraphEdgeViewModel(edge, sourceNode, targetNode));
+            _isApplyingGraph = false;
         }
 
         RefreshRelationshipState();
-        SelectedNode = Nodes.FirstOrDefault();
+        totalWatch.Stop();
+        _logger.Information(
+            "RevisionGraphPerf ApplyGraphComplete Nodes={NodeCount} Edges={EdgeCount} Lanes={LaneCount} ResetMs={ResetMs:F1} PreviousMs={PreviousMs:F1} NodesMs={NodesMs:F1} LayoutMs={LayoutMs:F1} FiltersMs={FiltersMs:F1} EdgesMs={EdgesMs:F1} IndexMs={IndexMs:F1} TotalMs={TotalMs:F1}",
+            graph.Nodes.Count,
+            graph.Edges.Count,
+            graph.Lanes.Count,
+            TicksToMilliseconds(resetTicks),
+            TicksToMilliseconds(previousTicks),
+            TicksToMilliseconds(nodeTicks),
+            TicksToMilliseconds(layoutTicks),
+            TicksToMilliseconds(filterTicks),
+            TicksToMilliseconds(edgeTicks),
+            TicksToMilliseconds(indexTicks),
+            totalWatch.Elapsed.TotalMilliseconds);
     }
 
     private void ApplyLayout(RevisionGraph graph)
@@ -400,25 +492,42 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
 
     private void RefreshRelationshipState()
     {
+        Stopwatch watch = Stopwatch.StartNew();
         SelectedRelationships.Clear();
 
         bool hasSelection = SelectedNode != null;
         HashSet<string> visibleLanes = GetVisibleLaneSet();
+        HashSet<RevisionGraphNodeViewModel> relatedNodes = [];
+        HashSet<RevisionGraphEdgeViewModel> selectedEdges = [];
+        if (SelectedNode != null && _edgesByNode.TryGetValue(SelectedNode, out IReadOnlyList<RevisionGraphEdgeViewModel>? edges))
+        {
+            for (int i = 0; i < edges.Count; i++)
+            {
+                RevisionGraphEdgeViewModel edge = edges[i];
+                selectedEdges.Add(edge);
+                relatedNodes.Add(edge.SourceNode);
+                relatedNodes.Add(edge.TargetNode);
+            }
+        }
+
         for (int i = 0; i < Nodes.Count; i++)
         {
             RevisionGraphNodeViewModel node = Nodes[i];
             bool laneVisible = visibleLanes.Contains(node.DepotFile);
-            bool related = !hasSelection || node == SelectedNode || IsNodeRelated(node);
+            bool related = !hasSelection || relatedNodes.Contains(node);
             node.IsVisible = laneVisible && (!ShowOnlyRelatedToSelection || related);
-            node.Opacity = hasSelection && node != SelectedNode && !related ? 0.25d : 1d;
         }
 
         for (int i = 0; i < Edges.Count; i++)
         {
             RevisionGraphEdgeViewModel edge = Edges[i];
             bool laneVisible = visibleLanes.Contains(edge.SourceNode.DepotFile) && visibleLanes.Contains(edge.TargetNode.DepotFile);
-            bool related = hasSelection && SelectedNode != null && edge.IsRelatedTo(SelectedNode);
-            edge.SetHighlightState(related, hasSelection);
+            bool related = hasSelection && selectedEdges.Contains(edge);
+            if (ShowOnlyRelatedToSelection)
+            {
+                edge.SetHighlightState(related, hasSelection);
+            }
+
             edge.IsVisible = laneVisible && (!ShowOnlyRelatedToSelection || !hasSelection || related);
             if (related && edge.IsVisible)
             {
@@ -427,15 +536,34 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         }
 
         SelectedRelationship = SelectedRelationships.FirstOrDefault();
-        RebuildVisibleLaneGraphProjection();
+        bool rebuildProjection = ShowOnlyRelatedToSelection || _lastProjectionUsedRelatedOnly;
+        _lastProjectionUsedRelatedOnly = ShowOnlyRelatedToSelection;
+        if (rebuildProjection)
+        {
+            RebuildVisibleLaneGraphProjection();
+        }
+
+        _logger.Information(
+            "RevisionGraphPerf RelationshipRefreshComplete Selected={SelectedRevision} ShowOnlyRelated={ShowOnlyRelated} Nodes={NodeCount} Edges={EdgeCount} SelectedEdges={SelectedEdgeCount} RebuiltProjection={RebuiltProjection} ElapsedMs={ElapsedMs:F1}",
+            SelectedNode?.RevisionSpec ?? string.Empty,
+            ShowOnlyRelatedToSelection,
+            Nodes.Count,
+            Edges.Count,
+            SelectedRelationships.Count,
+            rebuildProjection,
+            watch.Elapsed.TotalMilliseconds);
     }
 
     private void RebuildVisibleLaneGraphProjection()
     {
-        LaneGraphModel.Lanes.Clear();
-        LaneGraphModel.Nodes.Clear();
-        LaneGraphModel.Edges.Clear();
-
+        Stopwatch totalWatch = Stopwatch.StartNew();
+        long sortTicks;
+        long axisTicks;
+        long laneTicks;
+        long nodeTicks;
+        long edgeTicks;
+        long assignTicks;
+        long stageStart = Stopwatch.GetTimestamp();
         List<RevisionGraphNodeViewModel> graphNodes = [.. Nodes];
         graphNodes.Sort(static (left, right) =>
         {
@@ -450,17 +578,25 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             int columnCompare = leftColumn.CompareTo(rightColumn);
             return columnCompare != 0 ? columnCompare : left.Revision.CompareTo(right.Revision);
         });
+        sortTicks = Stopwatch.GetTimestamp() - stageStart;
 
+        stageStart = Stopwatch.GetTimestamp();
         Dictionary<long, int> columnIndexes = Graph == null
             ? []
             : BuildColumnIndexes(Graph.Nodes);
-        Dictionary<string, Lane> lanesByDepotFile = BuildLanes();
+        var laneGraphModel = new LaneGraphModel();
         var columnAxis = new DiscreteColumnAxis<long>(
             [.. columnIndexes.Keys.Order()],
             GetColumnWidth(),
             static column => column > 0 ? column.ToString() : string.Empty);
-        LaneGraphModel.ColumnAxis = columnAxis;
+        laneGraphModel.ColumnAxis = columnAxis;
+        axisTicks = Stopwatch.GetTimestamp() - stageStart;
 
+        stageStart = Stopwatch.GetTimestamp();
+        Dictionary<string, Lane> lanesByDepotFile = BuildLanes(laneGraphModel);
+        laneTicks = Stopwatch.GetTimestamp() - stageStart;
+
+        stageStart = Stopwatch.GetTimestamp();
         Dictionary<RevisionGraphNodeViewModel, LaneNode> graphNodesByNode = new(graphNodes.Count);
         for (int i = 0; i < graphNodes.Count; i++)
         {
@@ -481,10 +617,12 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             {
                 IsVisible = node.IsVisible
             };
-            LaneGraphModel.Nodes.Add(graphNode);
+            laneGraphModel.Nodes.Add(graphNode);
             graphNodesByNode[node] = graphNode;
         }
+        nodeTicks = Stopwatch.GetTimestamp() - stageStart;
 
+        stageStart = Stopwatch.GetTimestamp();
         for (int i = 0; i < Edges.Count; i++)
         {
             RevisionGraphEdgeViewModel edge = Edges[i];
@@ -495,14 +633,40 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
                 continue;
             }
 
-            LaneGraphModel.Edges.Add(new LaneEdge(sourceNode, targetNode, edge));
+            LaneEdge laneEdge = new(sourceNode, targetNode, edge)
+            {
+                Brush = Brush.Parse(edge.Stroke),
+                Thickness = edge.StrokeThickness,
+                Opacity = edge.Opacity
+            };
+            laneGraphModel.Edges.Add(laneEdge);
         }
+        edgeTicks = Stopwatch.GetTimestamp() - stageStart;
 
-        LaneGraphVersion++;
+        stageStart = Stopwatch.GetTimestamp();
+        _laneNodesByNode = graphNodesByNode;
+        LaneGraphModel = laneGraphModel;
         SyncSelectedLaneNode(SelectedNode);
+        assignTicks = Stopwatch.GetTimestamp() - stageStart;
+        totalWatch.Stop();
+        _logger.Information(
+            "RevisionGraphPerf ProjectionComplete SourceNodes={SourceNodeCount} SourceEdges={SourceEdgeCount} ProjectedLanes={ProjectedLaneCount} ProjectedNodes={ProjectedNodeCount} ProjectedEdges={ProjectedEdgeCount} Columns={ColumnCount} SortMs={SortMs:F1} AxisMs={AxisMs:F1} LanesMs={LanesMs:F1} NodesMs={NodesMs:F1} EdgesMs={EdgesMs:F1} AssignMs={AssignMs:F1} TotalMs={TotalMs:F1}",
+            Nodes.Count,
+            Edges.Count,
+            laneGraphModel.Lanes.Count,
+            laneGraphModel.Nodes.Count,
+            laneGraphModel.Edges.Count,
+            columnAxis.ColumnCount,
+            TicksToMilliseconds(sortTicks),
+            TicksToMilliseconds(axisTicks),
+            TicksToMilliseconds(laneTicks),
+            TicksToMilliseconds(nodeTicks),
+            TicksToMilliseconds(edgeTicks),
+            TicksToMilliseconds(assignTicks),
+            totalWatch.Elapsed.TotalMilliseconds);
     }
 
-    private Dictionary<string, Lane> BuildLanes()
+    private Dictionary<string, Lane> BuildLanes(LaneGraphModel laneGraphModel)
     {
         Dictionary<string, Lane> lanesByDepotFile = new(StringComparer.Ordinal);
         HashSet<string> visibleLanes = GetVisibleLaneSet();
@@ -519,7 +683,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             {
                 IsVisible = visibleLanes.Contains(depotFile)
             };
-            LaneGraphModel.Lanes.Add(lane);
+            laneGraphModel.Lanes.Add(lane);
             lanesByDepotFile[depotFile] = lane;
         }
 
@@ -554,9 +718,14 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         return node.Change > 0 ? node.Change : node.Revision;
     }
 
+    private static double TicksToMilliseconds(long ticks)
+    {
+        return ticks * 1000d / Stopwatch.Frequency;
+    }
+
     private double GetColumnWidth()
     {
-        return GanttDateMode switch
+        return LaneGraphDateMode switch
         {
             DateModes.Weekly => 96d,
             DateModes.Monthly => 72d,
@@ -599,19 +768,17 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             return;
         }
 
-        for (int i = 0; i < LaneGraphModel.Nodes.Count; i++)
+        if (_laneNodesByNode.TryGetValue(selectedNode, out LaneNode? node))
         {
-            LaneNode node = LaneGraphModel.Nodes[i];
-            if (node.Content is RevisionGraphNodeContent content && content.Node == selectedNode)
+            if (!ReferenceEquals(SelectedLaneNode, node))
             {
-                if (!ReferenceEquals(SelectedLaneNode, node))
-                {
-                    SelectedLaneNode = node;
-                }
-
-                return;
+                SelectedLaneNode = node;
             }
+
+            return;
         }
+
+        SelectedLaneNode = null;
     }
 
     private void ApplyIntegrationLabelVisibility(bool showLabels)
@@ -622,24 +789,37 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         }
     }
 
-    private bool IsNodeRelated(RevisionGraphNodeViewModel node)
+    private void BuildRelationshipIndexes(IReadOnlyList<RevisionGraphEdgeViewModel> edges)
     {
-        if (SelectedNode == null)
+        Dictionary<RevisionGraphNodeViewModel, List<RevisionGraphEdgeViewModel>> mutable = new(Nodes.Count);
+        for (int i = 0; i < edges.Count; i++)
         {
-            return false;
+            RevisionGraphEdgeViewModel edge = edges[i];
+            AddEdge(mutable, edge.SourceNode, edge);
+            AddEdge(mutable, edge.TargetNode, edge);
         }
 
-        for (int i = 0; i < Edges.Count; i++)
+        Dictionary<RevisionGraphNodeViewModel, IReadOnlyList<RevisionGraphEdgeViewModel>> indexed = new(mutable.Count);
+        foreach ((RevisionGraphNodeViewModel node, List<RevisionGraphEdgeViewModel> nodeEdges) in mutable)
         {
-            RevisionGraphEdgeViewModel edge = Edges[i];
-            if ((edge.SourceNode == SelectedNode && edge.TargetNode == node) ||
-                (edge.TargetNode == SelectedNode && edge.SourceNode == node))
-            {
-                return true;
-            }
+            indexed[node] = nodeEdges;
         }
 
-        return false;
+        _edgesByNode = indexed;
+    }
+
+    private static void AddEdge(
+        Dictionary<RevisionGraphNodeViewModel, List<RevisionGraphEdgeViewModel>> indexedEdges,
+        RevisionGraphNodeViewModel node,
+        RevisionGraphEdgeViewModel edge)
+    {
+        if (!indexedEdges.TryGetValue(node, out List<RevisionGraphEdgeViewModel>? edges))
+        {
+            edges = [];
+            indexedEdges[node] = edges;
+        }
+
+        edges.Add(edge);
     }
 
     private void RebuildLaneFilters(RevisionGraph graph)
@@ -652,7 +832,13 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             bool isVisible = !existing.TryGetValue(lane.DepotFile, out bool persisted) || persisted;
             var laneViewModel = new RevisionGraphLaneFilterItemViewModel(lane.DepotFile, isVisible);
             laneViewModel.WhenAnyValue(x => x.IsVisible)
-                .Subscribe(_ => RefreshRelationshipState());
+                .Subscribe(_ =>
+                {
+                    if (!_isApplyingGraph)
+                    {
+                        RefreshRelationshipState();
+                    }
+                });
             LaneFilters.Add(laneViewModel);
         }
     }

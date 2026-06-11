@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vmt="using:B4U.ViewModels.Tools"
-             xmlns:gantt="https://github.com/xiejiang2014/XieJiang.Gantt.Avalonia"
+             xmlns:gantt="using:B4U.LaneGrapher.LaneGraph"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
@@ -40,8 +40,8 @@
                     <TextBlock Text="Scale:"
                                VerticalAlignment="Center" />
                     <ComboBox Width="130"
-                              SelectedItem="{Binding GanttDateMode}"
-                              ItemsSource="{Binding GanttDateModeOptions}" />
+                              SelectedItem="{Binding LaneGraphDateMode}"
+                              ItemsSource="{Binding LaneGraphDateModeOptions}" />
                     <TextBlock Text="Include:"
                                VerticalAlignment="Center" />
                     <TextBox Classes="Small ClearButton"
@@ -183,7 +183,7 @@
                 <gantt:LaneGraphControl x:Name="RevisionLaneGraph"
                                         Model="{Binding LaneGraphModel}"
                                         ColumnAxis="{Binding LaneGraphModel.ColumnAxis}"
-                                        SelectedNode="{Binding SelectedLaneNode, Mode=TwoWay}"
+                                        NodePointerReleased="OnLaneGraphNodePointerReleased"
                                         NodeContextRequested="OnLaneGraphNodeContextRequested"
                                         SelectedNodeBorderBrush="Yellow"
                                         SelectedNodeBorderThickness="5"
