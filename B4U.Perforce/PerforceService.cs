@@ -64,26 +64,29 @@ public class PerforceService
         _logger = logger;
         _connectionPool = new PerforceConnectionPool(_logger, NativeLoggingOptions);
         _commandTextFormatter = new PerforceCommandTextFormatter();
+        var diagnosticSession = new DiagnosticPerforceCommandSession(_logger, _commandTextFormatter);
 
         var nativeBaseExecutor = new NativePerforceCommandExecutor(_connectionPool);
         var nativeAuthExecutor = new AuthenticationRetryPerforceCommandExecutor(nativeBaseExecutor, _logger);
 
         _nativeExecutor = new TelemetryPerforceCommandExecutor(
-            nativeBaseExecutor,
+            new DiagnosticPerforceCommandExecutor(nativeBaseExecutor, diagnosticSession),
             _logger,
             _commandTextFormatter,
             EmitCommandStarted,
             EmitCommandCompleted);
 
         _nativeAuthExecutor = new TelemetryPerforceCommandExecutor(
-            nativeAuthExecutor,
+            new DiagnosticPerforceCommandExecutor(nativeAuthExecutor, diagnosticSession),
             _logger,
             _commandTextFormatter,
             EmitCommandStarted,
             EmitCommandCompleted);
 
         _cliExecutor = new TelemetryPerforceCommandExecutor(
-            new CliPerforceCommandExecutor(_logger, _commandTextFormatter),
+            new DiagnosticPerforceCommandExecutor(
+                new CliPerforceCommandExecutor(_logger, _commandTextFormatter),
+                diagnosticSession),
             _logger,
             _commandTextFormatter,
             EmitCommandStarted,
