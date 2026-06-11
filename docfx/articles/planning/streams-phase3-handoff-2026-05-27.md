@@ -22,6 +22,10 @@ This file is a continuation handoff for Stream integration Phase 3.
 
 ## Current behavior details
 
+- 2026-06-08 graph update:
+  - Streams graph mode now uses the first-party `B4U.LaneGrapher` lane graph control instead of Nodify.
+  - `B4U.LaneGrapher` contains the lane graph source copied from the MIT-licensed upstream project with B4U namespaces and local maintenance.
+  - The Streams ViewModel keeps its existing `GraphNodes`/`GraphEdges` collections and projects them into `StreamLaneGraphModel` for the view.
 - `Work in this Stream` behavior is driven by `UserSettings.StreamWorkspaces.WorkInStreamBehavior`:
   - `Ask`: confirmation dialog chooses reuse vs different workspace.
   - `ReuseCurrentWorkspace`: calls `p4 switch` via `IStreamService.SwitchStreamAsync`.

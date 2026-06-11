@@ -1,12 +1,11 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools.Streams;
 using ReactiveUI.Avalonia;
 using Splat;
+using System.Linq;
+using B4U.LaneGrapher.LaneGraph;
 
 namespace B4U.Views.Tools.Streams;
 
@@ -15,16 +14,14 @@ public partial class StreamsToolView : ReactiveUserControl<StreamsToolViewModel>
     public StreamsToolView()
     {
         InitializeComponent();
-        StreamGraphEditor.AddHandler(
-            InputElement.PointerReleasedEvent,
-            OnStreamGraphNodePointerReleased,
-            RoutingStrategies.Tunnel | RoutingStrategies.Bubble,
-            handledEventsToo: true);
     }
 
     private void OnFitGraphToScreenClick(object? sender, RoutedEventArgs e)
     {
-        StreamGraphEditor.FitToScreen();
+        if (ViewModel?.SelectedLaneNode != null)
+        {
+            StreamLaneGraph.BringNodeIntoView(ViewModel.SelectedLaneNode);
+        }
     }
 
     private void OnBringSelectedGraphNodeIntoViewClick(object? sender, RoutedEventArgs e)
@@ -34,32 +31,33 @@ public partial class StreamsToolView : ReactiveUserControl<StreamsToolViewModel>
             return;
         }
 
-        Point center = ViewModel.SelectedGraphNode.Location + new Vector(
-            ViewModel.SelectedGraphNode.Width / 2d,
-            StreamGraphNodeViewModel.NodeHeight / 2d);
-        StreamGraphEditor.BringIntoView(center);
+        if (ViewModel.SelectedLaneNode != null)
+        {
+            StreamLaneGraph.BringNodeIntoView(ViewModel.SelectedLaneNode);
+        }
     }
 
-    private void OnStreamGraphNodePointerReleased(object? sender, PointerReleasedEventArgs e)
+    private void OnZoomInClick(object? sender, RoutedEventArgs e)
     {
-        if (e.InitialPressMouseButton != MouseButton.Right
-            || ViewModel == null
-            || e.Source is not Control sourceControl)
-        {
-            return;
-        }
-
-        Nodify.ItemContainer? itemContainer = sourceControl as Nodify.ItemContainer;
-        if (itemContainer?.DataContext is not StreamGraphNodeViewModel graphNode)
-        {
-            return;
-        }
-
-        ShowStreamGraphNodeContextMenu(itemContainer, graphNode);
-        e.Handled = true;
+        StreamLaneGraph.ZoomIn();
     }
 
-    private void ShowStreamGraphNodeContextMenu(Control placementTarget, StreamGraphNodeViewModel graphNode)
+    private void OnZoomOutClick(object? sender, RoutedEventArgs e)
+    {
+        StreamLaneGraph.ZoomOut();
+    }
+
+    private void OnLaneGraphNodeContextRequested(object? sender, LaneNodeContextRequestedEventArgs e)
+    {
+        if (e.Node.Content is not StreamLaneGraphNodeContent content)
+        {
+            return;
+        }
+
+        ShowStreamGraphNodeContextMenu(content.Node, e);
+    }
+
+    private void ShowStreamGraphNodeContextMenu(StreamGraphNodeViewModel graphNode, LaneNodeContextRequestedEventArgs args)
     {
         if (ViewModel == null)
         {
@@ -75,6 +73,12 @@ public partial class StreamsToolView : ReactiveUserControl<StreamsToolViewModel>
         }
 
         MenuFlyout flyout = service.BuildFor(ViewModel, [graphNode]);
-        flyout.ShowAt(placementTarget, true);
+        var contextMenu = new ContextMenu();
+        foreach (object? item in flyout.Items.ToList())
+        {
+            contextMenu.Items.Add(item);
+        }
+
+        args.ContextMenu = contextMenu;
     }
 }

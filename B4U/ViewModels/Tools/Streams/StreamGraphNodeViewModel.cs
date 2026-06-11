@@ -33,10 +33,12 @@ public sealed partial class StreamGraphNodeViewModel : ViewModelBase
     public const double NodeWidth = 248;
     public const double NodeHeight = 126;
 
-    public StreamGraphNodeViewModel(StreamRecord stream, double x, double y, bool isContextOnly)
+    public StreamGraphNodeViewModel(StreamRecord stream, double x, double y, int depth, int band, bool isContextOnly)
     {
         Stream = stream;
         Location = new Point(x, y);
+        Depth = depth;
+        Band = band;
         IsContextOnly = isContextOnly;
         InputConnector = new StreamGraphConnectorViewModel(this, StreamGraphConnectorFlow.Input);
         OutputConnector = new StreamGraphConnectorViewModel(this, StreamGraphConnectorFlow.Output);
@@ -45,6 +47,8 @@ public sealed partial class StreamGraphNodeViewModel : ViewModelBase
     }
 
     public StreamRecord Stream { get; }
+    public int Depth { get; }
+    public int Band { get; }
     public bool IsContextOnly { get; }
     public StreamGraphConnectorViewModel InputConnector { get; }
     public StreamGraphConnectorViewModel OutputConnector { get; }

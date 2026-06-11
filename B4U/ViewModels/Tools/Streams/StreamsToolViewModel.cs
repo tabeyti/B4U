@@ -23,6 +23,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using B4U.LaneGrapher.LaneGraph;
 
 namespace B4U.ViewModels.Tools.Streams;
 
@@ -54,6 +55,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     public ObservableCollection<StreamTreeItemViewModel> StreamRoots { get; } = [];
     public ObservableCollection<StreamGraphNodeViewModel> GraphNodes { get; } = [];
     public ObservableCollection<StreamGraphEdgeViewModel> GraphEdges { get; } = [];
+    public LaneGraphModel StreamLaneGraphModel { get; } = new();
 
     public FlatTreeDataGridSource<StreamRecord> ListSource { get; }
     public HierarchicalTreeDataGridSource<StreamTreeItemViewModel> TreeSource { get; }
@@ -80,6 +82,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     [Reactive] private bool _canWorkInSelectedStream;
     [Reactive] private string _resultTotals = string.Empty;
     [Reactive] private StreamGraphNodeViewModel? _selectedGraphNode;
+    [Reactive] private LaneNode? _selectedLaneNode;
     [Reactive] private string _selectedStreamHintText = "Select a stream to query merge/copy hints.";
     [Reactive] private bool _isLoadingStreamHints;
     [Reactive] private double _graphNodeWidth = StreamGraphNodeViewModel.NodeWidth;
@@ -165,7 +168,19 @@ public partial class StreamsToolViewModel : ToolViewModelBase
             .Subscribe(node =>
             {
                 ApplyGraphSelection(node);
+                RebuildStreamLaneGraphProjection();
+                SyncSelectedLaneNode(node);
                 _ = LoadSelectedStreamHintsAsync(node?.Stream);
+            });
+
+        this.WhenAnyValue(vm => vm.SelectedLaneNode)
+            .Subscribe(node =>
+            {
+                if (node?.Content is StreamLaneGraphNodeContent content
+                    && !ReferenceEquals(SelectedGraphNode, content.Node))
+                {
+                    SelectedGraphNode = content.Node;
+                }
             });
 
         this.WhenAnyValue(vm => vm.GraphNodeWidth)
@@ -181,6 +196,12 @@ public partial class StreamsToolViewModel : ToolViewModelBase
                 for (int i = 0; i < GraphNodes.Count; i++)
                 {
                     GraphNodes[i].Width = clamped;
+                }
+
+                if (IsGraphMode)
+                {
+                    RebuildStreamLaneGraphProjection();
+                    SyncSelectedLaneNode(SelectedGraphNode);
                 }
             });
 
@@ -984,6 +1005,10 @@ public partial class StreamsToolViewModel : ToolViewModelBase
     {
         GraphEdges.Clear();
         GraphNodes.Clear();
+        StreamLaneGraphModel.Edges.Clear();
+        StreamLaneGraphModel.Nodes.Clear();
+        StreamLaneGraphModel.Lanes.Clear();
+        SelectedLaneNode = null;
         IReadOnlyList<StreamRecord> source = DisplayableStreams;
         if (source.Count == 0)
         {
@@ -1009,7 +1034,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
             if (layout.TryGetValue(stream.Stream, out StreamGraphLayoutPosition pos))
             {
                 bool isContextOnly = !DisplayableStreams.Any(s => string.Equals(s.Stream, stream.Stream, StringComparison.OrdinalIgnoreCase));
-                var node = new StreamGraphNodeViewModel(stream, pos.X, pos.Y, isContextOnly);
+                var node = new StreamGraphNodeViewModel(stream, pos.X, pos.Y, pos.Depth, pos.Band, isContextOnly);
                 node.Width = GraphNodeWidth;
                 GraphNodes.Add(node);
                 nodesByPath[stream.Stream] = node;
@@ -1041,6 +1066,178 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         }
 
         ApplyGraphSelection(SelectedGraphNode);
+        RebuildStreamLaneGraphProjection();
+        SyncSelectedLaneNode(SelectedGraphNode);
+        ResultTotals = $"{GraphNodes.Count} / {AllStreams.Count}";
+    }
+
+    private void RebuildStreamLaneGraphProjection()
+    {
+        StreamLaneGraphModel.Edges.Clear();
+        StreamLaneGraphModel.Nodes.Clear();
+        StreamLaneGraphModel.Lanes.Clear();
+
+        if (GraphNodes.Count == 0)
+        {
+            StreamLaneGraphModel.ColumnAxis = new DiscreteColumnAxis<int>([]);
+            return;
+        }
+
+        List<int> depths = GraphNodes
+            .Select(node => node.Depth)
+            .Distinct()
+            .OrderBy(depth => depth)
+            .ToList();
+        var columnAxis = new DiscreteColumnAxis<int>(
+            depths,
+            columnWidth: Math.Clamp(GraphNodeWidth, 200d, 360d),
+            labelSelector: depth => depth == 0 ? "Root" : $"Depth {depth}",
+            minColumnWidth: 160d,
+            maxColumnWidth: 420d);
+        StreamLaneGraphModel.ColumnAxis = columnAxis;
+
+        List<IGrouping<double, StreamGraphNodeViewModel>> laneGroups = GraphNodes
+            .GroupBy(node => Math.Round(node.Location.Y, 1))
+            .OrderBy(group => group.Key)
+            .ToList();
+        for (int i = 0; i < laneGroups.Count; i++)
+        {
+            IGrouping<double, StreamGraphNodeViewModel> group = laneGroups[i];
+            StreamGraphNodeViewModel firstNode = group
+                .OrderBy(node => node.Path, StringComparer.OrdinalIgnoreCase)
+                .First();
+            StreamLaneGraphModel.Lanes.Add(new Lane(
+                group.Key,
+                new StreamLaneGraphLaneContent(GetLaneTitle(firstNode), GetStreamBrush(firstNode))));
+        }
+
+        var laneNodesByStream = new Dictionary<string, LaneNode>(GraphNodes.Count, StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < GraphNodes.Count; i++)
+        {
+            StreamGraphNodeViewModel graphNode = GraphNodes[i];
+            if (!columnAxis.TryGetIndex(graphNode.Depth, out int columnIndex))
+            {
+                continue;
+            }
+
+            double laneKey = Math.Round(graphNode.Location.Y, 1);
+            var laneNode = new LaneNode(
+                laneKey,
+                columnIndex,
+                content: new StreamLaneGraphNodeContent(
+                    graphNode,
+                    graphNode.Name,
+                    graphNode.Type,
+                    GetStreamBrush(graphNode),
+                    graphNode.Opacity,
+                    graphNode.IsCurrentWorkspaceStream,
+                    graphNode.IsContextOnly,
+                    $"{graphNode.Path}\n{graphNode.Type}\nParent: {graphNode.Parent}"));
+            StreamLaneGraphModel.Nodes.Add(laneNode);
+            laneNodesByStream[graphNode.Path] = laneNode;
+        }
+
+        for (int i = 0; i < GraphEdges.Count; i++)
+        {
+            StreamGraphEdgeViewModel graphEdge = GraphEdges[i];
+            if (!laneNodesByStream.TryGetValue(graphEdge.ParentNode.Path, out LaneNode? parentNode)
+                || !laneNodesByStream.TryGetValue(graphEdge.ChildNode.Path, out LaneNode? childNode))
+            {
+                continue;
+            }
+
+            StreamLaneGraphModel.Edges.Add(new LaneEdge(parentNode, childNode, graphEdge)
+            {
+                Brush = Brush.Parse(graphEdge.Stroke),
+                Thickness = graphEdge.StrokeThickness,
+                Opacity = graphEdge.Opacity
+            });
+        }
+    }
+
+    private void SyncSelectedLaneNode(StreamGraphNodeViewModel? selectedNode)
+    {
+        if (selectedNode == null)
+        {
+            SelectedLaneNode = null;
+            return;
+        }
+
+        for (int i = 0; i < StreamLaneGraphModel.Nodes.Count; i++)
+        {
+            LaneNode laneNode = StreamLaneGraphModel.Nodes[i];
+            if (laneNode.Content is StreamLaneGraphNodeContent content
+                && ReferenceEquals(content.Node, selectedNode))
+            {
+                SelectedLaneNode = laneNode;
+                return;
+            }
+        }
+    }
+
+    private static string GetLaneTitle(StreamGraphNodeViewModel node)
+    {
+        if (node.IsMainline)
+        {
+            return "Mainline";
+        }
+
+        if (node.IsRelease)
+        {
+            return "Release";
+        }
+
+        if (node.IsDevelopment)
+        {
+            return "Development";
+        }
+
+        if (node.IsTask)
+        {
+            return "Task";
+        }
+
+        if (node.IsVirtual)
+        {
+            return "Virtual";
+        }
+
+        if (node.IsUserStream)
+        {
+            return "User";
+        }
+
+        return "Stream";
+    }
+
+    private static IBrush GetStreamBrush(StreamGraphNodeViewModel node)
+    {
+        if (node.IsCurrentWorkspaceStream)
+        {
+            return ThemeResourceResolver.ResolveBrush(AppBrushKeys.Warning, Brushes.Goldenrod);
+        }
+
+        if (node.IsRelease)
+        {
+            return ThemeResourceResolver.ResolveBrush(AppBrushKeys.Warning, Brushes.Orange);
+        }
+
+        if (node.IsDevelopment)
+        {
+            return ThemeResourceResolver.ResolveBrush(AppBrushKeys.Info, Brushes.SteelBlue);
+        }
+
+        if (node.IsTask)
+        {
+            return ThemeResourceResolver.ResolveBrush(AppBrushKeys.Success, Brushes.SeaGreen);
+        }
+
+        if (node.IsVirtual)
+        {
+            return ThemeResourceResolver.ResolveBrush(AppBrushKeys.TextSubtle, Brushes.Gray);
+        }
+
+        return ThemeResourceResolver.ResolveBrush(AppBrushKeys.AccentPrimary, Brushes.DodgerBlue);
     }
 
     private async Task LoadSelectedStreamHintsAsync(StreamRecord? stream)

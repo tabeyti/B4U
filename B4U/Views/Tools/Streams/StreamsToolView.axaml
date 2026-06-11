@@ -8,19 +8,12 @@
              xmlns:ctrls="using:B4U.Controls"
              xmlns:behav="using:B4U.Behaviors"
              xmlns:Interaction="using:Avalonia.Xaml.Interactivity"
-             xmlns:nodify="https://miroiu.github.io/nodify"
+             xmlns:gantt="using:B4U.LaneGrapher.LaneGraph"
              mc:Ignorable="d"
              d:DesignWidth="1100"
              d:DesignHeight="650"
              x:DataType="vm:Tools.Streams.StreamsToolViewModel"
              x:Class="B4U.Views.Tools.Streams.StreamsToolView">
-    <UserControl.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="avares://Nodify/Themes/Generic.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </UserControl.Resources>
     <Grid RowDefinitions="Auto,Auto,*,Auto">
             <Border Grid.Row="0"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
@@ -134,172 +127,82 @@
 
                 <Grid IsVisible="{Binding IsGraphMode}"
                       ColumnDefinitions="*,1,340">
-                    <nodify:NodifyEditor x:Name="StreamGraphEditor"
-                                         Grid.Column="0"
-                                         ItemsSource="{Binding GraphNodes}"
-                                         Connections="{Binding GraphEdges}"
-                                         SelectedItem="{Binding SelectedGraphNode, Mode=TwoWay}"
-                                         GridCellSize="5"
-                                         MinViewportZoom="0.25"
-                                         MaxViewportZoom="2.5"
-                                         Background="{DynamicResource AppBrush.Surface.Base}"
-                                         DisableAutoPanning="True"
-                                         CanSelectMultipleItems="False"
-                                         BringIntoViewSpeed="900"
-                                         BringIntoViewMaxDuration="0.35">
-                        <nodify:NodifyEditor.Resources>
-                            <ControlTheme TargetType="{x:Type nodify:Connector}"
-                                          x:Key="{x:Type nodify:Connector}"
-                                          x:DataType="vm:Tools.Streams.StreamGraphConnectorViewModel"
-                                          BasedOn="{StaticResource {x:Type nodify:Connector}}">
-                                <Setter Property="Anchor" Value="{Binding Anchor, Mode=OneWayToSource}" />
-                                <Setter Property="IsConnected" Value="{Binding IsConnected}" />
-                            </ControlTheme>
-                            <ControlTheme TargetType="{x:Type nodify:NodeInput}"
-                                          x:Key="{x:Type nodify:NodeInput}"
-                                          x:DataType="vm:Tools.Streams.StreamGraphConnectorViewModel"
-                                          BasedOn="{StaticResource {x:Type nodify:NodeInput}}">
-                                <Setter Property="Anchor" Value="{Binding Anchor, Mode=OneWayToSource}" />
-                                <Setter Property="IsConnected" Value="{Binding IsConnected}" />
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
-                            </ControlTheme>
-                            <ControlTheme TargetType="{x:Type nodify:NodeOutput}"
-                                          x:Key="{x:Type nodify:NodeOutput}"
-                                          x:DataType="vm:Tools.Streams.StreamGraphConnectorViewModel"
-                                          BasedOn="{StaticResource {x:Type nodify:NodeOutput}}">
-                                <Setter Property="Anchor" Value="{Binding Anchor, Mode=OneWayToSource}" />
-                                <Setter Property="IsConnected" Value="{Binding IsConnected}" />
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
-                            </ControlTheme>
-                        </nodify:NodifyEditor.Resources>
-
-                        <nodify:NodifyEditor.ItemContainerTheme>
-                            <ControlTheme TargetType="{x:Type nodify:ItemContainer}"
-                                          x:DataType="vm:Tools.Streams.StreamGraphNodeViewModel"
-                                          BasedOn="{StaticResource {x:Type nodify:ItemContainer}}">
-                                <Setter Property="Location" Value="{Binding Location, Mode=TwoWay}" />
-                                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
-                                <Setter Property="Opacity" Value="{Binding Opacity}" />
-                                <Setter Property="IsVisible" Value="{Binding IsVisible}" />
-                                <Setter Property="IsDraggable" Value="False" />
-                                <Setter Property="Width" Value="{Binding Width}" />
-                                <Setter Property="Height" Value="126" />
-                            </ControlTheme>
-                        </nodify:NodifyEditor.ItemContainerTheme>
-
-                        <nodify:NodifyEditor.DataTemplates>
-                            <DataTemplate x:DataType="vm:Tools.Streams.StreamGraphNodeViewModel">
-                                <nodify:Node Input="{Binding Inputs}"
-                                             Output="{Binding Outputs}"
-                                             Background="{DynamicResource AppBrush.Surface.Primary}"
-                                             ContentBrush="{DynamicResource AppBrush.Surface.Primary}"
-                                             CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}"
-                                             BorderThickness="{DynamicResource AppVar.BorderThickness.Control}"
-                                             BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-                                             Padding="0"
-                                             Content="{Binding}">
-                                    <nodify:Node.ContentTemplate>
-                                        <DataTemplate x:DataType="vm:Tools.Streams.StreamGraphNodeViewModel">
-                                            <Border Padding="{DynamicResource AppVar.Thickness.Tight}">
-                                                <Grid RowDefinitions="Auto,Auto,Auto,Auto"
-                                                      ColumnDefinitions="Auto,*,Auto"
-                                                      RowSpacing="{DynamicResource AppVar.Spacing.ExtraTight}"
-                                                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                                                    <i:Icon Grid.Row="0"
-                                                            Grid.Column="0"
-                                                            Value="{Binding StreamTypeIconKey, Converter={StaticResource IconResourceKeyConverter}}"
-                                                            FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                                            Foreground="{DynamicResource AppBrush.Text.Secondary}"
-                                                            VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Row="0"
-                                                               Grid.Column="1"
-                                                               Text="{Binding Name}"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource AppBrush.Text.Primary}"
-                                                               TextTrimming="CharacterEllipsis" />
-                                                    <Label Grid.Row="0"
-                                                           Grid.Column="2"
-                                                           HorizontalAlignment="Right"
-                                                           Classes="Ghost"
-                                                           Theme="{StaticResource TagLabel}"
-                                                           Content="{Binding Type}" />
-                                                    <TextBlock Grid.Row="1"
-                                                               Grid.ColumnSpan="3"
-                                                               Text="{Binding Path}"
-                                                               Foreground="{DynamicResource AppBrush.Text.Secondary}"
-                                                               TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Grid.Row="2"
-                                                               Grid.ColumnSpan="3"
-                                                               Text="{Binding ParentView}"
-                                                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                                                    <StackPanel Grid.Row="3"
-                                                                Grid.ColumnSpan="3"
-                                                                Orientation="Horizontal"
-                                                                Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
-                                                        <Border IsVisible="{Binding IsCurrentWorkspaceStream}"
-                                                                Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
-                                                                Background="{DynamicResource AppBrush.Fill.Subtle}"
-                                                                CornerRadius="10"
-                                                                BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
-                                                                BorderThickness="1">
-                                                            <StackPanel Orientation="Horizontal"
-                                                                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
-                                                                <i:Icon Value="{DynamicResource AppIcon.Stream.CurrentWorkspace}" 
-                                                                        Foreground="{DynamicResource AppBrush.Warning}"/>
-                                                                <TextBlock Text="workspace" 
-                                                                           VerticalAlignment="Center"
-                                                                           Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                                                            </StackPanel>
-                                                        </Border>
-                                                        <Label Classes="Ghost"
-                                                               Theme="{StaticResource TagLabel}"
-                                                               Content="task"
-                                                               IsVisible="{Binding IsTask}" />
-                                                        <Label Classes="Ghost"
-                                                               Theme="{StaticResource TagLabel}"
-                                                               Content="virtual"
-                                                               IsVisible="{Binding IsVirtual}" />
-                                                        <Label Classes="Ghost"
-                                                               Theme="{StaticResource TagLabel}"
-                                                               Content="{Binding ContextLabel}"
-                                                               IsVisible="{Binding IsContextOnly}" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </nodify:Node.ContentTemplate>
-                                </nodify:Node>
+                    <gantt:LaneGraphControl x:Name="StreamLaneGraph"
+                                            Grid.Column="0"
+                                            Model="{Binding StreamLaneGraphModel}"
+                                            ColumnAxis="{Binding StreamLaneGraphModel.ColumnAxis}"
+                                            SelectedNode="{Binding SelectedLaneNode, Mode=TwoWay}"
+                                            NodeContextRequested="OnLaneGraphNodeContextRequested"
+                                            HeaderHeight="32"
+                                            LaneHeight="48"
+                                            NodeHeight="34"
+                                            LaneGutterWidth="150"
+                                            SelectedNodeBorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                                            SelectedNodeBorderThickness="4"
+                                            EdgeBrush="{DynamicResource AppBrush.Border.Emphasis}"
+                                            EdgeThickness="1.5"
+                                            LaneGutterBackground="{DynamicResource AppBrush.Surface.Base}"
+                                            LaneAlternateBrush="{DynamicResource AppBrush.Fill.Subtle}">
+                        <gantt:LaneGraphControl.LaneTemplate>
+                            <DataTemplate x:DataType="vm:Tools.Streams.StreamLaneGraphLaneContent">
+                                <Grid ColumnDefinitions="Auto,*"
+                                      Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                      ToolTip.Tip="{Binding Title}">
+                                    <Border Grid.Column="0"
+                                            Width="10"
+                                            Height="10"
+                                            CornerRadius="2"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            Background="{Binding Brush}" />
+                                    <TextBlock Grid.Column="1"
+                                               VerticalAlignment="Center"
+                                               Text="{Binding Title}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Grid>
                             </DataTemplate>
-                        </nodify:NodifyEditor.DataTemplates>
+                        </gantt:LaneGraphControl.LaneTemplate>
 
-                        <nodify:NodifyEditor.ConnectionTemplate>
-                            <DataTemplate x:DataType="vm:Tools.Streams.StreamGraphEdgeViewModel">
-                                <nodify:StepConnection Source="{Binding Output.Anchor}"
-                                                       Target="{Binding Input.Anchor}"
-                                                       SourcePosition="Right"
-                                                       TargetPosition="Left"
-                                                       Fill="Transparent"
-                                                       CornerRadius="8"
-                                                       ArrowEnds="End"
-                                                       Stroke="{Binding Stroke}"
-                                                       StrokeThickness="{Binding StrokeThickness}"
-                                                       Opacity="{Binding Opacity}"
-                                                       ToolTip.Tip="{Binding ToolTipText}" />
+                        <gantt:LaneGraphControl.ColumnHeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock VerticalAlignment="Center"
+                                           HorizontalAlignment="Center"
+                                           Text="{Binding}"
+                                           TextTrimming="CharacterEllipsis" />
                             </DataTemplate>
-                        </nodify:NodifyEditor.ConnectionTemplate>
-                    </nodify:NodifyEditor>
+                        </gantt:LaneGraphControl.ColumnHeaderTemplate>
 
-                    <nodify:Minimap Grid.Column="0"
-                                    ItemsSource="{Binding ItemsSource, ElementName=StreamGraphEditor}"
-                                    ViewportSize="{Binding ViewportSize, ElementName=StreamGraphEditor}"
-                                    ViewportLocation="{Binding ViewportLocation, ElementName=StreamGraphEditor}"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Bottom"
-                                    Width="220"
-                                    Height="140"
-                                    Margin="{DynamicResource AppVar.Thickness.Tight}" />
+                        <gantt:LaneGraphControl.NodeTemplate>
+                            <DataTemplate x:DataType="vm:Tools.Streams.StreamLaneGraphNodeContent">
+                                <Border Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                        Background="{Binding Brush}"
+                                        CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"
+                                        Opacity="{Binding Opacity}"
+                                        ToolTip.Tip="{Binding ToolTipText}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto"
+                                          ColumnSpacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                        <i:Icon Grid.Column="0"
+                                                Value="{Binding Node.StreamTypeIconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                                FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                Foreground="{DynamicResource AppBrush.Text.Inverse}"
+                                                VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1"
+                                                   VerticalAlignment="Center"
+                                                   Text="{Binding Label}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AppBrush.Text.Inverse}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2"
+                                                   VerticalAlignment="Center"
+                                                   Text="{Binding Type}"
+                                                   Foreground="{DynamicResource AppBrush.Text.Inverse}"
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </gantt:LaneGraphControl.NodeTemplate>
+                    </gantt:LaneGraphControl>
 
                     <Border Grid.Column="0"
                             HorizontalAlignment="Left"
@@ -317,6 +220,12 @@
                             <Button Classes="Small"
                                     Click="OnBringSelectedGraphNodeIntoViewClick"
                                     Content="Focus" />
+                            <Button Classes="Small"
+                                    Click="OnZoomInClick"
+                                    Content="+" />
+                            <Button Classes="Small"
+                                    Click="OnZoomOutClick"
+                                    Content="-" />
                             <TextBlock Text="Width"
                                        VerticalAlignment="Center" />
                             <Slider Width="120"
