@@ -19,6 +19,7 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading;
@@ -167,9 +168,19 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         this.WhenAnyValue(vm => vm.SelectedGraphNode)
             .Subscribe(node =>
             {
+                Stopwatch watch = Stopwatch.StartNew();
                 ApplyGraphSelection(node);
-                RebuildStreamLaneGraphProjection();
+                double applyMs = watch.Elapsed.TotalMilliseconds;
                 SyncSelectedLaneNode(node);
+                double syncMs = watch.Elapsed.TotalMilliseconds - applyMs;
+                LaneGraphDiagnostics.Information(
+                    "StreamsLaneGraphSelection Selected={SelectedStream} GraphNodes={NodeCount} GraphEdges={EdgeCount} ApplySelectionMs={ApplySelectionMs:F3} SyncLaneNodeMs={SyncLaneNodeMs:F3} TotalMs={TotalMs:F3}",
+                    node?.Path ?? string.Empty,
+                    GraphNodes.Count,
+                    GraphEdges.Count,
+                    applyMs,
+                    syncMs,
+                    watch.Elapsed.TotalMilliseconds);
                 _ = LoadSelectedStreamHintsAsync(node?.Stream);
             });
 
@@ -1073,6 +1084,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
 
     private void RebuildStreamLaneGraphProjection()
     {
+        Stopwatch watch = Stopwatch.StartNew();
         StreamLaneGraphModel.Edges.Clear();
         StreamLaneGraphModel.Nodes.Clear();
         StreamLaneGraphModel.Lanes.Clear();
@@ -1080,6 +1092,10 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         if (GraphNodes.Count == 0)
         {
             StreamLaneGraphModel.ColumnAxis = new DiscreteColumnAxis<int>([]);
+            LaneGraphDiagnostics.Information(
+                "StreamsLaneGraphProjection GraphNodes=0 GraphEdges={GraphEdgeCount} Lanes=0 LaneNodes=0 LaneEdges=0 Columns=0 ElapsedMs={ElapsedMs:F3}",
+                GraphEdges.Count,
+                watch.Elapsed.TotalMilliseconds);
             return;
         }
 
@@ -1153,6 +1169,16 @@ public partial class StreamsToolViewModel : ToolViewModelBase
                 Opacity = graphEdge.Opacity
             });
         }
+
+        LaneGraphDiagnostics.Information(
+            "StreamsLaneGraphProjection GraphNodes={GraphNodeCount} GraphEdges={GraphEdgeCount} Lanes={LaneCount} LaneNodes={LaneNodeCount} LaneEdges={LaneEdgeCount} Columns={ColumnCount} ElapsedMs={ElapsedMs:F3}",
+            GraphNodes.Count,
+            GraphEdges.Count,
+            StreamLaneGraphModel.Lanes.Count,
+            StreamLaneGraphModel.Nodes.Count,
+            StreamLaneGraphModel.Edges.Count,
+            StreamLaneGraphModel.ColumnAxis?.ColumnCount ?? 0,
+            watch.Elapsed.TotalMilliseconds);
     }
 
     private void SyncSelectedLaneNode(StreamGraphNodeViewModel? selectedNode)

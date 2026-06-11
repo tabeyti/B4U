@@ -12,6 +12,7 @@ using B4U.Common;
 using B4U.Configuration;
 using B4U.Configurations;
 using B4U.Perforce;
+using B4U.LaneGrapher.LaneGraph;
 using B4U.Services;
 using B4U.Services.Base;
 using B4U.Services.ContextMenus;
@@ -137,6 +138,7 @@ public partial class App : Application
                 userSettings.NativeLogging.IsEnabled,
                 userSettings.NativeLogging.IncludeRawPayloads);
         }
+        ConfigureLaneGraphDiagnostics(userSettings);
 
         var uiCustomizationService = Locator.Current.GetService<IUiCustomizationService>();
         uiCustomizationService?.ApplyOverrides();
@@ -279,6 +281,7 @@ public partial class App : Application
                     userSettings.NativeLogging.IsEnabled,
                     userSettings.NativeLogging.IncludeRawPayloads);
             }
+            ConfigureLaneGraphDiagnostics(userSettings);
 
             Log.Logger.Information("Perforce authentication service initialized");
         }
@@ -312,6 +315,21 @@ public partial class App : Application
         {
             Log.Logger.Warning("Failed to resolve application startup service");
         }
+    }
+
+    private static void ConfigureLaneGraphDiagnostics(UserSettings? userSettings)
+    {
+        bool enabled = userSettings?.LaneGraphDiagnostics?.IsEnabled ?? false;
+        string? envOverride = Environment.GetEnvironmentVariable("B4U_LANE_GRAPH_DIAGNOSTICS");
+        if (!string.IsNullOrWhiteSpace(envOverride))
+        {
+            enabled = envOverride.Equals("1", StringComparison.OrdinalIgnoreCase)
+                || envOverride.Equals("true", StringComparison.OrdinalIgnoreCase)
+                || envOverride.Equals("yes", StringComparison.OrdinalIgnoreCase)
+                || envOverride.Equals("on", StringComparison.OrdinalIgnoreCase);
+        }
+
+        LaneGraphDiagnostics.Configure(enabled);
     }
 
     private static async Task RunApplicationStartupAsync(IApplicationStartupService startupService)

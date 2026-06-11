@@ -26,6 +26,10 @@ This file is a continuation handoff for Stream integration Phase 3.
   - Streams graph mode now uses the first-party `B4U.LaneGrapher` lane graph control instead of Nodify.
   - `B4U.LaneGrapher` contains the lane graph source copied from the MIT-licensed upstream project with B4U namespaces and local maintenance.
   - The Streams ViewModel keeps its existing `GraphNodes`/`GraphEdges` collections and projects them into `StreamLaneGraphModel` for the view.
+- 2026-06-10 lane graph diagnostics update:
+  - Settings > Performance now has a `Lane graph diagnostics` toggle. `B4U_LANE_GRAPH_DIAGNOSTICS=1` also enables the process-level diagnostics at startup.
+  - Diagnostic events include `LaneGraphReload`, `LaneGraphSelection`, `LaneGraphBringIntoView`, `StreamsLaneGraphSelection`, and `StreamsLaneGraphProjection`.
+  - Streams graph selection no longer rebuilds the lane graph projection; selected-node visuals are updated directly by `LaneGraphControl`.
 - `Work in this Stream` behavior is driven by `UserSettings.StreamWorkspaces.WorkInStreamBehavior`:
   - `Ask`: confirmation dialog chooses reuse vs different workspace.
   - `ReuseCurrentWorkspace`: calls `p4 switch` via `IStreamService.SwitchStreamAsync`.

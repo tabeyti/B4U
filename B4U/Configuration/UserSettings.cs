@@ -127,6 +127,11 @@ namespace B4U.Configuration
         public NativeLoggingSettings NativeLogging { get; set; } = new();
 
         /// <summary>
+        /// Diagnostics settings for lane graph rendering and selection performance.
+        /// </summary>
+        public LaneGraphDiagnosticsSettings LaneGraphDiagnostics { get; set; } = new();
+
+        /// <summary>
         /// Settings for visibility and ordering of context menu commands.
         /// </summary>
         public ContextMenuSettings ContextMenus { get; set; } = new();
@@ -234,6 +239,7 @@ namespace B4U.Configuration
             Onboarding = userSettings.Onboarding?.Clone() ?? new OnboardingSettings();
             StreamWorkspaces = userSettings.StreamWorkspaces ?? new StreamWorkspaceSettings();
             NativeLogging = userSettings.NativeLogging?.Clone() ?? new NativeLoggingSettings();
+            LaneGraphDiagnostics = userSettings.LaneGraphDiagnostics?.Clone() ?? new LaneGraphDiagnosticsSettings();
             ContextMenus = userSettings.ContextMenus?.Clone() ?? new ContextMenuSettings();
         }
 

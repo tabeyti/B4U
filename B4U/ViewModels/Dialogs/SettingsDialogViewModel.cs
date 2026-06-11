@@ -12,6 +12,7 @@ using B4U.Configuration;
 using B4U.Perforce;
 using B4U.Models.ContextMenus;
 using B4U.Services.Base;
+using B4U.LaneGrapher.LaneGraph;
 using B4U.ViewModels.Dialogs.Base;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
@@ -135,6 +136,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private TrayMinimizeBehavior _originalTrayMinimizeBehavior;
     private bool _originalNativeLoggingEnabled;
     private bool _originalIncludeRawNativePayloads;
+    private bool _originalLaneGraphDiagnosticsEnabled;
     private ContextMenuSettings _workingContextMenuSettings = new();
     private string _originalContextMenuSettingsJson = "{}";
 
@@ -354,6 +356,11 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// </summary>
     [Reactive] private bool _includeRawNativePayloads;
 
+    /// <summary>
+    /// Whether lane graph render and selection diagnostics are enabled.
+    /// </summary>
+    [Reactive] private bool _laneGraphDiagnosticsEnabled;
+
     // Original values for merge change tracking
     private bool _originalUseP4Merge;
     private string _originalExternalMergeApplication = string.Empty;
@@ -485,6 +492,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalTrayMinimizeBehavior = userSettings.SystemTray?.MinimizeBehavior ?? TrayMinimizeBehavior.MinimizeToTaskbar;
         _originalNativeLoggingEnabled = userSettings.NativeLogging?.IsEnabled ?? false;
         _originalIncludeRawNativePayloads = userSettings.NativeLogging?.IncludeRawPayloads ?? false;
+        _originalLaneGraphDiagnosticsEnabled = userSettings.LaneGraphDiagnostics?.IsEnabled ?? false;
         _originalUseExternalDiff = userSettings.ExternalDiff.UseExternalDiff;
         _originalExternalDiffApplication = userSettings.ExternalDiff.Application;
         _originalExternalDiffArguments = userSettings.ExternalDiff.Arguments;
@@ -510,6 +518,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         TrayMinimizeBehavior = userSettings.SystemTray?.MinimizeBehavior ?? TrayMinimizeBehavior.MinimizeToTaskbar;
         NativeLoggingEnabled = userSettings.NativeLogging?.IsEnabled ?? false;
         IncludeRawNativePayloads = userSettings.NativeLogging?.IncludeRawPayloads ?? false;
+        LaneGraphDiagnosticsEnabled = userSettings.LaneGraphDiagnostics?.IsEnabled ?? false;
         UseExternalDiff = userSettings.ExternalDiff.UseExternalDiff;
         ExternalDiffApplication = userSettings.ExternalDiff.Application;
         ExternalDiffArguments = userSettings.ExternalDiff.Arguments;
@@ -587,6 +596,14 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
 
+        this.WhenAnyValue(x => x.LaneGraphDiagnosticsEnabled)
+            .Skip(1)
+            .Subscribe(_ =>
+            {
+                LaneGraphDiagnostics.Configure(LaneGraphDiagnosticsEnabled);
+                UpdateHasChanges();
+            });
+
         this.WhenAnyValue(x => x.SelectedContextMenuContext)
             .Subscribe(_ => ReloadContextMenuCommands());
     }
@@ -613,6 +630,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      (TrayMinimizeBehavior != _originalTrayMinimizeBehavior) ||
                      (NativeLoggingEnabled != _originalNativeLoggingEnabled) ||
                      (IncludeRawNativePayloads != _originalIncludeRawNativePayloads) ||
+                     (LaneGraphDiagnosticsEnabled != _originalLaneGraphDiagnosticsEnabled) ||
                      !string.Equals(currentContextMenuSettingsJson, _originalContextMenuSettingsJson, StringComparison.Ordinal);
     }
 
@@ -814,13 +832,17 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalNativeLoggingEnabled = NativeLoggingEnabled;
         _originalIncludeRawNativePayloads = IncludeRawNativePayloads;
         _perforceService.ConfigureNativeLogging(NativeLoggingEnabled, IncludeRawNativePayloads);
+        _userSettings.LaneGraphDiagnostics ??= new LaneGraphDiagnosticsSettings();
+        _userSettings.LaneGraphDiagnostics.IsEnabled = LaneGraphDiagnosticsEnabled;
+        _originalLaneGraphDiagnosticsEnabled = LaneGraphDiagnosticsEnabled;
+        LaneGraphDiagnostics.Configure(LaneGraphDiagnosticsEnabled);
         _userSettings.ContextMenus = _workingContextMenuSettings.Clone();
         _originalContextMenuSettingsJson = System.Text.Json.JsonSerializer.Serialize(_workingContextMenuSettings);
 
         _userSettings.Save();
         HasChanges = false;
-        _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}, NativeLogging: {NativeLoggingEnabled}, RawNativePayloads: {IncludeRawNativePayloads}", 
-            SelectedTheme?.Mode, AutoRefreshEnabled, AutoRefreshIntervalMinutes, DefaultPageSize, FontScale, UseExternalDiff, UseP4Merge, NativeLoggingEnabled, IncludeRawNativePayloads);
+        _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}, NativeLogging: {NativeLoggingEnabled}, RawNativePayloads: {IncludeRawNativePayloads}, LaneGraphDiagnostics: {LaneGraphDiagnosticsEnabled}",
+            SelectedTheme?.Mode, AutoRefreshEnabled, AutoRefreshIntervalMinutes, DefaultPageSize, FontScale, UseExternalDiff, UseP4Merge, NativeLoggingEnabled, IncludeRawNativePayloads, LaneGraphDiagnosticsEnabled);
         
         return base.OnOKAsync();
     }
@@ -832,6 +854,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     {
         // Revert to original theme
         RestoreAppearanceAndAnimationSettings();
+        LaneGraphDiagnostics.Configure(_originalLaneGraphDiagnosticsEnabled);
         _logger.Debug("Settings cancelled, reverted to original theme: {Theme}", _originalTheme);
         return base.OnCancelAsync();
     }

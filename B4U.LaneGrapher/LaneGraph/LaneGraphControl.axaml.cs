@@ -41,6 +41,7 @@ public class LaneGraphControl : TemplatedControl
     private LaneGraphModel?                 _model;
     private readonly Dictionary<object, int>          _laneIndexByKey = new();
     private readonly Dictionary<LaneNode, Control> _nodePresenters = new();
+    private readonly Dictionary<LaneNode, Border> _selectionBorders = new();
     private readonly List<Path>                            _edgePaths     = new();
     private readonly HashSet<Lane> _subscribedLanes = new();
     private readonly HashSet<LaneNode> _subscribedNodes = new();
@@ -60,7 +61,7 @@ public class LaneGraphControl : TemplatedControl
         LaneTemplateProperty.Changed.AddClassHandler<LaneGraphControl>((s,    _) => s.Reload());
         ColumnHeaderTemplateProperty.Changed.AddClassHandler<LaneGraphControl>((s, _) => s.Reload());
         LaneGutterWidthProperty.Changed.AddClassHandler<LaneGraphControl>((s,    _) => s.Reload());
-        SelectedNodeProperty.Changed.AddClassHandler<LaneGraphControl>((s, _) => s.Reload());
+        SelectedNodeProperty.Changed.AddClassHandler<LaneGraphControl>((s, e) => s.OnSelectedNodeChanged(e));
     }
 
     #region Properties
@@ -371,6 +372,7 @@ public class LaneGraphControl : TemplatedControl
         _nodeCanvas.Children.Clear();
         _laneGutter?.Children.Clear();
         _nodePresenters.Clear();
+        _selectionBorders.Clear();
         _edgePaths.Clear();
         _laneIndexByKey.Clear();
         long clearTicks = Stopwatch.GetTimestamp() - stageStart;
@@ -435,6 +437,28 @@ public class LaneGraphControl : TemplatedControl
             TicksToMilliseconds(edgeTicks),
             TicksToMilliseconds(nodeTicks),
             reloadWatch.Elapsed.TotalMilliseconds));
+        LaneGraphDiagnostics.Information(
+            "LaneGraphReload Control={ControlName} Lanes={LaneCount} VisibleLanes={VisibleLaneCount} Nodes={NodeCount} Edges={EdgeCount} Columns={ColumnCount} HeaderVisuals={HeaderVisualCount} LaneBackgroundVisuals={LaneBackgroundVisualCount} LaneGutterVisuals={LaneGutterVisualCount} NodeCanvasVisuals={NodeCanvasVisualCount} NodePresenters={NodePresenterCount} EdgePaths={EdgePathCount} ClearMs={ClearMs:F1} LaneIndexMs={LaneIndexMs:F1} HeaderMs={HeaderMs:F1} BackgroundMs={BackgroundMs:F1} GutterMs={GutterMs:F1} EdgeMs={EdgeMs:F1} NodeMs={NodeMs:F1} TotalMs={TotalMs:F1}",
+            Name ?? string.Empty,
+            model.Lanes.Count,
+            _laneIndexByKey.Count,
+            model.Nodes.Count,
+            model.Edges.Count,
+            axis.ColumnCount,
+            _headerCanvas.Children.Count,
+            _laneCanvas.Children.Count,
+            _laneGutter?.Children.Count ?? 0,
+            _nodeCanvas.Children.Count,
+            _nodePresenters.Count,
+            _edgePaths.Count,
+            TicksToMilliseconds(clearTicks),
+            TicksToMilliseconds(laneIndexTicks),
+            TicksToMilliseconds(headerTicks),
+            TicksToMilliseconds(backgroundTicks),
+            TicksToMilliseconds(gutterTicks),
+            TicksToMilliseconds(edgeTicks),
+            TicksToMilliseconds(nodeTicks),
+            reloadWatch.Elapsed.TotalMilliseconds);
     }
 
     private void BuildLaneIndex(LaneGraphModel model)
@@ -737,7 +761,38 @@ public class LaneGraphControl : TemplatedControl
             Canvas.SetTop(host, laneIdx * LaneHeight + (LaneHeight - NodeHeight) / 2d);
             _nodeCanvas.Children.Add(host);
             _nodePresenters[node] = host;
+            _selectionBorders[node] = selectionBorder;
         }
+    }
+
+    private void OnSelectedNodeChanged(AvaloniaPropertyChangedEventArgs e)
+    {
+        var watch = Stopwatch.StartNew();
+        var oldNode = e.OldValue as LaneNode;
+        var newNode = e.NewValue as LaneNode;
+        UpdateSelectionBorder(oldNode, isSelected: false);
+        UpdateSelectionBorder(newNode, isSelected: true);
+        watch.Stop();
+
+        LaneGraphDiagnostics.Information(
+            "LaneGraphSelection Control={ControlName} OldNodeKnown={OldNodeKnown} NewNodeKnown={NewNodeKnown} TotalNodes={NodeCount} UpdatedBorders={UpdatedBorderCount} ElapsedMs={ElapsedMs:F3}",
+            Name ?? string.Empty,
+            oldNode != null && _selectionBorders.ContainsKey(oldNode),
+            newNode != null && _selectionBorders.ContainsKey(newNode),
+            _model?.Nodes.Count ?? 0,
+            (oldNode != null ? 1 : 0) + (newNode != null && !ReferenceEquals(oldNode, newNode) ? 1 : 0),
+            watch.Elapsed.TotalMilliseconds);
+    }
+
+    private void UpdateSelectionBorder(LaneNode? node, bool isSelected)
+    {
+        if (node == null || !_selectionBorders.TryGetValue(node, out Border? border))
+        {
+            return;
+        }
+
+        border.BorderBrush = isSelected ? SelectedNodeBorderBrush : Brushes.Transparent;
+        border.BorderThickness = new Thickness(isSelected ? SelectedNodeBorderThickness : 0d);
     }
 
     private void OnNodeHostPointerReleased(object? sender, PointerReleasedEventArgs e)
@@ -772,6 +827,7 @@ public class LaneGraphControl : TemplatedControl
             if (!edge.From.IsVisible || !edge.To.IsVisible) continue;
             if (!_laneIndexByKey.TryGetValue(edge.From.LaneKey, out var fromLane)) continue;
             if (!_laneIndexByKey.TryGetValue(edge.To.LaneKey,   out var toLane))   continue;
+            if (axis.ColumnCount == 0) continue;
 
             var fromX = axis.GetCenter(Math.Clamp(edge.From.LastColumn, 0, axis.ColumnCount - 1));
             var fromY = fromLane * LaneHeight + LaneHeight / 2d;
@@ -931,8 +987,18 @@ public class LaneGraphControl : TemplatedControl
             return;
         }
 
+        var watch = Stopwatch.StartNew();
         AnimateScrollTo(HScrollBar, ColumnAxis.GetCenter(node.FirstColumn));
         AnimateScrollTo(VScrollBar, laneIndex * LaneHeight + LaneHeight / 2d);
+        LaneGraphDiagnostics.Information(
+            "LaneGraphBringIntoView Control={ControlName} NodeKnown={NodeKnown} LaneIndex={LaneIndex} Column={Column} HMaximum={HMaximum:F1} VMaximum={VMaximum:F1} ElapsedMs={ElapsedMs:F3}",
+            Name ?? string.Empty,
+            true,
+            laneIndex,
+            node.FirstColumn,
+            HScrollBar?.Maximum ?? 0d,
+            VScrollBar?.Maximum ?? 0d,
+            watch.Elapsed.TotalMilliseconds);
     }
 
     private void AnimateScrollTo(ScrollBar? scrollBar, double center)

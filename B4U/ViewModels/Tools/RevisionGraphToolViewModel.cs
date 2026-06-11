@@ -460,7 +460,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             _isApplyingGraph = false;
         }
 
-        RefreshRelationshipState();
+        RefreshRelationshipState(forceProjection: true);
         totalWatch.Stop();
         _logger.Information(
             "RevisionGraphPerf ApplyGraphComplete Nodes={NodeCount} Edges={EdgeCount} Lanes={LaneCount} ResetMs={ResetMs:F1} PreviousMs={PreviousMs:F1} NodesMs={NodesMs:F1} LayoutMs={LayoutMs:F1} FiltersMs={FiltersMs:F1} EdgesMs={EdgesMs:F1} IndexMs={IndexMs:F1} TotalMs={TotalMs:F1}",
@@ -490,7 +490,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         }
     }
 
-    private void RefreshRelationshipState()
+    private void RefreshRelationshipState(bool forceProjection = false)
     {
         Stopwatch watch = Stopwatch.StartNew();
         SelectedRelationships.Clear();
@@ -536,7 +536,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         }
 
         SelectedRelationship = SelectedRelationships.FirstOrDefault();
-        bool rebuildProjection = ShowOnlyRelatedToSelection || _lastProjectionUsedRelatedOnly;
+        bool rebuildProjection = forceProjection || ShowOnlyRelatedToSelection || _lastProjectionUsedRelatedOnly;
         _lastProjectionUsedRelatedOnly = ShowOnlyRelatedToSelection;
         if (rebuildProjection)
         {
