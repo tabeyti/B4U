@@ -42,6 +42,10 @@ Large revision sets exposed a UI-side projection bottleneck: the revision graph 
 
 The revision graph ViewModel now builds node and edge snapshots, projects a fresh unbound `LaneGraphModel`, and swaps it into the view once per graph refresh. Selection uses precomputed node-to-edge adjacency and skips graph projection rebuilds unless `Related only` filtering requires visible graph contents to change. The graph control selection binding was removed from the revision graph view so list selection no longer forces a full lane graph reload.
 
+## Integration Edge Update (2026-06-10)
+
+Ancestors-and-descendants mode now queries both regular `p4 integrated` output and `p4 integrated --into-only`, then de-duplicates records before projection. Placeholder integration endpoint nodes use the integration changelist when available so cross-branch edges align to the changelist column axis instead of falling back to raw revision numbers.
+
 ## Status Checkpoint (2026-05-29)
 
 The implementation has advanced beyond the original milestone notes, but this plan was not fully updated afterward.

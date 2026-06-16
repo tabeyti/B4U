@@ -77,12 +77,10 @@ public sealed class RevisionGraphService : IRevisionGraphService
             existingNodeIds.Add(node.Id);
         }
 
-        var integratedQueryOptions = new PerforceIntegratedQueryOptions(
-            IntoOnly: request.Direction == RevisionGraphDirection.DescendantsOnly,
-            MaxResults: 0);
-        IReadOnlyList<IntegratedRecord> integratedRecords = await _perforceService
-            .IntegratedAsync(request.DepotFile, integratedQueryOptions, cancellationToken)
-            .ConfigureAwait(false);
+        IReadOnlyList<IntegratedRecord> integratedRecords = await LoadIntegratedRecordsAsync(
+            request.DepotFile,
+            request.Direction,
+            cancellationToken).ConfigureAwait(false);
         integratedRecords = FilterIntegratedRecordsForDirection(integratedRecords, request.DepotFile, request.Direction);
         AppendIntegrationProjection(nodes, edges, lanes, existingNodeIds, integratedRecords);
 
@@ -257,8 +255,9 @@ public sealed class RevisionGraphService : IRevisionGraphService
             var sourceId = new RevisionGraphNodeId(record.FromFile, fromRevision);
             var targetId = new RevisionGraphNodeId(record.ToFile, toRevision);
 
-            EnsurePlaceholderNode(nodes, existingNodeIds, sourceId, record.How);
-            EnsurePlaceholderNode(nodes, existingNodeIds, targetId, record.How);
+            long change = TryParsePositiveLong(record.Change, out long parsedChange) ? parsedChange : 0;
+            EnsurePlaceholderNode(nodes, existingNodeIds, sourceId, record.How, change);
+            EnsurePlaceholderNode(nodes, existingNodeIds, targetId, record.How, change);
             EnsureLane(lanes, laneByDepotFile, record.FromFile);
             EnsureLane(lanes, laneByDepotFile, record.ToFile);
 
@@ -278,7 +277,8 @@ public sealed class RevisionGraphService : IRevisionGraphService
         List<RevisionGraphNode> nodes,
         HashSet<RevisionGraphNodeId> existingNodeIds,
         RevisionGraphNodeId nodeId,
-        string how)
+        string how,
+        long change)
     {
         if (existingNodeIds.Contains(nodeId))
         {
@@ -289,7 +289,7 @@ public sealed class RevisionGraphService : IRevisionGraphService
             nodeId,
             nodeId.DepotFile,
             nodeId.Revision,
-            0,
+            change,
             how,
             DateTimeOffset.UnixEpoch,
             string.Empty,
@@ -298,6 +298,74 @@ public sealed class RevisionGraphService : IRevisionGraphService
             RevisionGraphNodeKind.Unknown);
         nodes.Add(node);
         existingNodeIds.Add(nodeId);
+    }
+
+    private async Task<IReadOnlyList<IntegratedRecord>> LoadIntegratedRecordsAsync(
+        string depotFile,
+        RevisionGraphDirection direction,
+        CancellationToken cancellationToken)
+    {
+        if (direction == RevisionGraphDirection.DescendantsOnly)
+        {
+            return await _perforceService
+                .IntegratedAsync(depotFile, new PerforceIntegratedQueryOptions(IntoOnly: true, MaxResults: 0), cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        IReadOnlyList<IntegratedRecord> regularRecords = await _perforceService
+            .IntegratedAsync(depotFile, new PerforceIntegratedQueryOptions(IntoOnly: false, MaxResults: 0), cancellationToken)
+            .ConfigureAwait(false);
+        if (direction == RevisionGraphDirection.AncestorsOnly)
+        {
+            return regularRecords;
+        }
+
+        IReadOnlyList<IntegratedRecord> intoOnlyRecords = await _perforceService
+            .IntegratedAsync(depotFile, new PerforceIntegratedQueryOptions(IntoOnly: true, MaxResults: 0), cancellationToken)
+            .ConfigureAwait(false);
+        return MergeIntegratedRecords(regularRecords, intoOnlyRecords);
+    }
+
+    private static IReadOnlyList<IntegratedRecord> MergeIntegratedRecords(
+        IReadOnlyList<IntegratedRecord> first,
+        IReadOnlyList<IntegratedRecord> second)
+    {
+        if (first.Count == 0)
+        {
+            return second;
+        }
+
+        if (second.Count == 0)
+        {
+            return first;
+        }
+
+        List<IntegratedRecord> merged = new(first.Count + second.Count);
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        AddIntegratedRecords(merged, seen, first);
+        AddIntegratedRecords(merged, seen, second);
+        return merged;
+    }
+
+    private static void AddIntegratedRecords(
+        List<IntegratedRecord> destination,
+        HashSet<string> seen,
+        IReadOnlyList<IntegratedRecord> source)
+    {
+        for (int i = 0; i < source.Count; i++)
+        {
+            IntegratedRecord record = source[i];
+            string key = string.Join('\u001f', record.FromFile, record.FromRev, record.ToFile, record.ToRev, record.How, record.Change);
+            if (seen.Add(key))
+            {
+                destination.Add(record);
+            }
+        }
+    }
+
+    private static bool TryParsePositiveLong(string value, out long parsed)
+    {
+        return long.TryParse(value, out parsed) && parsed > 0;
     }
 
     private static void EnsureLane(List<RevisionGraphLane> lanes, Dictionary<string, int> laneByDepotFile, string depotFile)
