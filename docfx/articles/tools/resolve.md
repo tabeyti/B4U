@@ -56,6 +56,7 @@ Resolve is the conflict-resolution tool for files that need merge decisions. Use
 - Start with safe/auto modes, then handle remaining files manually.
 - Review command output when a file does not resolve as expected.
 - Refresh Pending after major resolve operations.
+- When the queue is emptied by resolve actions, the tool returns to the default "Nothing to resolve" empty state.
 
 ## Limitations
 

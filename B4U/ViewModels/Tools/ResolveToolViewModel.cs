@@ -271,16 +271,7 @@ public partial class ResolveToolViewModel : ToolViewModelBase
 
     public void ResetForConnectionChange()
     {
-        Items.Clear();
-        SelectedItem = null;
-        HasSession = false;
-        SourceLabel = "Resolve";
-        SummaryText = "Launch resolve from Pending or Opened Files.";
-        SkippedText = string.Empty;
-        LastOutput = string.Empty;
-        EmptyStateTitle = "No unresolved files";
-        EmptyStateMessage = "Launch resolve from Pending or Opened Files.";
-        BatchSummary = string.Empty;
+        ResetToNothingToResolveState();
         IsLoading = false;
     }
 
@@ -857,7 +848,12 @@ public partial class ResolveToolViewModel : ToolViewModelBase
             // Select first remaining item in grid
             if (Items.Count > 0)
             {
+                ItemsSource.RowSelection?.Clear();
                 ItemsSource.RowSelection?.Select(0);
+            }
+            else
+            {
+                ResetToNothingToResolveState();
             }
         }
         catch (Exception ex)
@@ -948,11 +944,29 @@ public partial class ResolveToolViewModel : ToolViewModelBase
     private void UpdateCounts()
     {
         RemainingCount = Items.Count(item => !item.IsResolved);
-        SelectedCount = Items.Count(item => item.IsSelected && !item.IsResolved);
+        SelectedCount = GetSelectedItems().Count;
         
         BatchSummary = RemainingCount == 0
             ? "All files resolved!"
             : $"{RemainingCount} unresolved file(s) remaining.";
+    }
+
+    private void ResetToNothingToResolveState()
+    {
+        ItemsSource.RowSelection?.Clear();
+        Items.Clear();
+        SelectedItem = null;
+        HasSession = false;
+        SourceLabel = "Resolve";
+        SummaryText = "Click Refresh to load all unresolved files, or launch from Pending/Opened Files.";
+        SkippedText = string.Empty;
+        LastOutput = string.Empty;
+        EmptyStateTitle = "Nothing to resolve";
+        EmptyStateMessage = "There are no unresolved files in the current resolve queue.";
+        BatchSummary = string.Empty;
+        SelectedCount = 0;
+        RemainingCount = 0;
+        IsMultipleSelected = false;
     }
 
     private sealed record ResolveBatchOutcome
