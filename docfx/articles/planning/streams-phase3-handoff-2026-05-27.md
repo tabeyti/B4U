@@ -22,14 +22,16 @@ This file is a continuation handoff for Stream integration Phase 3.
 
 ## Current behavior details
 
-- 2026-06-08 graph update:
-  - Streams graph mode now uses the first-party `B4U.LaneGrapher` lane graph control instead of Nodify.
-  - `B4U.LaneGrapher` contains the lane graph source copied from the MIT-licensed upstream project with B4U namespaces and local maintenance.
-  - The Streams ViewModel keeps its existing `GraphNodes`/`GraphEdges` collections and projects them into `StreamLaneGraphModel` for the view.
+- 2026-06-10 metro graph update:
+  - Streams graph mode now uses `B4U/Controls/StreamMetroGraphControl.cs`, a first-party pan/zoom metro-map renderer for stream relationships.
+  - The Streams ViewModel keeps its existing `GraphNodes`/`GraphEdges` collections and renders them directly, with no lane-graph projection in the Streams tool.
+  - Graph mode now chooses a directed focus context by default: selected stream, workspace stream, visible mainline, then first visible stream.
+  - Stream graph selection no longer auto-loads merge/copy hints with `p4 istat`; the details panel shows cheap selected-stream context instead.
 - 2026-06-10 lane graph diagnostics update:
   - Settings > Performance now has a `Lane graph diagnostics` toggle. `B4U_LANE_GRAPH_DIAGNOSTICS=1` also enables the process-level diagnostics at startup.
-  - Diagnostic events include `LaneGraphReload`, `LaneGraphSelection`, `LaneGraphBringIntoView`, `StreamsLaneGraphSelection`, and `StreamsLaneGraphProjection`.
-  - Streams graph selection no longer rebuilds the lane graph projection; selected-node visuals are updated directly by `LaneGraphControl`.
+  - Diagnostic events include `LaneGraphReload`, `LaneGraphSelection`, `LaneGraphBringIntoView`, and `StreamsMetroGraphSelection`.
+  - Streams graph selection no longer rebuilds the lane graph projection; selected-node visuals are updated directly by the metro graph control.
+  - Lane graph edge style changes are applied to existing edge visuals so selected stream highlighting updates without a full graph reload.
 - `Work in this Stream` behavior is driven by `UserSettings.StreamWorkspaces.WorkInStreamBehavior`:
   - `Ask`: confirmation dialog chooses reuse vs different workspace.
   - `ReuseCurrentWorkspace`: calls `p4 switch` via `IStreamService.SwitchStreamAsync`.

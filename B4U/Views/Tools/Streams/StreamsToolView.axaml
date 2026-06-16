@@ -4,11 +4,9 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:B4U.ViewModels"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:ctrls="using:B4U.Controls"
              xmlns:behav="using:B4U.Behaviors"
              xmlns:Interaction="using:Avalonia.Xaml.Interactivity"
-             xmlns:gantt="using:B4U.LaneGrapher.LaneGraph"
              mc:Ignorable="d"
              d:DesignWidth="1100"
              d:DesignHeight="650"
@@ -127,82 +125,23 @@
 
                 <Grid IsVisible="{Binding IsGraphMode}"
                       ColumnDefinitions="*,1,340">
-                    <gantt:LaneGraphControl x:Name="StreamLaneGraph"
+                    <ctrls:StreamMetroGraphControl x:Name="StreamMetroGraph"
                                             Grid.Column="0"
-                                            Model="{Binding StreamLaneGraphModel}"
-                                            ColumnAxis="{Binding StreamLaneGraphModel.ColumnAxis}"
-                                            SelectedNode="{Binding SelectedLaneNode, Mode=TwoWay}"
-                                            NodeContextRequested="OnLaneGraphNodeContextRequested"
-                                            HeaderHeight="32"
-                                            LaneHeight="48"
-                                            NodeHeight="34"
-                                            LaneGutterWidth="150"
+                                            Nodes="{Binding GraphNodes}"
+                                            Edges="{Binding GraphEdges}"
+                                            SelectedNode="{Binding SelectedGraphNode, Mode=TwoWay}"
+                                            NodeContextRequested="OnMetroGraphNodeContextRequested"
+                                            NodeHeight="46"
+                                            LaneHeight="92"
+                                            RouteThickness="6"
+                                            ArrowScale="1.5"
+                                            BackgroundBrush="{DynamicResource AppBrush.Surface.Base}"
+                                            BandBrush="{DynamicResource AppBrush.Fill.Subtle}"
+                                            BandTextBrush="{DynamicResource AppBrush.Text.Secondary}"
+                                            NodeTextBrush="{DynamicResource AppBrush.Text.Inverse}"
+                                            MutedNodeTextBrush="{DynamicResource AppBrush.Text.Secondary}"
                                             SelectedNodeBorderBrush="{DynamicResource AppBrush.Accent.Primary}"
-                                            SelectedNodeBorderThickness="4"
-                                            EdgeBrush="{DynamicResource AppBrush.Border.Emphasis}"
-                                            EdgeThickness="1.5"
-                                            LaneGutterBackground="{DynamicResource AppBrush.Surface.Base}"
-                                            LaneAlternateBrush="{DynamicResource AppBrush.Fill.Subtle}">
-                        <gantt:LaneGraphControl.LaneTemplate>
-                            <DataTemplate x:DataType="vm:Tools.Streams.StreamLaneGraphLaneContent">
-                                <Grid ColumnDefinitions="Auto,*"
-                                      Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
-                                      ToolTip.Tip="{Binding Title}">
-                                    <Border Grid.Column="0"
-                                            Width="10"
-                                            Height="10"
-                                            CornerRadius="2"
-                                            Margin="0,0,8,0"
-                                            VerticalAlignment="Center"
-                                            Background="{Binding Brush}" />
-                                    <TextBlock Grid.Column="1"
-                                               VerticalAlignment="Center"
-                                               Text="{Binding Title}"
-                                               TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                            </DataTemplate>
-                        </gantt:LaneGraphControl.LaneTemplate>
-
-                        <gantt:LaneGraphControl.ColumnHeaderTemplate>
-                            <DataTemplate>
-                                <TextBlock VerticalAlignment="Center"
-                                           HorizontalAlignment="Center"
-                                           Text="{Binding}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </DataTemplate>
-                        </gantt:LaneGraphControl.ColumnHeaderTemplate>
-
-                        <gantt:LaneGraphControl.NodeTemplate>
-                            <DataTemplate x:DataType="vm:Tools.Streams.StreamLaneGraphNodeContent">
-                                <Border Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
-                                        Background="{Binding Brush}"
-                                        CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"
-                                        Opacity="{Binding Opacity}"
-                                        ToolTip.Tip="{Binding ToolTipText}">
-                                    <Grid ColumnDefinitions="Auto,*,Auto"
-                                          ColumnSpacing="{DynamicResource AppVar.Spacing.ExtraTight}">
-                                        <i:Icon Grid.Column="0"
-                                                Value="{Binding Node.StreamTypeIconKey, Converter={StaticResource IconResourceKeyConverter}}"
-                                                FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                                Foreground="{DynamicResource AppBrush.Text.Inverse}"
-                                                VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1"
-                                                   VerticalAlignment="Center"
-                                                   Text="{Binding Label}"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource AppBrush.Text.Inverse}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="2"
-                                                   VerticalAlignment="Center"
-                                                   Text="{Binding Type}"
-                                                   Foreground="{DynamicResource AppBrush.Text.Inverse}"
-                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </gantt:LaneGraphControl.NodeTemplate>
-                    </gantt:LaneGraphControl>
+                                            ClipToBounds="True" />
 
                     <Border Grid.Column="0"
                             HorizontalAlignment="Left"
@@ -214,18 +153,30 @@
                             BorderThickness="1">
                         <StackPanel Orientation="Horizontal"
                                     Spacing="{DynamicResource AppVar.Spacing.Tight}">
-                            <Button Classes="Small"
-                                    Click="OnFitGraphToScreenClick"
-                                    Content="Fit" />
-                            <Button Classes="Small"
-                                    Click="OnBringSelectedGraphNodeIntoViewClick"
-                                    Content="Focus" />
-                            <Button Classes="Small"
-                                    Click="OnZoomInClick"
-                                    Content="+" />
-                            <Button Classes="Small"
-                                    Click="OnZoomOutClick"
-                                    Content="-" />
+                            <ctrls:IconButton Classes="Small"
+                                              Theme="{DynamicResource BorderlessButton}"
+                                              Icon="{DynamicResource AppIcon.Graph.Fit}"
+                                              IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                              Click="OnFitGraphToScreenClick"
+                                              ToolTip.Tip="Fit graph" />
+                            <ctrls:IconButton Classes="Small"
+                                              Theme="{DynamicResource BorderlessButton}"
+                                              Icon="{DynamicResource AppIcon.Graph.Focus}"
+                                              IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                              Click="OnBringSelectedGraphNodeIntoViewClick"
+                                              ToolTip.Tip="Focus selected stream" />
+                            <ctrls:IconButton Classes="Small"
+                                              Theme="{DynamicResource BorderlessButton}"
+                                              Icon="{DynamicResource AppIcon.Action.Add}"
+                                              IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                              Click="OnZoomInClick"
+                                              ToolTip.Tip="Zoom in" />
+                            <ctrls:IconButton Classes="Small"
+                                              Theme="{DynamicResource BorderlessButton}"
+                                              Icon="{DynamicResource AppIcon.Action.Remove}"
+                                              IconSize="{DynamicResource AppVar.FontSize.H6}"
+                                              Click="OnZoomOutClick"
+                                              ToolTip.Tip="Zoom out" />
                             <TextBlock Text="Width"
                                        VerticalAlignment="Center" />
                             <Slider Width="120"

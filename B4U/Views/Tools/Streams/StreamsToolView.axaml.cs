@@ -4,8 +4,7 @@ using B4U.Services.Base;
 using B4U.ViewModels.Tools.Streams;
 using ReactiveUI.Avalonia;
 using Splat;
-using System.Linq;
-using B4U.LaneGrapher.LaneGraph;
+using B4U.Controls;
 
 namespace B4U.Views.Tools.Streams;
 
@@ -18,10 +17,7 @@ public partial class StreamsToolView : ReactiveUserControl<StreamsToolViewModel>
 
     private void OnFitGraphToScreenClick(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel?.SelectedLaneNode != null)
-        {
-            StreamLaneGraph.BringNodeIntoView(ViewModel.SelectedLaneNode);
-        }
+        StreamMetroGraph.FitToScreen();
     }
 
     private void OnBringSelectedGraphNodeIntoViewClick(object? sender, RoutedEventArgs e)
@@ -31,33 +27,25 @@ public partial class StreamsToolView : ReactiveUserControl<StreamsToolViewModel>
             return;
         }
 
-        if (ViewModel.SelectedLaneNode != null)
-        {
-            StreamLaneGraph.BringNodeIntoView(ViewModel.SelectedLaneNode);
-        }
+        StreamMetroGraph.BringNodeIntoView(ViewModel.SelectedGraphNode);
     }
 
     private void OnZoomInClick(object? sender, RoutedEventArgs e)
     {
-        StreamLaneGraph.ZoomIn();
+        StreamMetroGraph.ZoomIn();
     }
 
     private void OnZoomOutClick(object? sender, RoutedEventArgs e)
     {
-        StreamLaneGraph.ZoomOut();
+        StreamMetroGraph.ZoomOut();
     }
 
-    private void OnLaneGraphNodeContextRequested(object? sender, LaneNodeContextRequestedEventArgs e)
+    private void OnMetroGraphNodeContextRequested(object? sender, StreamMetroGraphNodeContextRequestedEventArgs e)
     {
-        if (e.Node.Content is not StreamLaneGraphNodeContent content)
-        {
-            return;
-        }
-
-        ShowStreamGraphNodeContextMenu(content.Node, e);
+        ShowStreamGraphNodeContextMenu(e.Node, e);
     }
 
-    private void ShowStreamGraphNodeContextMenu(StreamGraphNodeViewModel graphNode, LaneNodeContextRequestedEventArgs args)
+    private void ShowStreamGraphNodeContextMenu(StreamGraphNodeViewModel graphNode, StreamMetroGraphNodeContextRequestedEventArgs args)
     {
         if (ViewModel == null)
         {
@@ -72,13 +60,6 @@ public partial class StreamsToolView : ReactiveUserControl<StreamsToolViewModel>
             return;
         }
 
-        MenuFlyout flyout = service.BuildFor(ViewModel, [graphNode]);
-        var contextMenu = new ContextMenu();
-        foreach (object? item in flyout.Items.ToList())
-        {
-            contextMenu.Items.Add(item);
-        }
-
-        args.ContextMenu = contextMenu;
+        args.Flyout = service.BuildFor(ViewModel, [graphNode]);
     }
 }

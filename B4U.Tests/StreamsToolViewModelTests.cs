@@ -102,7 +102,7 @@ public sealed class StreamsToolViewModelTests
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]
-    public async Task ShowInStreamGraph_BuildsNodifyGraphAndLoadsSelectedHints()
+    public async Task ShowInStreamGraph_BuildsMetroGraphWithoutAutoLoadingHints()
     {
         var service = new FakeStreamService
         {
@@ -110,7 +110,10 @@ public sealed class StreamsToolViewModelTests
             [
                 new StreamRecord { Stream = "//Ace/main", Parent = "none", Type = "mainline", Name = "Main", Owner = "alice" },
                 new StreamRecord { Stream = "//Ace/dev", Parent = "//Ace/main", Type = "development", Name = "Dev", Owner = "bob" },
-                new StreamRecord { Stream = "//Ace/task", Parent = "//Ace/dev", Type = "task", Name = "Task", Owner = "bob" }
+                new StreamRecord { Stream = "//Ace/task", Parent = "//Ace/dev", Type = "task", Name = "Task", Owner = "bob" },
+                new StreamRecord { Stream = "//Ace/release", Parent = "//Ace/main", Type = "release", Name = "Release", Owner = "carol" },
+                new StreamRecord { Stream = "//Other/main", Parent = "none", Type = "mainline", Name = "Other", Owner = "alice" },
+                new StreamRecord { Stream = "//Other/task", Parent = "//Other/main", Type = "task", Name = "Other Task", Owner = "alice" }
             ],
             Status = new IstatRecord
             {
@@ -127,13 +130,21 @@ public sealed class StreamsToolViewModelTests
         await vm.ShowInStreamGraphCommand.Execute(service.Streams[1]).ToTask();
 
         Assert.True(vm.IsGraphMode);
-        Assert.Equal(3, vm.GraphNodes.Count);
-        Assert.Equal(2, vm.GraphEdges.Count);
+        Assert.Equal(4, vm.GraphNodes.Count);
+        Assert.Equal(3, vm.GraphEdges.Count);
+        Assert.DoesNotContain(vm.GraphNodes, node => node.Path.StartsWith("//Other/", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("//Ace/dev", vm.SelectedGraphNode?.Path);
         Assert.Equal("//Ace/dev", appState.ActiveStreamPath);
-        Assert.Equal("//Ace/dev", service.LastStatusStream);
-        Assert.Contains("merge down", vm.SelectedStreamHintText);
-        Assert.Contains("copy up", vm.SelectedStreamHintText);
+        Assert.Null(service.LastStatusStream);
+        Assert.Contains("//Ace/main", vm.SelectedStreamHintText);
+
+        vm.SelectedGraphNode = vm.GraphNodes.Single(node => node.Path == "//Ace/task");
+
+        Assert.Null(service.LastStatusStream);
+        Assert.Equal(0.18d, vm.GraphEdges.Single(edge => edge.ParentNode.Path == "//Ace/main" && edge.ChildNode.Path == "//Ace/release").Opacity);
+        Assert.Equal(1d, vm.GraphEdges.Single(edge => edge.ChildNode.Path == "//Ace/task").Opacity);
+        Assert.True(vm.GraphNodes.Single(node => node.Path == "//Ace/task").IsSelected);
+        Assert.False(vm.GraphNodes.Single(node => node.Path == "//Ace/main").IsSelected);
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]

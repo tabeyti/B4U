@@ -41,10 +41,12 @@ public class LaneGraphControl : TemplatedControl
     private LaneGraphModel?                 _model;
     private readonly Dictionary<object, int>          _laneIndexByKey = new();
     private readonly Dictionary<LaneNode, Control> _nodePresenters = new();
-    private readonly Dictionary<LaneNode, Border> _selectionBorders = new();
+    private readonly Dictionary<LaneNode, LaneGraphSelectionIndicatorContext> _selectionIndicators = new();
+    private readonly Dictionary<LaneEdge, Path> _edgePathsByEdge = new();
     private readonly List<Path>                            _edgePaths     = new();
     private readonly HashSet<Lane> _subscribedLanes = new();
     private readonly HashSet<LaneNode> _subscribedNodes = new();
+    private readonly HashSet<LaneEdge> _subscribedEdges = new();
     private CancellationTokenSource? _hScrollAnimationCts;
     private CancellationTokenSource? _vScrollAnimationCts;
 
@@ -61,6 +63,11 @@ public class LaneGraphControl : TemplatedControl
         LaneTemplateProperty.Changed.AddClassHandler<LaneGraphControl>((s,    _) => s.Reload());
         ColumnHeaderTemplateProperty.Changed.AddClassHandler<LaneGraphControl>((s, _) => s.Reload());
         LaneGutterWidthProperty.Changed.AddClassHandler<LaneGraphControl>((s,    _) => s.Reload());
+        TableBorderBrushProperty.Changed.AddClassHandler<LaneGraphControl>((s, _) => s.Reload());
+        ConnectorGapProperty.Changed.AddClassHandler<LaneGraphControl>((s, _) => s.Reload());
+        SelectionIndicatorTemplateProperty.Changed.AddClassHandler<LaneGraphControl>((s, _) => s.Reload());
+        SelectedNodeBorderBrushProperty.Changed.AddClassHandler<LaneGraphControl>((s, _) => s.UpdateSelectionIndicatorResources());
+        SelectedNodeBorderThicknessProperty.Changed.AddClassHandler<LaneGraphControl>((s, _) => s.UpdateSelectionIndicatorResources());
         SelectedNodeProperty.Changed.AddClassHandler<LaneGraphControl>((s, e) => s.OnSelectedNodeChanged(e));
     }
 
@@ -138,6 +145,16 @@ public class LaneGraphControl : TemplatedControl
         set => SetValue(ColumnHeaderTemplateProperty, value);
     }
 
+    public static readonly StyledProperty<IDataTemplate?> SelectionIndicatorTemplateProperty =
+        AvaloniaProperty.Register<LaneGraphControl, IDataTemplate?>(nameof(SelectionIndicatorTemplate));
+
+    /// <summary>Template used to render the selected-node indicator overlay.</summary>
+    public IDataTemplate? SelectionIndicatorTemplate
+    {
+        get => GetValue(SelectionIndicatorTemplateProperty);
+        set => SetValue(SelectionIndicatorTemplateProperty, value);
+    }
+
     public static readonly StyledProperty<IBrush?> LaneAlternateBrushProperty =
         AvaloniaProperty.Register<LaneGraphControl, IBrush?>(nameof(LaneAlternateBrush));
 
@@ -182,6 +199,26 @@ public class LaneGraphControl : TemplatedControl
     {
         get => GetValue(LaneGutterBackgroundProperty);
         set => SetValue(LaneGutterBackgroundProperty, value);
+    }
+
+    public static readonly StyledProperty<IBrush?> TableBorderBrushProperty =
+        AvaloniaProperty.Register<LaneGraphControl, IBrush?>(nameof(TableBorderBrush), Brushes.LightGray);
+
+    /// <summary>Brush used for table grid lines, header dividers, and gutter separators.</summary>
+    public IBrush? TableBorderBrush
+    {
+        get => GetValue(TableBorderBrushProperty);
+        set => SetValue(TableBorderBrushProperty, value);
+    }
+
+    public static readonly StyledProperty<double> ConnectorGapProperty =
+        AvaloniaProperty.Register<LaneGraphControl, double>(nameof(ConnectorGap), 10d);
+
+    /// <summary>Horizontal gap reserved between adjacent node bounds for edge connectors and arrowheads.</summary>
+    public double ConnectorGap
+    {
+        get => GetValue(ConnectorGapProperty);
+        set => SetValue(ConnectorGapProperty, value);
     }
 
     public static readonly StyledProperty<double> PanWheelStepProperty =
@@ -291,6 +328,7 @@ public class LaneGraphControl : TemplatedControl
             oldModel.PropertyChanged         -= OnModelPropertyChanged;
             UnsubscribeLanes();
             UnsubscribeNodes();
+            UnsubscribeEdges();
         }
 
         _model = e.NewValue as LaneGraphModel;
@@ -303,6 +341,7 @@ public class LaneGraphControl : TemplatedControl
             _model.PropertyChanged         += OnModelPropertyChanged;
             SubscribeLanes(_model.Lanes);
             SubscribeNodes(_model.Nodes);
+            SubscribeEdges(_model.Edges);
 
             // ColumnAxis on the model is a convenience; the bindable property wins if both set.
             if (ColumnAxis is null && _model.ColumnAxis is not null)
@@ -357,6 +396,24 @@ public class LaneGraphControl : TemplatedControl
                 }
             }
         }
+        else if (ReferenceEquals(sender, _model?.Edges))
+        {
+            if (e.OldItems is not null)
+            {
+                foreach (LaneEdge edge in e.OldItems)
+                {
+                    UnsubscribeEdge(edge);
+                }
+            }
+
+            if (e.NewItems is not null)
+            {
+                foreach (LaneEdge edge in e.NewItems)
+                {
+                    SubscribeEdge(edge);
+                }
+            }
+        }
 
         Reload();
     }
@@ -372,7 +429,8 @@ public class LaneGraphControl : TemplatedControl
         _nodeCanvas.Children.Clear();
         _laneGutter?.Children.Clear();
         _nodePresenters.Clear();
-        _selectionBorders.Clear();
+        _selectionIndicators.Clear();
+        _edgePathsByEdge.Clear();
         _edgePaths.Clear();
         _laneIndexByKey.Clear();
         long clearTicks = Stopwatch.GetTimestamp() - stageStart;
@@ -560,6 +618,75 @@ public class LaneGraphControl : TemplatedControl
         }
     }
 
+    private void SubscribeEdges(IEnumerable<LaneEdge> edges)
+    {
+        foreach (LaneEdge edge in edges)
+        {
+            SubscribeEdge(edge);
+        }
+    }
+
+    private void SubscribeEdge(LaneEdge edge)
+    {
+        if (_subscribedEdges.Add(edge))
+        {
+            edge.PropertyChanged += OnEdgePropertyChanged;
+        }
+    }
+
+    private void UnsubscribeEdge(LaneEdge edge)
+    {
+        if (_subscribedEdges.Remove(edge))
+        {
+            edge.PropertyChanged -= OnEdgePropertyChanged;
+        }
+    }
+
+    private void UnsubscribeEdges()
+    {
+        foreach (LaneEdge edge in _subscribedEdges)
+        {
+            edge.PropertyChanged -= OnEdgePropertyChanged;
+        }
+
+        _subscribedEdges.Clear();
+    }
+
+    private void OnEdgePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not LaneEdge edge)
+        {
+            return;
+        }
+
+        if (e.PropertyName == nameof(LaneEdge.Brush)
+            || e.PropertyName == nameof(LaneEdge.Thickness)
+            || e.PropertyName == nameof(LaneEdge.Opacity))
+        {
+            UpdateEdgePath(edge);
+            return;
+        }
+
+        if (e.PropertyName == nameof(LaneEdge.Content))
+        {
+            Reload();
+        }
+    }
+
+    private void UpdateEdgePath(LaneEdge edge)
+    {
+        if (!_edgePathsByEdge.TryGetValue(edge, out Path? path))
+        {
+            return;
+        }
+
+        IBrush? edgeBrush = edge.Brush ?? EdgeBrush;
+        path.Stroke = edgeBrush;
+        path.Fill = edgeBrush;
+        path.StrokeThickness = edge.Thickness ?? EdgeThickness;
+        path.Opacity = edge.Opacity ?? 1d;
+    }
+
     private void RenderHeader(IColumnAxis axis)
     {
         if (_headerCanvas is null) return;
@@ -594,7 +721,7 @@ public class LaneGraphControl : TemplatedControl
             {
                 Width               = w,
                 Height              = tierHeight,
-                BorderBrush         = Brushes.LightGray,
+                BorderBrush         = TableBorderBrush,
                 BorderThickness     = new Thickness(0, 0, 1, 1),
                 Child               = content,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -708,8 +835,7 @@ public class LaneGraphControl : TemplatedControl
 
             var firstCol = node.FirstColumn;
             var lastCol  = Math.Min(node.LastColumn, axis.ColumnCount - 1);
-            var left     = axis.GetStart(firstCol);
-            var right    = axis.GetStart(lastCol) + axis.GetWidth(lastCol);
+            (double left, double right) = GetNodeConnectorBounds(node, axis);
             var width    = Math.Max(8, right - left);
 
             var presenter = new ContentPresenter
@@ -724,14 +850,17 @@ public class LaneGraphControl : TemplatedControl
             };
 
             var isSelected = ReferenceEquals(node, SelectedNode);
-            var selectionBorder = new Border
+            var selectionContext = new LaneGraphSelectionIndicatorContext(
+                node,
+                isSelected,
+                SelectedNodeBorderBrush,
+                SelectedNodeBorderThickness);
+            var selectionIndicator = new ContentPresenter
             {
+                Content         = selectionContext,
+                ContentTemplate = SelectionIndicatorTemplate,
                 Width           = width,
                 Height          = NodeHeight,
-                Background      = Brushes.Transparent,
-                BorderBrush     = isSelected ? SelectedNodeBorderBrush : Brushes.Transparent,
-                BorderThickness = new Thickness(isSelected ? SelectedNodeBorderThickness : 0d),
-                ClipToBounds    = false,
                 IsHitTestVisible = false,
                 ZIndex          = 1,
             };
@@ -743,7 +872,7 @@ public class LaneGraphControl : TemplatedControl
                 IsHitTestVisible = false,
             };
             contentHost.Children.Add(presenter);
-            contentHost.Children.Add(selectionBorder);
+            contentHost.Children.Add(selectionIndicator);
 
             var host = new Border
             {
@@ -761,7 +890,7 @@ public class LaneGraphControl : TemplatedControl
             Canvas.SetTop(host, laneIdx * LaneHeight + (LaneHeight - NodeHeight) / 2d);
             _nodeCanvas.Children.Add(host);
             _nodePresenters[node] = host;
-            _selectionBorders[node] = selectionBorder;
+            _selectionIndicators[node] = selectionContext;
         }
     }
 
@@ -777,8 +906,8 @@ public class LaneGraphControl : TemplatedControl
         LaneGraphDiagnostics.Information(
             "LaneGraphSelection Control={ControlName} OldNodeKnown={OldNodeKnown} NewNodeKnown={NewNodeKnown} TotalNodes={NodeCount} UpdatedBorders={UpdatedBorderCount} ElapsedMs={ElapsedMs:F3}",
             Name ?? string.Empty,
-            oldNode != null && _selectionBorders.ContainsKey(oldNode),
-            newNode != null && _selectionBorders.ContainsKey(newNode),
+            oldNode != null && _selectionIndicators.ContainsKey(oldNode),
+            newNode != null && _selectionIndicators.ContainsKey(newNode),
             _model?.Nodes.Count ?? 0,
             (oldNode != null ? 1 : 0) + (newNode != null && !ReferenceEquals(oldNode, newNode) ? 1 : 0),
             watch.Elapsed.TotalMilliseconds);
@@ -786,13 +915,21 @@ public class LaneGraphControl : TemplatedControl
 
     private void UpdateSelectionBorder(LaneNode? node, bool isSelected)
     {
-        if (node == null || !_selectionBorders.TryGetValue(node, out Border? border))
+        if (node == null || !_selectionIndicators.TryGetValue(node, out LaneGraphSelectionIndicatorContext? indicator))
         {
             return;
         }
 
-        border.BorderBrush = isSelected ? SelectedNodeBorderBrush : Brushes.Transparent;
-        border.BorderThickness = new Thickness(isSelected ? SelectedNodeBorderThickness : 0d);
+        indicator.IsSelected = isSelected;
+    }
+
+    private void UpdateSelectionIndicatorResources()
+    {
+        foreach (LaneGraphSelectionIndicatorContext indicator in _selectionIndicators.Values)
+        {
+            indicator.BorderBrush = SelectedNodeBorderBrush;
+            indicator.BorderThickness = new Thickness(SelectedNodeBorderThickness);
+        }
     }
 
     private void OnNodeHostPointerReleased(object? sender, PointerReleasedEventArgs e)
@@ -829,12 +966,22 @@ public class LaneGraphControl : TemplatedControl
             if (!_laneIndexByKey.TryGetValue(edge.To.LaneKey,   out var toLane))   continue;
             if (axis.ColumnCount == 0) continue;
 
-            var fromX = axis.GetCenter(Math.Clamp(edge.From.LastColumn, 0, axis.ColumnCount - 1));
+            (double fromLeft, double fromRight) = GetNodeConnectorBounds(edge.From, axis);
+            (double toLeft, double toRight) = GetNodeConnectorBounds(edge.To, axis);
+            double fromCenter = (fromLeft + fromRight) / 2d;
+            double toCenter = (toLeft + toRight) / 2d;
+
+            double dir = toCenter >= fromCenter ? 1d : -1d;
+            double edgeOutset = Math.Max(edge.Thickness ?? EdgeThickness, 1d);
+
+            var toX = dir > 0d ? toLeft : toRight;
+            double sourceEdgeX = dir > 0d ? fromRight : fromLeft;
+            double availableSourceGap = Math.Max(0d, Math.Abs(toX - sourceEdgeX) - 6d);
+            var fromX = sourceEdgeX + dir * Math.Min(edgeOutset, availableSourceGap);
             var fromY = fromLane * LaneHeight + LaneHeight / 2d;
-            var toX = axis.GetCenter(Math.Clamp(edge.To.FirstColumn, 0, axis.ColumnCount - 1));
             var toY = toLane * LaneHeight + LaneHeight / 2d;
 
-      var geom = BuildOrthogonalEdge(fromX, fromY, toX, toY);
+            var geom = BuildOrthogonalEdge(fromX, fromY, toX, toY, dir);
 
             IBrush? edgeBrush = edge.Brush ?? EdgeBrush;
             var path = new Path
@@ -847,7 +994,24 @@ public class LaneGraphControl : TemplatedControl
             };
             _nodeCanvas.Children.Add(path);
             _edgePaths.Add(path);
+            _edgePathsByEdge[edge] = path;
         }
+    }
+
+    private (double Left, double Right) GetNodeConnectorBounds(LaneNode node, IColumnAxis axis)
+    {
+        int firstColumn = Math.Clamp(node.FirstColumn, 0, axis.ColumnCount - 1);
+        int lastColumn = Math.Clamp(node.LastColumn, firstColumn, axis.ColumnCount - 1);
+        double left = axis.GetStart(firstColumn);
+        double right = axis.GetStart(lastColumn) + axis.GetWidth(lastColumn);
+        double inset = Math.Max(0d, ConnectorGap / 2d);
+        if (right - left > inset * 2d + 8d)
+        {
+            left += inset;
+            right -= inset;
+        }
+
+        return (left, right);
     }
 
     #region Pan / wheel
@@ -1076,7 +1240,7 @@ public class LaneGraphControl : TemplatedControl
 
     private static double TicksToMilliseconds(long ticks) => ticks * 1000d / Stopwatch.Frequency;
 
-    private static Geometry BuildOrthogonalEdge(double x0, double y0, double x1, double y1)
+    private static Geometry BuildOrthogonalEdge(double x0, double y0, double x1, double y1, double dir)
     {
         // Direction-aware orthogonal elbow with arrowhead at the destination edge.
         // dir = +1 when the destination is to the right of the source, -1 when to the left.
@@ -1084,13 +1248,11 @@ public class LaneGraphControl : TemplatedControl
         using var ctx = sg.Open();
 
         const double arrow     = 5d;
-        const double laneInset = 6d;
-
-        var dir = x1 >= x0 ? 1d : -1d;
+        const double laneInset = 12d;
 
         // Stop the line short of the destination edge so the arrowhead has room
         // and the trunk never visually enters the node.
-        var lineEndX = x1 - dir * arrow;
+        var lineEndX = x1 - dir * Math.Min(arrow, Math.Abs(x1 - x0) / 2d);
 
         if (Math.Abs(y1 - y0) < 0.5)
         {
@@ -1100,11 +1262,20 @@ public class LaneGraphControl : TemplatedControl
         }
         else
         {
-            // Elbow midX: stay laneInset away from the destination on its source-facing side,
-            // and at least laneInset away from the source so we don't sit on top of it.
-            var midX = x1 - dir * laneInset;
-            if (dir > 0 && midX <= x0 + laneInset) midX = x0 + laneInset;
-            if (dir < 0 && midX >= x0 - laneInset) midX = x0 - laneInset;
+            // Place the vertical elbow between the two outer node edges. This keeps the
+            // final segment horizontal as it enters the middle of the destination edge.
+            var midX = (x0 + x1) / 2d;
+            if (Math.Abs(x1 - x0) >= laneInset * 2d)
+            {
+                if (dir > 0)
+                {
+                    midX = Math.Clamp(midX, x0 + laneInset, x1 - laneInset);
+                }
+                else
+                {
+                    midX = Math.Clamp(midX, x1 + laneInset, x0 - laneInset);
+                }
+            }
 
             ctx.BeginFigure(new Point(x0, y0), false);
             ctx.LineTo(new Point(midX, y0));
@@ -1186,4 +1357,83 @@ public sealed class LaneGraphReloadDiagnosticsEventArgs : EventArgs
     public double EdgeMilliseconds { get; }
     public double NodeMilliseconds { get; }
     public double TotalMilliseconds { get; }
+}
+
+/// <summary>
+/// Data context supplied to <see cref="LaneGraphControl.SelectionIndicatorTemplate"/>.
+/// </summary>
+public sealed class LaneGraphSelectionIndicatorContext : INotifyPropertyChanged
+{
+    public LaneGraphSelectionIndicatorContext(
+        LaneNode node,
+        bool isSelected,
+        IBrush? borderBrush,
+        double borderThickness)
+    {
+        Node = node;
+        _isSelected = isSelected;
+        _borderBrush = borderBrush;
+        _borderThickness = new Thickness(borderThickness);
+    }
+
+    /// <summary>
+    /// Gets the lane graph node that owns this selection indicator.
+    /// </summary>
+    public LaneNode Node { get; }
+
+    private bool _isSelected;
+    /// <summary>
+    /// Gets or sets whether the owning node is selected.
+    /// </summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected != value)
+            {
+                _isSelected = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private IBrush? _borderBrush;
+    /// <summary>
+    /// Gets or sets the default selected-node border brush.
+    /// </summary>
+    public IBrush? BorderBrush
+    {
+        get => _borderBrush;
+        set
+        {
+            if (!Equals(_borderBrush, value))
+            {
+                _borderBrush = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private Thickness _borderThickness;
+    /// <summary>
+    /// Gets or sets the default selected-node border thickness.
+    /// </summary>
+    public Thickness BorderThickness
+    {
+        get => _borderThickness;
+        set
+        {
+            if (_borderThickness != value)
+            {
+                _borderThickness = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }

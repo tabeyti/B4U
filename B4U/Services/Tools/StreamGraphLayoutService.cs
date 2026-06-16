@@ -14,6 +14,7 @@ public sealed class StreamGraphLayoutService : IStreamGraphLayoutService
     private const double ColumnWidth = 320;
     private const double BandHeight = 190;
     private const double SiblingOffset = 132;
+    private const double MinimumRowSpacing = 78;
 
     public IReadOnlyDictionary<string, StreamGraphLayoutPosition> ComputeLayout(
         IReadOnlyList<StreamRecord> streams,
@@ -39,7 +40,7 @@ public sealed class StreamGraphLayoutService : IStreamGraphLayoutService
             layoutInputs.Add((streamPath, stream, depth, band));
         }
 
-        Dictionary<string, StreamGraphLayoutPosition> positions = new(streamByPath.Count, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, StreamGraphLayoutPosition> preferredPositions = new(streamByPath.Count, StringComparer.OrdinalIgnoreCase);
         var grouped = layoutInputs
             .GroupBy(item => (item.Depth, item.Band))
             .OrderBy(group => group.Key.Depth)
@@ -56,7 +57,32 @@ public sealed class StreamGraphLayoutService : IStreamGraphLayoutService
                 (string streamPath, _, int depth, int band) = items[i];
                 double x = OriginX + (depth * ColumnWidth);
                 double y = OriginY + ((band + 2) * BandHeight) + (i * SiblingOffset) - centerOffset;
-                positions[streamPath] = new StreamGraphLayoutPosition(x, y, depth, band);
+                preferredPositions[streamPath] = new StreamGraphLayoutPosition(x, y, depth, band);
+            }
+        }
+
+        return ResolveColumnOverlaps(preferredPositions);
+    }
+
+    private static IReadOnlyDictionary<string, StreamGraphLayoutPosition> ResolveColumnOverlaps(
+        IReadOnlyDictionary<string, StreamGraphLayoutPosition> preferredPositions)
+    {
+        Dictionary<string, StreamGraphLayoutPosition> positions = new(preferredPositions.Count, StringComparer.OrdinalIgnoreCase);
+        var columns = preferredPositions
+            .OrderBy(item => item.Value.Depth)
+            .ThenBy(item => item.Value.Y)
+            .ThenBy(item => item.Key, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(item => item.Value.Depth);
+
+        foreach (var column in columns)
+        {
+            double nextY = double.NegativeInfinity;
+            foreach (KeyValuePair<string, StreamGraphLayoutPosition> item in column)
+            {
+                StreamGraphLayoutPosition preferred = item.Value;
+                double y = Math.Max(preferred.Y, nextY);
+                positions[item.Key] = preferred with { Y = y };
+                nextY = y + MinimumRowSpacing;
             }
         }
 

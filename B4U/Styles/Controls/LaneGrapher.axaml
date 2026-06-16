@@ -1,0 +1,23 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lane="using:B4U.LaneGrapher.LaneGraph">
+    <Style Selector="lane|LaneGraphControl">
+        <Setter Property="TableBorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
+        <Setter Property="LaneGutterBackground" Value="{DynamicResource AppBrush.Surface.Base}" />
+        <Setter Property="LaneAlternateBrush" Value="{DynamicResource AppBrush.Fill.Subtle}" />
+        <Setter Property="EdgeBrush" Value="{DynamicResource AppBrush.Border.Emphasis}" />
+        <Setter Property="SelectedNodeBorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
+        <Setter Property="ConnectorGap" Value="28" />
+        <Setter Property="SelectionIndicatorTemplate">
+            <Setter.Value>
+                <DataTemplate x:DataType="lane:LaneGraphSelectionIndicatorContext">
+                    <Border Background="Transparent"
+                            BorderBrush="{Binding BorderBrush}"
+                            BorderThickness="{Binding BorderThickness}"
+                            CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"
+                            IsVisible="{Binding IsSelected}" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</Styles>

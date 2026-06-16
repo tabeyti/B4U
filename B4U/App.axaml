@@ -24,22 +24,10 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://LiveMarkdown.Avalonia/Defaults.axaml"/>
-                <ResourceInclude Source="avares://Nodify/Themes/Generic.xaml" />
                 <ResourceInclude Source="avares://B4U/Styles/AppIconResources.axaml" />
                 <ResourceInclude Source="avares://B4U/Styles/AppVariableResources.axaml" />
                 <ResourceInclude Source="avares://B4U/Styles/AppColorResources.axaml" />
             </ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Light">
-                    <ResourceInclude x:Key="LightInclude" Source="avares://Nodify/Themes/Light.xaml" />
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Dark">
-                    <ResourceInclude x:Key="DarkInclude" Source="avares://Nodify/Themes/Dark.xaml" />
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Default">
-                    <ResourceInclude x:Key="DefaultInclude" Source="avares://Nodify/Themes/Dark.xaml" />
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
             
             <Thickness x:Key="ExpanderHeaderPadding">3,3,3,3</Thickness>
             <Thickness x:Key="ListBoxItemDefaultPadding">12,2,12,2</Thickness>
@@ -103,6 +91,7 @@
         <StyleInclude Source="avares://B4U/Styles/Controls/DataGrid.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Progress.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/SelectionList.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/LaneGrapher.axaml" />
         <StyleInclude Source="avares://B4U/Styles/CompactMode.axaml" />
         <StyleInclude Source="avares://LiveMarkdown.Avalonia/Styles.axaml"/>
 

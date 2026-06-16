@@ -7,6 +7,14 @@
     <ControlTheme
         x:Key="{x:Type lane:LaneGraphControl}"
         TargetType="lane:LaneGraphControl">
+        <Setter Property="SelectionIndicatorTemplate">
+            <DataTemplate x:DataType="lane:LaneGraphSelectionIndicatorContext">
+                <Border Background="Transparent"
+                        BorderBrush="{Binding BorderBrush}"
+                        BorderThickness="{Binding BorderThickness}"
+                        IsVisible="{Binding IsSelected}" />
+            </DataTemplate>
+        </Setter>
         <Setter Property="Template">
             <ControlTemplate>
                 <!-- Layout: col 0 lane gutter, col 1 header+body, col 2 v-scrollbar; row 2 holds h-scrollbar -->
@@ -17,7 +25,7 @@
                     <Border Grid.Row="0" Grid.Column="0"
                             Width="{TemplateBinding LaneGutterWidth}"
                             Background="{TemplateBinding LaneGutterBackground}"
-                            BorderBrush="LightGray"
+                            BorderBrush="{TemplateBinding TableBorderBrush}"
                             BorderThickness="0,0,1,1"/>
 
                     <!-- Header strip: scrolls horizontally with body -->
@@ -45,7 +53,9 @@
                             </Canvas.RenderTransform>
                         </Canvas>
                         <!-- Right edge separator between gutter and body -->
-                        <Border HorizontalAlignment="Right" Width="1" Background="LightGray" />
+                        <Border HorizontalAlignment="Right"
+                                Width="1"
+                                Background="{TemplateBinding TableBorderBrush}" />
                     </Panel>
 
                     <!-- Body: lane backgrounds + node/edge canvas, both translated by both scrollbars -->

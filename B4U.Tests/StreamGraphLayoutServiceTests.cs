@@ -80,6 +80,34 @@ public sealed class StreamGraphLayoutServiceTests
     }
 
     [Fact]
+    public void ComputeLayout_SeparatesEveryNodeInSameColumn()
+    {
+        var streams = new[]
+        {
+            new StreamRecord { Stream = "//Depot/main", Parent = "none", Type = "mainline" },
+            new StreamRecord { Stream = "//Depot/release-a", Parent = "//Depot/main", Type = "release" },
+            new StreamRecord { Stream = "//Depot/release-b", Parent = "//Depot/main", Type = "release" },
+            new StreamRecord { Stream = "//Depot/dev-a", Parent = "//Depot/main", Type = "development" },
+            new StreamRecord { Stream = "//Depot/dev-b", Parent = "//Depot/main", Type = "development" },
+            new StreamRecord { Stream = "//Depot/dev-c", Parent = "//Depot/main", Type = "development" },
+            new StreamRecord { Stream = "//Depot/virtual-a", Parent = "//Depot/main", Type = "virtual" }
+        };
+
+        var sut = new StreamGraphLayoutService();
+
+        IReadOnlyDictionary<string, B4U.Models.Streams.StreamGraphLayoutPosition> positions = sut.ComputeLayout(streams);
+        var depthOnePositions = positions.Values
+            .Where(position => position.Depth == 1)
+            .OrderBy(position => position.Y)
+            .ToList();
+
+        for (int i = 1; i < depthOnePositions.Count; i++)
+        {
+            Assert.True(depthOnePositions[i].Y - depthOnePositions[i - 1].Y >= 78d);
+        }
+    }
+
+    [Fact]
     public void BuildEdges_ReturnsOnlyVisibleParentChildEdges()
     {
         var streams = new[]
