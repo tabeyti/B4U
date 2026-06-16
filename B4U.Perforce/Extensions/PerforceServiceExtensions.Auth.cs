@@ -35,6 +35,11 @@ public static partial class PerforceServiceExtensions
                 () => password).ConfigureAwait(false);
 
             svc.ResetActiveNativeConnection();
+            if (result.Count == 0)
+            {
+                svc.Logger.Warning("p4 login returned no records for user {User}", svc.User);
+                return false;
+            }
 
             string? previousPassword = svc.Password;
             string? statusOutput;
@@ -48,7 +53,7 @@ public static partial class PerforceServiceExtensions
                 svc.Password = previousPassword;
             }
 
-            bool success = result.Count > 0 && !string.IsNullOrWhiteSpace(statusOutput);
+            bool success = !string.IsNullOrWhiteSpace(statusOutput);
             if (success)
             {
                 svc.Logger.Information("p4 login successful - ticket created");

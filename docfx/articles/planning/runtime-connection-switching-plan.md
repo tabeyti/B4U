@@ -72,6 +72,8 @@ When Perforce auth fails:
 - writes the Swarm ticket into `AppSettings.SwarmSettings` and `UserSettings.SwarmSettings`,
 - clears the saved Perforce password from the active connection.
 
+Current guardrail: explicit password login now short-circuits when `p4 login` returns no records, instead of immediately running `p4 login -s`. This prevents a wrong password entered during connection switching from recursively triggering the authentication callback and leaving the switch flow waiting on nested prompts.
+
 Important gap: this writes a single global `UserSettings.SwarmSettings.Username/Ticket`. If the runtime user changes, a stale Swarm ticket for the previous user can be reused until config reset or reauth corrects it. The implementation needs an explicit Swarm auth invalidation/reauth path on user changes.
 
 ### Swarm Configuration
