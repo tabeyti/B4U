@@ -779,16 +779,66 @@ public sealed class CodeReviewService : ICodeReviewService
 
     private static CodeReviewActivity MapActivity(SwarmApiActivity dto)
     {
+        string target = dto.Target ?? string.Empty;
+        string description = dto.Description ?? string.Empty;
+
         return new CodeReviewActivity
         {
             ActivityId = dto.Id,
             Type = dto.Type ?? string.Empty,
             User = dto.User ?? string.Empty,
             TimestampUtc = DateTimeOffset.FromUnixTimeSeconds(dto.Time).UtcDateTime,
-            Description = dto.Description ?? string.Empty,
+            Description = description,
             Action = dto.Action ?? string.Empty,
-            Target = dto.Target ?? string.Empty
+            Target = target,
+            CommentId = TryExtractCommentId(target) ?? TryExtractCommentId(description),
+            FilePath = TryExtractDepotPath(target) ?? TryExtractDepotPath(description) ?? string.Empty
         };
+    }
+
+    private static int? TryExtractCommentId(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        string[] parts = value.Split([' ', '#', ':', '/', '\\', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        for (int index = 0; index < parts.Length; index++)
+        {
+            if (!parts[index].Contains("comment", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            for (int candidateIndex = index + 1; candidateIndex < parts.Length; candidateIndex++)
+            {
+                if (int.TryParse(parts[candidateIndex].TrimStart('@'), out int id))
+                {
+                    return id;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static string? TryExtractDepotPath(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        int start = value.IndexOf("//", StringComparison.Ordinal);
+        if (start < 0)
+        {
+            return null;
+        }
+
+        int end = value.IndexOfAny([' ', '\t', '\r', '\n', '"', '\'', ')', ']'], start);
+        string path = end < 0 ? value[start..] : value[start..end];
+        return path.TrimEnd('.', ',', ';', ':');
     }
 
     internal static void ComputeRelativePaths(List<CodeReviewFileChange> files)

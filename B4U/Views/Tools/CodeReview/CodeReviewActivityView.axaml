@@ -22,6 +22,16 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <TextBlock Text="{Binding User}" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
                                         <TextBlock Text="{Binding Action}" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.6" />
+                                        <TextBlock Text="on"
+                                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                   Opacity="0.55"
+                                                   IsVisible="{Binding TargetLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <HyperlinkButton Content="{Binding TargetLabel}"
+                                                         Command="{Binding $parent[ItemsControl].((cr:CodeReviewDocumentViewModel)DataContext).NavigateToActivityCommand}"
+                                                         CommandParameter="{Binding}"
+                                                         Padding="0"
+                                                         FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                         IsVisible="{Binding TargetLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
                                     <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.8" LineHeight="18" IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>

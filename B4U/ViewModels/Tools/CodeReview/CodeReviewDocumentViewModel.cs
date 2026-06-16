@@ -27,7 +27,7 @@ public partial class CodeReviewDocumentViewModel : Document
     private readonly ISwarmService _swarmService;
     private readonly IDiffCoordinatorService _diffCoordinator;
     private readonly IDiffToolProvider _diffToolProvider;
-    private readonly IToolNavigationService? _toolNavigationService;
+    private readonly IToolNavigationService _toolNavigationService;
 
     [Reactive] private int _reviewId;
     [Reactive] private CodeReviewDetail? _reviewDetail;
@@ -107,13 +107,13 @@ public partial class CodeReviewDocumentViewModel : Document
         _swarmService = swarmService;
         _diffCoordinator = diffCoordinator;
         _diffToolProvider = diffToolProvider;
-        _toolNavigationService = toolNavigationService;
+        _toolNavigationService = toolNavigationService ?? NoOpToolNavigationService.Instance;
 
         FilesVm = new CodeReviewFilesViewModel(logger, codeReviewService);
         ThreadsVm = new CodeReviewThreadsViewModel(logger, codeReviewService);
         ThreadsVm.SetRefreshCallback(RefreshThreadsAndDiffContextAsync);
 
-        CanFloat = true;
+        CanFloat = false;
         CanPin = false;
         CanDockAsDocument = true;
 
@@ -223,8 +223,52 @@ public partial class CodeReviewDocumentViewModel : Document
     [ReactiveCommand]
     private async Task NavigateToUserAsync(string? userName)
     {
-        if (string.IsNullOrWhiteSpace(userName) || _toolNavigationService == null) return;
+        if (string.IsNullOrWhiteSpace(userName)) return;
         await _toolNavigationService.ShowUserInUsersAsync(userName);
+    }
+
+    [ReactiveCommand]
+    private async Task NavigateToActivityAsync(CodeReviewActivity? activity)
+    {
+        if (activity == null || ReviewId <= 0)
+        {
+            return;
+        }
+
+        CodeReviewThread? thread = FindActivityThread(activity);
+        string? depotFile = thread?.FilePath;
+        if (string.IsNullOrWhiteSpace(depotFile))
+        {
+            depotFile = activity.FilePath;
+        }
+
+        if (string.IsNullOrWhiteSpace(depotFile))
+        {
+            return;
+        }
+
+        ActiveTabIndex = 2;
+        await EnsureFilesTabLoadedAsync();
+
+        if (!FilesVm.SelectFileByDepotPath(depotFile))
+        {
+            return;
+        }
+
+        if (FilesVm.ActiveDiffRequest is { } request)
+        {
+            await ShowDiffForSelectedFileAsync(request);
+        }
+
+        if (thread?.LineAnchor is { } anchor)
+        {
+            _diffToolProvider.EnsureDiffToolVisible();
+            DiffDocumentViewModel? previewDoc = _diffToolProvider.GetPreviewDocument();
+            if (previewDoc != null)
+            {
+                await previewDoc.ScrollToLineAndExpandCommentsAsync(anchor);
+            }
+        }
     }
 
 
@@ -495,6 +539,39 @@ public partial class CodeReviewDocumentViewModel : Document
         _isFilesLoaded = true;
     }
 
+    private async Task EnsureFilesTabLoadedAsync()
+    {
+        if (_isFilesLoaded)
+        {
+            return;
+        }
+
+        await LoadFilesTabAsync();
+    }
+
+    private CodeReviewThread? FindActivityThread(CodeReviewActivity activity)
+    {
+        IReadOnlyList<CodeReviewThread> threads = ReviewDetail?.Threads ?? [];
+        if (activity.CommentId.HasValue)
+        {
+            CodeReviewThread? byCommentId = threads.FirstOrDefault(thread =>
+                thread.RootComment.CommentId == activity.CommentId.Value ||
+                thread.Replies.Any(reply => reply.CommentId == activity.CommentId.Value));
+            if (byCommentId != null)
+            {
+                return byCommentId;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(activity.FilePath))
+        {
+            return threads.FirstOrDefault(thread =>
+                string.Equals(thread.FilePath, activity.FilePath, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return null;
+    }
+
     private async Task ShowDiffForSelectedFileAsync(DiffRequest request)
     {
         try
@@ -584,5 +661,24 @@ public partial class CodeReviewDocumentViewModel : Document
     {
         await RefreshThreadsOnlyAsync();
         AttachReviewContextToPreviewDiff();
+    }
+
+    private sealed class NoOpToolNavigationService : IToolNavigationService
+    {
+        public static NoOpToolNavigationService Instance { get; } = new();
+
+        public Task ShowInNavigatorAsync(string depotFile) => Task.CompletedTask;
+        public Task ShowInHistoryAsync(string depotFile) => Task.CompletedTask;
+        public Task ShowInRevisionGraphAsync(string depotFile) => Task.CompletedTask;
+        public Task ShowUserInHistoryAsync(string user) => Task.CompletedTask;
+        public Task ShowUserInWorkspacesAsync(string user) => Task.CompletedTask;
+        public Task ShowUserInUsersAsync(string user) => Task.CompletedTask;
+        public Task ShowWorkspaceDetailsAsync(string workspace) => Task.CompletedTask;
+        public Task OpenSubmittedChangeAsync(string changeNumber, bool bindToSingleInstance = false) => Task.CompletedTask;
+        public Task OpenSubmittedChangeAsync(B4U.Perforce.Records.ChangeRecord changeRecord, bool bindToSingleInstance = false) => Task.CompletedTask;
+        public Task OpenSubmittedChangeByIdAsync(long changeId) => Task.CompletedTask;
+        public Task ShowBlameAsync(B4U.Perforce.Models.BlameRequest request) => Task.CompletedTask;
+        public Task ShowInSwarmAsync(string depotPath) => Task.CompletedTask;
+        public Task OpenReviewAsync(int reviewId) => Task.CompletedTask;
     }
 }

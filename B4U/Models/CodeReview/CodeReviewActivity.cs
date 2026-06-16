@@ -14,4 +14,8 @@ public sealed class CodeReviewActivity
     public string Description { get; init; } = string.Empty;
     public string Action { get; init; } = string.Empty;
     public string Target { get; init; } = string.Empty;
+    public int? CommentId { get; init; }
+    public string FilePath { get; init; } = string.Empty;
+    public string TargetLabel => string.IsNullOrWhiteSpace(FilePath) ? Target : FilePath;
+    public bool HasNavigableTarget => CommentId.HasValue || !string.IsNullOrWhiteSpace(FilePath);
 }

@@ -37,6 +37,12 @@ Code Review provides an in-app Swarm review experience so you can browse reviews
 2. Select a file to open its diff.
 3. Add file-level or line-level comments and refresh.
 
+### Jump From Activity To A Comment
+
+1. Open the `Activity` tab.
+2. Click the `on <file>` target shown for a comment activity.
+3. B4U opens the `Files Changed` tab, selects the file, opens the preview diff, and expands the line comment when the activity can be matched to a file comment.
+
 ### Approve Or Request Changes
 
 1. Open the target review.
@@ -56,6 +62,7 @@ Code Review provides an in-app Swarm review experience so you can browse reviews
 - Use Files Changed + Diff together for fastest review pass.
 - Keep Activity tab open for timeline context on active reviews.
 - Use open-in-Swarm when you need server-side views not exposed in-app.
+- Activity targets depend on Swarm-provided activity text. Generic review-level activity may not have a file target.
 
 ## Limitations
 

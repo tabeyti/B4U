@@ -28,7 +28,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
     private readonly ISwarmService _swarmService;
     private readonly IDiffCoordinatorService _diffCoordinator;
     private readonly IDiffToolProvider _diffToolProvider;
-    private readonly IToolNavigationService? _toolNavigationService;
+    private readonly IToolNavigationService _toolNavigationService;
     private readonly IUserCacheService _userCacheService;
 
     private int? _pendingReviewId;
@@ -41,7 +41,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
         IDiffCoordinatorService diffCoordinator,
         IDiffToolProvider diffToolProvider,
         IUserCacheService userCacheService,
-        IToolNavigationService? toolNavigationService = null)
+        IToolNavigationService toolNavigationService)
     {
         _logger = logger;
         _codeReviewService = codeReviewService;
@@ -55,7 +55,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
         IconKey = AppIconKeys.ToolCodeReview;
         Title = DefaultTitle;
         CanClose = true;
-        CanFloat = true;
+        CanFloat = false;
         CanPin = true;
 
         this.WhenAnyValue(vm => vm.IsSelected)
@@ -184,7 +184,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
             initializeDocuments: (documentFactory, documentDock) =>
             {
                 // Create the listing (discovery) document - always first, unclosable.
-                _listingDocument = new CodeReviewListingViewModel(_logger, _codeReviewService, _userCacheService)
+                _listingDocument = new CodeReviewListingViewModel(_logger, _codeReviewService, _userCacheService, _toolNavigationService)
                 {
                     Id = "CodeReviewListing",
                     DockGroup = CodeReviewDocumentsDockGroup,
@@ -220,7 +220,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
             Id = $"CodeReviewDocument-{Guid.NewGuid():N}",
             DockGroup = CodeReviewDocumentsDockGroup,
             CanClose = true,
-            CanFloat = true,
+            CanFloat = false,
             CanPin = false,
             CanDockAsDocument = true,
             IsLivePreview = false

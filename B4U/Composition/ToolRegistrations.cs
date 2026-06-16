@@ -104,7 +104,7 @@ public static class ToolRegistrations
             Locator.Current.GetService<IDiffCoordinatorService>()!,
             Locator.Current.GetService<IDiffToolProvider>()!,
             Locator.Current.GetService<IUserCacheService>()!,
-            Locator.Current.GetService<IToolNavigationService>()),
+            Locator.Current.GetService<IToolNavigationService>()!),
             typeof(CodeReviewToolViewModel));
         Locator.CurrentMutable.RegisterLazySingleton(() => new ToolCatalogService(
             Locator.Current.GetService<NavToolViewModel>()!,

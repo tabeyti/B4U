@@ -164,6 +164,7 @@
 
                                     <!-- Author -->
                                     <ctl:UserLinkControl Username="{Binding Author}"
+                                                         Command="{Binding $parent[ItemsControl].((cr:CodeReviewListingViewModel)DataContext).NavigateToUserCommand}"
                                                          AvatarSize="20" FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                                          VerticalAlignment="Center"/>
 
@@ -215,4 +216,3 @@
         </Grid>
     </Grid>
 </UserControl>
-

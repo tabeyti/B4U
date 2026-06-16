@@ -92,6 +92,7 @@
                                    VerticalAlignment="Center" />                        
                         <ctl:UserLinkControl Grid.Row="1" Grid.Column="1"
                                                 Username="{Binding SelectedChange.Author}"
+                                                Command="{Binding ShowCreatedByInUsersCommand}"
                                                 AvatarSize="20" FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                                 VerticalAlignment="Center"/>
                         <!-- Workspace -->

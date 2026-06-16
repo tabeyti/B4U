@@ -21,6 +21,7 @@ public partial class CodeReviewListingViewModel : Document
     private readonly ILogger _logger;
     private readonly ICodeReviewService _codeReviewService;
     private readonly IUserCacheService _userCacheService;
+    private readonly IToolNavigationService _toolNavigationService;
 
     [Reactive] private bool _isLoading;
     [Reactive] private CodeReviewListFilter _activeFilter = CodeReviewListFilter.MyReviews;
@@ -51,11 +52,13 @@ public partial class CodeReviewListingViewModel : Document
     public CodeReviewListingViewModel(
         ILogger logger,
         ICodeReviewService codeReviewService,
-        IUserCacheService userCacheService)
+        IUserCacheService userCacheService,
+        IToolNavigationService toolNavigationService)
     {
         _logger = logger;
         _codeReviewService = codeReviewService;
         _userCacheService = userCacheService;
+        _toolNavigationService = toolNavigationService;
 
         Id = "CodeReviewListing";
         Title = "Reviews";
@@ -76,6 +79,17 @@ public partial class CodeReviewListingViewModel : Document
     public void SetOpenReviewAction(Action<int> action)
     {
         _openReviewAction = action;
+    }
+
+    [ReactiveCommand]
+    private async Task NavigateToUserAsync(string? userName)
+    {
+        if (string.IsNullOrWhiteSpace(userName))
+        {
+            return;
+        }
+
+        await _toolNavigationService.ShowUserInUsersAsync(userName);
     }
 
     [ReactiveCommand]

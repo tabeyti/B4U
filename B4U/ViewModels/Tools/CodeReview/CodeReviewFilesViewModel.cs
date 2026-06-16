@@ -113,6 +113,41 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
         Threads = threads;
     }
 
+    public bool SelectFileByDepotPath(string depotPath)
+    {
+        if (string.IsNullOrWhiteSpace(depotPath))
+        {
+            return false;
+        }
+
+        CodeReviewFileChange? file = Files.FirstOrDefault(candidate =>
+            string.Equals(candidate.DepotPath, depotPath, StringComparison.OrdinalIgnoreCase));
+        if (file == null)
+        {
+            return false;
+        }
+
+        if (!DisplayableFiles.Contains(file))
+        {
+            TextFilter = string.Empty;
+            ActionFilter = "all";
+            TypeFilter = "All";
+            HideReadFiles = false;
+            CurrentPage = Math.Max(1, (Files.IndexOf(file) / Math.Max(PageSize, 1)) + 1);
+            RefreshGrid();
+        }
+
+        int displayIndex = DisplayableFiles.IndexOf(file);
+        if (displayIndex >= 0 && FilesSource.RowSelection != null)
+        {
+            FilesSource.RowSelection.Clear();
+            FilesSource.RowSelection.Select(new IndexPath(displayIndex));
+        }
+
+        SelectedFile = file;
+        return true;
+    }
+
     /// <summary>
     /// Loads/refreshes the file list for the currently selected version pair.
     /// </summary>
