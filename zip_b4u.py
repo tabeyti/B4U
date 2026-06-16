@@ -48,9 +48,15 @@ COPY_EXCLUDES = [
     ".git", ".vs", ".idea", ".vscode",
     # .NET build output
     "bin", "obj",
+    # Seeding stuffs
+    ".*-seeding",
+    # Other dev artifacts
+    "site", "_site", ".scratch", 
+    "artifacts", "infra", "tmp", ".localappdata",
+    "__pycache__", ".dotnet-home",
     "*.user",
     # Dependencies / test output
-    "node_modules", "packages", "TestResults",
+    "node_modules", "TestResults",
 ]
 
 ARCHIVE_EXCLUDES = [
@@ -64,7 +70,7 @@ BINARY_EXTS = {
     ".pdf", ".zip", ".7z", ".rar", ".gz", ".tar",
     ".mp3", ".mp4", ".wav", ".avi", ".mov",
     ".ttf", ".otf", ".woff", ".woff2",
-    ".snk", ".pfx",
+    ".snk", ".pfx", ".ilk", ".exp"
 }
 
 
@@ -83,6 +89,7 @@ def matches_any(rel_path: Path, patterns) -> bool:
         return False
     posix = rel_path.as_posix()
     for pat in patterns:
+        pat = pat.rstrip("/\\")
         if fnmatch.fnmatch(rel_path.name, pat):
             return True
         if fnmatch.fnmatch(posix, pat):
@@ -91,6 +98,11 @@ def matches_any(rel_path: Path, patterns) -> bool:
             if fnmatch.fnmatch(part, pat):
                 return True
     return False
+
+
+def is_binary_path(path: Path) -> bool:
+    """True when `path` looks like a binary file we should not stage or rewrite."""
+    return path.suffix.lower() in BINARY_EXTS
 
 
 def make_copy_ignore(src_root: Path, patterns):
@@ -107,6 +119,9 @@ def make_copy_ignore(src_root: Path, patterns):
         for n in names:
             rel = rel_here / n if str(rel_here) != "." else Path(n)
             if matches_any(rel, patterns):
+                skip.add(n)
+                continue
+            if (here / n).is_file() and is_binary_path(rel):
                 skip.add(n)
         return skip
 
@@ -151,7 +166,7 @@ def make_replacer(old: str, new: str):
 # ---------------------------------------------------------------------------
 
 def rewrite_file(path: Path, pattern: re.Pattern, repl) -> bool:
-    if path.suffix.lower() in BINARY_EXTS:
+    if is_binary_path(path):
         return False
     try:
         original = path.read_text(encoding="utf-8")
@@ -160,7 +175,14 @@ def rewrite_file(path: Path, pattern: re.Pattern, repl) -> bool:
     updated = pattern.sub(repl, original)
     if updated == original:
         return False
-    path.write_text(updated, encoding="utf-8")
+    try:
+        path.write_text(updated, encoding="utf-8")
+    except PermissionError as exc:
+        print(f"  ! warn: could not update {path}: {exc}", file=sys.stderr)
+        return False
+    except OSError as exc:
+        print(f"  ! warn: could not update {path}: {exc}", file=sys.stderr)
+        return False
     return True
 
 
