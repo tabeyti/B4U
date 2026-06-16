@@ -58,7 +58,7 @@ public partial class ChangeDetailsToolViewModel : DocumentToolViewModelBase
         IconKey = AppIconKeys.ToolChangeDetails;
         Title = DefaultTitle;
         CanClose = true;
-        CanFloat = true;
+        CanFloat = false;
         CanPin = true;
 
         this.WhenAnyValue(vm => vm.IsSelected)
@@ -216,7 +216,7 @@ public partial class ChangeDetailsToolViewModel : DocumentToolViewModelBase
             Id = isLivePreview ? LivePreviewDocumentId : $"ChangeDetailsDocument-{Guid.NewGuid():N}",
             DockGroup = ChangeDetailsDocumentsDockGroup,
             CanClose = !isLivePreview,
-            CanFloat = true,
+            CanFloat = false,
             CanPin = false,
             CanDockAsDocument = true,
             IsLivePreview = isLivePreview

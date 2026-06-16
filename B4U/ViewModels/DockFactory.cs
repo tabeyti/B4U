@@ -109,13 +109,8 @@ public class DockFactory : Factory, IDiffToolProvider
     
     public override IDockWindow? CreateWindowFrom(IDockable dockable)
     {
-        var window = base.CreateWindowFrom(dockable);
-
-        if (window != null)
-        {
-            window.Title = "One two, buckle shoe";
-        }
-        return window;
+        _logger.Warning("Floating dock windows are disabled; refusing to create window for {DockableId}", dockable.Id);
+        return null;
     }
 
     public override void InitLayout(IDockable layout)

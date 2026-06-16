@@ -62,7 +62,7 @@ public abstract class DocumentToolViewModelBase : ToolViewModelBase
             DockGroup = dockGroup,
             CanCreateDocument = false,
             CanClose = false,
-            CanFloat = true,
+            CanFloat = false,
             CanPin = false,
             CanDockAsDocument = true,
             CanCloseLastDockable = false,

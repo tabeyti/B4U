@@ -1,6 +1,6 @@
 # Tools Reference
 
-Tools are the main work surfaces in B4U. Each tool maps to a common Perforce workflow and can be docked, hidden, or restored as part of your layout.
+Tools are the main work surfaces in B4U. Each tool maps to a common Perforce workflow and can be docked, hidden, or restored as part of your layout. Floating breakout windows are disabled to avoid Dock.Avalonia window-state issues.
 
 ## Tool Index
 

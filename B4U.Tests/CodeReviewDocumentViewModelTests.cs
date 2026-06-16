@@ -92,7 +92,7 @@ public sealed class CodeReviewDocumentViewModelTests
     {
         var vm = CreateViewModel();
 
-        Assert.True(vm.CanFloat);
+        Assert.False(vm.CanFloat);
         Assert.False(vm.CanPin);
         Assert.True(vm.CanDockAsDocument);
     }

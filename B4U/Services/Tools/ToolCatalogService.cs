@@ -169,7 +169,7 @@ public sealed class ToolCatalogService : IToolCatalogService
         foreach (DockableToolDefinition definition in _dockableTools)
         {
             definition.Tool.CanPin = true;
-            definition.Tool.CanFloat = true;
+            definition.Tool.CanFloat = false;
         }
     }
 }

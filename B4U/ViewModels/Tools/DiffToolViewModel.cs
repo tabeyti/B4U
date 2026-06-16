@@ -59,7 +59,7 @@ public partial class DiffToolViewModel : DocumentToolViewModelBase
         IconKey = AppIconKeys.ToolDiff;
         Title = DefaultTitle;
         CanClose = true;
-        CanFloat = true;
+        CanFloat = false;
         CanPin = true;
 
         this.WhenAnyValue(vm => vm.IsSelected)
@@ -300,7 +300,7 @@ public partial class DiffToolViewModel : DocumentToolViewModelBase
             Id = isLivePreview ? LivePreviewDocumentId : $"DiffDocument-{Guid.NewGuid():N}",
             DockGroup = DiffDocumentsDockGroup,
             CanClose = !isLivePreview,
-            CanFloat = true,
+            CanFloat = false,
             CanPin = false,
             CanDockAsDocument = true,
             IsLivePreview = isLivePreview

@@ -52,7 +52,7 @@ public partial class BlameToolViewModel : DocumentToolViewModelBase
         IconKey = AppIconKeys.ToolBlame;
         Title = DefaultTitle;
         CanClose = true;
-        CanFloat = true;
+        CanFloat = false;
         CanPin = true;
 
         this.WhenAnyValue(vm => vm.IsSelected)
@@ -226,7 +226,7 @@ public partial class BlameToolViewModel : DocumentToolViewModelBase
             Id = isLivePreview ? LivePreviewDocumentId : $"BlameDocument-{Guid.NewGuid():N}",
             DockGroup = BlameDocumentsDockGroup,
             CanClose = !isLivePreview,
-            CanFloat = true,
+            CanFloat = false,
             CanPin = false,
             CanDockAsDocument = true,
             IsLivePreview = isLivePreview

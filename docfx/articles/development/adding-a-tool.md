@@ -4,7 +4,7 @@ This guide walks through creating a new dockable tool panel in B4U.
 
 ## Overview
 
-Tools are the primary UI components in B4U. Each tool is a dockable panel that can be arranged, pinned, floated, or hidden by the user.
+Tools are the primary UI components in B4U. Each tool is a dockable panel that can be arranged, pinned, or hidden by the user. Floating breakout windows are disabled at the dock factory/catalog level.
 
 ## Step-by-Step
 
