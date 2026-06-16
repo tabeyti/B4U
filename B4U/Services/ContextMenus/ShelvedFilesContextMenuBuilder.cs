@@ -45,12 +45,14 @@ internal sealed class ShelvedFilesContextMenuBuilder : FileContextMenuBuilderBas
 
     private void AddDiffAgainstWorkspaceFileAction(MenuFlyout flyout, IReadOnlyList<PendingFileViewModel> fileItems)
     {
-        bool canRun = fileItems.Count == 1 && !string.IsNullOrWhiteSpace(fileItems[0].DepotFile);
+        bool canRun = fileItems.Count >= 1;
         AddAsyncMenuItem(flyout, "Diff against workspace", ToMenuIcon("AppIcon.Action.Diff"), canRun, async () =>
         {
             if (!canRun) return;
 
-            await CommandRelay.DiffShelvedFileAgainstWorkspaceAsync(fileItems[0].DepotFile);
+            await RunForEachAsync(
+                fileItems,
+                fileItem => CommandRelay.DiffShelvedFileAgainstWorkspaceAsync(fileItem.DepotFile));
         });
     }
 

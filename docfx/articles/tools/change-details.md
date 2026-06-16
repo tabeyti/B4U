@@ -37,6 +37,12 @@ Change Details shows a submitted changelist as a document: metadata, description
 2. Choose a diff action such as previous revision or workspace comparison.
 3. Continue analysis in [Diff](diff.md).
 
+### Diff Multiple Files
+
+1. Multi-select file rows in the submitted files grid.
+2. Choose a supported diff action, such as diff against previous, workspace, or latest.
+3. B4U opens one diff request per selected file.
+
 ### Keep Multiple Changelists Open
 
 1. Open a changelist in preview.

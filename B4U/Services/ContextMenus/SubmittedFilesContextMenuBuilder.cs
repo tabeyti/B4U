@@ -39,12 +39,13 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
 
     private void AddBlameAction(MenuFlyout flyout, IReadOnlyList<DescribeFile> describedFiles)
     {
-        bool canRun = TryBuildSubmittedRevisionSpec(describedFiles, out string? revisionSpec);
+        IReadOnlyList<string> revisionSpecs = BuildSubmittedRevisionSpecs(describedFiles);
+        bool canRun = revisionSpecs.Count == 1;
         AddAsyncMenuItem(flyout, "Blame at revision", ToMenuIcon("AppIcon.Tool.Blame"), canRun, async () =>
         {
-            if (canRun && !string.IsNullOrWhiteSpace(revisionSpec))
+            if (canRun)
             {
-                await CommandRelay.ShowBlameAsync(B4U.Perforce.Models.BlameRequest.ForFileSpec(revisionSpec));
+                await CommandRelay.ShowBlameAsync(B4U.Perforce.Models.BlameRequest.ForFileSpec(revisionSpecs[0]));
             }
         });
     }
@@ -54,8 +55,8 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
         IReadOnlyList<DescribeFile> describedFiles,
         ChangeDetailsViewModel changeDetailsViewModel)
     {
-        bool canRun = describedFiles.Count == 1
-            && !string.IsNullOrWhiteSpace(describedFiles[0].DepotFile)
+        bool canRun = describedFiles.Count >= 1
+            && describedFiles.All(file => !string.IsNullOrWhiteSpace(file.DepotFile))
             && !string.IsNullOrWhiteSpace(changeDetailsViewModel.ChangeNumber);
 
         MenuItem item = new()
@@ -102,8 +103,9 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
                 return;
             }
 
-            DescribeFile file = describedFiles[0];
-            await CommandRelay.ShowDiffRequestAsync(Models.DiffRequest.ForSubmittedChange(file.DepotFile, changeDetailsViewModel.ChangeNumber));
+            await RunForEachAsync(
+                describedFiles,
+                file => CommandRelay.ShowDiffRequestAsync(Models.DiffRequest.ForSubmittedChange(file.DepotFile, changeDetailsViewModel.ChangeNumber)));
         });
 
         flyout.Items.Add(item);
@@ -111,7 +113,8 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
 
     private void AddDiffAgainstWorkspaceRevisionAction(MenuFlyout flyout, IReadOnlyList<DescribeFile> describedFiles)
     {
-        bool canRun = TryBuildSubmittedRevisionSpec(describedFiles, out string? revisionSpec);
+        IReadOnlyList<string> revisionSpecs = BuildSubmittedRevisionSpecs(describedFiles);
+        bool canRun = revisionSpecs.Count > 0;
         MenuItem item = new()
         {
             Header = "Diff against workspace",
@@ -121,12 +124,12 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
 
         item.Click += async (_, _) => await SafeRun(async () =>
         {
-            if (!canRun || string.IsNullOrWhiteSpace(revisionSpec))
+            if (!canRun)
             {
                 return;
             }
 
-            await CommandRelay.DiffAgainstWorkspaceAsync(revisionSpec);
+            await RunForEachAsync(revisionSpecs, CommandRelay.DiffAgainstWorkspaceAsync);
         });
 
         flyout.Items.Add(item);
@@ -134,7 +137,8 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
 
     private void AddDiffAgainstLatestSubmittedRevisionAction(MenuFlyout flyout, IReadOnlyList<DescribeFile> describedFiles)
     {
-        bool canRun = TryBuildSubmittedRevisionSpec(describedFiles, out string? revisionSpec);
+        IReadOnlyList<(DescribeFile File, string RevisionSpec)> revisionSpecs = BuildSubmittedRevisionSpecPairs(describedFiles);
+        bool canRun = revisionSpecs.Count > 0;
         MenuItem item = new()
         {
             Header = "Diff against latest revision",
@@ -144,34 +148,30 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
 
         item.Click += async (_, _) => await SafeRun(async () =>
         {
-            if (!canRun || string.IsNullOrWhiteSpace(revisionSpec))
+            if (!canRun)
             {
                 return;
             }
 
-            string depotFile = describedFiles[0].DepotFile;
-            await CommandRelay.ShowExplicitDiffAsync(revisionSpec, $"{depotFile}#head");
+            await RunForEachAsync(
+                revisionSpecs,
+                pair => CommandRelay.ShowExplicitDiffAsync(pair.RevisionSpec, $"{pair.File.DepotFile}#head"));
         });
 
         flyout.Items.Add(item);
     }
 
-    private static bool TryBuildSubmittedRevisionSpec(IReadOnlyList<DescribeFile> describedFiles, out string? revisionSpec)
+    private static IReadOnlyList<string> BuildSubmittedRevisionSpecs(IReadOnlyList<DescribeFile> describedFiles) =>
+        BuildSubmittedRevisionSpecPairs(describedFiles)
+            .Select(pair => pair.RevisionSpec)
+            .ToList();
+
+    private static IReadOnlyList<(DescribeFile File, string RevisionSpec)> BuildSubmittedRevisionSpecPairs(IReadOnlyList<DescribeFile> describedFiles)
     {
-        revisionSpec = null;
-        if (describedFiles.Count != 1)
-        {
-            return false;
-        }
-
-        DescribeFile file = describedFiles[0];
-        if (string.IsNullOrWhiteSpace(file.DepotFile) || string.IsNullOrWhiteSpace(file.Rev))
-        {
-            return false;
-        }
-
-        revisionSpec = $"{file.DepotFile}#{file.Rev}";
-        return true;
+        return describedFiles
+            .Where(file => !string.IsNullOrWhiteSpace(file.DepotFile) && !string.IsNullOrWhiteSpace(file.Rev))
+            .Select(file => (file, $"{file.DepotFile}#{file.Rev}"))
+            .ToList();
     }
 
     private void AddTagWithLabelAction(MenuFlyout flyout, IReadOnlyList<DescribeFile> describedFiles)

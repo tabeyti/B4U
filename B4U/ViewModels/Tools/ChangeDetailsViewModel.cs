@@ -53,6 +53,11 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     /// </summary>
     public ObservableCollection<DescribeFile> DisplayableFiles => DisplayableItems;
 
+    /// <summary>
+    /// Gets the currently selected files.
+    /// </summary>
+    public ObservableCollection<DescribeFile> SelectedFiles { get; } = [];
+
     // TreeDataGrid source
     public FlatTreeDataGridSource<DescribeFile> FilesSource { get; }
 
@@ -148,7 +153,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
                     }),
             }
         };
-        FilesSource.RowSelection!.SingleSelect = true;
+        FilesSource.RowSelection!.SingleSelect = false;
         FilesSource.RowSelection!.SelectionChanged += OnFileSelectionChanged;
 
         // When a file is selected, update AppState for context (but NOT diff - that's now explicit)
@@ -222,7 +227,18 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
             return;
         }
 
-        SelectedFile = source.SelectedItem;
+        IReadOnlyList<DescribeFile> selectedItems = source.SelectedItems?
+            .Where(item => item != null)
+            .Cast<DescribeFile>()
+            .ToList() ?? [];
+
+        SelectedFiles.Clear();
+        foreach (DescribeFile selectedItem in selectedItems)
+        {
+            SelectedFiles.Add(selectedItem);
+        }
+
+        SelectedFile = source.SelectedItem ?? selectedItems.FirstOrDefault();
     }
 
     /// <summary>
@@ -272,6 +288,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
             Refresh();
             FilesSource.RowSelection?.Clear();
             SelectedFile = null;
+            SelectedFiles.Clear();
             AppState.ActiveDescribeFile = null;
             Logger.Debug("Loaded change {ChangeNumber} with {FileCount} files", changeNumber, FileCount);
         }
@@ -305,6 +322,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
         Description = string.Empty;
         FileCount = 0;
         SelectedFile = null;
+        SelectedFiles.Clear();
         CurrentPage = 1;
         TotalCount = 0;
         TextFilter = string.Empty;
