@@ -24,9 +24,7 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
         ChangeDetailsViewModel changeDetailsViewModel)
     {
         AddOpenAction(flyout, describedDepotFiles, isLocal: false);
-        AddShowInNavigatorAction(flyout, describedDepotFiles);
-        AddShowInHistoryAction(flyout, describedDepotFiles);
-        AddShowInRevisionGraphAction(flyout, describedDepotFiles);
+        AddShowInActions(flyout, describedDepotFiles);
         AddBlameAction(flyout, describedFiles);
         AddDiffAgainstPreviousRevisionAction(flyout, describedFiles, changeDetailsViewModel);
         AddDiffAgainstWorkspaceRevisionAction(flyout, describedFiles);
@@ -59,25 +57,21 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
             && describedFiles.All(file => !string.IsNullOrWhiteSpace(file.DepotFile))
             && !string.IsNullOrWhiteSpace(changeDetailsViewModel.ChangeNumber);
 
-        MenuItem item = new()
-        {
-            Header = "Open diff in new tab",
-            Icon = ToMenuIcon("AppIcon.Action.OpenInNewTab"),
-            IsEnabled = canRun
-        };
-
-        item.Click += async (_, _) => await SafeRun(async () =>
-        {
-            if (!canRun)
+        AddAsyncMenuItem(
+            flyout,
+            "Open diff in new tab",
+            ToMenuIcon("AppIcon.Action.OpenInNewTab"),
+            canRun,
+            async () =>
             {
-                return;
-            }
+                if (!canRun)
+                {
+                    return;
+                }
 
-            DescribeFile file = describedFiles[0];
-            await CommandRelay.OpenDiffRequestInNewTabAsync(Models.DiffRequest.ForSubmittedChange(file.DepotFile, changeDetailsViewModel.ChangeNumber));
-        });
-
-        flyout.Items.Add(item);
+                DescribeFile file = describedFiles[0];
+                await CommandRelay.OpenDiffRequestInNewTabAsync(Models.DiffRequest.ForSubmittedChange(file.DepotFile, changeDetailsViewModel.ChangeNumber));
+            });
     }
 
     private void AddDiffAgainstPreviousRevisionAction(
@@ -89,76 +83,64 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
             && !string.IsNullOrWhiteSpace(describedFiles[0].DepotFile)
             && !string.IsNullOrWhiteSpace(changeDetailsViewModel.ChangeNumber);
 
-        MenuItem item = new()
-        {
-            Header = "Diff against previous",
-            Icon = ToMenuIcon("AppIcon.Action.Diff"),
-            IsEnabled = canRun
-        };
-
-        item.Click += async (_, _) => await SafeRun(async () =>
-        {
-            if (!canRun)
+        AddAsyncMenuItem(
+            flyout,
+            "Diff against previous",
+            ToMenuIcon("AppIcon.Action.Diff"),
+            canRun,
+            async () =>
             {
-                return;
-            }
+                if (!canRun)
+                {
+                    return;
+                }
 
-            await RunForEachAsync(
-                describedFiles,
-                file => CommandRelay.ShowDiffRequestAsync(Models.DiffRequest.ForSubmittedChange(file.DepotFile, changeDetailsViewModel.ChangeNumber)));
-        });
-
-        flyout.Items.Add(item);
+                await RunForEachAsync(
+                    describedFiles,
+                    file => CommandRelay.ShowDiffRequestAsync(Models.DiffRequest.ForSubmittedChange(file.DepotFile, changeDetailsViewModel.ChangeNumber)));
+            });
     }
 
     private void AddDiffAgainstWorkspaceRevisionAction(MenuFlyout flyout, IReadOnlyList<DescribeFile> describedFiles)
     {
         IReadOnlyList<string> revisionSpecs = BuildSubmittedRevisionSpecs(describedFiles);
         bool canRun = revisionSpecs.Count > 0;
-        MenuItem item = new()
-        {
-            Header = "Diff against workspace",
-            Icon = ToMenuIcon("AppIcon.Action.Diff"),
-            IsEnabled = canRun
-        };
-
-        item.Click += async (_, _) => await SafeRun(async () =>
-        {
-            if (!canRun)
+        AddAsyncMenuItem(
+            flyout,
+            "Diff against workspace",
+            ToMenuIcon("AppIcon.Action.Diff"),
+            canRun,
+            async () =>
             {
-                return;
-            }
+                if (!canRun)
+                {
+                    return;
+                }
 
-            await RunForEachAsync(revisionSpecs, CommandRelay.DiffAgainstWorkspaceAsync);
-        });
-
-        flyout.Items.Add(item);
+                await RunForEachAsync(revisionSpecs, CommandRelay.DiffAgainstWorkspaceAsync);
+            });
     }
 
     private void AddDiffAgainstLatestSubmittedRevisionAction(MenuFlyout flyout, IReadOnlyList<DescribeFile> describedFiles)
     {
         IReadOnlyList<(DescribeFile File, string RevisionSpec)> revisionSpecs = BuildSubmittedRevisionSpecPairs(describedFiles);
         bool canRun = revisionSpecs.Count > 0;
-        MenuItem item = new()
-        {
-            Header = "Diff against latest revision",
-            Icon = ToMenuIcon("AppIcon.Action.Diff"),
-            IsEnabled = canRun
-        };
-
-        item.Click += async (_, _) => await SafeRun(async () =>
-        {
-            if (!canRun)
+        AddAsyncMenuItem(
+            flyout,
+            "Diff against latest revision",
+            ToMenuIcon("AppIcon.Action.Diff"),
+            canRun,
+            async () =>
             {
-                return;
-            }
+                if (!canRun)
+                {
+                    return;
+                }
 
-            await RunForEachAsync(
-                revisionSpecs,
-                pair => CommandRelay.ShowExplicitDiffAsync(pair.RevisionSpec, $"{pair.File.DepotFile}#head"));
-        });
-
-        flyout.Items.Add(item);
+                await RunForEachAsync(
+                    revisionSpecs,
+                    pair => CommandRelay.ShowExplicitDiffAsync(pair.RevisionSpec, $"{pair.File.DepotFile}#head"));
+            });
     }
 
     private static IReadOnlyList<string> BuildSubmittedRevisionSpecs(IReadOnlyList<DescribeFile> describedFiles) =>

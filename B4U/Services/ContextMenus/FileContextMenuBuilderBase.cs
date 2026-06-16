@@ -1,10 +1,10 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using B4U.Perforce.Models;
 using B4U.Services.Base;
-using System.Collections.Generic;
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace B4U.Services.ContextMenus;
 
@@ -110,6 +110,13 @@ internal abstract class FileContextMenuBuilderBase
         });
     }
 
+    protected void AddShowInActions(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
+    {
+        AddShowInNavigatorAction(flyout, depotFiles);
+        AddShowInHistoryAction(flyout, depotFiles);
+        AddShowInRevisionGraphAction(flyout, depotFiles);
+    }
+
     protected void AddBlameAction(
         MenuFlyout flyout,
         IReadOnlyList<string> depotFiles,
@@ -154,6 +161,31 @@ internal abstract class FileContextMenuBuilderBase
                     await NotificationService.NotifyWarning("No local paths found for the selected files.", "Copy Local Paths");
                 }
             });
+    }
+
+    protected void AddDiffEachDepotFileAction(
+        MenuFlyout flyout,
+        string header,
+        IReadOnlyList<string> depotFiles,
+        Func<string, Task> action)
+    {
+        AddAsyncMenuItem(flyout, header, ToMenuIcon("AppIcon.Action.Diff"), depotFiles.Count >= 1, async () =>
+        {
+            await RunForEachAsync(depotFiles, action);
+        });
+    }
+
+    protected void AddTagWithLabelForDepotPathsAction(
+        MenuFlyout flyout,
+        IReadOnlyList<string> depotFiles,
+        bool workspaceRevisions)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            "Tag with Label...",
+            ToMenuIcon("AppIcon.Tool.Labels"),
+            depotFiles.Count > 0,
+            async () => await CommandRelay.ShowTagWithLabelForDepotPathsAsync(depotFiles, workspaceRevisions));
     }
 
     protected static async Task RunForEachAsync<TValue>(

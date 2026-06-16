@@ -19,9 +19,7 @@ internal sealed class ShelvedFilesContextMenuBuilder : FileContextMenuBuilderBas
     {
         AddOpenAction(flyout, depotFiles, isLocal: false);
         AddSeparator(flyout);
-        AddShowInNavigatorAction(flyout, depotFiles);
-        AddShowInHistoryAction(flyout, depotFiles);
-        AddShowInRevisionGraphAction(flyout, depotFiles);
+        AddShowInActions(flyout, depotFiles);
         AddHeadRevisionBlameAction(flyout, depotFiles);
         AddSeparator(flyout);
         AddDiffAgainstWorkspaceFileAction(flyout, fileItems);
@@ -68,10 +66,11 @@ internal sealed class ShelvedFilesContextMenuBuilder : FileContextMenuBuilderBas
 
     private void AddDiffAgainstLatestRevisionAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
     {
-        AddAsyncMenuItem(flyout, "Diff against latest", ToMenuIcon("AppIcon.Action.Diff"), depotFiles.Count >= 1, async () =>
-        {
-            await RunForEachAsync(depotFiles, depotFile => CommandRelay.DiffShelvedFileAgainstHeadRevisionAsync(depotFile));
-        });
+        AddDiffEachDepotFileAction(
+            flyout,
+            "Diff against latest",
+            depotFiles,
+            depotFile => CommandRelay.DiffShelvedFileAgainstHeadRevisionAsync(depotFile));
     }
 
     private void AddDeleteShelvedAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)

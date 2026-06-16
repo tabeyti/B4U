@@ -20,9 +20,7 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
     {
         AddOpenAction(flyout, depotFiles, isLocal: true);
         AddSeparator(flyout);
-        AddShowInNavigatorAction(flyout, depotFiles);
-        AddShowInHistoryAction(flyout, depotFiles);
-        AddShowInRevisionGraphAction(flyout, depotFiles);
+        AddShowInActions(flyout, depotFiles);
         AddBlameAction(flyout, depotFiles);
         AddSeparator(flyout);
         AddDiffAgainstHaveRevisionAction(flyout, fileItems);
@@ -30,7 +28,7 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
         AddDiffAgainstLatestRevisionAction(flyout, depotFiles);
         AddSeparator(flyout);
         AddResolveAction(flyout, fileItems);
-        AddTagWithLabelAction(flyout, depotFiles);
+        AddTagWithLabelForDepotPathsAction(flyout, depotFiles, workspaceRevisions: true);
         AddMoveToAnotherChangelistAction(flyout, fileItems, depotFiles);
         AddSubmitAction(flyout, fileItems);
         AddRevertAction(flyout, depotFiles);
@@ -135,7 +133,6 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
             foregroundResourceKey: "AppBrush.Danger");
     }
 
-    // TODO: Needs to be updated to use the helper
     private void AddResolveAction(MenuFlyout flyout, IReadOnlyList<PendingFileViewModel> fileItems)
     {
         List<PendingFileViewModel> unresolvedItems = fileItems.Where(file => file.IsUnresolved).ToList();
@@ -143,31 +140,29 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
         IReadOnlyList<string> depotFiles = unresolvedItems.Select(file => file.DepotFile).Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(System.StringComparer.OrdinalIgnoreCase).ToList();
         string? changeId = unresolvedItems.Select(file => file.Change).FirstOrDefault(id => !string.IsNullOrWhiteSpace(id));
 
-        MenuItem item = new()
-        {
-            Header = depotFiles.Count > 1 ? $"Resolve {depotFiles.Count} files" : "Resolve...",
-            Icon = ToMenuIcon("AppIcon.Action.Resolve"),
-            IsEnabled = canResolve
-        };
-
-        item.Click += async (_, _) => await SafeRun(async () =>
-        {
-            if (depotFiles.Count == 0)
+        AddAsyncMenuItem(
+            flyout,
+            depotFiles.Count > 1 ? $"Resolve {depotFiles.Count} files" : "Resolve...",
+            ToMenuIcon("AppIcon.Action.Resolve"),
+            canResolve,
+            async () =>
             {
-                return;
-            }
+                if (depotFiles.Count == 0)
+                {
+                    return;
+                }
 
-            await CommandRelay.ShowResolveToolForFilesAsync(depotFiles, changeId);
-        });
-        flyout.Items.Add(item);
+                await CommandRelay.ShowResolveToolForFilesAsync(depotFiles, changeId);
+            });
     }
 
     private void AddDiffAgainstShelvedAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
     {
-        AddAsyncMenuItem(flyout, "Diff against shelved", ToMenuIcon("AppIcon.Action.Diff"), depotFiles.Count >= 1, async () =>
-        {
-            await RunForEachAsync(depotFiles, depotFile => CommandRelay.DiffOpenedFileAgainstShelvedAsync(depotFile));
-        });
+        AddDiffEachDepotFileAction(
+            flyout,
+            "Diff against shelved",
+            depotFiles,
+            depotFile => CommandRelay.DiffOpenedFileAgainstShelvedAsync(depotFile));
     }
 
     private void AddDiffAgainstHaveRevisionAction(MenuFlyout flyout, IReadOnlyList<PendingFileViewModel> fileItems)
@@ -180,19 +175,10 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
 
     private void AddDiffAgainstLatestRevisionAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
     {
-        AddAsyncMenuItem(flyout, "Diff against latest", ToMenuIcon("AppIcon.Action.Diff"), depotFiles.Count >= 1, async () =>
-        {
-            await RunForEachAsync(depotFiles, depotFile => CommandRelay.DiffAgainstLatestRevisionAsync(depotFile));
-        });
-    }
-
-    private void AddTagWithLabelAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)
-    {
-        AddAsyncMenuItem(
+        AddDiffEachDepotFileAction(
             flyout,
-            "Tag with Label...",
-            ToMenuIcon("AppIcon.Tool.Labels"),
-            depotFiles.Count > 0,
-            async () => await CommandRelay.ShowTagWithLabelForDepotPathsAsync(depotFiles, workspaceRevisions: true));
+            "Diff against latest",
+            depotFiles,
+            depotFile => CommandRelay.DiffAgainstLatestRevisionAsync(depotFile));
     }
 }

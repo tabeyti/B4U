@@ -18,9 +18,7 @@ internal sealed class LabelFilesContextMenuBuilder : FileContextMenuBuilderBase
 
     public void Build(MenuFlyout flyout, IReadOnlyList<FilesFileRecord> files, IReadOnlyList<string> depotFiles)
     {
-        AddShowInNavigatorAction(flyout, depotFiles);
-        AddShowInHistoryAction(flyout, depotFiles);
-        AddShowInRevisionGraphAction(flyout, depotFiles);
+        AddShowInActions(flyout, depotFiles);
         AddDiffAgainstWorkspaceAction(flyout, files);
         AddCopyDepotPathsAction(flyout, depotFiles);
         AddCopyRevisionSpecsAction(flyout, files);
