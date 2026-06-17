@@ -40,7 +40,7 @@ Known current limits:
 
 Large revision sets exposed a UI-side projection bottleneck: the revision graph tool was mutating the bound `LaneGraphModel` one item at a time, which caused the Gantt lane graph control to reload its full visual tree for each lane, node, and edge addition. Selection from the left revision list also rebuilt the graph projection even when `Related only` was disabled.
 
-The revision graph ViewModel now builds node and edge snapshots, projects a fresh unbound `LaneGraphModel`, and swaps it into the view once per graph refresh. Selection uses precomputed node-to-edge adjacency and skips graph projection rebuilds unless `Related only` filtering requires visible graph contents to change. The graph control selection binding was removed from the revision graph view so list selection no longer forces a full lane graph reload.
+The revision graph ViewModel now builds node and edge snapshots, projects a fresh unbound `LaneGraphModel`, and swaps it into the view once per graph refresh. Selection uses precomputed node-to-edge adjacency and skips graph projection rebuilds unless `Related only` filtering requires visible graph contents to change. The graph binds only the lightweight selected lane node, so list selection can focus the matching graph node without rebuilding the lane graph.
 
 ## Integration Edge Update (2026-06-10)
 

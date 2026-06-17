@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using B4U.ViewModels.Tools;
 using ReactiveUI.Avalonia;
 using Serilog;
@@ -18,6 +19,7 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
     private int _pendingLaneGraphLayoutNodes;
     private int _pendingLaneGraphLayoutEdges;
     private int _pendingLaneGraphLayoutLanes;
+    private bool _pendingSelectedNodeScroll;
 
     public RevisionGraphToolView()
     {
@@ -44,21 +46,31 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(RevisionGraphToolViewModel.LaneGraphModel) || ViewModel is null)
+        if (ViewModel is null)
         {
             return;
         }
 
-        LaneGraphModel model = ViewModel.LaneGraphModel;
-        _pendingLaneGraphLayoutWatch = Stopwatch.StartNew();
-        _pendingLaneGraphLayoutNodes = model.Nodes.Count;
-        _pendingLaneGraphLayoutEdges = model.Edges.Count;
-        _pendingLaneGraphLayoutLanes = model.Lanes.Count;
-        _logger.Information(
-            "RevisionGraphPerf ViewModelAssigned LaneGraph Lanes={LaneCount} Nodes={NodeCount} Edges={EdgeCount}",
-            _pendingLaneGraphLayoutLanes,
-            _pendingLaneGraphLayoutNodes,
-            _pendingLaneGraphLayoutEdges);
+        if (e.PropertyName == nameof(RevisionGraphToolViewModel.LaneGraphModel))
+        {
+            LaneGraphModel model = ViewModel.LaneGraphModel;
+            _pendingLaneGraphLayoutWatch = Stopwatch.StartNew();
+            _pendingLaneGraphLayoutNodes = model.Nodes.Count;
+            _pendingLaneGraphLayoutEdges = model.Edges.Count;
+            _pendingLaneGraphLayoutLanes = model.Lanes.Count;
+            _logger.Information(
+                "RevisionGraphPerf ViewModelAssigned LaneGraph Lanes={LaneCount} Nodes={NodeCount} Edges={EdgeCount}",
+                _pendingLaneGraphLayoutLanes,
+                _pendingLaneGraphLayoutNodes,
+                _pendingLaneGraphLayoutEdges);
+            QueueSelectedNodeScroll();
+            return;
+        }
+
+        if (e.PropertyName == nameof(RevisionGraphToolViewModel.SelectedLaneNode))
+        {
+            QueueSelectedNodeScroll();
+        }
     }
 
     private void OnRevisionLaneGraphLayoutUpdated(object? sender, EventArgs e)
@@ -76,6 +88,7 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
             _pendingLaneGraphLayoutEdges,
             _pendingLaneGraphLayoutWatch.Elapsed.TotalMilliseconds);
         _pendingLaneGraphLayoutWatch = null;
+        TryBringSelectedLaneNodeIntoView();
     }
 
     private void OnRevisionLaneGraphReloadDiagnostics(object? sender, LaneGraphReloadDiagnosticsEventArgs e)
@@ -105,10 +118,24 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
 
     private void OnBringSelectedIntoViewClick(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel?.SelectedLaneNode != null)
+        QueueSelectedNodeScroll();
+    }
+
+    private void QueueSelectedNodeScroll()
+    {
+        _pendingSelectedNodeScroll = true;
+        Dispatcher.UIThread.Post(TryBringSelectedLaneNodeIntoView, DispatcherPriority.Loaded);
+    }
+
+    private void TryBringSelectedLaneNodeIntoView()
+    {
+        if (!_pendingSelectedNodeScroll || ViewModel?.SelectedLaneNode is not { } selectedLaneNode)
         {
-            RevisionLaneGraph.BringNodeIntoView(ViewModel.SelectedLaneNode);
+            return;
         }
+
+        RevisionLaneGraph.BringNodeIntoView(selectedLaneNode);
+        _pendingSelectedNodeScroll = false;
     }
 
     private void OnZoomInClick(object? sender, RoutedEventArgs e)

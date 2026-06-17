@@ -151,18 +151,36 @@
                              ItemsSource="{Binding Nodes}"
                              SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
                              BorderThickness="0">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment"
+                                        Value="Stretch" />
+                            </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vmt:RevisionGraphNodeViewModel">
-                                <Grid RowDefinitions="Auto,Auto,Auto"
+                                <Grid RowDefinitions="Auto,Auto,Auto,Auto"
                                       Margin="{DynamicResource AppVar.Thickness.ExtraTight}">
-                                    <TextBlock Text="{Binding RevisionSpec}"
-                                               FontWeight="SemiBold" />
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding FileName}"
+                                                   FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding RevisionListTitle}"
+                                                   Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                                    </Grid>
                                     <TextBlock Grid.Row="1"
-                                               Text="{Binding DepotFile}"
+                                               Text="{Binding RevisionListMeta}"
                                                TextTrimming="CharacterEllipsis"
                                                Foreground="{DynamicResource AppBrush.Text.Secondary}" />
                                     <TextBlock Grid.Row="2"
-                                               Text="{Binding Action}"
+                                               Text="{Binding DescriptionFirstLine}"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource AppBrush.Text.Tertiary}" />
+                                    <TextBlock Grid.Row="3"
+                                               Text="{Binding DirectoryPath}"
                                                TextTrimming="CharacterEllipsis"
                                                Foreground="{DynamicResource AppBrush.Text.Tertiary}" />
                                 </Grid>
@@ -183,9 +201,10 @@
                 <gantt:LaneGraphControl x:Name="RevisionLaneGraph"
                                         Model="{Binding LaneGraphModel}"
                                         ColumnAxis="{Binding LaneGraphModel.ColumnAxis}"
+                                        SelectedNode="{Binding SelectedLaneNode, Mode=TwoWay}"
                                         NodePointerReleased="OnLaneGraphNodePointerReleased"
                                         NodeContextRequested="OnLaneGraphNodeContextRequested"
-                                        SelectedNodeBorderBrush="Yellow"
+                                        SelectedNodeBorderBrush="{DynamicResource AppBrush.Accent.Primary}"
                                         SelectedNodeBorderThickness="5"
                                         HeaderHeight="32"
                                         LaneHeight="34"

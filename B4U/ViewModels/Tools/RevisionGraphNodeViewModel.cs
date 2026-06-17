@@ -35,6 +35,10 @@ public sealed partial class RevisionGraphNodeViewModel : ViewModelBase
 
     public string DepotFile => Node.DepotFile;
 
+    public string FileName => GetDepotFileName(Node.DepotFile);
+
+    public string DirectoryPath => GetDepotDirectoryPath(Node.DepotFile);
+
     public long Revision => Node.Revision;
 
     public long Change => Node.Change;
@@ -48,6 +52,24 @@ public sealed partial class RevisionGraphNodeViewModel : ViewModelBase
     public string Description => Node.Description;
 
     public string RevisionSpec => $"{Node.DepotFile}#{Node.Revision}";
+
+    public string RevisionListTitle => Change > 0
+        ? $"#{Revision} in CL {Change}"
+        : $"#{Revision}";
+
+    public string RevisionListMeta
+    {
+        get
+        {
+            string submittedAt = SubmittedAtText;
+            if (string.IsNullOrWhiteSpace(User))
+            {
+                return $"{Action}  {submittedAt}";
+            }
+
+            return $"{Action} by {User}  {submittedAt}";
+        }
+    }
 
     public string? PreviousRevisionSpec { get; }
 
@@ -67,6 +89,32 @@ public sealed partial class RevisionGraphNodeViewModel : ViewModelBase
             int newlineIndex = Node.Description.IndexOf('\n');
             return newlineIndex < 0 ? Node.Description : Node.Description[..newlineIndex];
         }
+    }
+
+    private static string GetDepotFileName(string depotFile)
+    {
+        if (string.IsNullOrWhiteSpace(depotFile))
+        {
+            return string.Empty;
+        }
+
+        int separatorIndex = depotFile.LastIndexOf('/');
+        return separatorIndex >= 0 && separatorIndex + 1 < depotFile.Length
+            ? depotFile[(separatorIndex + 1)..]
+            : depotFile;
+    }
+
+    private static string GetDepotDirectoryPath(string depotFile)
+    {
+        if (string.IsNullOrWhiteSpace(depotFile))
+        {
+            return string.Empty;
+        }
+
+        int separatorIndex = depotFile.LastIndexOf('/');
+        return separatorIndex > 0
+            ? depotFile[..separatorIndex]
+            : string.Empty;
     }
 
 }

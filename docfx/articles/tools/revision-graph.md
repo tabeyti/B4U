@@ -18,7 +18,7 @@ Revision Graph gives you a timeline-oriented view of file revisions and integrat
 
 | Area | Purpose |
 |------|---------|
-| Revision list | Ordered revisions that drive selection and timeline focus |
+| Revision list | Readable revision summaries that drive selection and timeline focus |
 | Lane graph | Branch lanes with revisions positioned by changelist or revision column |
 | Selection details | Metadata for the selected revision or relationship |
 | Timeline controls | Refresh, column scale, max-revision bound, visibility controls |
@@ -34,7 +34,7 @@ Revision Graph gives you a timeline-oriented view of file revisions and integrat
 
 ### Inspect A Revision In Detail
 
-1. Select a revision row or timeline bar.
+1. Select a revision row or timeline bar. Row selection focuses the matching timeline node.
 2. Open the related changelist or show the file in History.
 3. Use diff/blame actions for deeper inspection.
 
