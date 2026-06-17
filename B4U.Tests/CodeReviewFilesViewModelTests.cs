@@ -250,7 +250,7 @@ public sealed class CodeReviewFilesViewModelTests
         public Task<bool> UpdateTaskStateAsync(int commentId, CommentTaskState newState) =>
             Task.FromResult(false);
 
-        public Task<bool> ApproveReviewAsync(int reviewId) => Task.FromResult(false);
+        public Task<bool> ApproveReviewAsync(int reviewId, string? comment = null) => Task.FromResult(false);
         public Task<bool> RejectReviewAsync(int reviewId) => Task.FromResult(false);
         public Task<bool> RequestRevisionsAsync(int reviewId, string? comment = null) => Task.FromResult(false);
         public Task<bool> ArchiveReviewAsync(int reviewId) => Task.FromResult(false);

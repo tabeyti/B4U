@@ -439,6 +439,9 @@ public sealed class PerforceAuthenticationFunctionalTests
         public Task<CreateReviewDialogResult?> ShowCreateReviewDialogAsync(string changeId, string description, string workspace) =>
             throw new NotSupportedException();
 
+        public Task<ApproveReviewDialogResult?> ShowApproveReviewDialogAsync(int reviewId) =>
+            throw new NotSupportedException();
+
         public Task<SubmitConfirmationDialogResult?> ShowSubmitConfirmationDialogAsync(SubmitConfirmationRequest request) =>
             throw new NotSupportedException();
 

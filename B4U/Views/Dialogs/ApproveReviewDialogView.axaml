@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:dialogs="using:B4U.ViewModels.Dialogs"
+             x:Class="B4U.Views.Dialogs.ApproveReviewDialogView"
+             x:DataType="dialogs:ApproveReviewDialogViewModel"
+             d:DesignWidth="520"
+             d:DesignHeight="320"
+             mc:Ignorable="d">
+    <Border Padding="24" MinWidth="500">
+        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="18">
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
+                <Border Width="36"
+                        Height="36"
+                        CornerRadius="18"
+                        Background="{DynamicResource AppBrush.Success}">
+                    <i:Icon Value="{DynamicResource AppIcon.Action.ThumbUp}"
+                            FontSize="{DynamicResource AppVar.FontSize.H3}"
+                            Foreground="{DynamicResource AppBrush.Text.Inverse}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                </Border>
+                <StackPanel>
+                    <TextBlock Text="{Binding ReviewId, StringFormat='Approve review #{0}'}"
+                               FontSize="{DynamicResource AppVar.FontSize.H5}"
+                               FontWeight="SemiBold" />
+                    <TextBlock Text="Add an optional approval message."
+                               Classes="Secondary"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+
+            <TextBox Grid.Row="1"
+                     Text="{Binding Message}"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     MinHeight="120"
+                     MaxHeight="220"
+                     PlaceholderText="Approval message"
+                     VerticalContentAlignment="Top" />
+
+            <StackPanel Grid.Row="2"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="10">
+                <Button Content="Cancel"
+                        Command="{Binding CancelCommand}"
+                        IsEnabled="{Binding !IsWorking}"
+                        MinWidth="90"
+                        Theme="{DynamicResource SolidButton}"
+                        Classes="Secondary" />
+                <Button Content="Approve"
+                        Command="{Binding OKCommand}"
+                        IsEnabled="{Binding !IsWorking}"
+                        MinWidth="100"
+                        Theme="{DynamicResource SolidButton}"
+                        Classes="Success" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

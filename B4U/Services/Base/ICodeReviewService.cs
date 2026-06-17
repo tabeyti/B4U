@@ -116,7 +116,7 @@ public interface ICodeReviewService
     /// <summary>
     /// Approves a review. Requires <see cref="CodeReviewTransitions.CanApprove"/>.
     /// </summary>
-    Task<bool> ApproveReviewAsync(int reviewId);
+    Task<bool> ApproveReviewAsync(int reviewId, string? comment = null);
 
     /// <summary>
     /// Rejects a review. Requires <see cref="CodeReviewTransitions.CanReject"/>.

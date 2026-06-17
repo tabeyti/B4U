@@ -462,7 +462,7 @@ public class PendingPassiveRefreshTests
         public Task<B4U.Models.Swarm.SwarmReview?> CreateReviewAsync(string changeId, string description, List<string>? reviewers = null) => Task.FromResult<B4U.Models.Swarm.SwarmReview?>(null);
         public Task<B4U.Models.Swarm.SwarmReview?> UpdateReviewAsync(int reviewId, string changeId, string? description = null) => Task.FromResult<B4U.Models.Swarm.SwarmReview?>(null);
         public Task<bool> AddReviewersAsync(int reviewId, List<string> reviewers, bool required = false) => Task.FromResult(false);
-        public Task<bool> ApproveReviewAsync(int reviewId) => Task.FromResult(false);
+        public Task<bool> ApproveReviewAsync(int reviewId, string? comment = null) => Task.FromResult(false);
         public Task<bool> RejectReviewAsync(int reviewId) => Task.FromResult(false);
         public Task<bool> RequestRevisionsAsync(int reviewId, string comment) => Task.FromResult(false);
         public Task<bool> ArchiveReviewAsync(int reviewId) => Task.FromResult(false);

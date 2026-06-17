@@ -1213,6 +1213,28 @@ namespace B4U.Services
             }
         }
 
+        public async Task<ApproveReviewDialogResult?> ShowApproveReviewDialogAsync(int reviewId)
+        {
+            try
+            {
+                _logger.Debug("Showing approve review dialog for review {ReviewId}", reviewId);
+
+                var viewModel = new ApproveReviewDialogViewModel(_logger, _notificationService, reviewId);
+
+                return await ShowDialogWithResultAsync<ApproveReviewDialogView, ApproveReviewDialogViewModel, ApproveReviewDialogResult?>(
+                    viewModel,
+                    CreateDialogOptions("Approve Review", canResize: false),
+                    vm => new ApproveReviewDialogResult(
+                        Confirmed: true,
+                        Message: string.IsNullOrWhiteSpace(vm.Message) ? null : vm.Message.Trim())).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error showing approve review dialog");
+                return null;
+            }
+        }
+
         public async Task<B4U.Models.Onboarding.OnboardingCompletionResult?> ShowOnboardingDialogAsync(bool isStartup, int initialStepIndex = 0)
         {
             try

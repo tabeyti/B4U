@@ -47,7 +47,7 @@ Code Review provides an in-app Swarm review experience so you can browse reviews
 
 1. Open the target review.
 2. Verify files, activity, and discussion.
-3. Use review actions (for example approve or needs revision).
+3. Use review actions (for example approve or needs revision). Approve opens a message dialog first, then applies the approval when you confirm.
 
 ## B4U vs P4V
 

@@ -71,9 +71,9 @@ public interface ISwarmService
     Task<bool> AddReviewersAsync(int reviewId, List<string> reviewers, bool required = false);
     
     /// <summary>
-    /// Approves a review
+    /// Approves a review.
     /// </summary>
-    Task<bool> ApproveReviewAsync(int reviewId);
+    Task<bool> ApproveReviewAsync(int reviewId, string? comment = null);
     
     /// <summary>
     /// Rejects a review

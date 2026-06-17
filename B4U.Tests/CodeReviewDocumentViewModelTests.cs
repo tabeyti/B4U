@@ -4,6 +4,7 @@ using System.Reflection;
 using B4U.Models.CodeReview;
 using B4U.Services.Base;
 using B4U.Tests.Stubs;
+using B4U.ViewModels.Dialogs;
 using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.CodeReview;
 using ReactiveUI;
@@ -52,7 +53,8 @@ public sealed class CodeReviewDocumentViewModelTests
             new StubCodeReviewService(),
             new CodeReviewStubSwarmService(),
             new StubDiffCoordinatorService(),
-            new StubDiffToolProvider())
+            new StubDiffToolProvider(),
+            new StubApproveReviewDialogService())
         {
             IsLivePreview = true
         };
@@ -368,7 +370,8 @@ public sealed class CodeReviewDocumentViewModelTests
             new StubCodeReviewService(),
             new CodeReviewStubSwarmService(),
             new StubDiffCoordinatorService(),
-            diffToolProvider);
+            diffToolProvider,
+            new StubApproveReviewDialogService());
 
         vm.ReviewId = 101;
         var depotPath = "//depot/main/test.txt";
@@ -409,7 +412,8 @@ public sealed class CodeReviewDocumentViewModelTests
             new StubCodeReviewService(),
             new CodeReviewStubSwarmService(),
             new StubDiffCoordinatorService(),
-            new StubDiffToolProvider());
+            new StubDiffToolProvider(),
+            new StubApproveReviewDialogService());
     }
 
     private static CodeReviewDocumentViewModel CreateViewModelWithDetail(
@@ -479,7 +483,7 @@ public sealed class CodeReviewDocumentViewModelTests
         public Task<bool> UpdateTaskStateAsync(int commentId, CommentTaskState newState) =>
             Task.FromResult(false);
 
-        public Task<bool> ApproveReviewAsync(int reviewId) => Task.FromResult(false);
+        public Task<bool> ApproveReviewAsync(int reviewId, string? comment = null) => Task.FromResult(false);
         public Task<bool> RejectReviewAsync(int reviewId) => Task.FromResult(false);
         public Task<bool> RequestRevisionsAsync(int reviewId, string? comment = null) => Task.FromResult(false);
         public Task<bool> ArchiveReviewAsync(int reviewId) => Task.FromResult(false);
@@ -507,6 +511,12 @@ public sealed class CodeReviewDocumentViewModelTests
         public Task ShowWorkspaceDiffAgainstSpecAsync(string depotSpec, bool openInNewWindow = false) => Task.CompletedTask;
         public Task DiffAgainstLatestRevisionAsync(string depotFile, bool openInNewWindow = false) => Task.CompletedTask;
         public void InvalidateDiffsForFiles(IReadOnlyList<string> depotFiles) { }
+    }
+
+    private sealed class StubApproveReviewDialogService : IApproveReviewDialogService
+    {
+        public Task<ApproveReviewDialogResult?> ShowApproveReviewDialogAsync(int reviewId) =>
+            Task.FromResult<ApproveReviewDialogResult?>(new ApproveReviewDialogResult(true, null));
     }
 
     private sealed class StubDiffToolProvider : IDiffToolProvider

@@ -28,6 +28,7 @@ public partial class CodeReviewDocumentViewModel : Document
     private readonly IDiffCoordinatorService _diffCoordinator;
     private readonly IDiffToolProvider _diffToolProvider;
     private readonly IToolNavigationService _toolNavigationService;
+    private readonly IApproveReviewDialogService _approveReviewDialogService;
 
     [Reactive] private int _reviewId;
     [Reactive] private CodeReviewDetail? _reviewDetail;
@@ -100,6 +101,7 @@ public partial class CodeReviewDocumentViewModel : Document
         ISwarmService swarmService,
         IDiffCoordinatorService diffCoordinator,
         IDiffToolProvider diffToolProvider,
+        IApproveReviewDialogService approveReviewDialogService,
         IToolNavigationService? toolNavigationService = null)
     {
         _logger = logger;
@@ -107,6 +109,7 @@ public partial class CodeReviewDocumentViewModel : Document
         _swarmService = swarmService;
         _diffCoordinator = diffCoordinator;
         _diffToolProvider = diffToolProvider;
+        _approveReviewDialogService = approveReviewDialogService;
         _toolNavigationService = toolNavigationService ?? NoOpToolNavigationService.Instance;
 
         FilesVm = new CodeReviewFilesViewModel(logger, codeReviewService);
@@ -279,8 +282,15 @@ public partial class CodeReviewDocumentViewModel : Document
     [ReactiveCommand]
     private async Task ApproveAsync()
     {
+        B4U.ViewModels.Dialogs.ApproveReviewDialogResult? result =
+            await _approveReviewDialogService.ShowApproveReviewDialogAsync(ReviewId);
+        if (result?.Confirmed != true)
+        {
+            return;
+        }
+
         await ExecuteReviewActionAsync("Approve",
-            () => _codeReviewService.ApproveReviewAsync(ReviewId));
+            () => _codeReviewService.ApproveReviewAsync(ReviewId, result.Message));
     }
 
     [ReactiveCommand]
@@ -681,4 +691,5 @@ public partial class CodeReviewDocumentViewModel : Document
         public Task ShowInSwarmAsync(string depotPath) => Task.CompletedTask;
         public Task OpenReviewAsync(int reviewId) => Task.CompletedTask;
     }
+
 }

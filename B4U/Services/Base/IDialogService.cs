@@ -6,10 +6,21 @@ using Ursa.Controls;
 namespace B4U.Services.Base
 {
     /// <summary>
+    /// Shows the approval message dialog for Swarm reviews.
+    /// </summary>
+    public interface IApproveReviewDialogService
+    {
+        /// <summary>
+        /// Shows the approval message dialog before approving a Swarm review.
+        /// </summary>
+        Task<B4U.ViewModels.Dialogs.ApproveReviewDialogResult?> ShowApproveReviewDialogAsync(int reviewId);
+    }
+
+    /// <summary>
     /// Service for managing application dialogs using Ursa's dialog system.
     /// Provides both window dialogs and overlay dialogs with consistent patterns.
     /// </summary>
-    public interface IDialogService
+    public interface IDialogService : IApproveReviewDialogService
     {
         #region Window Dialogs
         

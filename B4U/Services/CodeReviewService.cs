@@ -326,9 +326,9 @@ public sealed class CodeReviewService : ICodeReviewService
     // Review state actions (Milestone 6)
     // ──────────────────────────────────────────────────────────────
 
-    public async Task<bool> ApproveReviewAsync(int reviewId)
+    public async Task<bool> ApproveReviewAsync(int reviewId, string? comment = null)
     {
-        return await _swarmService.ApproveReviewAsync(reviewId).ConfigureAwait(false);
+        return await _swarmService.ApproveReviewAsync(reviewId, comment).ConfigureAwait(false);
     }
 
     public async Task<bool> RejectReviewAsync(int reviewId)

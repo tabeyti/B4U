@@ -30,6 +30,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
     private readonly IDiffToolProvider _diffToolProvider;
     private readonly IToolNavigationService _toolNavigationService;
     private readonly IUserCacheService _userCacheService;
+    private readonly IDialogService _dialogService;
 
     private int? _pendingReviewId;
     private CodeReviewListingViewModel? _listingDocument;
@@ -41,7 +42,8 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
         IDiffCoordinatorService diffCoordinator,
         IDiffToolProvider diffToolProvider,
         IUserCacheService userCacheService,
-        IToolNavigationService toolNavigationService)
+        IToolNavigationService toolNavigationService,
+        IDialogService dialogService)
     {
         _logger = logger;
         _codeReviewService = codeReviewService;
@@ -50,6 +52,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
         _diffCoordinator = diffCoordinator;
         _diffToolProvider = diffToolProvider;
         _toolNavigationService = toolNavigationService;
+        _dialogService = dialogService;
 
         Id = "CodeReview";
         IconKey = AppIconKeys.ToolCodeReview;
@@ -215,6 +218,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
             _swarmService,
             _diffCoordinator,
             _diffToolProvider,
+            _dialogService,
             _toolNavigationService)
         {
             Id = $"CodeReviewDocument-{Guid.NewGuid():N}",

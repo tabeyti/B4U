@@ -392,8 +392,8 @@ public class SwarmService : ISwarmService
         }
     }
     
-    public Task<bool> ApproveReviewAsync(int reviewId) =>    
-        UpdateReviewStateAsync(reviewId, "approved");
+    public Task<bool> ApproveReviewAsync(int reviewId, string? comment = null) =>
+        UpdateReviewStateAsync(reviewId, "approved", comment);
     
     public Task<bool> RejectReviewAsync(int reviewId) =>
         UpdateReviewStateAsync(reviewId, "rejected");
