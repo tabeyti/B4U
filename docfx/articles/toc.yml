@@ -20,6 +20,8 @@
     href: tools/pending.md
   - name: History
     href: tools/history.md
+  - name: Time-lapse
+    href: tools/time-lapse.md
   - name: Diff
     href: tools/diff.md
   - name: Blame
@@ -146,3 +148,5 @@
   items:
   - name: Runtime Connection Switching
     href: planning/runtime-connection-switching-plan.md
+  - name: Time-lapse Tool
+    href: planning/time-lapse-tool.md

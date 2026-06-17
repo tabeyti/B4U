@@ -13,6 +13,25 @@ namespace B4U.Perforce;
 public static partial class PerforceServiceExtensions
 {
     /// <summary>
+    /// Runs the annotate shape used by the Time-lapse tool and returns raw line records.
+    /// </summary>
+    public static async Task<IReadOnlyList<AnnotateLineRecord>> TimeLapseAnnotateAsync(
+        this PerforceService svc,
+        string fileSpec,
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(TimeLapseAnnotateAsync));
+
+        if (string.IsNullOrWhiteSpace(fileSpec))
+        {
+            return [];
+        }
+
+        string? output = await svc.RunAsync("annotate", ["-a", "-q", "-t", "-c", "-dl", fileSpec]).ConfigureAwait(false);
+        return ParseAnnotateRecords(output ?? string.Empty, svc.SerializerOptions);
+    }
+
+    /// <summary>
     /// Runs p4 annotate and returns normalized blame lines for one file or revision spec.
     /// </summary>
     public static async Task<BlameFile> AnnotateAsync(

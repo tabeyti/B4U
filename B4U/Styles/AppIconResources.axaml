@@ -36,6 +36,7 @@
     <x:String x:Key="AppIcon.Tool.CodeReview">mdi-monitor-eye</x:String>
     <x:String x:Key="AppIcon.Tool.MergeCopy">mdi-source-branch</x:String>
     <x:String x:Key="AppIcon.Tool.RevisionGraph">mdi-graph-outline</x:String>
+    <x:String x:Key="AppIcon.Tool.TimeLapse">mdi-timeline-clock-outline</x:String>
     <x:String x:Key="AppIcon.Tool.Default">mdi-tools</x:String>
     <x:String x:Key="AppIcon.Nav.Mode.Depot">mdi-database</x:String>
     <x:String x:Key="AppIcon.Nav.Mode.Depot.Stream">mdi-database-arrow-right</x:String>

@@ -22,6 +22,7 @@ public static class ToolRegistrations
         SplatRegistrations.RegisterLazySingleton<ISearchService, SearchService>();
         SplatRegistrations.RegisterLazySingleton<IRevisionGraphService, RevisionGraphService>();
         SplatRegistrations.RegisterLazySingleton<IRevisionGraphLayoutService, RevisionGraphLayoutService>();
+        SplatRegistrations.RegisterLazySingleton<ITimeLapseService, TimeLapseService>();
         SplatRegistrations.RegisterLazySingleton<IStreamGraphLayoutService, StreamGraphLayoutService>();
         SplatRegistrations.RegisterLazySingleton<IUserCacheService, UserCacheService>();
         SplatRegistrations.RegisterLazySingleton<IUserAvatarService, UserAvatarService>();
@@ -49,6 +50,7 @@ public static class ToolRegistrations
             typeof(SearchToolViewModel));
         SplatRegistrations.RegisterLazySingleton<HistoryToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<RevisionGraphToolViewModel>();
+        SplatRegistrations.RegisterLazySingleton<TimeLapseToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<CommandLogViewModel>();
         SplatRegistrations.RegisterLazySingleton<UsersToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<StreamsToolViewModel>();
@@ -124,7 +126,8 @@ public static class ToolRegistrations
             Locator.Current.GetService<ChangeDetailsToolViewModel>()!,
             Locator.Current.GetService<CodeReviewToolViewModel>()!,
             Locator.Current.GetService<MergeCopyToolViewModel>()!,
-            Locator.Current.GetService<RevisionGraphToolViewModel>()!),
+            Locator.Current.GetService<RevisionGraphToolViewModel>()!,
+            Locator.Current.GetService<TimeLapseToolViewModel>()!),
             typeof(IToolCatalogService));
         Locator.CurrentMutable.RegisterLazySingleton(() => new DockFactory(
             Locator.Current.GetService<Serilog.ILogger>()!,

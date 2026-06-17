@@ -1,0 +1,244 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vmt="using:B4U.ViewModels.Tools"
+             xmlns:controls="using:B4U.Controls"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:u="https://irihi.tech/ursa"
+             mc:Ignorable="d"
+             d:DesignWidth="1200"
+             d:DesignHeight="720"
+             x:DataType="vmt:TimeLapseToolViewModel"
+             x:Class="B4U.Views.Tools.TimeLapseToolView">
+    <Grid RowDefinitions="Auto,1,Auto,*"
+          RowSpacing="0">
+        <Border Grid.Row="0"
+                Padding="{DynamicResource AppVar.Thickness.Tight}"
+                Background="{DynamicResource AppBrush.Surface.Subtle}"
+                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                BorderThickness="0,0,0,1">
+            <Grid RowDefinitions="Auto,Auto"
+                  RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                <TextBlock Text="{Binding CurrentPath}"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                <WrapPanel Grid.Row="1"
+                           Orientation="Horizontal"
+                           ItemSpacing="{DynamicResource AppVar.Spacing.Tight}"
+                           LineSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock Text="Mode:"
+                               VerticalAlignment="Center" />
+                    <ComboBox Classes="Small"
+                              MinWidth="150"
+                              ItemsSource="{Binding ModeOptions}"
+                              SelectedItem="{Binding Mode}" />
+                    <TextBlock Text="Content range:"
+                               VerticalAlignment="Center" />
+                    <NumericUpDown Classes="Small"
+                                   Minimum="0"
+                                   Maximum="50000"
+                                   Increment="1"
+                                   Value="{Binding ContentRangeStart}" />
+                    <TextBlock Text="to"
+                               VerticalAlignment="Center" />
+                    <NumericUpDown Classes="Small"
+                                   Minimum="0"
+                                   Maximum="50000"
+                                   Increment="1"
+                                   Value="{Binding ContentRangeEnd}" />
+                    <TextBlock Text="Scale:"
+                               VerticalAlignment="Center" />
+                    <ComboBox Classes="Small"
+                              MinWidth="130"
+                              ItemsSource="{Binding ScaleOptions}"
+                              SelectedItem="{Binding Scale}" />
+                    <TextBlock Text="Max:"
+                               VerticalAlignment="Center" />
+                    <NumericUpDown Classes="Small"
+                                   Minimum="1"
+                                   Maximum="5000"
+                                   Increment="50"
+                                   Value="{Binding MaxRevisions}" />
+                    <CheckBox VerticalAlignment="Center"
+                              Content="Users"
+                              IsChecked="{Binding ShowUserInformation}" />
+                    <CheckBox VerticalAlignment="Center"
+                              Content="Aging"
+                              IsChecked="{Binding ShowAging}" />
+                    <u:ToolBarSeparator />
+                    <Button Theme="{StaticResource BorderlessButton}"
+                            Classes="Small"
+                            Command="{Binding RefreshCommand}"
+                            ToolTip.Tip="Refresh">
+                        <i:Icon Value="{DynamicResource AppIcon.Refresh}"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                    </Button>
+                    <Button Theme="{StaticResource BorderlessButton}"
+                            Classes="Small"
+                            Command="{Binding OpenChangelistCommand}"
+                            ToolTip.Tip="Open changelist">
+                        <i:Icon Value="{DynamicResource AppIcon.Entity.Commit}"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                    </Button>
+                    <Button Theme="{StaticResource BorderlessButton}"
+                            Classes="Small"
+                            Command="{Binding DiffPreviousCommand}"
+                            ToolTip.Tip="Diff previous revision">
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Diff}"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                    </Button>
+                    <Button Theme="{StaticResource BorderlessButton}"
+                            Classes="Small"
+                            Command="{Binding BlameRevisionCommand}"
+                            ToolTip.Tip="Open blame for selected revision">
+                        <i:Icon Value="{DynamicResource AppIcon.Tool.Blame}"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                    </Button>
+                    <Button Theme="{StaticResource BorderlessButton}"
+                            Classes="Small"
+                            Command="{Binding CopyRevisionSpecCommand}"
+                            ToolTip.Tip="Copy revision spec">
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Copy}"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                    </Button>
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <ProgressBar Grid.Row="1"
+                     Height="1"
+                     IsIndeterminate="True"
+                     IsVisible="{Binding IsLoading}"
+                     HorizontalAlignment="Stretch" />
+
+        <Border Grid.Row="2"
+                Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
+                Background="{DynamicResource AppBrush.Surface.Base}"
+                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                BorderThickness="0,0,0,1">
+            <controls:TimeLapseRevisionRailControl Revisions="{Binding VisibleRevisions}"
+                                                   SelectedIndex="{Binding SelectedRevisionIndex, Mode=TwoWay}"
+                                                   Scale="{Binding Scale}"
+                                                   TrackBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                                   FillBrush="{DynamicResource AppBrush.Accent.Subtle}"
+                                                   SelectionBrush="{DynamicResource AppBrush.Accent.Primary}"
+                                                   TextBrush="{DynamicResource AppBrush.Text.Secondary}" />
+        </Border>
+
+        <Grid Grid.Row="3"
+              ColumnDefinitions="*,1,360">
+            <Border Grid.Column="0"
+                    Background="{DynamicResource AppBrush.Surface.Base}">
+                <controls:TimeLapseTextViewControl Lines="{Binding Lines}"
+                                                   SelectedLine="{Binding SelectedLine, Mode=TwoWay}"
+                                                   SelectedChange="{Binding SelectedChange}"
+                                                   ShowUserInfo="{Binding ShowUserInformation}"
+                                                   ShowAging="{Binding ShowAging}"
+                                                   BackgroundBrush="{DynamicResource AppBrush.Surface.Base}"
+                                                   TextBrush="{DynamicResource AppBrush.Text.Primary}"
+                                                   MutedTextBrush="{DynamicResource AppBrush.Text.Secondary}"
+                                                   SelectedLineBrush="{DynamicResource AppBrush.Accent.Subtle}"
+                                                   AgingOldBrush="{DynamicResource AppBrush.Info.Subtle}"
+                                                   AgingNewBrush="{DynamicResource AppBrush.Success.Subtle}" />
+            </Border>
+
+            <GridSplitter Grid.Column="1"
+                          ShowsPreview="True" />
+
+            <Border Grid.Column="2"
+                    Padding="{DynamicResource AppVar.Thickness.BaseTight}"
+                    Background="{DynamicResource AppBrush.Surface.Subtle}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                    BorderThickness="1,0,0,0">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto"
+                      RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock Grid.Row="0"
+                               Text="{Binding RevisionText}"
+                               FontSize="{DynamicResource AppVar.FontSize.H6}"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" />
+                    <controls:UserLinkControl Grid.Row="1"
+                                              Username="{Binding SelectedUser}"
+                                              AvatarSize="24"
+                                              FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                    <Grid Grid.Row="2"
+                          ColumnDefinitions="*,*"
+                          RowDefinitions="Auto,Auto,Auto"
+                          RowSpacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                        <TextBlock Grid.Row="0"
+                                   Grid.Column="0"
+                                   Text="Submitted"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <TextBlock Grid.Row="0"
+                                   Grid.Column="1"
+                                   Text="{Binding SubmittedText}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="0"
+                                   Text="Changelist"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <HyperlinkButton Grid.Row="1"
+                                         Grid.Column="1"
+                                         Command="{Binding OpenChangelistCommand}"
+                                         Padding="0"
+                                         HorizontalAlignment="Left"
+                                         Content="{Binding ChangelistText}" />
+                        <TextBlock Grid.Row="2"
+                                   Grid.Column="0"
+                                   Text="Workspace"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <TextBlock Grid.Row="2"
+                                   Grid.Column="1"
+                                   Text="{Binding SelectedClient}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <Grid Grid.Row="3"
+                          ColumnDefinitions="*,*"
+                          RowDefinitions="Auto,Auto,Auto"
+                          RowSpacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                        <TextBlock Grid.Row="0"
+                                   Grid.Column="0"
+                                   Text="Action"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <TextBlock Grid.Row="0"
+                                   Grid.Column="1"
+                                   Text="{Binding SelectedAction}" />
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="0"
+                                   Text="File type"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="1"
+                                   Text="{Binding SelectedFileType}" />
+                        <TextBlock Grid.Row="2"
+                                   Grid.Column="0"
+                                   Text="File size"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <TextBlock Grid.Row="2"
+                                   Grid.Column="1"
+                                   Text="{Binding FileSizeText}" />
+                    </Grid>
+                    <TextBlock Grid.Row="4"
+                               Text="Description"
+                               FontWeight="SemiBold" />
+                    <ScrollViewer Grid.Row="5"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <md:MarkdownRenderer>
+                            <Interaction.Behaviors>
+                                <behav:MarkdownTextBehavior Text="{Binding DescriptionText}" />
+                            </Interaction.Behaviors>
+                        </md:MarkdownRenderer>
+                    </ScrollViewer>
+                    <TextBlock Grid.Row="6"
+                               Text="{Binding StatusText}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

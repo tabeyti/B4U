@@ -115,6 +115,7 @@ public static class AppIconKeys
     public const string ToolCodeReview = "AppIcon.Tool.CodeReview";
     public const string ToolMergeCopy = "AppIcon.Tool.MergeCopy";
     public const string ToolRevisionGraph = "AppIcon.Tool.RevisionGraph";
+    public const string ToolTimeLapse = "AppIcon.Tool.TimeLapse";
     public const string ToolDefault = "AppIcon.Tool.Default";
     public const string EntityFileOutline = "AppIcon.Entity.FileOutline";
     public const string EntityFolderOutline = "AppIcon.Entity.FolderOutline";

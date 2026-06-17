@@ -10,12 +10,13 @@ Tools are the main work surfaces in B4U. Each tool maps to a common Perforce wor
 | [Nav](nav.md) | Browse depot and workspace paths | Depot/workspace tree |
 | [Pending](pending.md) | Manage pending changelists, opened files, shelves | Pending tab |
 | [History](history.md) | View submitted history for folders and files | History/filelog views |
+| [Time-lapse](time-lapse.md) | Inspect line-level history across file revisions | Time-lapse view |
 | [Diff](diff.md) | Compare revisions and workspace content | Diff windows |
 | [Code Review](code-review.md) | Review Swarm reviews in-app | Swarm web review pages |
 | [Search](search.md) | Find changelists by ID/path/user/status/text | Changes/search filters |
 | [Resolve](resolve.md) | Resolve conflicts and merge decisions | Resolve workflow |
 | [Command Log](command-log.md) | Inspect Perforce and Swarm command traffic | Log pane |
-| [Blame](blame.md) | Line-level attribution | Time-lapse view |
+| [Blame](blame.md) | Focused line-level attribution | Annotate/blame view |
 | [Change Details](change-details.md) | Submitted changelist details | Changelist detail dialog |
 | [Workspaces](workspaces.md) | Workspace/client browsing and switching | Workspace management |
 | [Users](users.md) | User browsing and lookup | Users list |
