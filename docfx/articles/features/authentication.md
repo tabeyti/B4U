@@ -66,7 +66,7 @@ Manages the authentication flow and dialog coordination:
 Modern UI dialog with:
 - Username and Client context (read-only)
 - Masked password input
-- "Save password" checkbox (checked by default)
+- Optional password reveal toggle
 - Clear error messages if validation fails
 - Working indicator during authentication
 
@@ -110,7 +110,7 @@ var openedFiles = await _perforceService.OpenedAsync(changeId);
 - **Non-Blocking UI**: Password prompt doesn't block the UI thread
 - **Retry Logic**: Up to 3 retry attempts after successful authentication
 - **Single Prompt**: Only one password prompt shown for concurrent failures
-- **Connection Update**: Updates active connection password on success
+- **Ticket-Based Login**: Successful prompts create/refresh P4 tickets and clear stale stored passwords
 - **Startup Preflight**: Restored connections must pass `p4 login -s` before any tool startup queries run
 - **Ticket Retry**: Commands retried after login drop stale password values and use the newly-created ticket
 - **Transport Reset Recovery**: Native `TCP send failed`, `WSAECONNRESET`, and connection-reset failures discard the pooled connection before retrying, allowing the next attempt to surface normal expired-session handling.

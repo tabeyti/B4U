@@ -145,8 +145,7 @@ namespace B4U.Services
 
                 if (viewModel.DialogResult == true && !string.IsNullOrEmpty(viewModel.Password))
                 {
-                    _logger.Information("User provided password, attempting p4 login (SavePassword: {SavePassword})", 
-                        viewModel.SavePassword);
+                    _logger.Information("User provided password, attempting p4 login");
 
                     // Use proper p4 login to create ticket instead of passing password with every command
                     bool loginSuccess = await perforceService.LoginAsync(viewModel.Password);

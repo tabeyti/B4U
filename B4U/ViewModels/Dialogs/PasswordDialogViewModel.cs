@@ -33,11 +33,6 @@ namespace B4U.ViewModels.Dialogs
         [Reactive] private string _password = string.Empty;
 
         /// <summary>
-        /// Whether to save the password to the connection.
-        /// </summary>
-        [Reactive] private bool _savePassword = true;
-
-        /// <summary>
         /// Validation error message to display.
         /// </summary>
         [Reactive] private string? _validationError;

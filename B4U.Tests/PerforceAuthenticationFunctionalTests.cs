@@ -353,7 +353,6 @@ public sealed class PerforceAuthenticationFunctionalTests
 
             PasswordPromptCount++;
             passwordDialog.Password = _password;
-            passwordDialog.SavePassword = false;
             passwordDialog.DialogResult = true;
             return Task.CompletedTask;
         }
