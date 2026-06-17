@@ -62,6 +62,8 @@ public static class AppBrushKeys
     public const string StatusOutOfDate = "AppBrush.Status.OutOfDate";
     public const string StatusNeedsResolve = "AppBrush.Status.NeedsResolve";
     public const string ReviewFileRead = "AppBrush.Review.FileRead";
+    public const string DiffInsertedBackground = "AppBrush.Diff.Inserted.Background";
+    public const string DiffDeletedBackground = "AppBrush.Diff.Deleted.Background";
 
     // ── Fill ─────────────────────────────────────────────────────────
     public const string FillSubtle = "AppBrush.Fill.Subtle";

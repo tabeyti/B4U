@@ -61,6 +61,8 @@
     <StaticResource x:Key="AppBrush.Status.OutOfDate" ResourceKey="SemiColorWarning" />
     <StaticResource x:Key="AppBrush.Status.NeedsResolve" ResourceKey="SemiColorDanger" />
     <StaticResource x:Key="AppBrush.Review.FileRead" ResourceKey="SemiColorFill0" />
+    <SolidColorBrush x:Key="AppBrush.Diff.Inserted.Background" Color="#1B5E20" />
+    <SolidColorBrush x:Key="AppBrush.Diff.Deleted.Background" Color="#8B1A1A" />
 
     <!-- Fill brushes -->
     <StaticResource x:Key="AppBrush.Fill.Subtle" ResourceKey="SemiColorFill0" />

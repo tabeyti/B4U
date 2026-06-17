@@ -14,9 +14,9 @@ namespace B4U.Common;
 public sealed class DiffLineBackgroundRenderer : IBackgroundRenderer
 {
     private static readonly IBrush FallbackInsertedBrushDark = new SolidColorBrush(Color.Parse("#1C5A25"));
-    private static readonly IBrush FallbackDeletedBrushDark  = new SolidColorBrush(Color.Parse("#901110"));
+    private static readonly IBrush FallbackDeletedBrushDark  = new SolidColorBrush(Color.Parse("#7A1F24"));
     private static readonly IBrush FallbackInsertedBrushLight = new SolidColorBrush(Color.Parse("#D0F0D1"));
-    private static readonly IBrush FallbackDeletedBrushLight  = new SolidColorBrush(Color.Parse("#FEDDD2"));
+    private static readonly IBrush FallbackDeletedBrushLight  = new SolidColorBrush(Color.Parse("#F2B8A8"));
 
     public IBrush? InsertedBrush { get; set; }
     public IBrush? DeletedBrush { get; set; }
@@ -37,8 +37,8 @@ public sealed class DiffLineBackgroundRenderer : IBackgroundRenderer
         var insertedFallback = isDark ? FallbackInsertedBrushDark : FallbackInsertedBrushLight;
         var deletedFallback = isDark ? FallbackDeletedBrushDark : FallbackDeletedBrushLight;
 
-        IBrush insertedBrush = InsertedBrush ?? ThemeResourceResolver.ResolveBrush("AppBrush.Success.Subtle", insertedFallback, theme);
-        IBrush deletedBrush = DeletedBrush ?? ThemeResourceResolver.ResolveBrush("AppBrush.Danger.Subtle", deletedFallback, theme);
+        IBrush insertedBrush = InsertedBrush ?? ThemeResourceResolver.ResolveBrush(AppBrushKeys.DiffInsertedBackground, insertedFallback, theme);
+        IBrush deletedBrush = DeletedBrush ?? ThemeResourceResolver.ResolveBrush(AppBrushKeys.DiffDeletedBackground, deletedFallback, theme);
 
         // Ensure visual lines are realized and avoid double-drawing for wrapped lines
         textView.EnsureVisualLines();

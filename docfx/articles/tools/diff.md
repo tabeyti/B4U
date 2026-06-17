@@ -24,6 +24,8 @@ Diff is B4U's built-in file comparison tool. It supports workspace, submitted, s
 | Change navigation | Jump between change hunks |
 | Diff toolbar | Refresh, wrap, copy, context-line, and snapshot actions |
 
+Deleted-line backgrounds use a higher-contrast muted red so removal rows remain distinguishable while preserving text readability.
+
 ## Common Tasks
 
 ### Diff A Pending File Against Latest
