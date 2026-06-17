@@ -153,6 +153,8 @@ Handled by `OpenedFilesContextMenuBuilder`.
 - `Diff against latest revision`
 - `Resolve...` or `Resolve {n} files`
   Enabled only when every selected file is unresolved.
+- `Get Latest`
+  Syncs selected opened files to head and refreshes pending state.
 - `Revert` or `Revert {n} files`
 - `Shelve` or `Shelve {n} files`
 - `Copy depot path` / `Copy depot paths`

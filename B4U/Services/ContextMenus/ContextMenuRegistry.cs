@@ -266,6 +266,7 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             D("pending.opened.diffShelved", ContextMenuContext.PendingOpenedFile, "Diff against shelved"),
             D("pending.opened.diffLatest", ContextMenuContext.PendingOpenedFile, "Diff against latest"),
             D("pending.opened.resolve", ContextMenuContext.PendingOpenedFile, "Resolve..."),
+            D("pending.opened.getLatest", ContextMenuContext.PendingOpenedFile, "Get Latest"),
             D("pending.opened.label.tag", ContextMenuContext.PendingOpenedFile, "Tag with Label..."),
             D("pending.opened.moveToChangelist", ContextMenuContext.PendingOpenedFile, "Move to Another Changelist..."),
             D("pending.opened.submit", ContextMenuContext.PendingOpenedFile, "Submit..."),

@@ -282,6 +282,7 @@ public sealed class LabelWorkflowServiceTests
         public Task<LabelEditorDialogResult?> ShowCloneLabelEditorDialogAsync(LabelSpecRecord sourceSpec, string currentUser) => throw new NotSupportedException();
         public Task<B4U.Configuration.HistoryToolSettings?> ShowHistoryToolSettingsDialogAsync(B4U.Configuration.HistoryToolSettings currentSettings) => throw new NotSupportedException();
         public Task<CreateReviewDialogResult?> ShowCreateReviewDialogAsync(string changeId, string description, string workspace) => throw new NotSupportedException();
+        public Task<ApproveReviewDialogResult?> ShowApproveReviewDialogAsync(int reviewId) => throw new NotSupportedException();
         public Task<SubmitConfirmationDialogResult?> ShowSubmitConfirmationDialogAsync(SubmitConfirmationRequest request) => throw new NotSupportedException();
         public Task<bool> ShowExternalToolsDialogAsync() => throw new NotSupportedException();
         public Task<GetRevisionDialogResult?> ShowGetRevisionDialogAsync(IReadOnlyList<string> paths, bool isFromHistory = false, string? historyChangeId = null) => throw new NotSupportedException();
@@ -299,6 +300,7 @@ public sealed class LabelWorkflowServiceTests
     private sealed class NoOpSyncWorkflowService : ISyncWorkflowService
     {
         public Task<CommandResult> SyncToHeadAsync(IReadOnlyList<string> paths) => Task.FromResult(new CommandResult { Success = true });
+        public Task<CommandResult> SyncOpenedFilesToHeadAsync(IReadOnlyList<string> paths) => Task.FromResult(new CommandResult { Success = true });
         public Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths) => Task.FromResult(new CommandResult { Success = true });
         public Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null) => Task.FromResult(new CommandResult { Success = true });
         public Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null) => Task.FromResult(new CommandResult { Success = true });
@@ -313,6 +315,7 @@ public sealed class LabelWorkflowServiceTests
         public IReadOnlyList<string> LastSyncToRevisionPaths { get; private set; } = [];
 
         public Task<CommandResult> SyncToHeadAsync(IReadOnlyList<string> paths) => Task.FromResult(new CommandResult { Success = true });
+        public Task<CommandResult> SyncOpenedFilesToHeadAsync(IReadOnlyList<string> paths) => Task.FromResult(new CommandResult { Success = true });
         public Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths) => Task.FromResult(new CommandResult { Success = true });
         public Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null) => Task.FromResult(new CommandResult { Success = true });
         public Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null) => Task.FromResult(new CommandResult { Success = true });

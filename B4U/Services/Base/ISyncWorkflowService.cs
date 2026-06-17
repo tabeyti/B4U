@@ -15,6 +15,11 @@ public interface ISyncWorkflowService
     Task<CommandResult> SyncToHeadAsync(IReadOnlyList<string> paths);
 
     /// <summary>
+    /// Syncs opened files to head revision without using a preview gate.
+    /// </summary>
+    Task<CommandResult> SyncOpenedFilesToHeadAsync(IReadOnlyList<string> paths);
+
+    /// <summary>
     /// Removes files from the local workspace by syncing to revision <c>#0</c>.
     /// </summary>
     Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths);

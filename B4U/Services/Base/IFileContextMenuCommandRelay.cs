@@ -46,6 +46,7 @@ public interface IFileContextMenuCommandRelay
     Task AddChangelistBookmarkAsync(string changeNumber);
     Task DiffAgainstLatestRevisionAsync(string depotFile, bool openInNewWindow = false);
     Task<CommandResult> SyncToHeadAsync(IReadOnlyList<string> paths);
+    Task<CommandResult> SyncOpenedFilesToHeadAsync(IReadOnlyList<string> paths);
     Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths);
     Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null);
     Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null);

@@ -209,6 +209,10 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
         _syncWorkflowService.SyncToHeadAsync(paths);
 
     /// <inheritdoc />
+    public Task<CommandResult> SyncOpenedFilesToHeadAsync(IReadOnlyList<string> paths) =>
+        _syncWorkflowService.SyncOpenedFilesToHeadAsync(paths);
+
+    /// <inheritdoc />
     public Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths) =>
         _syncWorkflowService.RemoveFromWorkspaceAsync(depotPaths);
 

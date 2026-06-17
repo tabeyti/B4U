@@ -73,6 +73,24 @@ public class SyncWorkflowService : ISyncWorkflowService
     }
 
     /// <inheritdoc />
+    public async Task<CommandResult> SyncOpenedFilesToHeadAsync(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0)
+        {
+            return new CommandResult { Success = false, Message = "No paths specified" };
+        }
+
+        _logger.Information("Syncing {Count} opened file(s) to head", paths.Count);
+        return await RunSyncWithProgressAsync(
+            paths,
+            revision: "#head",
+            options: null,
+            progressTitle: "Get Latest",
+            alreadyCurrentMessage: "Get Latest completed",
+            previewBeforeSync: false);
+    }
+
+    /// <inheritdoc />
     public Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths) =>
         SyncToRevisionAsync(
             depotPaths,
@@ -219,7 +237,8 @@ public class SyncWorkflowService : ISyncWorkflowService
         string? revision,
         SyncOptions? options,
         string progressTitle,
-        string alreadyCurrentMessage)
+        string alreadyCurrentMessage,
+        bool previewBeforeSync = true)
     {
         var taskSource = new TaskCompletionSource<CommandResult>(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -279,37 +298,45 @@ public class SyncWorkflowService : ISyncWorkflowService
                 };
                 samplingTimer.Start();
 
-                SyncPreviewSummary previewSummary;
+                SyncPreviewSummary? previewSummary = null;
                 IReadOnlyList<SyncRecord> results;
                 try
                 {
-                    previewSummary = await _perforceService.GetSyncPreviewSummaryWithAccumulatorAsync(
-                        queuedPaths,
-                        revision,
-                        executionOptions,
-                        accumulator,
-                        progressViewModel.CancellationToken);
-
-                    _logger.Debug(
-                        "Sync preview summary: total={TotalFiles} transfer={TransferFiles} delete={DeleteFiles} bytes={TotalBytes}",
-                        previewSummary.TotalFiles,
-                        previewSummary.TransferFiles,
-                        previewSummary.DeleteFiles,
-                        previewSummary.TotalTransferBytes);
-
-                    if (previewSummary.TotalFiles == 0)
+                    if (previewBeforeSync)
                     {
-                        await _notificationService.NotifyInfo(alreadyCurrentMessage);
-                        taskSource.TrySetResult(new CommandResult { Success = true, Message = alreadyCurrentMessage });
-                        return;
+                        previewSummary = await _perforceService.GetSyncPreviewSummaryWithAccumulatorAsync(
+                            queuedPaths,
+                            revision,
+                            executionOptions,
+                            accumulator,
+                            progressViewModel.CancellationToken);
+
+                        _logger.Debug(
+                            "Sync preview summary: total={TotalFiles} transfer={TransferFiles} delete={DeleteFiles} bytes={TotalBytes}",
+                            previewSummary.TotalFiles,
+                            previewSummary.TransferFiles,
+                            previewSummary.DeleteFiles,
+                            previewSummary.TotalTransferBytes);
+
+                        if (previewSummary.TotalFiles == 0)
+                        {
+                            await _notificationService.NotifyInfo(alreadyCurrentMessage);
+                            taskSource.TrySetResult(new CommandResult { Success = true, Message = alreadyCurrentMessage });
+                            return;
+                        }
+
+                        accumulator.SeedTotals(
+                            previewSummary.TotalFiles,
+                            previewSummary.TotalTransferBytes,
+                            BuildSyncPlanReadyDetails(previewSummary));
+
+                        WorkflowProgressPresenter.ApplySyncProgress(progressViewModel, accumulator.GetSnapshot());
                     }
 
-                    accumulator.SeedTotals(
-                        previewSummary.TotalFiles,
-                        previewSummary.TotalTransferBytes,
-                        BuildSyncPlanReadyDetails(previewSummary));
-
-                    WorkflowProgressPresenter.ApplySyncProgress(progressViewModel, accumulator.GetSnapshot());
+                    if (!previewBeforeSync)
+                    {
+                        progressViewModel.Start("Syncing opened files", BuildQueuedPathSummary(queuedPaths), indeterminate: true);
+                    }
 
                     results = await _perforceService
                         .SyncWithAccumulatorAsync(
@@ -337,7 +364,20 @@ public class SyncWorkflowService : ISyncWorkflowService
 
                 if (results.Count == 0)
                 {
-                    await _notificationService.NotifyInfo(alreadyCurrentMessage);
+                    if (!previewBeforeSync)
+                    {
+                        await RefreshSyncedPathsAsync(queuedPaths);
+                    }
+
+                    if (previewBeforeSync)
+                    {
+                        await _notificationService.NotifyInfo(alreadyCurrentMessage);
+                    }
+                    else
+                    {
+                        await _notificationService.NotifySuccess(alreadyCurrentMessage);
+                    }
+
                     taskSource.TrySetResult(new CommandResult { Success = true, Message = alreadyCurrentMessage });
                     return;
                 }
@@ -400,6 +440,25 @@ public class SyncWorkflowService : ISyncWorkflowService
         catch (Exception ex)
         {
             _logger.Warning(ex, "Error refreshing UI after sync");
+        }
+    }
+
+    private async Task RefreshSyncedPathsAsync(IReadOnlyList<string> depotFiles)
+    {
+        if (depotFiles.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await _navToolViewModel.RefreshFileStatusesAsync(depotFiles);
+            await _pendingViewModel.Initialize();
+            _diffCoordinatorService.InvalidateDiffsForFiles(depotFiles);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Error refreshing UI after opened-file sync");
         }
     }
 

@@ -28,6 +28,7 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
         AddDiffAgainstLatestRevisionAction(flyout, depotFiles);
         AddSeparator(flyout);
         AddResolveAction(flyout, fileItems);
+        AddGetLatestAction(flyout, fileItems, depotFiles);
         AddTagWithLabelForDepotPathsAction(flyout, depotFiles, workspaceRevisions: true);
         AddMoveToAnotherChangelistAction(flyout, fileItems, depotFiles);
         AddSubmitAction(flyout, fileItems);
@@ -36,6 +37,30 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
         AddShelveAction(flyout, depotFiles);
         AddCopyDepotPathsAction(flyout, depotFiles);
         AddCopyLocalPathsAction(flyout, depotFiles);
+    }
+
+    private void AddGetLatestAction(
+        MenuFlyout flyout,
+        IReadOnlyList<PendingFileViewModel> fileItems,
+        IReadOnlyList<string> depotFiles)
+    {
+        AddAsyncMenuItem(
+            flyout,
+            "Get Latest",
+            ToMenuIcon("AppIcon.Action.Sync", "AppBrush.Success"),
+            depotFiles.Count > 0,
+            async () =>
+            {
+                IReadOnlyList<string> syncPaths = fileItems
+                    .Where(file => !string.IsNullOrWhiteSpace(file.DepotFile))
+                    .OrderByDescending(file => file.IsOutOfDate)
+                    .Select(file => file.DepotFile)
+                    .Distinct(System.StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                Models.CommandResult res = await CommandRelay.SyncOpenedFilesToHeadAsync(syncPaths);
+                await CommandRelay.ApplyRefreshPlanAsync(res.Refresh);
+            });
     }
 
     private void AddShelveAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles)

@@ -280,6 +280,7 @@ public sealed class SearchFunctionalTests
     private sealed class StubSyncWorkflowService : ISyncWorkflowService
     {
         public Task<CommandResult> SyncToHeadAsync(IReadOnlyList<string> paths) => Task.FromResult(new CommandResult());
+        public Task<CommandResult> SyncOpenedFilesToHeadAsync(IReadOnlyList<string> paths) => Task.FromResult(new CommandResult());
         public Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths) => Task.FromResult(new CommandResult());
         public Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null) => Task.FromResult(new CommandResult());
         public Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null) => Task.FromResult(new CommandResult());

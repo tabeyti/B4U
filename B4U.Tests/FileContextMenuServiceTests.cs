@@ -287,6 +287,28 @@ public sealed class FileContextMenuServiceTests
     }
 
     [Fact]
+    public async Task OpenedFilesGetLatest_UsesOpenedFileSyncPath()
+    {
+        var relay = new FakeCommandRelay();
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreatePendingFile("//depot/main/a.txt", "12345", isUnresolved: false),
+            CreatePendingFile("//depot/main/b.txt", "12345", isUnresolved: false)
+        };
+
+        var context = CreateUninitialized<OpenedFilesGridViewModel>();
+        MenuFlyout flyout = service.BuildFor(context, selected);
+        MenuItem getLatestItem = FindMenuItem(flyout, "Get Latest");
+
+        getLatestItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal(["//depot/main/a.txt", "//depot/main/b.txt"], relay.LastSyncToHeadPaths);
+    }
+
+    [Fact]
     public void BuildFor_WorkspaceNavigator_IncludesDepotParityActions()
     {
         var relay = new FakeCommandRelay();
@@ -837,6 +859,7 @@ public sealed class FileContextMenuServiceTests
         public IReadOnlyList<string> LastMarkForAddPaths { get; private set; } = [];
         public IReadOnlyList<string> LastMarkForDeletePaths { get; private set; } = [];
         public IReadOnlyList<string> LastRemoveFromWorkspacePaths { get; private set; } = [];
+        public IReadOnlyList<string> LastSyncToHeadPaths { get; private set; } = [];
         public string? LastSwarmPath { get; private set; }
         public IReadOnlyList<string> LastTagDepotPaths { get; private set; } = [];
         public bool LastTagWorkspaceRevisions { get; private set; }
@@ -983,6 +1006,11 @@ public sealed class FileContextMenuServiceTests
         public Task DiffAgainstLatestRevisionAsync(string depotFile, bool openInNewWindow = false) => Task.CompletedTask;
         public Task<CommandResult> SyncToHeadAsync(IReadOnlyList<string> paths) =>
             Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan() });
+        public Task<CommandResult> SyncOpenedFilesToHeadAsync(IReadOnlyList<string> paths)
+        {
+            LastSyncToHeadPaths = paths.ToArray();
+            return Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan() });
+        }
         public Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths)
         {
             LastRemoveFromWorkspacePaths = depotPaths.ToArray();
