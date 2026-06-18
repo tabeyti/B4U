@@ -29,6 +29,8 @@ Implemented now:
 - Revision selection no longer performs Perforce calls. Slider/node changes update selected revision details and selected-change highlighting from in-memory snapshots only.
 - The custom revision rail no longer animates selection. Pointer movement previews locally; pointer release commits the selected revision.
 - The annotated text surface now uses the shared AvaloniaEdit-backed `CodeEditorSurface` with TextMate syntax highlighting, native text selection/copy, zoom behavior, line numbers, word wrap, and time-lapse-specific margin/background decorations for change/user/age metadata.
+- The details pane hides empty metadata fields instead of showing labels with blank values.
+- Aging colors are exposed as compact start/end color pickers with a live gradient preview, and changes repaint the editor background renderer without reloading Perforce data.
 - Selected revision details include avatar-backed user display and markdown-rendered changelist description.
 - Toolbar actions exist for refresh, open changelist, diff previous, blame selected revision, and copy revision spec.
 - Tool docs exist at `docfx/articles/tools/time-lapse.md`, and TOC/index entries are wired.
@@ -38,6 +40,7 @@ Known current limits:
 - The current line surface is based on the up-front annotate snapshot. It does not yet reconstruct exact historical file content per selected revision.
 - Content range filtering currently narrows the revision rail/selection bounds; it does not recompute line lifetime visibility.
 - `Show aging` and `Show user information` are display-only toggles and do not trigger additional Perforce queries.
+- Aging gradient colors are adjustable in the tool surface but are not yet persisted to user settings.
 - File size/client details are limited because the per-revision `fstat -OL -L` path was removed to avoid selection-time server calls.
 
 Recommended next work:
@@ -116,7 +119,7 @@ Both controls should accept immutable or snapshot-style item lists from the View
 ### Milestone 4: Lifetime And Aging Controls
 
 - Add lifetime rectangles in the margin for line survival across revisions.
-- Add user-configurable gradient colors through existing color picker patterns.
+- Persist user-configurable gradient colors through user settings.
 - Add optional author grouping and user filters.
 
 ## Documentation Updates

@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:B4U.Controls"
+             x:Class="B4U.Controls.GradientColorPickerControl"
+             x:Name="Root">
+    <Design.PreviewWith>
+        <StackPanel/>
+    </Design.PreviewWith>
+    <Design.Height>40</Design.Height>
+    <Design.Width>150</Design.Width>
+    <Border CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"
+            ClipToBounds="True"
+            VerticalAlignment="Center">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="3">
+            <controls:ColorPickerButtonControl Grid.Column="0"
+                                               HsvColor="{Binding #Root.StartColor, Mode=TwoWay}"
+                                               SwatchSize="{Binding #Root.SwatchHeight}"
+                                               ToolTipText="{Binding #Root.StartToolTip}"
+                                               FlyoutPlacement="BottomEdgeAlignedLeft" />
+
+            <Border Width="{Binding #Root.PreviewWidth}"
+                    Grid.Column="1"
+                    Height="{Binding #Root.SwatchHeight}"
+                    VerticalAlignment="Center">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                        <GradientStop Offset="0" Color="{Binding #Root.StartRgbColor}" />
+                        <GradientStop Offset="1" Color="{Binding #Root.EndRgbColor}" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <controls:ColorPickerButtonControl Grid.Column="2"
+                                               HsvColor="{Binding #Root.EndColor, Mode=TwoWay}"
+                                               SwatchSize="{Binding #Root.SwatchHeight}"
+                                               ToolTipText="{Binding #Root.EndToolTip}"
+                                               FlyoutPlacement="BottomEdgeAlignedRight" />
+        </Grid>
+    </Border>
+</UserControl>

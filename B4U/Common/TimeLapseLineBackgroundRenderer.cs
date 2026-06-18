@@ -17,14 +17,23 @@ public sealed class TimeLapseLineBackgroundRenderer : IBackgroundRenderer
     private IReadOnlyList<TimeLapseLine> _lines = [];
     private string _selectedChange = string.Empty;
     private bool _showAging = true;
+    private Color _agingStartColor = Color.Parse("#2D8C78");
+    private Color _agingEndColor = Color.Parse("#4DBA63");
 
     public KnownLayer Layer => KnownLayer.Background;
 
-    public void Update(IReadOnlyList<TimeLapseLine> lines, string? selectedChange, bool showAging)
+    public void Update(
+        IReadOnlyList<TimeLapseLine> lines,
+        string? selectedChange,
+        bool showAging,
+        Color agingStartColor,
+        Color agingEndColor)
     {
         _lines = lines;
         _selectedChange = selectedChange ?? string.Empty;
         _showAging = showAging;
+        _agingStartColor = agingStartColor;
+        _agingEndColor = agingEndColor;
     }
 
     public void Draw(TextView textView, DrawingContext drawingContext)
@@ -70,12 +79,17 @@ public sealed class TimeLapseLineBackgroundRenderer : IBackgroundRenderer
         }
     }
 
-    private static IBrush CreateAgeBrush(double ageRatio)
+    private IBrush CreateAgeBrush(double ageRatio)
     {
         double clamped = Math.Clamp(ageRatio, 0d, 1d);
-        byte alpha = (byte)(16 + (1d - clamped) * 28);
-        byte green = (byte)(150 + clamped * 45);
-        byte blue = (byte)(130 + clamped * 60);
-        return new SolidColorBrush(Color.FromArgb(alpha, 68, green, blue));
+        byte alpha = (byte)(18 + (1d - clamped) * 34);
+        return new SolidColorBrush(Color.FromArgb(
+            alpha,
+            Lerp(_agingStartColor.R, _agingEndColor.R, clamped),
+            Lerp(_agingStartColor.G, _agingEndColor.G, clamped),
+            Lerp(_agingStartColor.B, _agingEndColor.B, clamped)));
     }
+
+    private static byte Lerp(byte start, byte end, double amount) =>
+        (byte)Math.Clamp(start + ((end - start) * amount), byte.MinValue, byte.MaxValue);
 }

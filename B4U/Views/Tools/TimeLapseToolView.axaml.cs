@@ -43,6 +43,9 @@ public partial class TimeLapseToolView : ReactiveUserControl<TimeLapseToolViewMo
             d(viewModel.WhenAnyValue(vm => vm.Lines, vm => vm.SelectedChange, vm => vm.ShowUserInformation, vm => vm.ShowAging)
                 .Subscribe(_ => UpdateEditorDecorations()));
 
+            d(viewModel.WhenAnyValue(vm => vm.AgingStartRgbColor, vm => vm.AgingEndRgbColor)
+                .Subscribe(_ => UpdateEditorDecorations()));
+
             RenderCurrentContent(preserveViewport: true);
         });
     }
@@ -66,7 +69,12 @@ public partial class TimeLapseToolView : ReactiveUserControl<TimeLapseToolViewMo
         }
 
         _annotationMargin.UpdateLines(ViewModel.Lines, ViewModel.SelectedChange, ViewModel.ShowUserInformation, ViewModel.GetTooltipForLine);
-        _lineBackgroundRenderer.Update(ViewModel.Lines, ViewModel.SelectedChange, ViewModel.ShowAging);
+        _lineBackgroundRenderer.Update(
+            ViewModel.Lines,
+            ViewModel.SelectedChange,
+            ViewModel.ShowAging,
+            ViewModel.AgingStartRgbColor,
+            ViewModel.AgingEndRgbColor);
         TimeLapseEditorSurface.Editor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
     }
 

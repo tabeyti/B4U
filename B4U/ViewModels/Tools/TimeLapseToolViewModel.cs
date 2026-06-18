@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Media;
 using Avalonia.Threading;
 using B4U.Common;
 using B4U.Models.TimeLapse;
@@ -50,6 +51,8 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
     [Reactive] private IReadOnlyList<TimeLapseLine> _lines = [];
     [Reactive] private bool _wordWrapEnabled;
     [Reactive] private int _fontSize = 12;
+    [Reactive] private HsvColor _agingStartColor = Color.Parse("#2D8C78").ToHsv();
+    [Reactive] private HsvColor _agingEndColor = Color.Parse("#4DBA63").ToHsv();
 
     public IReadOnlyList<TimeLapseMode> ModeOptions { get; } = [TimeLapseMode.SingleRevision];
     public IReadOnlyList<TimeLapseScale> ScaleOptions { get; } = [TimeLapseScale.Revisions, TimeLapseScale.Changelists];
@@ -65,6 +68,17 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
     public string SelectedClient => SelectedRevision?.Client ?? string.Empty;
     public string SelectedAction => SelectedRevision?.Action ?? string.Empty;
     public string SelectedFileType => SelectedRevision?.FileType ?? string.Empty;
+    public Color AgingStartRgbColor => AgingStartColor.ToRgb();
+    public Color AgingEndRgbColor => AgingEndColor.ToRgb();
+    public bool HasRevision => !string.IsNullOrWhiteSpace(RevisionText);
+    public bool HasSelectedUser => !string.IsNullOrWhiteSpace(SelectedUser);
+    public bool HasSubmitted => !string.IsNullOrWhiteSpace(SubmittedText);
+    public bool HasChangelist => !string.IsNullOrWhiteSpace(ChangelistText);
+    public bool HasClient => !string.IsNullOrWhiteSpace(SelectedClient);
+    public bool HasAction => !string.IsNullOrWhiteSpace(SelectedAction);
+    public bool HasFileType => !string.IsNullOrWhiteSpace(SelectedFileType);
+    public bool HasFileSize => !string.IsNullOrWhiteSpace(FileSizeText);
+    public bool HasDescription => !string.IsNullOrWhiteSpace(DescriptionText);
 
     public TimeLapseToolViewModel(
         ILogger logger,
@@ -133,6 +147,12 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
 
         this.WhenAnyValue(vm => vm.CurrentPath)
             .Subscribe(_ => this.RaisePropertyChanged(nameof(LanguageExtension)));
+
+        this.WhenAnyValue(vm => vm.AgingStartColor)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(AgingStartRgbColor)));
+
+        this.WhenAnyValue(vm => vm.AgingEndColor)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(AgingEndRgbColor)));
 
         _appState.WhenAnyValue(state => state.ActiveFileRecord)
             .Where(record => record != null)
@@ -382,6 +402,15 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
         this.RaisePropertyChanged(nameof(SelectedClient));
         this.RaisePropertyChanged(nameof(SelectedAction));
         this.RaisePropertyChanged(nameof(SelectedFileType));
+        this.RaisePropertyChanged(nameof(HasRevision));
+        this.RaisePropertyChanged(nameof(HasSelectedUser));
+        this.RaisePropertyChanged(nameof(HasSubmitted));
+        this.RaisePropertyChanged(nameof(HasChangelist));
+        this.RaisePropertyChanged(nameof(HasClient));
+        this.RaisePropertyChanged(nameof(HasAction));
+        this.RaisePropertyChanged(nameof(HasFileType));
+        this.RaisePropertyChanged(nameof(HasFileSize));
+        this.RaisePropertyChanged(nameof(HasDescription));
     }
 
     private static string FormatFileSize(long bytes)

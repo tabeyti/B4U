@@ -91,6 +91,7 @@
         <StyleInclude Source="avares://B4U/Styles/Controls/DataGrid.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Progress.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/SelectionList.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/ColorPickerButton.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/LaneGrapher.axaml" />
         <StyleInclude Source="avares://B4U/Styles/CompactMode.axaml" />
         <StyleInclude Source="avares://LiveMarkdown.Avalonia/Styles.axaml"/>
@@ -139,6 +140,10 @@
 		<Style Selector="Window">
 			<Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}" />
 		</Style>
+
+        <Style Selector="CheckBox">
+		    <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeRegular}" />
+        </Style>
 
 		<!--Fix for the Semi overpadding for buttons-->
 		<Style Selector="Button">

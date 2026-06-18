@@ -68,10 +68,20 @@
                               IsChecked="{Binding ShowUserInformation}" />
                     <CheckBox VerticalAlignment="Center"
                               Content="Aging"
+                              x:Name="AgingCheckBox"
                               IsChecked="{Binding ShowAging}" />
-                    <CheckBox VerticalAlignment="Center"
-                              Content="Wrap"
-                              IsChecked="{Binding WordWrapEnabled}" />
+                    <StackPanel Orientation="Horizontal" 
+                                IsVisible="{Binding #AgingCheckBox.IsChecked}"
+                                Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <controls:GradientColorPickerControl StartColor="{Binding AgingStartColor, Mode=TwoWay}"
+                                                             EndColor="{Binding AgingEndColor, Mode=TwoWay}"                                                         
+                                                             StartToolTip="Aging gradient start color"
+                                                             EndToolTip="Aging gradient end color" />
+                        <CheckBox VerticalAlignment="Center"
+                                  Content="Wrap"
+                                  IsChecked="{Binding WordWrapEnabled}" />
+                    </StackPanel>
+                    <u:ToolBarSeparator />
                     <TextBlock Text="Font:"
                                VerticalAlignment="Center" />
                     <NumericUpDown Classes="Small"
@@ -162,11 +172,13 @@
                       RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBlock Grid.Row="0"
                                Text="{Binding RevisionText}"
+                               IsVisible="{Binding HasRevision}"
                                FontSize="{DynamicResource AppVar.FontSize.H6}"
                                FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis" />
                     <controls:UserLinkControl Grid.Row="1"
                                               Username="{Binding SelectedUser}"
+                                              IsVisible="{Binding HasSelectedUser}"
                                               AvatarSize="24"
                                               FontSize="{DynamicResource AppVar.FontSize.Regular}" />
                     <Grid Grid.Row="2"
@@ -176,28 +188,34 @@
                         <TextBlock Grid.Row="0"
                                    Grid.Column="0"
                                    Text="Submitted"
+                                   IsVisible="{Binding HasSubmitted}"
                                    Foreground="{DynamicResource AppBrush.Text.Secondary}" />
                         <TextBlock Grid.Row="0"
                                    Grid.Column="1"
                                    Text="{Binding SubmittedText}"
+                                   IsVisible="{Binding HasSubmitted}"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Grid.Row="1"
                                    Grid.Column="0"
                                    Text="Changelist"
+                                   IsVisible="{Binding HasChangelist}"
                                    Foreground="{DynamicResource AppBrush.Text.Secondary}" />
                         <HyperlinkButton Grid.Row="1"
                                          Grid.Column="1"
                                          Command="{Binding OpenChangelistCommand}"
+                                         IsVisible="{Binding HasChangelist}"
                                          Padding="0"
                                          HorizontalAlignment="Left"
                                          Content="{Binding ChangelistText}" />
                         <TextBlock Grid.Row="2"
                                    Grid.Column="0"
                                    Text="Workspace"
+                                   IsVisible="{Binding HasClient}"
                                    Foreground="{DynamicResource AppBrush.Text.Secondary}" />
                         <TextBlock Grid.Row="2"
                                    Grid.Column="1"
                                    Text="{Binding SelectedClient}"
+                                   IsVisible="{Binding HasClient}"
                                    TextTrimming="CharacterEllipsis" />
                     </Grid>
                     <Grid Grid.Row="3"
@@ -207,29 +225,37 @@
                         <TextBlock Grid.Row="0"
                                    Grid.Column="0"
                                    Text="Action"
+                                   IsVisible="{Binding HasAction}"
                                    Foreground="{DynamicResource AppBrush.Text.Secondary}" />
                         <TextBlock Grid.Row="0"
                                    Grid.Column="1"
+                                   IsVisible="{Binding HasAction}"
                                    Text="{Binding SelectedAction}" />
                         <TextBlock Grid.Row="1"
                                    Grid.Column="0"
                                    Text="File type"
+                                   IsVisible="{Binding HasFileType}"
                                    Foreground="{DynamicResource AppBrush.Text.Secondary}" />
                         <TextBlock Grid.Row="1"
                                    Grid.Column="1"
+                                   IsVisible="{Binding HasFileType}"
                                    Text="{Binding SelectedFileType}" />
                         <TextBlock Grid.Row="2"
                                    Grid.Column="0"
                                    Text="File size"
+                                   IsVisible="{Binding HasFileSize}"
                                    Foreground="{DynamicResource AppBrush.Text.Secondary}" />
                         <TextBlock Grid.Row="2"
                                    Grid.Column="1"
+                                   IsVisible="{Binding HasFileSize}"
                                    Text="{Binding FileSizeText}" />
                     </Grid>
                     <TextBlock Grid.Row="4"
                                Text="Description"
+                               IsVisible="{Binding HasDescription}"
                                FontWeight="SemiBold" />
                     <ScrollViewer Grid.Row="5"
+                                  IsVisible="{Binding HasDescription}"
                                   VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
                         <md:MarkdownRenderer>
