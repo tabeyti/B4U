@@ -70,8 +70,8 @@
     <StaticResource x:Key="AppBrush.Border.Default" ResourceKey="SemiColorBorder" />
     <StaticResource x:Key="AppBrush.Border.Subtle" ResourceKey="SemiColorDisabledBorder" />
     <StaticResource x:Key="AppBrush.Border.SubtleExtra" ResourceKey="SemiColorNavBackground" />
-    <StaticResource x:Key="AppBrush.Border.Emphasis" ResourceKey="SemiViolet2Color" />
-    <StaticResource x:Key="AppBrush.Border.Emphasis.Subtle" ResourceKey="SemiViolet0Color" />
+    <StaticResource x:Key="AppBrush.Border.Emphasis" ResourceKey="SemiViolet5Color" />
+    <StaticResource x:Key="AppBrush.Border.Emphasis.Subtle" ResourceKey="SemiViolet2Color" />
 
     <!-- Accent brushes -->
     <StaticResource x:Key="AppBrush.Accent.Primary" ResourceKey="SemiColorPrimary" />

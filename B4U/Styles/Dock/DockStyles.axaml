@@ -17,6 +17,7 @@
     <Styles.Resources>
         <!-- Tunable spacing between tool tabs in the dock strip -->
         <Thickness x:Key="DockToolTabSpacing">0,6,6,0</Thickness>
+        <Thickness x:Key="DockPinnedToolTabPadding">12,3</Thickness>
 
         <!-- Custom ToolChromeControl context menu with Settings item -->
         <MenuFlyout x:Key="B4UToolChromeControlContextMenu" x:DataType="dockm:IToolDock">
@@ -369,6 +370,122 @@
             </Style>
             <Style Selector="^:pressed">
                 <Setter Property="Background" Value="{DynamicResource DockChromeButtonPressedBackgroundBrush}" />
+            </Style>
+        </ControlTheme>
+
+        <ControlTheme x:Key="{x:Type dock:ToolPinItemControl}"
+                      TargetType="dock:ToolPinItemControl"
+                      x:DataType="core:IDockable">
+            <Setter Property="(AutomationProperties.AutomationId)" Value="{Binding Id}" />
+            <Setter Property="(AutomationProperties.Name)" Value="{Binding Title}" />
+            <Setter Property="Margin" Value="0 0 8 0" />
+            <Setter Property="(dockset:DockProperties.IsDragEnabled)">
+                <Setter.Value>
+                    <MultiBinding Converter="{x:Static dockconv:DockCapabilityConverters.CanDragMultiConverter}">
+                        <Binding />
+                        <Binding Path="CanDrag" />
+                        <Binding Path="DockCapabilityOverrides.CanDrag" />
+                        <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanDrag" />
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="(dockset:DockProperties.IsDropEnabled)">
+                <Setter.Value>
+                    <MultiBinding Converter="{x:Static dockconv:DockCapabilityConverters.CanDropMultiConverter}">
+                        <Binding />
+                        <Binding Path="CanDrop" />
+                        <Binding Path="DockCapabilityOverrides.CanDrop" />
+                        <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanDrop" />
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="(dockset:DockProperties.DockGroup)" Value="{Binding DockGroup}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="PinContextMenu" Value="{DynamicResource ToolPinItemControlContextMenu}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <dock:DockableControl TrackingMode="Pinned">
+                        <LayoutTransformControl x:Name="PART_LayoutTransformControl">
+                            <Border Background="{TemplateBinding Background}"
+                                    BorderBrush="{DynamicResource AppBrush.Border.Emphasis}"
+                                    BorderThickness="{DynamicResource AppVar.BorderThickness.Control}"
+                                    CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"
+                                    dockset:DockProperties.IsDragArea="True"
+                                    dockset:DockProperties.IsDropArea="True"
+                                    dockset:DockProperties.IsDockTarget="True"
+                                    dockset:DockProperties.ShowDockIndicatorOnly="True"
+                                    dockset:DockProperties.IndicatorDockOperation="Fill">
+                                <ToggleButton x:Name="PART_PinToggleButton"
+                                              Background="{DynamicResource DockSurfacePanelBrush}"
+                                              BorderBrush="Transparent"
+                                              BorderThickness="0"
+                                              CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"
+                                              Command="{Binding Owner.Factory.TogglePreviewPinnedDockable}"
+                                              CommandParameter="{Binding}"
+                                              ContextMenu="{TemplateBinding PinContextMenu}"
+                                              Padding="{DynamicResource DockPinnedToolTabPadding}">
+                                    <ToggleButton.IsChecked>
+                                        <MultiBinding Mode="OneWay" Converter="{x:Static conv:ReferenceEqualsMultiConverter.Instance}">
+                                            <Binding />
+                                            <Binding Path="((core:IDock)Owner).ActiveDockable" />
+                                        </MultiBinding>
+                                    </ToggleButton.IsChecked>
+                                    <ToggleButton.IsVisible>
+                                        <MultiBinding Converter="{x:Static dockconv:DockCapabilityConverters.CanPinMultiConverter}">
+                                            <Binding />
+                                            <Binding Path="CanPin" />
+                                            <Binding Path="DockCapabilityOverrides.CanPin" />
+                                            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanPin" />
+                                        </MultiBinding>
+                                    </ToggleButton.IsVisible>
+                                    <ContentPresenter Content="{Binding}">
+                                        <ContentPresenter.ContentTemplate>
+                                            <DataTemplate x:DataType="vm:ToolViewModelBase">
+                                                <StackPanel Orientation="Horizontal"
+                                                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}"
+                                                            VerticalAlignment="Center">
+                                                    <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                                            FontSize="{DynamicResource SemiFontSizeRegular}"
+                                                            Foreground="{DynamicResource DockChromeButtonForegroundBrush}"
+                                                            VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontSize="{DynamicResource SemiFontSizeRegular}"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource DockChromeButtonForegroundBrush}"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ContentPresenter.ContentTemplate>
+                                    </ContentPresenter>
+                                </ToggleButton>
+                            </Border>
+                        </LayoutTransformControl>
+                    </dock:DockableControl>
+                </ControlTemplate>
+            </Setter>
+
+            <Style Selector="^[Orientation=Vertical]/template/ LayoutTransformControl#PART_LayoutTransformControl">
+                <Setter Property="LayoutTransform">
+                    <RotateTransform Angle="270" />
+                </Setter>
+            </Style>
+            <Style Selector="^[Orientation=Horizontal]/template/ LayoutTransformControl#PART_LayoutTransformControl">
+                <Setter Property="LayoutTransform">
+                    <RotateTransform Angle="0" />
+                </Setter>
+            </Style>
+            <Style Selector="^/template/ ToggleButton#PART_PinToggleButton:pointerover">
+                <Setter Property="Background" Value="{DynamicResource DockChromeButtonHoverBackgroundBrush}" />
+            </Style>
+            <Style Selector="^/template/ ToggleButton#PART_PinToggleButton:checked">
+                <Setter Property="Background" Value="{DynamicResource DockSurfaceHeaderActiveBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource DockThemeAccentBrush}" />
+            </Style>
+            <Style Selector="^/template/ ToggleButton#PART_PinToggleButton:checked i|Icon">
+                <Setter Property="Foreground" Value="{DynamicResource DockTabActiveForegroundBrush}" />
+            </Style>
+            <Style Selector="^/template/ ToggleButton#PART_PinToggleButton:checked TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource DockTabActiveForegroundBrush}" />
             </Style>
         </ControlTheme>
     </Styles.Resources>
