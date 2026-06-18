@@ -28,14 +28,13 @@ Implemented now:
 - Perforce startup calls are bounded to file-level load: `filelog` and `annotate` are run once for the active file load, with batched `changes -e` metadata hydration for annotate changes.
 - Revision selection no longer performs Perforce calls. Slider/node changes update selected revision details and selected-change highlighting from in-memory snapshots only.
 - The custom revision rail no longer animates selection. Pointer movement previews locally; pointer release commits the selected revision.
-- `TimeLapseTextViewControl` renders annotated lines with line number, changelist, optional user column, selected-change emphasis, age coloring, and lightweight virtual scrolling.
+- The annotated text surface now uses the shared AvaloniaEdit-backed `CodeEditorSurface` with TextMate syntax highlighting, native text selection/copy, zoom behavior, line numbers, word wrap, and time-lapse-specific margin/background decorations for change/user/age metadata.
 - Selected revision details include avatar-backed user display and markdown-rendered changelist description.
 - Toolbar actions exist for refresh, open changelist, diff previous, blame selected revision, and copy revision spec.
 - Tool docs exist at `docfx/articles/tools/time-lapse.md`, and TOC/index entries are wired.
 
 Known current limits:
 
-- The annotated text surface is custom drawn. It does not yet use AvaloniaEdit/TextMate syntax highlighting.
 - The current line surface is based on the up-front annotate snapshot. It does not yet reconstruct exact historical file content per selected revision.
 - Content range filtering currently narrows the revision rail/selection bounds; it does not recompute line lifetime visibility.
 - `Show aging` and `Show user information` are display-only toggles and do not trigger additional Perforce queries.
@@ -43,10 +42,9 @@ Known current limits:
 
 Recommended next work:
 
-1. Replace or wrap `TimeLapseTextViewControl` with an AvaloniaEdit-backed surface using the existing `CodeEditorSurface`/TextMate stack, plus custom left margins/background renderers for change/user/age metadata.
-2. Build a line lifetime model from annotate metadata so selected revisions can hide/show lines according to revision lifetime without server calls.
-3. Add tests around `TimeLapseService` data projection using captured tagged output samples.
-4. Decide whether `filelog -1 -l` should replace or supplement the current bounded `filelog -l -t -mN` call for this tool after validating the tagged output shape against a live workspace.
+1. Build a line lifetime model from annotate metadata so selected revisions can hide/show lines according to revision lifetime without server calls.
+2. Add tests around `TimeLapseService` data projection using captured tagged output samples.
+3. Decide whether `filelog -1 -l` should replace or supplement the current bounded `filelog -l -t -mN` call for this tool after validating the tagged output shape against a live workspace.
 
 ## User Experience
 
@@ -54,7 +52,7 @@ Primary layout:
 
 - Top toolbar: file path, mode, content revision range, scale, user info toggle, aging toggle, refresh, diff previous, open changelist, blame selected revision.
 - Revision rail: compact custom control with low visual cost, selectable revisions, and density markers.
-- Main content: custom drawn annotated text surface that virtualizes visible lines and colors line backgrounds by origin age.
+- Main content: shared AvaloniaEdit code editor with syntax highlighting, native selection/copy, change/user margin metadata, selected-change emphasis, and line backgrounds colored by origin age.
 - Details pane: compact metadata for the selected revision, avatar-backed user control, markdown-rendered description, file type, file size, action, and changelist link.
 
 The details pane must not dominate vertical space. The source content and revision rail are the primary investigation surfaces.
@@ -64,7 +62,7 @@ The details pane must not dominate vertical space. The source content and revisi
 Use custom controls rather than a TreeDataGrid or one control per source line:
 
 - `TimeLapseRevisionRailControl`: renders the timeline/revision rail and handles pointer selection without triggering server work during pointer movement.
-- `TimeLapseTextViewControl`: renders only visible annotated lines, line metadata lanes, selected-change emphasis, and aging backgrounds.
+- `TimeLapseAnnotationMargin` and `TimeLapseLineBackgroundRenderer`: extend `CodeEditorSurface` with line metadata lanes, selected-change emphasis, and aging backgrounds.
 
 Both controls should accept immutable or snapshot-style item lists from the ViewModel so selection changes avoid repeated `ObservableCollection` churn.
 

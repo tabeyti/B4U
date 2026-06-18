@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vmt="using:B4U.ViewModels.Tools"
              xmlns:controls="using:B4U.Controls"
+             xmlns:code="using:B4U.Controls.CodeEditor"
              xmlns:behav="using:B4U.Behaviors"
              xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
@@ -68,6 +69,16 @@
                     <CheckBox VerticalAlignment="Center"
                               Content="Aging"
                               IsChecked="{Binding ShowAging}" />
+                    <CheckBox VerticalAlignment="Center"
+                              Content="Wrap"
+                              IsChecked="{Binding WordWrapEnabled}" />
+                    <TextBlock Text="Font:"
+                               VerticalAlignment="Center" />
+                    <NumericUpDown Classes="Small"
+                                   Minimum="8"
+                                   Maximum="32"
+                                   Increment="1"
+                                   Value="{Binding FontSize}" />
                     <u:ToolBarSeparator />
                     <Button Theme="{StaticResource BorderlessButton}"
                             Classes="Small"
@@ -132,17 +143,11 @@
               ColumnDefinitions="*,1,360">
             <Border Grid.Column="0"
                     Background="{DynamicResource AppBrush.Surface.Base}">
-                <controls:TimeLapseTextViewControl Lines="{Binding Lines}"
-                                                   SelectedLine="{Binding SelectedLine, Mode=TwoWay}"
-                                                   SelectedChange="{Binding SelectedChange}"
-                                                   ShowUserInfo="{Binding ShowUserInformation}"
-                                                   ShowAging="{Binding ShowAging}"
-                                                   BackgroundBrush="{DynamicResource AppBrush.Surface.Base}"
-                                                   TextBrush="{DynamicResource AppBrush.Text.Primary}"
-                                                   MutedTextBrush="{DynamicResource AppBrush.Text.Secondary}"
-                                                   SelectedLineBrush="{DynamicResource AppBrush.Accent.Subtle}"
-                                                   AgingOldBrush="{DynamicResource AppBrush.Info.Subtle}"
-                                                   AgingNewBrush="{DynamicResource AppBrush.Success.Subtle}" />
+                <code:CodeEditorSurface x:Name="TimeLapseEditorSurface"
+                                        FontSize="{Binding FontSize, Mode=TwoWay}"
+                                        WordWrap="{Binding WordWrapEnabled}"
+                                        IsReadOnly="True"
+                                        ShowLineNumbers="True" />
             </Border>
 
             <GridSplitter Grid.Column="1"

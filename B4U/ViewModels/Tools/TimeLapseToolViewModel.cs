@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading;
@@ -47,10 +48,14 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
     [Reactive] private IReadOnlyList<TimeLapseRevision> _revisions = [];
     [Reactive] private IReadOnlyList<TimeLapseRevision> _visibleRevisions = [];
     [Reactive] private IReadOnlyList<TimeLapseLine> _lines = [];
+    [Reactive] private bool _wordWrapEnabled;
+    [Reactive] private int _fontSize = 12;
 
     public IReadOnlyList<TimeLapseMode> ModeOptions { get; } = [TimeLapseMode.SingleRevision];
     public IReadOnlyList<TimeLapseScale> ScaleOptions { get; } = [TimeLapseScale.Revisions, TimeLapseScale.Changelists];
 
+    public string EditorText => string.Join(Environment.NewLine, Lines.Select(line => line.Text));
+    public string LanguageExtension => Path.GetExtension(CurrentPath);
     public string RevisionText => SelectedRevision?.RevisionSpec ?? string.Empty;
     public string SubmittedText => SelectedRevision?.SubmittedAt?.ToString("g", CultureInfo.CurrentCulture) ?? string.Empty;
     public string ChangelistText => SelectedRevision?.Change > 0 ? SelectedRevision.Change.ToString(CultureInfo.InvariantCulture) : string.Empty;
@@ -122,6 +127,12 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
 
         this.WhenAnyValue(vm => vm.SelectedRevision)
             .Subscribe(_ => RaiseSelectedRevisionPropertiesChanged());
+
+        this.WhenAnyValue(vm => vm.Lines)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(EditorText)));
+
+        this.WhenAnyValue(vm => vm.CurrentPath)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(LanguageExtension)));
 
         _appState.WhenAnyValue(state => state.ActiveFileRecord)
             .Where(record => record != null)
@@ -331,6 +342,33 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
             ? revision.Change.ToString(CultureInfo.InvariantCulture)
             : string.Empty;
         StatusText = $"Selected {revision.RevisionSpec}.";
+    }
+
+    public void SelectLineNumber(int lineNumber)
+    {
+        if (lineNumber < 1 || lineNumber > Lines.Count)
+        {
+            return;
+        }
+
+        SelectedLine = Lines[lineNumber - 1];
+    }
+
+    public string GetTooltipForLine(int lineNumber)
+    {
+        if (lineNumber < 1 || lineNumber > Lines.Count)
+        {
+            return string.Empty;
+        }
+
+        TimeLapseLine line = Lines[lineNumber - 1];
+        string submitted = line.SubmittedAt.HasValue
+            ? line.SubmittedAt.Value.ToString("g", CultureInfo.CurrentCulture)
+            : "Unknown date";
+
+        return string.IsNullOrWhiteSpace(line.User)
+            ? $"Change {line.Change}\n{submitted}"
+            : $"Change {line.Change}\n{line.User}  {submitted}";
     }
 
     private void RaiseSelectedRevisionPropertiesChanged()
