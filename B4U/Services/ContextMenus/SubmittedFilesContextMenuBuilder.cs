@@ -24,13 +24,16 @@ internal sealed class SubmittedFilesContextMenuBuilder : FileContextMenuBuilderB
         ChangeDetailsViewModel changeDetailsViewModel)
     {
         AddOpenAction(flyout, describedDepotFiles, isLocal: false);
+        AddSeparator(flyout);
         AddShowInActions(flyout, describedDepotFiles);
         AddBlameAction(flyout, describedFiles);
+        AddSeparator(flyout);
         AddDiffAgainstPreviousRevisionAction(flyout, describedFiles, changeDetailsViewModel);
         AddDiffAgainstWorkspaceRevisionAction(flyout, describedFiles);
-        AddTagWithLabelAction(flyout, describedFiles);
         AddOpenSubmittedDiffInNewTabAction(flyout, describedFiles, changeDetailsViewModel);
         AddDiffAgainstLatestSubmittedRevisionAction(flyout, describedFiles);
+        AddSeparator(flyout);
+        AddTagWithLabelAction(flyout, describedFiles);
         AddCopyDepotPathsAction(flyout, describedDepotFiles);
         AddCopyLocalPathsAction(flyout, describedDepotFiles);
     }

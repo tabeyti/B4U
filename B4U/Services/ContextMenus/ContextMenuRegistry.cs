@@ -131,19 +131,19 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             [ContextMenuContext.PendingChangelist] =
             [
                 D("pending.changelist.view", ContextMenuContext.PendingChangelist, "View Pending Changelist"),
-                D("pending.changelist.copyNumber", ContextMenuContext.PendingChangelist, "Copy Pending Changelist Number"),
                 D("pending.changelist.edit", ContextMenuContext.PendingChangelist, "Edit Pending Changelist"),
-                D("pending.refreshAll", ContextMenuContext.PendingChangelist, "Refresh All Pending Changelists"),
-                D("pending.refreshChangelist", ContextMenuContext.PendingChangelist, "Refresh Pending Changelist"),
-                D("pending.changelist.shelveAll", ContextMenuContext.PendingChangelist, "Shelve all files"),
-                D("pending.changelist.deleteShelvedAll", ContextMenuContext.PendingChangelist, "Delete all shelved files"),
-                D("pending.changelist.revertAll", ContextMenuContext.PendingChangelist, "Revert all files"),
-                D("pending.changelist.revertUnchangedAll", ContextMenuContext.PendingChangelist, "Revert all unchanged files"),
-                D("pending.changelist.moveAllFilesToChangelist", ContextMenuContext.PendingChangelist, "Move All Files to Another Changelist..."),
+                D("pending.changelist.submit", ContextMenuContext.PendingChangelist, "Submit..."),
                 D("pending.changelist.createReview", ContextMenuContext.PendingChangelist, "Create Review"),
                 D("pending.changelist.showCodeReview", ContextMenuContext.PendingChangelist, "Show Code Review"),
                 D("pending.changelist.resolve", ContextMenuContext.PendingChangelist, "Resolve..."),
-                D("pending.changelist.submit", ContextMenuContext.PendingChangelist, "Submit..."),
+                D("pending.changelist.shelveAll", ContextMenuContext.PendingChangelist, "Shelve all files"),
+                D("pending.changelist.moveAllFilesToChangelist", ContextMenuContext.PendingChangelist, "Move All Files to Another Changelist..."),
+                D("pending.changelist.revertUnchangedAll", ContextMenuContext.PendingChangelist, "Revert all unchanged files"),
+                D("pending.changelist.revertAll", ContextMenuContext.PendingChangelist, "Revert all files"),
+                D("pending.changelist.deleteShelvedAll", ContextMenuContext.PendingChangelist, "Delete all shelved files"),
+                D("pending.refreshChangelist", ContextMenuContext.PendingChangelist, "Refresh Pending Changelist"),
+                D("pending.refreshAll", ContextMenuContext.PendingChangelist, "Refresh All Pending Changelists"),
+                D("pending.changelist.copyNumber", ContextMenuContext.PendingChangelist, "Copy Pending Changelist Number"),
                 D("pending.changelist.delete", ContextMenuContext.PendingChangelist, "Delete changelist"),
                 D("pending.changelist.ungroup", ContextMenuContext.PendingChangelist, "Ungroup change")
             ],
@@ -157,13 +157,13 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             ],
             [ContextMenuContext.HistoryFileRevision] =
             [
-                D("history.file.getRevision", ContextMenuContext.HistoryFileRevision, "Get This Revision"),
-                D("history.file.undo", ContextMenuContext.HistoryFileRevision, "Undo Changes..."),
-                D("history.file.label.tag", ContextMenuContext.HistoryFileRevision, "Tag with Label..."),
                 D("history.file.openChangeDetails", ContextMenuContext.HistoryFileRevision, "Open Changelist Details"),
                 D("history.file.diffPrevious", ContextMenuContext.HistoryFileRevision, "Diff Against Previous"),
                 D("history.file.diffWorkspace", ContextMenuContext.HistoryFileRevision, "Diff Against Workspace"),
                 D("history.file.blameRevision", ContextMenuContext.HistoryFileRevision, "Blame This Revision"),
+                D("history.file.getRevision", ContextMenuContext.HistoryFileRevision, "Get This Revision"),
+                D("history.file.undo", ContextMenuContext.HistoryFileRevision, "Undo Changes..."),
+                D("history.file.label.tag", ContextMenuContext.HistoryFileRevision, "Tag with Label..."),
                 D("history.refreshRevision", ContextMenuContext.HistoryFileRevision, "Refresh Revision")
             ],
             [ContextMenuContext.SubmittedChangeFile] =
@@ -173,9 +173,9 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
                 D("submitted.file.blameAtRevision", ContextMenuContext.SubmittedChangeFile, "Blame at revision"),
                 D("submitted.file.diffPrevious", ContextMenuContext.SubmittedChangeFile, "Diff against previous"),
                 D("submitted.file.diffWorkspace", ContextMenuContext.SubmittedChangeFile, "Diff against workspace"),
-                D("submitted.file.label.tag", ContextMenuContext.SubmittedChangeFile, "Tag with Label..."),
                 D("submitted.file.openDiffNewTab", ContextMenuContext.SubmittedChangeFile, "Open diff in new tab"),
                 D("submitted.file.diffLatest", ContextMenuContext.SubmittedChangeFile, "Diff against latest revision"),
+                D("submitted.file.label.tag", ContextMenuContext.SubmittedChangeFile, "Tag with Label..."),
                 ..CopyPathCommands(ContextMenuContext.SubmittedChangeFile, "submitted.file")
             ],
             [ContextMenuContext.LabelFile] =

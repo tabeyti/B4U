@@ -298,6 +298,7 @@
                                     <i:Icon Value="{DynamicResource AppIcon.Action.ShowInHistory}"/>
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <Separator/>
                             <MenuItem Header="Copy Changelist"
                                       Command="{Binding CopySelectedChangeCommand}">
                                 <MenuItem.Icon>

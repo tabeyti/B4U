@@ -292,7 +292,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default speed multiplier for the ethereal animation.
     /// </summary>
-    public const double DefaultEtherealSpeed = 0.4;
+    public const double DefaultEtherealSpeed = 0.2;
 
     /// <summary>
     /// Minimum speed multiplier for the ethereal animation.
@@ -337,7 +337,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default outer marching step count for ethereal rendering.
     /// </summary>
-    public const double DefaultEtherealIterations = 62.0;
+    public const double DefaultEtherealIterations = 36.0;
 
     /// <summary>
     /// Minimum outer marching step count for ethereal rendering.
@@ -352,7 +352,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default ethereal base march step size.
     /// </summary>
-    public const double DefaultEtherealStepBase = 0.025;
+    public const double DefaultEtherealStepBase = 0.02;
 
     /// <summary>
     /// Minimum ethereal base march step size.
@@ -367,7 +367,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default ethereal density-driven step growth.
     /// </summary>
-    public const double DefaultEtherealStepGrowth = 0.12;
+    public const double DefaultEtherealStepGrowth = 0.25;
 
     /// <summary>
     /// Minimum ethereal density-driven step growth.
@@ -382,7 +382,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default inner detail contribution for ethereal rendering.
     /// </summary>
-    public const double DefaultEtherealDetailStrength = 0.45;
+    public const double DefaultEtherealDetailStrength = 0.5;
 
     /// <summary>
     /// Minimum inner detail contribution for ethereal rendering.
@@ -412,7 +412,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default center-to-edge falloff strength for ethereal rendering.
     /// </summary>
-    public const double DefaultEtherealFalloff = 1.0;
+    public const double DefaultEtherealFalloff = 0.9;
 
     /// <summary>
     /// Minimum center-to-edge falloff strength for ethereal rendering.
@@ -427,7 +427,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default visible band height for ethereal rendering.
     /// </summary>
-    public const double DefaultEtherealBandHeight = 0.55;
+    public const double DefaultEtherealBandHeight = 1.0;
 
     /// <summary>
     /// Minimum visible band height for ethereal rendering.
@@ -442,7 +442,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default visible band softness for ethereal rendering.
     /// </summary>
-    public const double DefaultEtherealBandSoftness = 0.5;
+    public const double DefaultEtherealBandSoftness = 0.2;
 
     /// <summary>
     /// Minimum visible band softness for ethereal rendering.
@@ -472,7 +472,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default red tint weighting for ethereal color.
     /// </summary>
-    public const double DefaultEtherealTintRed = 1.5;
+    public const double DefaultEtherealTintRed = 2.2;
 
     /// <summary>
     /// Minimum red tint weighting for ethereal color.
@@ -487,7 +487,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default green tint weighting for ethereal color.
     /// </summary>
-    public const double DefaultEtherealTintGreen = 0.5;
+    public const double DefaultEtherealTintGreen = 0.6;
 
     /// <summary>
     /// Minimum green tint weighting for ethereal color.
@@ -502,7 +502,7 @@ public partial class TopBarAnimationSettings : ViewModelBase
     /// <summary>
     /// Default blue tint weighting for ethereal color.
     /// </summary>
-    public const double DefaultEtherealTintBlue = 3.0;
+    public const double DefaultEtherealTintBlue = 3.6;
 
     /// <summary>
     /// Minimum blue tint weighting for ethereal color.

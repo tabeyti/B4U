@@ -155,65 +155,15 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
         AddAction(
             flyout,
-            "Copy Pending Changelist Number",
-            AppIconKeys.ActionCopy,
-            hasAny,
-            () => CopyPendingChangeNumbersAsync(selectedItems),
-            commandId: "pending.changelist.copyNumber");
-
-        AddAction(
-            flyout,
             "Edit Pending Changelist",
             AppIconKeys.ActionEdit,
             selectedItems.Count == 1 && !isViewingOtherUser,
             () => EditPendingChangelistAsync(pendingViewModel, selectedItems),
             commandId: "pending.changelist.edit");
 
-        AddAction(
-            flyout,
-            "Refresh All Pending Changelists",
-            AppIconKeys.ActionSync,
-            !isViewingOtherUser,
-            () => RefreshAllPendingChangelistsAsync(pendingViewModel),
-            commandId: "pending.refreshAll");
+        AddSubmitAction(flyout, canSubmit, selectedItems);
 
-        AddAction(
-            flyout,
-            "Refresh Pending Changelist",
-            AppIconKeys.ActionSync,
-            selectedItems.Count == 1,
-            () => RefreshPendingChangelistAsync(pendingViewModel, selectedItems),
-            commandId: "pending.refreshChangelist");
-
-        AddAction(
-            flyout,
-            "Shelve all files",
-            AppIconKeys.ActionShelve,
-            canManage,
-            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.ShelveAllFiles),
-            "AppBrush.Status.Shelved");
-
-        AddAction(
-            flyout,
-            "Delete all shelved files",
-            AppIconKeys.ActionClear,
-            canManage,
-            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.DeleteAllShelvedFiles),
-            "AppBrush.Danger");
-
-        AddAction(
-            flyout,
-            "Revert all files",
-            AppIconKeys.ActionRevert,
-            canManage,
-            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.RevertAllFiles));
-
-        AddAction(
-            flyout,
-            "Revert all unchanged files",
-            AppIconKeys.ActionRevertUnchanged,
-            canManage,
-            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.RevertAllUnchangedFiles));
+        AddSeparator(flyout);
 
         AddAction(
             flyout,
@@ -252,6 +202,17 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
                     .Select(item => item.Changelist.Change)
                     .ToList()));
 
+        AddSeparator(flyout);
+
+        AddAction(
+            flyout,
+            "Shelve all files",
+            AppIconKeys.ActionShelve,
+            canManage,
+            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.ShelveAllFiles),
+            "AppBrush.Status.Shelved",
+            commandId: "pending.changelist.shelveAll");
+
         AddAction(
             flyout,
             "Move All Files to Another Changelist...",
@@ -259,14 +220,64 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             selectedItems.Count == 1
                 && !isViewingOtherUser
                 && selectedItems[0].Changelist.HasOpened,
-            () => MoveAllFilesToAnotherChangelistAsync(pendingViewModel, selectedItems));
+            () => MoveAllFilesToAnotherChangelistAsync(pendingViewModel, selectedItems),
+            commandId: "pending.changelist.moveAllFilesToChangelist");
 
-        AddSubmitAction(flyout, canSubmit, selectedItems);
+        AddSeparator(flyout);
 
-        if (canManage || canDelete || canUngroup || canResolve || canSubmit)
-        {
-            flyout.Items.Add(new Separator());
-        }
+        AddAction(
+            flyout,
+            "Revert all unchanged files",
+            AppIconKeys.ActionRevertUnchanged,
+            canManage,
+            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.RevertAllUnchangedFiles),
+            commandId: "pending.changelist.revertUnchangedAll");
+
+        AddAction(
+            flyout,
+            "Revert all files",
+            AppIconKeys.ActionRevert,
+            canManage,
+            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.RevertAllFiles),
+            commandId: "pending.changelist.revertAll");
+
+        AddAction(
+            flyout,
+            "Delete all shelved files",
+            AppIconKeys.ActionClear,
+            canManage,
+            () => ForEachSelectedPendingAsync(selectedItems, pendingViewModel.DeleteAllShelvedFiles),
+            "AppBrush.Danger",
+            "AppBrush.Danger",
+            "pending.changelist.deleteShelvedAll");
+
+        AddSeparator(flyout);
+
+        AddAction(
+            flyout,
+            "Refresh Pending Changelist",
+            AppIconKeys.ActionSync,
+            selectedItems.Count == 1,
+            () => RefreshPendingChangelistAsync(pendingViewModel, selectedItems),
+            commandId: "pending.refreshChangelist");
+
+        AddAction(
+            flyout,
+            "Refresh All Pending Changelists",
+            AppIconKeys.ActionSync,
+            !isViewingOtherUser,
+            () => RefreshAllPendingChangelistsAsync(pendingViewModel),
+            commandId: "pending.refreshAll");
+
+        AddAction(
+            flyout,
+            "Copy Pending Changelist Number",
+            AppIconKeys.ActionCopy,
+            hasAny,
+            () => CopyPendingChangeNumbersAsync(selectedItems),
+            commandId: "pending.changelist.copyNumber");
+
+        AddSeparator(flyout);
 
         AddAction(
             flyout,
@@ -282,7 +293,8 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             "Ungroup change",
             AppIconKeys.ActionUngroup,
             canUngroup,
-            () => UngroupPendingChangesAsync(pendingViewModel, selectedItems));
+            () => UngroupPendingChangesAsync(pendingViewModel, selectedItems),
+            commandId: "pending.changelist.ungroup");
 
         // Add external tools for PendingChangelist context
         AddExternalTools(flyout, ExternalToolContext.PendingChangelist, selectedItems);
@@ -372,6 +384,8 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             () => OpenSubmittedChangesAsync(historyViewModel, selectedItems),
             commandId: "history.changelist.view");
 
+        AddSeparator(flyout);
+
         AddAction(
             flyout,
             "Undo Changes...",
@@ -384,6 +398,8 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
                     await _undoWorkflowService.ShowChangeUndoDialogAsync(selectedItems[0].ChangeRecord);
                 }
             },
+            iconForegroundResourceKey: "AppBrush.Danger",
+            foregroundResourceKey: "AppBrush.Danger",
             commandId: "history.changelist.undo");
 
         AddAction(
@@ -414,6 +430,8 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             },
             commandId: "history.changelist.label.tag");
 
+        AddSeparator(flyout);
+
         AddAction(
             flyout,
             "Copy Submitted Changelist Number",
@@ -421,6 +439,8 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             hasAny,
             () => CopyHistoryChangesAsync(selectedItems),
             commandId: "history.changelist.copy");
+
+        AddSeparator(flyout);
 
         AddAction(
             flyout,
@@ -474,54 +494,6 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
         AddAction(
             flyout,
-            "Get This Revision",
-            AppIconKeys.ActionSync,
-            hasOne,
-            async () =>
-            {
-                if (selected != null)
-                {
-                    await _syncWorkflowService.SyncToRevisionAsync([selected.RevisionSpec]);
-                }
-            },
-            commandId: "history.file.getRevision");
-
-        AddAction(
-            flyout,
-            "Undo Changes...",
-            AppIconKeys.ActionRevert,
-            hasOne,
-            async () =>
-            {
-                if (selected != null)
-                {
-                    await _undoWorkflowService.ShowFileUndoDialogAsync(selected);
-                }
-            },
-            commandId: "history.file.undo");
-
-        AddAction(
-            flyout,
-            "Tag with Label...",
-            AppIconKeys.ToolLabels,
-            hasOne,
-            async () =>
-            {
-                if (selected != null)
-                {
-                    await _labelWorkflowService.TagWithLabelAsync(new Workflows.LabelTagSource
-                    {
-                        SourceDescription = "History file revision selection",
-                        FileSpecs = [selected.RevisionSpec],
-                        AllowedOperations = [ViewModels.Dialogs.LabelTagOperationKind.TagExactRevisions, ViewModels.Dialogs.LabelTagOperationKind.RemoveSelectedFilesFromLabel],
-                        DefaultOperation = ViewModels.Dialogs.LabelTagOperationKind.TagExactRevisions
-                    });
-                }
-            },
-            commandId: "history.file.label.tag");
-
-        AddAction(
-            flyout,
             "Open Changelist Details",
             AppIconKeys.StatusInfoOutline,
             hasOne,
@@ -534,7 +506,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             },
             commandId: "history.file.openChangeDetails");
 
-        flyout.Items.Add(new Separator());
+        AddSeparator(flyout);
 
         AddAction(
             flyout,
@@ -581,6 +553,60 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             },
             commandId: "history.file.blameRevision");
 
+        AddSeparator(flyout);
+
+        AddAction(
+            flyout,
+            "Get This Revision",
+            AppIconKeys.ActionSync,
+            hasOne,
+            async () =>
+            {
+                if (selected != null)
+                {
+                    await _syncWorkflowService.SyncToRevisionAsync([selected.RevisionSpec]);
+                }
+            },
+            commandId: "history.file.getRevision");
+
+        AddAction(
+            flyout,
+            "Undo Changes...",
+            AppIconKeys.ActionRevert,
+            hasOne,
+            async () =>
+            {
+                if (selected != null)
+                {
+                    await _undoWorkflowService.ShowFileUndoDialogAsync(selected);
+                }
+            },
+            iconForegroundResourceKey: "AppBrush.Danger",
+            foregroundResourceKey: "AppBrush.Danger",
+            commandId: "history.file.undo");
+
+        AddAction(
+            flyout,
+            "Tag with Label...",
+            AppIconKeys.ToolLabels,
+            hasOne,
+            async () =>
+            {
+                if (selected != null)
+                {
+                    await _labelWorkflowService.TagWithLabelAsync(new Workflows.LabelTagSource
+                    {
+                        SourceDescription = "History file revision selection",
+                        FileSpecs = [selected.RevisionSpec],
+                        AllowedOperations = [ViewModels.Dialogs.LabelTagOperationKind.TagExactRevisions, ViewModels.Dialogs.LabelTagOperationKind.RemoveSelectedFilesFromLabel],
+                        DefaultOperation = ViewModels.Dialogs.LabelTagOperationKind.TagExactRevisions
+                    });
+                }
+            },
+            commandId: "history.file.label.tag");
+
+        AddSeparator(flyout);
+
         AddAction(
             flyout,
             "Refresh Revision",
@@ -598,6 +624,11 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         {
             await action(item);
         }
+    }
+
+    private static void AddSeparator(MenuFlyout flyout)
+    {
+        flyout.Items.Add(new Separator());
     }
 
     private async Task DeletePendingChangesAsync(
@@ -852,6 +883,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             overrideTool != null ? CreateToolIcon(overrideTool) : ContextMenuVisualFactory.ToMenuIcon(AppIconKeys.EntityCommit, "AppBrush.Danger"),
             canSubmit,
             "AppBrush.Danger");
+        item.Tag = "pending.changelist.submit";
 
         item.Click += async (_, _) => await SafeRun(async () =>
         {
