@@ -51,6 +51,7 @@ public sealed class TimeLapseRevisionRailControl : Control
             ThemeResourceResolver.ResolveBrush(AppBrushKeys.TextSecondary, Brushes.Gray));
 
     private bool _isPointerDown;
+    private double? _dragPreviewX;
 
     public IReadOnlyList<TimeLapseRevision> Revisions
     {
@@ -123,7 +124,9 @@ public sealed class TimeLapseRevisionRailControl : Control
         base.OnPointerPressed(e);
         _isPointerDown = true;
         e.Pointer.Capture(this);
-        SelectAt(e.GetPosition(this));
+        Point position = e.GetPosition(this);
+        UpdateDragPreview(position);
+        SelectAt(position);
         e.Handled = true;
     }
 
@@ -135,7 +138,9 @@ public sealed class TimeLapseRevisionRailControl : Control
             return;
         }
 
-        SelectAt(e.GetPosition(this));
+        Point position = e.GetPosition(this);
+        UpdateDragPreview(position);
+        SelectAt(position);
         e.Handled = true;
     }
 
@@ -148,7 +153,9 @@ public sealed class TimeLapseRevisionRailControl : Control
         }
 
         _isPointerDown = false;
+        _dragPreviewX = null;
         e.Pointer.Capture(null);
+        InvalidateVisual();
         e.Handled = true;
     }
 
@@ -175,6 +182,7 @@ public sealed class TimeLapseRevisionRailControl : Control
         context.DrawLine(fillPen, new Point(left, trackY), new Point(selectedX, trackY));
         DrawRevisionTicks(context, revisions, left, right, trackY);
         DrawSelection(context, selectedX, trackY);
+        DrawDragPreview(context, left, right, trackY);
         DrawLabels(context, revisions, left, right, labelY);
     }
 
@@ -207,6 +215,30 @@ public sealed class TimeLapseRevisionRailControl : Control
         context.DrawEllipse(null, new Pen(ThemeResourceResolver.ResolveBrush(AppBrushKeys.SurfaceBase, Brushes.Black), 2d), new Point(x, trackY), 10d, 10d);
     }
 
+    private void DrawDragPreview(DrawingContext context, double left, double right, double trackY)
+    {
+        if (!_isPointerDown || _dragPreviewX is not double x)
+        {
+            return;
+        }
+
+        x = Math.Clamp(x, left, right);
+        using (context.PushOpacity(0.42d))
+        {
+            context.DrawEllipse(SelectionBrush, null, new Point(x, trackY), 11d, 11d);
+        }
+
+        using (context.PushOpacity(0.7d))
+        {
+            context.DrawEllipse(
+                null,
+                new Pen(ThemeResourceResolver.ResolveBrush(AppBrushKeys.SurfaceBase, Brushes.Black), 2d),
+                new Point(x, trackY),
+                12d,
+                12d);
+        }
+    }
+
     private void DrawLabels(
         DrawingContext context,
         IReadOnlyList<TimeLapseRevision> revisions,
@@ -214,16 +246,38 @@ public sealed class TimeLapseRevisionRailControl : Control
         double right,
         double labelY)
     {
-        DrawText(context, GetRevisionLabel(revisions[0]), new Point(left, labelY), 11d, 120d);
-        int selectedIndex = SelectedIndex;
-        TimeLapseRevision selected = selectedIndex >= 0 && selectedIndex < revisions.Count
-            ? revisions[selectedIndex]
-            : revisions[^1];
-        string selectedLabel = GetRevisionLabel(selected);
-        double selectedWidth = Math.Min(180d, Math.Max(80d, Bounds.Width * 0.22d));
-        double selectedX = GetXForIndex(selectedIndex, revisions.Count, left, right);
-        DrawText(context, selectedLabel, new Point(Math.Max(left, selectedX - (selectedWidth / 2d)), labelY), 11d, selectedWidth);
-        DrawText(context, GetRevisionLabel(revisions[^1]), new Point(Math.Max(left, right - 120d), labelY), 11d, 120d);
+        double availableWidth = Math.Max(1d, right - left);
+        double fontSize = 11d;
+        double minimumLabelGap = 24d;
+        int labelCount = Math.Min(revisions.Count, Math.Max(2, (int)(availableWidth / 92d)));
+        HashSet<int> candidates = [];
+        for (int i = 0; i < labelCount; i++)
+        {
+            int index = labelCount == 1 ? 0 : (int)Math.Round(i * (revisions.Count - 1d) / (labelCount - 1d));
+            candidates.Add(index);
+        }
+
+        int selectedIndex = Math.Clamp(SelectedIndex, 0, revisions.Count - 1);
+        candidates.Add(selectedIndex);
+        candidates.Add(0);
+        candidates.Add(revisions.Count - 1);
+
+        List<LabelPlacement> placements = [];
+        List<int> orderedCandidates = [.. candidates];
+        orderedCandidates.Sort();
+        foreach (int index in orderedCandidates)
+        {
+            FormattedText text = CreateFormattedText(GetRevisionLabel(revisions[index]), fontSize);
+            double textWidth = Math.Min(text.Width, Math.Max(48d, availableWidth));
+            double x = CenterLabelX(GetXForIndex(index, revisions.Count, left, right), textWidth, left, right);
+            var rect = new Rect(x, labelY, textWidth, text.Height);
+            placements.Add(new LabelPlacement(index, text, rect));
+        }
+
+        foreach (LabelPlacement placement in SelectVisibleLabels(placements, selectedIndex, minimumLabelGap))
+        {
+            context.DrawText(placement.Text, placement.Bounds.Position);
+        }
     }
 
     private void DrawCenteredText(DrawingContext context, string text, Rect bounds)
@@ -233,7 +287,13 @@ public sealed class TimeLapseRevisionRailControl : Control
 
     private void DrawText(DrawingContext context, string text, Point origin, double fontSize, double maxWidth)
     {
-        var formatted = new FormattedText(
+        FormattedText formatted = CreateFormattedText(text, fontSize, maxWidth);
+        context.DrawText(formatted, origin);
+    }
+
+    private FormattedText CreateFormattedText(string text, double fontSize, double maxWidth = double.PositiveInfinity)
+    {
+        return new FormattedText(
             text,
             CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight,
@@ -241,10 +301,9 @@ public sealed class TimeLapseRevisionRailControl : Control
             fontSize,
             TextBrush)
         {
-            MaxTextWidth = Math.Max(20d, maxWidth),
+            MaxTextWidth = double.IsPositiveInfinity(maxWidth) ? double.PositiveInfinity : Math.Max(20d, maxWidth),
             Trimming = TextTrimming.CharacterEllipsis
         };
-        context.DrawText(formatted, origin);
     }
 
     private string GetRevisionLabel(TimeLapseRevision revision) =>
@@ -267,8 +326,85 @@ public sealed class TimeLapseRevisionRailControl : Control
         InvalidateVisual();
     }
 
+    private void UpdateDragPreview(Point point)
+    {
+        double left = 14d;
+        double right = Math.Max(left + 1d, Bounds.Width - 14d);
+        _dragPreviewX = Math.Clamp(point.X, left, right);
+        InvalidateVisual();
+    }
+
     private static double GetXForIndex(int index, int count, double left, double right) =>
         count <= 1 ? left : left + ((right - left) * Math.Clamp(Math.Max(0, index) / (count - 1d), 0d, 1d));
+
+    private static double CenterLabelX(double centerX, double textWidth, double left, double right)
+    {
+        return Math.Clamp(centerX - (textWidth / 2d), left, Math.Max(left, right - textWidth));
+    }
+
+    private static IReadOnlyList<LabelPlacement> SelectVisibleLabels(
+        IReadOnlyList<LabelPlacement> placements,
+        int selectedIndex,
+        double minimumGap)
+    {
+        List<LabelPlacement> visible = [];
+        AddPlacementByIndex(visible, placements, selectedIndex, minimumGap);
+        AddPlacementByIndex(visible, placements, 0, minimumGap);
+        AddPlacementByIndex(visible, placements, placements[^1].Index, minimumGap);
+
+        foreach (LabelPlacement placement in placements)
+        {
+            AddPlacement(visible, placement, minimumGap);
+        }
+
+        visible.Sort((left, right) => left.Bounds.X.CompareTo(right.Bounds.X));
+        return visible;
+    }
+
+    private static void AddPlacementByIndex(
+        List<LabelPlacement> visible,
+        IReadOnlyList<LabelPlacement> placements,
+        int index,
+        double minimumGap)
+    {
+        for (int i = 0; i < placements.Count; i++)
+        {
+            if (placements[i].Index == index)
+            {
+                AddPlacement(visible, placements[i], minimumGap);
+                return;
+            }
+        }
+    }
+
+    private static void AddPlacement(List<LabelPlacement> visible, LabelPlacement placement, double minimumGap)
+    {
+        if (placement.Bounds.Width <= 0d)
+        {
+            return;
+        }
+
+        for (int i = 0; i < visible.Count; i++)
+        {
+            if (visible[i].Index == placement.Index)
+            {
+                return;
+            }
+        }
+
+        Rect padded = placement.Bounds.Inflate(new Thickness(minimumGap / 2d, 0d));
+        for (int i = 0; i < visible.Count; i++)
+        {
+            if (padded.Intersects(visible[i].Bounds))
+            {
+                return;
+            }
+        }
+
+        visible.Add(placement);
+    }
+
+    private readonly record struct LabelPlacement(int Index, FormattedText Text, Rect Bounds);
 
     private void ResetPreview()
     {

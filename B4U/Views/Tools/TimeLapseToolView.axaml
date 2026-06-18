@@ -265,6 +265,7 @@
                         </md:MarkdownRenderer>
                     </ScrollViewer>
                     <TextBlock Grid.Row="6"
+                               VerticalAlignment="Top"
                                Text="{Binding StatusText}"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource AppBrush.Text.Secondary}" />
