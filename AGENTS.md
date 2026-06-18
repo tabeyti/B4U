@@ -14,6 +14,11 @@ This is the always-loaded agent guide for the B4U project. Keep this file small.
 - `agents/AGENTS_CONFIGURATION_LOGGING.md`: appsettings/usersettings/layoutsettings, notifications, Serilog.
 - `agents/AGENTS_CHECKLISTS.md`: practical implementation checklists and current Users tool notes.
 
+## Build, run, and test entry point
+
+- Use `scripts\b4u.ps1` for build, run, restore, and test tasks. It always uses isolated `.scratch` artifacts because Visual Studio is expected to be open on this solution.
+- Load `agents/AGENTS_TESTING_BUILD.md` before changing or running validation commands.
+
 ## Core principles: non-negotiable
 
 ### SOLID

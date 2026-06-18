@@ -137,6 +137,11 @@ namespace B4U.Configuration
         public ContextMenuSettings ContextMenus { get; set; } = new();
 
         /// <summary>
+        /// Opt-in persisted UI preferences keyed by stable tool identifier.
+        /// </summary>
+        public Dictionary<string, ToolPreferenceSet> ToolPreferences { get; set; } = new();
+
+        /// <summary>
         /// Whether the application is in normal or compact mode.
         /// </summary>
         [Reactive] private bool _isCompactMode = false;
@@ -241,6 +246,57 @@ namespace B4U.Configuration
             NativeLogging = userSettings.NativeLogging?.Clone() ?? new NativeLoggingSettings();
             LaneGraphDiagnostics = userSettings.LaneGraphDiagnostics?.Clone() ?? new LaneGraphDiagnosticsSettings();
             ContextMenus = userSettings.ContextMenus?.Clone() ?? new ContextMenuSettings();
+            ToolPreferences = new Dictionary<string, ToolPreferenceSet>(StringComparer.Ordinal);
+            foreach ((string key, ToolPreferenceSet value) in userSettings.ToolPreferences ?? new Dictionary<string, ToolPreferenceSet>())
+            {
+                ToolPreferences[key] = value.Clone();
+            }
+        }
+
+        /// <summary>
+        /// Reloads JSON-backed settings that cannot be represented accurately by the configuration binder.
+        /// </summary>
+        public int LoadJsonBackedSettings()
+        {
+            if (string.IsNullOrWhiteSpace(FilePath) || !File.Exists(FilePath))
+            {
+                return 0;
+            }
+
+            try
+            {
+                using FileStream stream = File.OpenRead(FilePath);
+                using JsonDocument document = JsonDocument.Parse(stream);
+                if (!document.RootElement.TryGetProperty(nameof(ToolPreferences), out JsonElement toolPreferencesElement))
+                {
+                    return 0;
+                }
+
+                Dictionary<string, ToolPreferenceSet>? toolPreferences =
+                    toolPreferencesElement.Deserialize<Dictionary<string, ToolPreferenceSet>>();
+                if (toolPreferences == null)
+                {
+                    return 0;
+                }
+
+                ToolPreferences = toolPreferences;
+                foreach (ToolPreferenceSet preferenceSet in ToolPreferences.Values)
+                {
+                    preferenceSet.Values ??= new Dictionary<string, JsonElement>();
+                }
+
+                return ToolPreferences.Count;
+            }
+            catch (JsonException)
+            {
+                ToolPreferences = new Dictionary<string, ToolPreferenceSet>();
+                return 0;
+            }
+            catch (IOException)
+            {
+                ToolPreferences = new Dictionary<string, ToolPreferenceSet>();
+                return 0;
+            }
         }
 
         /// <summary>

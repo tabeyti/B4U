@@ -131,6 +131,7 @@
                                         <settingsViews:MergeSettingsPageView IsVisible="{Binding IsMergePageSelected}"/>
                                         <settingsViews:SystemTraySettingsPageView IsVisible="{Binding IsSystemTrayPageSelected}"/>
                                         <settingsViews:ContextMenuSettingsPageView IsVisible="{Binding IsContextMenusPageSelected}"/>
+                                        <settingsViews:ToolsSettingsPageView IsVisible="{Binding IsToolsPageSelected}"/>
                                     </Grid>
                                 </ScrollViewer>
                             </DataTemplate>

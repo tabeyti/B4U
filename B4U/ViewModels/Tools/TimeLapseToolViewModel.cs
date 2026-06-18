@@ -87,7 +87,8 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
         IToolNavigationService toolNavigationService,
         IDiffCoordinatorService diffCoordinatorService,
         IClipboardService clipboardService,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IToolPreferenceService? toolPreferenceService = null)
     {
         _logger = logger;
         _timeLapseService = timeLapseService;
@@ -97,7 +98,8 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
         _clipboardService = clipboardService;
         _notificationService = notificationService;
 
-        Id = Title = "Time-lapse";
+        Id = "TimeLapse";
+        Title = "Time-lapse";
         IconKey = AppIconKeys.ToolTimeLapse;
 
         this.WhenAnyValue(vm => vm.MaxRevisions)
@@ -180,6 +182,15 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
             {
                 Dispatcher.UIThread.Post(async () => await RefreshCurrentContextAsync(), DeferredDispatchPriority);
             });
+
+        InitializeToolPreferences(toolPreferenceService);
+        RegisterToolPreference(nameof(MaxRevisions), nameof(MaxRevisions), () => MaxRevisions, value => MaxRevisions = Math.Clamp(value, 1, 5000));
+        RegisterToolPreference(nameof(Mode), nameof(Mode), () => Mode, value => Mode = value);
+        RegisterToolPreference(nameof(Scale), nameof(Scale), () => Scale, value => Scale = value);
+        RegisterToolPreference(nameof(ShowUserInformation), nameof(ShowUserInformation), () => ShowUserInformation, value => ShowUserInformation = value);
+        RegisterToolPreference(nameof(ShowAging), nameof(ShowAging), () => ShowAging, value => ShowAging = value);
+        RegisterToolPreference(nameof(WordWrapEnabled), nameof(WordWrapEnabled), () => WordWrapEnabled, value => WordWrapEnabled = value);
+        RegisterToolPreference(nameof(FontSize), nameof(FontSize), () => FontSize, value => FontSize = Math.Clamp(value, 8, 48));
     }
 
     [ReactiveCommand]

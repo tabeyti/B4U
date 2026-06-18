@@ -9,10 +9,12 @@ using Avalonia.Styling;
 using B4U;
 using B4U.Common;
 using B4U.Configuration;
+using B4U.Models;
 using B4U.Perforce;
 using B4U.Models.ContextMenus;
 using B4U.Services.Base;
 using B4U.LaneGrapher.LaneGraph;
+using B4U.ViewModels;
 using B4U.ViewModels.Dialogs.Base;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
@@ -33,7 +35,8 @@ public enum SettingsPageId
     Diff,
     Merge,
     SystemTray,
-    ContextMenus
+    ContextMenus,
+    Tools
 }
 
 /// <summary>
@@ -115,6 +118,71 @@ public class ContextMenuCommandOption : ViewModelBase
 }
 
 /// <summary>
+/// Represents persisted preference and settings options for one dockable tool.
+/// </summary>
+public class ToolSettingsPageOption : ViewModelBase
+{
+    private bool _savePreferences;
+
+    /// <summary>
+    /// The tool ViewModel.
+    /// </summary>
+    public ToolViewModelBase Tool { get; }
+
+    /// <summary>
+    /// The tool title.
+    /// </summary>
+    public string Title => Tool.Title ?? Tool.Id ?? "Tool";
+
+    /// <summary>
+    /// The tool icon key.
+    /// </summary>
+    public string IconKey => Tool.IconKey;
+
+    /// <summary>
+    /// Whether the tool has registered opt-in preferences.
+    /// </summary>
+    public bool HasPersistablePreferences => Tool.HasPersistablePreferences;
+
+    /// <summary>
+    /// Whether the tool exposes a dedicated settings dialog.
+    /// </summary>
+    public bool HasToolSettings => Tool.HasToolSettings;
+
+    /// <summary>
+    /// Whether the user wants this tool's registered preferences saved.
+    /// </summary>
+    public bool SavePreferences
+    {
+        get => _savePreferences;
+        set => this.RaiseAndSetIfChanged(ref _savePreferences, value);
+    }
+
+    /// <summary>
+    /// The original save-preferences state captured when settings opened.
+    /// </summary>
+    public bool OriginalSavePreferences { get; }
+
+    public ToolSettingsPageOption(ToolViewModelBase tool)
+    {
+        Tool = tool;
+        OriginalSavePreferences = tool.IsPreferencePersistenceEnabled;
+        _savePreferences = OriginalSavePreferences;
+    }
+
+    /// <summary>
+    /// Applies the staged preference persistence setting to the tool.
+    /// </summary>
+    public void Apply()
+    {
+        if (HasPersistablePreferences && SavePreferences != Tool.IsPreferencePersistenceEnabled)
+        {
+            Tool.SetToolPreferencePersistence(SavePreferences);
+        }
+    }
+}
+
+/// <summary>
 /// ViewModel for the Settings dialog.
 /// </summary>
 public partial class SettingsDialogViewModel : DialogViewModelBase
@@ -123,6 +191,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private readonly IAutoRefreshService _autoRefreshService;
     private readonly IContextMenuRegistry _contextMenuRegistry;
     private readonly IContextMenuSettingsService _contextMenuSettingsService;
+    private readonly IToolCatalogService? _toolCatalogService;
     private readonly PerforceService _perforceService;
     private ThemeMode _originalTheme;
     private bool _originalIsCompactMode;
@@ -153,6 +222,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         new SettingsPageOption(SettingsPageId.Merge, "Merge", "External merge application settings", AppIconKeys.SettingsPageMerge),
         new SettingsPageOption(SettingsPageId.SystemTray, "System Tray", "Background behavior and tray controls", AppIconKeys.SettingsPageSystemTray),
         new SettingsPageOption(SettingsPageId.ContextMenus, "Context Menus", "Choose commands shown in right-click menus", AppIconKeys.SettingsPageContextMenus),
+        new SettingsPageOption(SettingsPageId.Tools, "Tools", "Per-tool persistence and tool-specific settings", AppIconKeys.SettingsPageTools),
     ];
 
     /// <summary>
@@ -191,6 +261,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     public bool IsMergePageSelected => SelectedPage?.Id == SettingsPageId.Merge;
     public bool IsSystemTrayPageSelected => SelectedPage?.Id == SettingsPageId.SystemTray;
     public bool IsContextMenusPageSelected => SelectedPage?.Id == SettingsPageId.ContextMenus;
+    public bool IsToolsPageSelected => SelectedPage?.Id == SettingsPageId.Tools;
 
     public ObservableCollection<ContextMenuContextOption> ContextMenuContexts { get; } =
     [
@@ -208,6 +279,11 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     ];
 
     public ObservableCollection<ContextMenuCommandOption> ContextMenuCommands { get; } = [];
+
+    /// <summary>
+    /// Tool preference and settings entries shown on the Tools settings page.
+    /// </summary>
+    public ObservableCollection<ToolSettingsPageOption> ToolSettingsOptions { get; } = [];
 
     [Reactive] private ContextMenuContextOption? _selectedContextMenuContext;
 
@@ -470,6 +546,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         PerforceService perforceService,
         IContextMenuRegistry contextMenuRegistry,
         IContextMenuSettingsService contextMenuSettingsService,
+        IToolCatalogService? toolCatalogService,
         INotificationService notificationService, 
         ILogger logger) : 
         base(logger, notificationService)
@@ -479,6 +556,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _perforceService = perforceService;
         _contextMenuRegistry = contextMenuRegistry;
         _contextMenuSettingsService = contextMenuSettingsService;
+        _toolCatalogService = toolCatalogService;
         _originalTheme = userSettings.Theme;
         _originalAutoRefreshEnabled = autoRefreshService.IsEnabled;
         _originalAutoRefreshInterval = autoRefreshService.IntervalMinutes;
@@ -526,6 +604,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         ExternalMergeApplication = userSettings.ExternalMerge.Application;
         ExternalMergeArguments = userSettings.ExternalMerge.Arguments;
         SelectedContextMenuContext = ContextMenuContexts[0];
+        LoadToolSettingsOptions();
 
         // Track theme changes
         this.WhenAnyValue(x => x.SelectedPage)
@@ -539,6 +618,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                 this.RaisePropertyChanged(nameof(IsMergePageSelected));
                 this.RaisePropertyChanged(nameof(IsSystemTrayPageSelected));
                 this.RaisePropertyChanged(nameof(IsContextMenusPageSelected));
+                this.RaisePropertyChanged(nameof(IsToolsPageSelected));
             });
 
         SubscribeAnimationSettingsChanges();
@@ -611,6 +691,9 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private void UpdateHasChanges()
     {
         string currentContextMenuSettingsJson = System.Text.Json.JsonSerializer.Serialize(_workingContextMenuSettings);
+        bool hasToolPreferenceChanges = ToolSettingsOptions.Any(option =>
+            option.SavePreferences != option.OriginalSavePreferences);
+
         HasChanges = (SelectedTheme?.Mode != _originalTheme) ||
                      (IsCompactMode != _originalIsCompactMode) ||
                      (AutoRefreshEnabled != _originalAutoRefreshEnabled) ||
@@ -631,7 +714,46 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      (NativeLoggingEnabled != _originalNativeLoggingEnabled) ||
                      (IncludeRawNativePayloads != _originalIncludeRawNativePayloads) ||
                      (LaneGraphDiagnosticsEnabled != _originalLaneGraphDiagnosticsEnabled) ||
+                     hasToolPreferenceChanges ||
                      !string.Equals(currentContextMenuSettingsJson, _originalContextMenuSettingsJson, StringComparison.Ordinal);
+    }
+
+    private void LoadToolSettingsOptions()
+    {
+        ToolSettingsOptions.Clear();
+        if (_toolCatalogService == null)
+        {
+            return;
+        }
+
+        foreach (DockableToolDefinition definition in _toolCatalogService.DockableTools)
+        {
+            ToolViewModelBase tool = definition.Tool;
+            if (!tool.HasPersistablePreferences && !tool.HasToolSettings)
+            {
+                continue;
+            }
+
+            var option = new ToolSettingsPageOption(tool);
+            option.WhenAnyValue(x => x.SavePreferences)
+                .Skip(1)
+                .Subscribe(_ => UpdateHasChanges());
+
+            ToolSettingsOptions.Add(option);
+        }
+    }
+
+    /// <summary>
+    /// Opens the selected tool's dedicated settings dialog.
+    /// </summary>
+    /// <param name="option">The tool settings page option.</param>
+    [ReactiveCommand]
+    private async Task OpenToolSettings(ToolSettingsPageOption? option)
+    {
+        if (option?.HasToolSettings == true)
+        {
+            await option.Tool.OpenToolSettings();
+        }
     }
 
     private void ReloadContextMenuCommands()
@@ -838,6 +960,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         LaneGraphDiagnostics.Configure(LaneGraphDiagnosticsEnabled);
         _userSettings.ContextMenus = _workingContextMenuSettings.Clone();
         _originalContextMenuSettingsJson = System.Text.Json.JsonSerializer.Serialize(_workingContextMenuSettings);
+        foreach (ToolSettingsPageOption option in ToolSettingsOptions)
+        {
+            option.Apply();
+        }
 
         _userSettings.Save();
         HasChanges = false;

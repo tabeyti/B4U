@@ -162,7 +162,8 @@ public partial class PendingViewModel : ToolViewModelBase
         IChangeGroupService changeGroupService,
         IToolNavigationService toolNavigationService,
         IPendingDataRefreshService pendingDataRefreshService,
-        IPendingChangeRefreshService pendingChangeRefreshService)
+        IPendingChangeRefreshService pendingChangeRefreshService,
+        IToolPreferenceService? toolPreferenceService = null)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -258,6 +259,13 @@ public partial class PendingViewModel : ToolViewModelBase
             });
 
         SelectedLayoutModeOption = ResolveLayoutModeOption(LayoutMode);
+
+        InitializeToolPreferences(toolPreferenceService);
+        RegisterToolPreference(nameof(LayoutMode), nameof(LayoutMode), () => LayoutMode, value => LayoutMode = value);
+        RegisterToolPreference(nameof(SortMode), nameof(SortMode), () => SortMode, value => SortMode = value);
+        RegisterToolPreference(nameof(DescriptionFilter), nameof(DescriptionFilter), () => DescriptionFilter, value => DescriptionFilter = value ?? string.Empty);
+        RegisterToolPreference(nameof(FilterByCurrentWorkspace), nameof(FilterByCurrentWorkspace), () => FilterByCurrentWorkspace, value => FilterByCurrentWorkspace = value);
+        RegisterToolPreference(nameof(ShowGroups), nameof(ShowGroups), () => ShowGroups, value => ShowGroups = value);
     }
 
     public async Task Initialize()

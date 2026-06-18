@@ -19,6 +19,7 @@
     <x:String x:Key="AppIcon.SettingsPage.Merge">mdi-source-merge</x:String>
     <x:String x:Key="AppIcon.SettingsPage.SystemTray">mdi-tray-full</x:String>
     <x:String x:Key="AppIcon.SettingsPage.ContextMenus">mdi-menu-open</x:String>
+    <x:String x:Key="AppIcon.SettingsPage.Tools">mdi-tools</x:String>
     <x:String x:Key="AppIcon.Tool.Nav">mdi-file-tree</x:String>
     <x:String x:Key="AppIcon.Tool.History">mdi-history</x:String>
     <x:String x:Key="AppIcon.Tool.Bookmark">mdi-bookmark-multiple-outline</x:String>

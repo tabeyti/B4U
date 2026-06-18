@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Dialogs"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             mc:Ignorable="d"
+             x:DataType="vm:SettingsDialogViewModel"
+             x:Class="B4U.Views.Dialogs.Settings.ToolsSettingsPageView"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Top">
+    <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
+            CornerRadius="8"
+            Padding="14"
+            IsVisible="{Binding IsToolsPageSelected}">
+        <StackPanel Spacing="12">
+            <TextBlock Text="Choose which tools restore their view preferences between sessions."
+                       Classes="Tertiary"
+                       TextWrapping="Wrap"
+                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+
+            <ItemsControl ItemsSource="{Binding ToolSettingsOptions}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ToolSettingsPageOption">
+                        <Border Background="{DynamicResource AppBrush.Surface.Primary}"
+                                BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10"
+                                Margin="0,0,0,6">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <i:Icon Grid.Column="0"
+                                        Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                        FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                        VerticalAlignment="Top"/>
+
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                    <CheckBox Content="Save view preferences"
+                                              IsChecked="{Binding SavePreferences}"
+                                              IsEnabled="{Binding HasPersistablePreferences}"/>
+                                </StackPanel>
+
+                                <Button Grid.Column="2"
+                                        Content="Settings"
+                                        Command="{Binding $parent[UserControl].DataContext.OpenToolSettingsCommand}"
+                                        CommandParameter="{Binding}"
+                                        IsVisible="{Binding HasToolSettings}"
+                                        VerticalAlignment="Top"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </Border>
+</UserControl>

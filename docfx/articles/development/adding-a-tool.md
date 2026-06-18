@@ -119,6 +119,23 @@ If your tool needs to communicate with others:
 3. Add or extend the focused workflow service that owns the user-visible action
 4. Subscribe to `AppState` changes in your ViewModel only when the tool reacts to shared context
 
+### 8. Add Opt-In Preferences (Optional)
+
+If the tool has UI preferences worth restoring, register them through `ToolViewModelBase`.
+Users opt in from Settings > Tools, or from the dock tab context menu with **Save Tool Preferences**.
+
+```csharp
+public YourToolViewModel(IToolPreferenceService? toolPreferenceService = null)
+{
+    Id = Title = "Your Tool";
+
+    InitializeToolPreferences(toolPreferenceService);
+    RegisterToolPreference(nameof(ViewMode), nameof(ViewMode), () => ViewMode, value => ViewMode = value);
+}
+```
+
+See [Tool Preferences](tool-preferences.md) for when to use preferences instead of tool settings.
+
 ## Checklist
 
 - [ ] ViewModel extends `ToolViewModelBase`
@@ -129,6 +146,7 @@ If your tool needs to communicate with others:
 - [ ] Uses `[Reactive]` for properties
 - [ ] Uses `[ReactiveCommand]` for commands
 - [ ] No code-behind logic beyond `InitializeComponent()`
+- [ ] Registers opt-in preferences for user-facing view state that should survive sessions
 
 ## Example: Minimal Tool
 

@@ -38,29 +38,52 @@ Rules:
 
 ## Running tests
 
-Default command, excluding functional tests only:
+Use the project PowerShell script for local validation. It always builds into an isolated artifacts directory so Visual Studio design-time builds and running app instances do not lock CLI output.
 
 ```powershell
-dotnet test --filter "Category!=Functional"
+.\scripts\b4u.ps1 -Task Test
 ```
 
-```bash
-dotnet test --filter "Category!=Functional"
-```
+Default test runs exclude functional tests through `-Filter "Category!=Functional"` and use `--blame-hang --blame-hang-timeout 60s`.
+The script also stops stale `testhost`, `B4U.Tests`, and `dotnet` test runner processes before starting a test run.
 
-All tests, including functional tests, require a live Perforce workspace:
+Focused tests:
 
 ```powershell
-dotnet test
+.\scripts\b4u.ps1 -Task Test -Filter "FullyQualifiedName~FileContextMenuServiceTests|FullyQualifiedName~SelectionPathResolverTests"
 ```
 
-```bash
-dotnet test
+Build app, tests, or solution:
+
+```powershell
+.\scripts\b4u.ps1 -Task Build -Project App
+.\scripts\b4u.ps1 -Task Build -Project Tests
+.\scripts\b4u.ps1 -Task Build -Project Solution
+```
+
+Run the app from isolated build output:
+
+```powershell
+.\scripts\b4u.ps1 -Task Run
+```
+
+Smoke-run the app without leaving it open:
+
+```powershell
+.\scripts\b4u.ps1 -Task Run -RunSmokeSeconds 5
+```
+
+All tests, including functional tests, require a live Perforce workspace and explicit user permission:
+
+```powershell
+.\scripts\b4u.ps1 -Task Test -Filter ""
 ```
 
 Additional rules:
 
-- Use `--blame-hang-timeout 60s` when investigating hanging tests.
+- Use the script instead of raw `dotnet build` or `dotnet test` unless debugging the script itself.
+- Do not run build and test commands in parallel. They share the default `.scratch` artifacts path and compiler/testhost file locks will collide. Run script commands sequentially unless you intentionally pass separate `-ArtifactsPath` values.
+- Keep `--blame-hang --blame-hang-timeout 60s` on test commands when running raw `dotnet test`.
 - Tests that create ViewModels with TreeDataGrid sources use `[AvaloniaFact]` to ensure dispatcher thread access. This is required in Avalonia 12+.
 
 ## Local build environment
@@ -113,7 +136,7 @@ Run builds serially and disable shared build servers:
 
 Reason: parallel builds in this repo can lock `obj\Debug\net10.0\*.cache`, `Resources.Inputs.cache`, or Roslyn outputs in `B4U.Tests`.
 
-When Visual Studio may be open on this solution, use a repo-local SDK artifacts path from the first CLI validation attempt:
+When Visual Studio may be open on this solution, use `scripts/b4u.ps1`. If you must run raw commands, use a repo-local SDK artifacts path from the first CLI validation attempt:
 
 ```powershell
 $env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
@@ -152,44 +175,36 @@ Prefer `--no-restore` for normal validation when package assets are already pres
 
 ## Known-good build commands
 
-App:
+Preferred:
 
 ```powershell
-dotnet build B4U\B4U.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+.\scripts\b4u.ps1 -Task Build -Project App
+.\scripts\b4u.ps1 -Task Build -Project Tests
+.\scripts\b4u.ps1 -Task Test -Filter "FullyQualifiedName~FileContextMenuServiceTests|FullyQualifiedName~SelectionPathResolverTests"
+```
+
+Raw fallback app build:
+
+```powershell
+$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:AVALONIA_TELEMETRY_OPTOUT='1'
+dotnet restore B4U\B4U.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet build B4U\B4U.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+```
+
+Raw fallback focused tests:
+
+```powershell
+$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:AVALONIA_TELEMETRY_OPTOUT='1'
+dotnet restore B4U.Tests\B4U.Tests.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts= --blame-hang --blame-hang-timeout 60s --filter "FullyQualifiedName~FileContextMenuServiceTests|FullyQualifiedName~SelectionPathResolverTests"
 ```
 
 ```bash
-dotnet build B4U/B4U.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
-```
-
-Tests:
-
-```powershell
-dotnet build B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
-```
-
-```bash
+dotnet restore B4U/B4U.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet build B4U/B4U.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
 dotnet build B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
-```
-
-Solution:
-
-```powershell
-dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
-```
-
-```bash
-dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
-```
-
-Focused tests:
-
-```powershell
-dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts= --filter "FullyQualifiedName~FileContextMenuServiceTests|FullyQualifiedName~SelectionPathResolverTests"
-```
-
-```bash
-dotnet test B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts= --filter "FullyQualifiedName~FileContextMenuServiceTests|FullyQualifiedName~SelectionPathResolverTests"
 ```
 
 ## Git commit workaround: agent environment

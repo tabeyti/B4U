@@ -100,12 +100,28 @@
                     </MultiBinding>
                 </MenuItem.IsVisible>
             </MenuItem>
-            <Separator IsVisible="{ReflectionBinding ActiveDockable.HasToolSettings, FallbackValue=False}" />
+            <Separator>
+                <Separator.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                        <ReflectionBinding Path="ActiveDockable.HasToolSettings" FallbackValue="False" />
+                        <ReflectionBinding Path="ActiveDockable.HasPersistablePreferences" FallbackValue="False" />
+                    </MultiBinding>
+                </Separator.IsVisible>
+            </Separator>
             <MenuItem Header="Settings"
                       Command="{ReflectionBinding ActiveDockable.OpenToolSettingsCommand}"
                       IsVisible="{ReflectionBinding ActiveDockable.HasToolSettings, FallbackValue=False}">
                 <MenuItem.Icon>
                     <i:Icon Value="{DynamicResource AppIcon.Settings}" FontSize="{DynamicResource SemiFontSizeRegular}" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Save Tool Preferences"
+                      Command="{ReflectionBinding ActiveDockable.ToggleToolPreferencePersistenceCommand}"
+                      IsChecked="{ReflectionBinding ActiveDockable.IsPreferencePersistenceEnabled, Mode=OneWay}"
+                      ToggleType="CheckBox"
+                      IsVisible="{ReflectionBinding ActiveDockable.HasPersistablePreferences, FallbackValue=False}">
+                <MenuItem.Icon>
+                    <i:Icon Value="{DynamicResource AppIcon.Action.Save}" FontSize="{DynamicResource SemiFontSizeRegular}" />
                 </MenuItem.Icon>
             </MenuItem>
         </MenuFlyout>

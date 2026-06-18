@@ -112,6 +112,8 @@
     href: development/agents.md
   - name: Adding a Tool
     href: development/adding-a-tool.md
+  - name: Tool Preferences
+    href: development/tool-preferences.md
   - name: Adding a Service
     href: development/adding-a-service.md
   - name: Adding a Dialog

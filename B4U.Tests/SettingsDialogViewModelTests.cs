@@ -38,6 +38,7 @@ public sealed class SettingsDialogViewModelTests
                 perforceService,
                 new EmptyContextMenuRegistry(),
                 new ContextMenuSettingsService(userSettings),
+                null,
                 new StubNotificationService(),
                 new LoggerConfiguration().CreateLogger());
 

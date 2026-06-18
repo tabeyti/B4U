@@ -397,12 +397,15 @@ namespace B4U.Services
                     return false;
                 }
 
+                IToolCatalogService? toolCatalogService = Locator.Current.GetService(typeof(IToolCatalogService)) as IToolCatalogService;
+
                 var viewModel = new SettingsDialogViewModel(
                     _userSettings,
                     autoRefreshService,
                     _perforceService,
                     contextMenuRegistry,
                     contextMenuSettingsService,
+                    toolCatalogService,
                     _notificationService,
                     _logger);
 
@@ -1270,6 +1273,7 @@ namespace B4U.Services
                     _perforceService,
                     contextMenuRegistry,
                     contextMenuSettingsService,
+                    Locator.Current.GetService(typeof(IToolCatalogService)) as IToolCatalogService,
                     _notificationService,
                     _logger);
 

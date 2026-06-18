@@ -100,7 +100,8 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         IToolNavigationService toolNavigationService,
         ConnectionManager connectionManager,
         AppState appState,
-        UserSettings userSettings)
+        UserSettings userSettings,
+        IToolPreferenceService? toolPreferenceService = null)
     {
         _logger = logger;
         _streamService = streamService;
@@ -220,6 +221,19 @@ public partial class StreamsToolViewModel : ToolViewModelBase
                     Task ignored = Refresh();
                 }
             });
+
+        InitializeToolPreferences(toolPreferenceService);
+        RegisterToolPreference(nameof(ViewMode), nameof(ViewMode), () => ViewMode, value => ViewMode = value);
+        RegisterToolPreference(nameof(DepotFilter), nameof(DepotFilter), () => DepotFilter, value => DepotFilter = value ?? string.Empty);
+        RegisterToolPreference(nameof(MainlineFilter), nameof(MainlineFilter), () => MainlineFilter, value => MainlineFilter = value ?? string.Empty);
+        RegisterToolPreference(nameof(OwnerFilter), nameof(OwnerFilter), () => OwnerFilter, value => OwnerFilter = value ?? string.Empty);
+        RegisterToolPreference(nameof(TypeFilter), nameof(TypeFilter), () => TypeFilter, value => TypeFilter = value ?? string.Empty);
+        RegisterToolPreference(nameof(ParentFilter), nameof(ParentFilter), () => ParentFilter, value => ParentFilter = value ?? string.Empty);
+        RegisterToolPreference(nameof(TextFilter), nameof(TextFilter), () => TextFilter, value => TextFilter = value ?? string.Empty);
+        RegisterToolPreference(nameof(ShowDeleted), nameof(ShowDeleted), () => ShowDeleted, value => ShowDeleted = value);
+        RegisterToolPreference(nameof(ShowUnloadedTaskStreams), nameof(ShowUnloadedTaskStreams), () => ShowUnloadedTaskStreams, value => ShowUnloadedTaskStreams = value);
+        RegisterToolPreference(nameof(MaxResults), nameof(MaxResults), () => MaxResults, value => MaxResults = Math.Clamp(value, 10, 10000));
+        RegisterToolPreference(nameof(GraphNodeWidth), nameof(GraphNodeWidth), () => GraphNodeWidth, value => GraphNodeWidth = Math.Clamp(value, 200d, 360d));
     }
 
     [ReactiveCommand]

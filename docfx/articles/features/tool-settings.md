@@ -6,6 +6,8 @@
 
 B4Uprovides a generic framework for per-tool settings. Tools can define their own settings classes and dialogs while leveraging a common infrastructure for persistence and UI patterns.
 
+Tool settings are always-on feature configuration. For opt-in view state such as filters, layout modes, and display toggles, use [Tool Preferences](../development/tool-preferences.md) instead. Both are surfaced from Settings > Tools: preferences appear as save toggles, and dedicated tool settings appear as per-tool settings buttons.
+
 ---
 
 ## Architecture

@@ -145,7 +145,8 @@ public partial class NavToolViewModel : ToolViewModelBase
         AppState appState,
         INavFileStatusRefreshService? navFileStatusRefreshService = null,
         INavTreeService? navTreeService = null,
-        INavPathSyncService? navPathSyncService = null)
+        INavPathSyncService? navPathSyncService = null,
+        IToolPreferenceService? toolPreferenceService = null)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -234,6 +235,13 @@ public partial class NavToolViewModel : ToolViewModelBase
                         DeferredDispatchPriority);
                 }
             });
+
+        InitializeToolPreferences(toolPreferenceService);
+        RegisterToolPreference(nameof(SelectedNavMode), nameof(SelectedNavMode), () => SelectedNavMode, value => SelectedNavMode = value);
+        RegisterToolPreference(nameof(IsFiltersExpanded), nameof(IsFiltersExpanded), () => IsFiltersExpanded, value => IsFiltersExpanded = value);
+        RegisterToolPreference(nameof(ShowDeletedDepotFiles), nameof(ShowDeletedDepotFiles), () => ShowDeletedDepotFiles, value => ShowDeletedDepotFiles = value);
+        RegisterToolPreference("DepotTypeFilter", nameof(SelectedDepotTypeFilterOption), GetSelectedDepotTypeFilter, value => SelectedDepotTypeFilterOption = ResolveDepotTypeFilterOption(value));
+        RegisterToolPreference("StreamTypeFilter", nameof(SelectedStreamTypeFilterOption), GetSelectedStreamTypeFilter, value => SelectedStreamTypeFilterOption = ResolveStreamTypeFilterOption(value));
     }
 
     public async Task Initialize()
@@ -1273,9 +1281,23 @@ public partial class NavToolViewModel : ToolViewModelBase
         return DepotTypeFilterOptions.First(option => option.Value is NavDepotTypeFilter candidate && candidate == filter);
     }
 
+    private NavDepotTypeFilter GetSelectedDepotTypeFilter()
+    {
+        return SelectedDepotTypeFilterOption?.Value is NavDepotTypeFilter filter
+            ? filter
+            : NavDepotTypeFilter.None;
+    }
+
     private SelectionListOption ResolveStreamTypeFilterOption(NavStreamTypeFilter filter)
     {
         return StreamTypeFilterOptions.First(option => option.Value is NavStreamTypeFilter candidate && candidate == filter);
+    }
+
+    private NavStreamTypeFilter GetSelectedStreamTypeFilter()
+    {
+        return SelectedStreamTypeFilterOption?.Value is NavStreamTypeFilter filter
+            ? filter
+            : NavStreamTypeFilter.None;
     }
 }
 

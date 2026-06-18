@@ -19,6 +19,9 @@ public static class SettingsRegistrations
         SplatRegistrations.RegisterConstant(layoutSettings);
         SplatRegistrations.RegisterConstant(externalToolSettings);
         SplatRegistrations.RegisterLazySingleton<IExternalToolService, ExternalToolService>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new ToolPreferenceService(
+            Locator.Current.GetService<UserSettings>()!,
+            Locator.Current.GetService<Serilog.ILogger>()!), typeof(IToolPreferenceService));
         Locator.CurrentMutable.RegisterLazySingleton(() => new UiCustomizationService(
             Locator.Current.GetService<UserSettings>()!), typeof(IUiCustomizationService));
     }
