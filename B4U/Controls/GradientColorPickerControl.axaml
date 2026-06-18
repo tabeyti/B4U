@@ -6,8 +6,7 @@
     <Design.PreviewWith>
         <StackPanel/>
     </Design.PreviewWith>
-    <Design.Height>40</Design.Height>
-    <Design.Width>150</Design.Width>
+    
     <Border CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"
             ClipToBounds="True"
             VerticalAlignment="Center">

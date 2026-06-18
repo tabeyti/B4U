@@ -8,7 +8,7 @@ namespace B4U.Services.Tools;
 
 internal static class SwarmReviewMapper
 {
-    public static SwarmReviewStatus ToReviewStatus(SwarmService.SwarmApiReview apiReview)
+    public static SwarmReviewStatus ToReviewStatus(SwarmApiReview apiReview)
     {
         return new SwarmReviewStatus
         {
@@ -22,7 +22,7 @@ internal static class SwarmReviewMapper
         };
     }
 
-    public static SwarmReview ToReview(SwarmService.SwarmApiReview apiReview)
+    public static SwarmReview ToReview(SwarmApiReview apiReview)
     {
         return new SwarmReview
         {

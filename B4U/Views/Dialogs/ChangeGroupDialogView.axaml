@@ -9,8 +9,7 @@
     xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
     d:DesignHeight="640"
     d:DesignWidth="800"
-	
-	
+	xmlns:controls="using:B4U.Controls"	
     x:DataType="vm:ChangeGroupDialogViewModel"
     mc:Ignorable="d">
 
@@ -58,30 +57,10 @@
                 </u:FormItem>
 
                 <u:FormItem Label="Group Color" Margin="0,12,0,0">
-
-                        <ColorPicker
-						    HorizontalAlignment="Left"
-						    Width="32"
-						    Height="32"
-						    MinWidth="32"
-                            x:Name="IconColorPicker"
-                            HsvColor="{Binding HsvColor, Mode=TwoWay}">
-						    <ColorPicker.Content>
-							    <Border Margin="1"
-									    Width="42"
-									    Background="{Binding HsvColor, Converter={StaticResource ToBrushConverter}}"/>
-						    </ColorPicker.Content>
-						    <ColorPicker.Styles>
-
-							    <Style Selector="DropDownButton">
-								    <Setter Property="Padding" Value="0" />
-								    <Style Selector="^ /template/ PathIcon">
-									    <Setter Property="IsVisible" Value="False" />
-								    </Style>
-							    </Style>
-						    </ColorPicker.Styles>
-					    </ColorPicker>
-
+                    <controls:ColorPickerButtonControl HsvColor="{Binding HsvColor, Mode=TwoWay}"
+                                                       ToolTipText="Select a color for this group"
+                                                       HorizontalAlignment="Left"
+                                                       FlyoutPlacement="BottomEdgeAlignedLeft" />
                 </u:FormItem>
             </u:Form>
         </Border>

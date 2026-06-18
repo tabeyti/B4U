@@ -7,6 +7,7 @@
     xmlns:vm="using:B4U.ViewModels.Dialogs"
     xmlns:u="https://irihi.tech/ursa"
     xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+    xmlns:controls="using:B4U.Controls"
     d:DesignHeight="600"
     d:DesignWidth="550"
     MinWidth="500"
@@ -119,27 +120,10 @@
 								    </Flyout>
 							    </Button.Flyout>
 						    </Button>
-						    <ColorPicker
-							    HorizontalAlignment="Left"
-							    Width="32"
-							    Height="32"
-							    MinWidth="32"                            
-							    x:Name="IconColorPicker"
-							    HsvColor="{Binding HsvColor, Mode=TwoWay}">
-							    <ColorPicker.Content>
-								    <Border Margin="1"
-										    Width="42"
-										    Background="{Binding HsvColor, Converter={StaticResource ToBrushConverter}}"/>
-							    </ColorPicker.Content>
-							    <ColorPicker.Styles>
-								    <Style Selector="DropDownButton">
-									    <Setter Property="Padding" Value="0" />
-									    <Style Selector="^ /template/ PathIcon">
-										    <Setter Property="IsVisible" Value="False" />
-									    </Style>
-								    </Style>
-							    </ColorPicker.Styles>
-						    </ColorPicker>
+                            <controls:ColorPickerButtonControl Grid.Column="0"
+                                               HsvColor="{Binding HsvColor, Mode=TwoWay}"
+                                               ToolTipText="Select an icon color"
+                                               FlyoutPlacement="BottomEdgeAlignedLeft" />
 						    <TextBlock Text="{Binding SelectedIconKey}" Classes="Secondary" VerticalAlignment="Center" />
 					    </StackPanel>
 				    </u:FormItem>

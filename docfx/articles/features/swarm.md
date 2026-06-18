@@ -47,7 +47,12 @@ Two-step wizard for creating new Swarm reviews:
 | Component | Purpose |
 |-----------|---------|
 | `ISwarmService` | Service interface |
-| `SwarmService` | Implementation |
+| `SwarmService` | Facade that keeps callers on one stable Swarm boundary |
+| `SwarmReviewQueryService` | Review list, detail, status, activity, and transition queries |
+| `SwarmReviewMutationService` | Review creation, state, vote, participant, and changelist mutations |
+| `SwarmReviewCommentService` | Comment, reply, edit, delete, and reaction operations |
+| `SwarmReviewFileService` | Review files and per-file read state |
+| `SwarmUserDirectoryService` | Projects, groups, and user profile lookups |
 | `CreateReviewDialogViewModel` | Review creation dialog |
 | `SwarmReviewStatus` | Review status model |
 
@@ -63,7 +68,7 @@ Swarm URL discovery:
 1. Perforce properties: `P4.Swarm.URL.<serverId>` or `P4.Swarm.URL`
 2. Fallback to `appsettings.json`
 
-When discovery returns `http://localhost`, `SwarmService` keeps that value for UI/browser
+When discovery returns `http://localhost`, the Swarm request context keeps that value for UI/browser
 links but sends API requests to `http://127.0.0.1` to avoid loopback resolution delays.
 Swarm JSON DTOs tolerate server-version differences for review projects and avatar payloads.
 

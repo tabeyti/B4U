@@ -1,42 +1,28 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using B4U.Configuration;
 using B4U.Models.Swarm;
-using B4U.Perforce;
 using B4U.Services.Base;
 
 namespace B4U.Services.Tools;
 
 /// <summary>
-/// Implementation of Helix Swarm API integration
+/// Facade for Helix Swarm API integration.
 /// </summary>
 public class SwarmService : ISwarmService
 {
-    private const string SwarmApiVersion = "v11";
     private readonly Serilog.ILogger _logger;
     private readonly INotificationService _notificationService;
-    private readonly AppSettings _appSettings;
-    private readonly ISwarmConfigurationResolver _configurationResolver;
-    private readonly ISwarmApiClient _apiClient;
-    private readonly JsonSerializerOptions _jsonOptions;
-    private SwarmResolvedConfiguration _resolvedConfiguration = new();
-    
-    // Cache for review statuses with expiration
-    private readonly ConcurrentDictionary<string, (SwarmReviewStatus? status, DateTime expiry)> _statusCache = new(StringComparer.Ordinal);
-    private readonly TimeSpan _cacheExpiration = TimeSpan.FromMinutes(2);
-    
-    public bool IsConfigured => !string.IsNullOrWhiteSpace(ServerUrl);
-    public string? ServerUrl => _resolvedConfiguration.ServerUrl ?? _appSettings.SwarmSettings?.ServerUrl;
-    
+    private readonly SwarmRequestContext _context;
+    private readonly SwarmReviewQueryService _queries;
+    private readonly SwarmReviewMutationService _mutations;
+    private readonly SwarmReviewCommentService _comments;
+    private readonly SwarmReviewFileService _files;
+    private readonly SwarmUserDirectoryService _directory;
+
     public SwarmService(
         Serilog.ILogger logger,
         INotificationService notificationService,
@@ -46,451 +32,73 @@ public class SwarmService : ISwarmService
     {
         _logger = logger;
         _notificationService = notificationService;
-        _appSettings = appSettings;
-        _configurationResolver = configurationResolver;
-        _apiClient = apiClient;
-
-        _jsonOptions = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
-        };
+        _context = new SwarmRequestContext(appSettings, configurationResolver, apiClient);
+        _queries = new SwarmReviewQueryService(logger, _context);
+        _mutations = new SwarmReviewMutationService(logger, notificationService, _context);
+        _comments = new SwarmReviewCommentService(logger, _context);
+        _files = new SwarmReviewFileService(logger, _context);
+        _directory = new SwarmUserDirectoryService(logger, _context);
     }
 
-    public async Task ResetForConnectionChangeAsync()
-    {
-        await _configurationResolver.ResetAsync().ConfigureAwait(false);
-        _resolvedConfiguration = new SwarmResolvedConfiguration();
-        _statusCache.Clear();
-    }
+    public bool IsConfigured => _context.IsConfigured;
 
-    public Task RefreshConfigurationAsync() => RefreshConfigurationAsync(force: false);
+    public string? ServerUrl => _context.ServerUrl;
 
-    private async Task RefreshConfigurationAsync(bool force)
-    {
-        SwarmResolvedConfiguration previous = _resolvedConfiguration;
-        SwarmResolvedConfiguration resolved = await _configurationResolver.RefreshAsync(force).ConfigureAwait(false);
-        _resolvedConfiguration = resolved;
-        if (!ReferenceEquals(previous, resolved))
-        {
-            _statusCache.Clear();
-        }
-    }
+    public Task ResetForConnectionChangeAsync() =>
+        _context.ResetForConnectionChangeAsync();
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string requestPath, HttpContent? content = null)
-    {
-        if (string.IsNullOrWhiteSpace(_resolvedConfiguration.ApiBaseUrl))
-        {
-            throw new InvalidOperationException("Swarm API base URL is not configured.");
-        }
+    public Task RefreshConfigurationAsync() =>
+        _context.RefreshConfigurationAsync();
 
-        string serverUrl = _resolvedConfiguration.RequestServerUrl ?? ServerUrl ?? string.Empty;
-        return await _apiClient.SendAsync(
-                method,
-                requestPath,
-                serverUrl,
-                SwarmApiVersion,
-                _resolvedConfiguration.ApiBaseUrl,
-                _resolvedConfiguration.AuthorizationHeader,
-                content)
-            .ConfigureAwait(false);
-    }
+    public Task<SwarmReviewStatus?> GetReviewStatusForChangeAsync(string changeId) =>
+        _queries.GetReviewStatusForChangeAsync(changeId);
 
-    public async Task<SwarmReviewStatus?> GetReviewStatusForChangeAsync(string changeId)
-    {
-        if (string.IsNullOrWhiteSpace(changeId))
-        {
-            return null;
-        }
+    public Task<List<SwarmReview>> GetReviewsForChangeAsync(string changeId) =>
+        _queries.GetReviewsForChangeAsync(changeId);
 
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured)
-        {
-            return null;
-        }
+    public Task<Dictionary<string, SwarmReviewStatus?>> GetReviewStatusesAsync(IEnumerable<string> changeIds) =>
+        _queries.GetReviewStatusesAsync(changeIds);
 
-        return await GetReviewStatusForChangeInternalAsync(changeId.Trim()).ConfigureAwait(false);
-    }
-    
-    public async Task<List<SwarmReview>> GetReviewsForChangeAsync(string changeId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return new List<SwarmReview>();
-        
-        try
-        {
-            string requestPath = BuildReviewsForChangeQuery(changeId, statusOnly: false);
-            var response = await SendAsync(HttpMethod.Get, requestPath).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Warning($"Failed to get Swarm reviews for change {changeId}: {response.StatusCode}");
-                return new List<SwarmReview>();
-            }
-            
-            var json = await response.Content.ReadAsStringAsync();
-            var reviewsResponse = JsonSerializer.Deserialize<SwarmReviewsResponse>(json, _jsonOptions);
-            var reviews = GetReviewsFromResponse(reviewsResponse);
-            return reviews.Select(SwarmReviewMapper.ToReview).ToList();
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"Error getting Swarm reviews for change {changeId}", ex);
-            return new List<SwarmReview>();
-        }
-    }
-    
-    public async Task<Dictionary<string, SwarmReviewStatus?>> GetReviewStatusesAsync(IEnumerable<string> changeIds)
-    {
-        // Use the current Perforce user as the author for batched query
-        string? author = _resolvedConfiguration.ResolvedAuthUser;
-        return await GetReviewStatusesForAuthorAsync(changeIds, author).ConfigureAwait(false);
-    }
-    
-    public async Task<Dictionary<string, SwarmReviewStatus?>> GetReviewStatusesForAuthorAsync(
-        IEnumerable<string> changeIds,
-        string? author)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        var result = new Dictionary<string, SwarmReviewStatus?>(StringComparer.Ordinal);
-        
-        var requestedChangeIds = changeIds
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Select(id => id.Trim())
-            .Distinct(StringComparer.Ordinal)
-            .ToHashSet(StringComparer.Ordinal);
-        
-        if (!IsConfigured || requestedChangeIds.Count == 0)
-        {
-            foreach (string changeId in requestedChangeIds)
-                result[changeId] = null;
-            return result;
-        }
+    public Task<Dictionary<string, SwarmReviewStatus?>> GetReviewStatusesForAuthorAsync(IEnumerable<string> changeIds, string? author) =>
+        _queries.GetReviewStatusesForAuthorAsync(changeIds, author);
 
-        // Initialize all requested changeIds with null (no review)
-        foreach (string changeId in requestedChangeIds)
-            result[changeId] = null;
+    public Task<SwarmReview?> CreateReviewAsync(string changeId, string description, List<string>? reviewers = null) =>
+        _mutations.CreateReviewAsync(changeId, description, reviewers);
 
-        // If we have an author, batch query all reviews by that author in a single call
-        if (!string.IsNullOrWhiteSpace(author))
-        {
-            try
-            {
-                List<SwarmApiReview> authorReviews = await GetReviewsByAuthorInternalAsync(author).ConfigureAwait(false);
-                
-                // Map reviews to their associated changes
-                foreach (SwarmApiReview review in authorReviews)
-                {
-                    if (review.Changes == null) continue;
-                    
-                    foreach (int changeNum in review.Changes)
-                    {
-                        string changeId = changeNum.ToString();
-                        if (!requestedChangeIds.Contains(changeId)) continue;
-                        
-                        // If we already have a status for this change, keep the most recently updated one
-                        if (result.TryGetValue(changeId, out SwarmReviewStatus? existing) && existing != null)
-                        {
-                            DateTime existingUpdated = existing.LastUpdated;
-                            DateTime reviewUpdated = DateTimeOffset.FromUnixTimeSeconds(review.Updated ?? review.Created).DateTime;
-                            if (reviewUpdated <= existingUpdated) continue;
-                        }
-                        
-                        result[changeId] = SwarmReviewMapper.ToReviewStatus(review);
-                    }
-                }
-                
-                _logger.Debug(
-                    "Batched Swarm query for author {Author}: {ReviewCount} reviews matched {MatchedCount}/{RequestedCount} changes",
-                    author,
-                    authorReviews.Count,
-                    result.Values.Count(v => v != null),
-                    requestedChangeIds.Count);
-            }
-            catch (Exception ex)
-            {
-                _logger.Warning(ex, "Failed to batch query Swarm reviews for author {Author}, falling back to per-change queries", author);
-                // Fall through to per-change queries below
-            }
-        }
-        
-        // For any changes still without a status, fall back to individual queries
-        // This handles cases where the review author differs from the CL author
-        var missingChangeIds = result.Where(kvp => kvp.Value == null).Select(kvp => kvp.Key).ToList();
-        if (missingChangeIds.Count > 0 && missingChangeIds.Count < requestedChangeIds.Count)
-        {
-            _logger.Debug("Falling back to per-change queries for {Count} changes not found in author batch", missingChangeIds.Count);
-            foreach (string changeId in missingChangeIds)
-            {
-                SwarmReviewStatus? status = await GetReviewStatusForChangeInternalAsync(changeId).ConfigureAwait(false);
-                result[changeId] = status;
-            }
-        }
-        
-        return result;
-    }
-    
-    private async Task<List<SwarmApiReview>> GetReviewsByAuthorInternalAsync(string author)
-    {
-        // Query: /api/v11/reviews?keywords={author}&keywordsFields[]=author
-        // This returns all reviews where the author matches the keyword
-            string encodedAuthor = Uri.EscapeDataString(author);
-        string requestPath = $"reviews?keywords={encodedAuthor}&keywordsFields[]=author";
-        
-        // Request only fields needed for status
-        requestPath += "&fields[]=id";
-        requestPath += "&fields[]=state";
-        requestPath += "&fields[]=votes";
-        requestPath += "&fields[]=comments";
-        requestPath += "&fields[]=testStatus";
-        requestPath += "&fields[]=updated";
-        requestPath += "&fields[]=created";
-        requestPath += "&fields[]=changes";
-        
-        HttpResponseMessage response = await SendAsync(HttpMethod.Get, requestPath).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            _logger.Warning("Failed to get Swarm reviews for author {Author}: {StatusCode}", author, response.StatusCode);
-            return new List<SwarmApiReview>();
-        }
-        
-        string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-        SwarmReviewsResponse? reviewsResponse = JsonSerializer.Deserialize<SwarmReviewsResponse>(json, _jsonOptions);
-        return GetReviewsFromResponse(reviewsResponse);
-    }
-    
-    public async Task<SwarmReview?> CreateReviewAsync(string changeId, string description, List<string>? reviewers = null)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured)
-        {
-            await _notificationService.NotifyWarning("Swarm is not configured");
-            return null;
-        }
-        
-        try
-        {
-            // TODO: pass in required
-            var requestBody = new
-            {
-                change = changeId,
-                description = description,
-                reviewers = reviewers ?? new List<string>()
-            };
-            
-            var json = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-            
-            var response = await SendAsync(HttpMethod.Post, "reviews", content).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                var error = await response.Content.ReadAsStringAsync();
-                _logger.Error($"Failed to create Swarm review: {response.StatusCode} - {error}");
-                await _notificationService.NotifyError($"Failed to create review: {response.StatusCode}");
-                return null;
-            }
-            
-            var responseJson = await response.Content.ReadAsStringAsync();
-            var reviewResponse = JsonSerializer.Deserialize<SwarmReviewResponse>(responseJson, _jsonOptions);
-            var createdReview = GetReviewFromResponse(reviewResponse);
-            
-            // Clear cache for this change
-            _statusCache.TryRemove(changeId, out _);
-            
-            await _notificationService.NotifySuccess($"Review #{createdReview?.Id} created successfully");
-            
-            return createdReview != null ? SwarmReviewMapper.ToReview(createdReview) : null;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"Error creating Swarm review for change {changeId}", ex);
-            await _notificationService.NotifyError($"Error creating review: {ex.Message}");
-            return null;
-        }
-    }
-    
-    public async Task<SwarmReview?> UpdateReviewAsync(int reviewId, string changeId, string? description = null)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured)
-        {
-            await _notificationService.NotifyWarning("Swarm is not configured");
-            return null;
-        }
-        
-        try
-        {
-            var requestBody = new Dictionary<string, object>
-            {
-                ["change"] = changeId
-            };
-            
-            if (!string.IsNullOrWhiteSpace(description))
-                requestBody["description"] = description;
-            
-            var json = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-            
-            var response = await SendAsync(HttpMethod.Patch, $"reviews/{reviewId}", content).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                var error = await response.Content.ReadAsStringAsync();
-                _logger.Error($"Failed to update Swarm review {reviewId}: {response.StatusCode} - {error}");
-                await _notificationService.NotifyError($"Failed to update review: {response.StatusCode}");
-                return null;
-            }
-            
-            var responseJson = await response.Content.ReadAsStringAsync();
-            var reviewResponse = JsonSerializer.Deserialize<SwarmReviewResponse>(responseJson, _jsonOptions);
-            var updatedReview = GetReviewFromResponse(reviewResponse);
-            
-            // Clear cache for this change
-            _statusCache.TryRemove(changeId, out _);
-            
-            await _notificationService.NotifySuccess($"Review #{reviewId} updated successfully");
-            
-            return updatedReview != null ? SwarmReviewMapper.ToReview(updatedReview) : null;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"Error updating Swarm review {reviewId}", ex);
-            await _notificationService.NotifyError($"Error updating review: {ex.Message}");
-            return null;
-        }
-    }
-    
-    public async Task<bool> AddReviewersAsync(int reviewId, List<string> reviewers, bool required = false)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-        
-        try
-        {
-            var requestBody = new
-            {
-                reviewers = reviewers,
-                required = required
-            };
-            
-            var json = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-            
-            var response = await SendAsync(HttpMethod.Post, $"reviews/{reviewId}/reviewers", content).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Error($"Failed to add reviewers to Swarm review {reviewId}: {response.StatusCode}");
-                return false;
-            }
-            
-            await _notificationService.NotifySuccess($"Reviewers added to review #{reviewId}");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"Error adding reviewers to Swarm review {reviewId}", ex);
-            return false;
-        }
-    }
-    
+    public Task<SwarmReview?> UpdateReviewAsync(int reviewId, string changeId, string? description = null) =>
+        _mutations.UpdateReviewAsync(reviewId, changeId, description);
+
+    public Task<bool> AddReviewersAsync(int reviewId, List<string> reviewers, bool required = false) =>
+        _mutations.AddReviewersAsync(reviewId, reviewers, required);
+
     public Task<bool> ApproveReviewAsync(int reviewId, string? comment = null) =>
-        UpdateReviewStateAsync(reviewId, "approved", comment);
-    
+        _mutations.ApproveReviewAsync(reviewId, comment);
+
     public Task<bool> RejectReviewAsync(int reviewId) =>
-        UpdateReviewStateAsync(reviewId, "rejected");
-    
+        _mutations.RejectReviewAsync(reviewId);
+
     public Task<bool> RequestRevisionsAsync(int reviewId, string comment) =>
-        UpdateReviewStateAsync(reviewId, "needsRevision", comment);
+        _mutations.RequestRevisionsAsync(reviewId, comment);
 
     public Task<bool> ArchiveReviewAsync(int reviewId) =>
-        UpdateReviewStateAsync(reviewId, "archived");
+        _mutations.ArchiveReviewAsync(reviewId);
 
-    private async Task<bool> UpdateReviewStateAsync(int reviewId, string state, string? comment = null)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-        
-        try
-        {
-            var requestBody = new Dictionary<string, object>
-            {
-                ["transition"] = state
-            };
-            
-            if (!string.IsNullOrWhiteSpace(comment))
-                requestBody["comment"] = comment;
-            
-            var json = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-            
-            var response = await SendAsync(HttpMethod.Post, $"reviews/{reviewId}/transitions", content).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Error($"Failed to update Swarm review {reviewId} state to {state}: {response.StatusCode}");
-                return false;
-            }
-            
-            // Clear cache for all changes as we don't know which one this review is for
-            _statusCache.Clear();
-            
-            await _notificationService.NotifySuccess($"Review #{reviewId} state updated");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"Error updating Swarm review {reviewId} state", ex);
-            return false;
-        }
-    }
-    
-    public async Task<bool> VoteOnReviewAsync(int reviewId, string vote, int? version = null)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            var body = new Dictionary<string, object>
-            {
-                ["vote"] = vote
-            };
-            if (version.HasValue)
-            {
-                body["version"] = version.Value;
-            }
-
-            var json = JsonSerializer.Serialize(body, _jsonOptions);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-            var response = await SendAsync(HttpMethod.Post, $"reviews/{reviewId}/vote", content).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Error("Failed to vote on Swarm review {ReviewId}: {StatusCode}", reviewId, response.StatusCode);
-                return false;
-            }
-
-            _statusCache.Clear();
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error voting on Swarm review {ReviewId}", reviewId);
-            return false;
-        }
-    }
+    public Task<bool> VoteOnReviewAsync(int reviewId, string vote, int? version = null) =>
+        _mutations.VoteOnReviewAsync(reviewId, vote, version);
 
     public void OpenReviewInBrowser(int reviewId)
     {
         if (!IsConfigured) return;
-        
-        var url = $"{ServerUrl!.TrimEnd('/')}/reviews/{reviewId}";
+
+        string url = $"{ServerUrl!.TrimEnd('/')}/reviews/{reviewId}";
         OpenUrl(url);
     }
-    
+
     public void OpenChangeInBrowser(string changeId)
     {
         if (!IsConfigured) return;
-        
-        var url = $"{ServerUrl!.TrimEnd('/')}/changes/{changeId}";
+
+        string url = $"{ServerUrl!.TrimEnd('/')}/changes/{changeId}";
         OpenUrl(url);
     }
 
@@ -516,7 +124,82 @@ public class SwarmService : ISwarmService
         string url = $"{ServerUrl!.TrimEnd('/')}/files/{encodedPath}";
         OpenUrl(url);
     }
-    
+
+    public Task<List<string>> GetProjectsAsync() =>
+        _directory.GetProjectsAsync();
+
+    public Task<List<string>> GetGroupsAsync() =>
+        _directory.GetGroupsAsync();
+
+    public Task<SwarmReviewListResult> ListReviewsAsync(SwarmReviewListQuery query) =>
+        _queries.ListReviewsAsync(query);
+
+    public Task<SwarmApiReviewDetail?> GetReviewDetailAsync(int reviewId) =>
+        _queries.GetReviewDetailAsync(reviewId);
+
+    public Task<SwarmFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) =>
+        _files.GetReviewFilesAsync(reviewId, fromVersion, toVersion);
+
+    public Task<List<string>> GetReviewFileReadByAsync(int reviewId) =>
+        _files.GetReviewFileReadByAsync(reviewId);
+
+    public Task<IReadOnlyList<SwarmFileReadState>> GetReviewFileReadStatesAsync(int reviewId) =>
+        _files.GetReviewFileReadStatesAsync(reviewId);
+
+    public Task<bool> MarkReviewFileReadAsync(int reviewId, string depotFile, int version, string digest) =>
+        _files.MarkReviewFileReadAsync(reviewId, depotFile, version, digest);
+
+    public Task<bool> MarkReviewFileUnreadAsync(int reviewId, string depotFile, int version, string digest) =>
+        _files.MarkReviewFileUnreadAsync(reviewId, depotFile, version, digest);
+
+    public Task<List<SwarmApiActivity>> GetReviewActivityAsync(int reviewId) =>
+        _queries.GetReviewActivityAsync(reviewId);
+
+    public Task<List<SwarmApiComment>> GetReviewCommentsAsync(int reviewId) =>
+        _comments.GetReviewCommentsAsync(reviewId);
+
+    public Task<SwarmApiComment?> PostReviewCommentAsync(int reviewId, SwarmPostCommentRequest request) =>
+        _comments.PostReviewCommentAsync(reviewId, request);
+
+    public Task<SwarmApiComment?> ReplyToCommentAsync(int reviewId, int parentCommentId, string body) =>
+        _comments.ReplyToCommentAsync(reviewId, parentCommentId, body);
+
+    public Task<bool> EditCommentAsync(int commentId, string? body, string? taskState = null) =>
+        _comments.EditCommentAsync(commentId, body, taskState);
+
+    public Task<bool> DeleteCommentAsync(int commentId) =>
+        _comments.DeleteCommentAsync(commentId);
+
+    public Task<bool> AddCommentReactionAsync(int commentId, string emoji, string username) =>
+        _comments.AddCommentReactionAsync(commentId, emoji, username);
+
+    public Task<bool> RemoveCommentReactionAsync(int commentId, string emoji, string username) =>
+        _comments.RemoveCommentReactionAsync(commentId, emoji, username);
+
+    public Task<List<SwarmApiTransition>> GetReviewTransitionsAsync(int reviewId) =>
+        _queries.GetReviewTransitionsAsync(reviewId);
+
+    public Task<bool> UpdateReviewDescriptionAsync(int reviewId, string description) =>
+        _mutations.UpdateReviewDescriptionAsync(reviewId, description);
+
+    public Task<bool> UpdateReviewParticipantsAsync(int reviewId, List<string> addUsers, List<string>? removeUsers = null, bool required = false) =>
+        _mutations.UpdateReviewParticipantsAsync(reviewId, addUsers, removeUsers, required);
+
+    public Task<bool> AppendChangeToReviewAsync(int reviewId, string changeId) =>
+        _mutations.AppendChangeToReviewAsync(reviewId, changeId);
+
+    public Task<bool> ReplaceReviewChangeAsync(int reviewId, string changeId) =>
+        _mutations.ReplaceReviewChangeAsync(reviewId, changeId);
+
+    public Task<bool> JoinReviewAsync(int reviewId) =>
+        _mutations.JoinReviewAsync(reviewId);
+
+    public Task<bool> LeaveReviewAsync(int reviewId) =>
+        _mutations.LeaveReviewAsync(reviewId);
+
+    public Task<SwarmUserInfo?> GetUserInfoAsync(string username) =>
+        _directory.GetUserInfoAsync(username);
+
     private void OpenUrl(string url)
     {
         try
@@ -530,1071 +213,7 @@ public class SwarmService : ISwarmService
         catch (Exception ex)
         {
             _logger.Error($"Failed to open URL {url}", ex);
-            _notificationService.NotifyError($"Failed to open browser: {ex.Message}");
+            _ = _notificationService.NotifyError($"Failed to open browser: {ex.Message}");
         }
-    }
-    
-    public async Task<List<string>> GetProjectsAsync()
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return new List<string>();
-        
-        try
-        {
-            var response = await SendAsync(HttpMethod.Get, "projects").ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode) return new List<string>();
-            
-            var json = await response.Content.ReadAsStringAsync();
-            var projectsResponse = JsonSerializer.Deserialize<SwarmProjectsResponse>(json, _jsonOptions);
-            
-            return projectsResponse?.Projects?.Select(p => p.Id).ToList() ?? new List<string>();
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Error getting Swarm projects", ex);
-            return new List<string>();
-        }
-    }
-    
-    public async Task<List<string>> GetGroupsAsync()
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return new List<string>();
-        
-        try
-        {
-            var response = await SendAsync(HttpMethod.Get, "groups").ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode) return new List<string>();
-            
-            var json = await response.Content.ReadAsStringAsync();
-            var groupsResponse = JsonSerializer.Deserialize<SwarmGroupsResponse>(json, _jsonOptions);
-            
-            return groupsResponse?.Groups?.Select(g => g.Id).ToList() ?? new List<string>();
-        }
-        catch (Exception ex)
-        {
-            _logger.Error("Error getting Swarm groups", ex);
-            return new List<string>();
-        }
-    }
-
-    // ──────────────────────────────────────────────────────────────
-    // Code Review Tool — raw Swarm API operations
-    // ──────────────────────────────────────────────────────────────
-
-    public async Task<SwarmReviewListResult> ListReviewsAsync(SwarmReviewListQuery query)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured)
-        {
-            return new SwarmReviewListResult();
-        }
-
-        try
-        {
-            string requestPath = BuildListReviewsQuery(query);
-            HttpResponseMessage response = await SendAsync(HttpMethod.Get, requestPath).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Warning("Failed to list Swarm reviews: {StatusCode}", response.StatusCode);
-                return new SwarmReviewListResult();
-            }
-
-            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            SwarmReviewDetailListResponse? listResponse = JsonSerializer.Deserialize<SwarmReviewDetailListResponse>(json, _jsonOptions);
-            List<SwarmApiReviewDetail> reviews = GetReviewDetailsFromListResponse(listResponse);
-
-            return new SwarmReviewListResult
-            {
-                Reviews = reviews,
-                TotalCount = reviews.Count,
-                LastSeen = listResponse?.LastSeen
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error listing Swarm reviews");
-            return new SwarmReviewListResult();
-        }
-    }
-
-    public async Task<SwarmApiReviewDetail?> GetReviewDetailAsync(int reviewId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return null;
-
-        try
-        {
-            HttpResponseMessage response = await SendAsync(HttpMethod.Get, $"reviews/{reviewId}").ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Warning("Failed to get Swarm review detail {ReviewId}: {StatusCode}", reviewId, response.StatusCode);
-                return null;
-            }
-
-            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            _logger.Debug("Swarm review detail raw JSON for {ReviewId} (len={Length})", reviewId, json.Length);
-
-            // Swarm returns: {"error":null,"data":{"reviews":[{...}]}}
-            SwarmReviewDetailResponse? envelope = JsonSerializer.Deserialize<SwarmReviewDetailResponse>(json, _jsonOptions);
-
-            if (envelope?.Error != null)
-            {
-                _logger.Warning("Swarm returned error for review {ReviewId}: {Error}", reviewId, envelope.Error);
-                return null;
-            }
-
-            SwarmApiReviewDetail? result = envelope?.Data?.Reviews?.FirstOrDefault();
-            if (result == null)
-            {
-                _logger.Warning("Swarm review detail deserialization returned null for {ReviewId}. " +
-                    "Envelope null={EnvelopeNull}, Data null={DataNull}, Reviews null={ReviewsNull}",
-                    reviewId,
-                    envelope == null,
-                    envelope?.Data == null,
-                    envelope?.Data?.Reviews == null);
-            }
-            return result;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error getting Swarm review detail {ReviewId}", reviewId);
-            return null;
-        }
-    }
-
-    public async Task<SwarmFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return new SwarmFilesResult();
-
-        try
-        {
-            var sb = new StringBuilder($"reviews/{reviewId}/files");
-            bool hasParam = false;
-            if (fromVersion.HasValue)
-            {
-                sb.Append(hasParam ? '&' : '?');
-                sb.Append($"from={fromVersion.Value}");
-                hasParam = true;
-            }
-            if (toVersion.HasValue)
-            {
-                sb.Append(hasParam ? '&' : '?');
-                sb.Append($"to={toVersion.Value}");
-            }
-
-            HttpResponseMessage response = await SendAsync(HttpMethod.Get, sb.ToString()).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Warning("Failed to get Swarm review files {ReviewId}: {StatusCode}", reviewId, response.StatusCode);
-                return new SwarmFilesResult();
-            }
-
-            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            SwarmFilesResponse? filesResponse = JsonSerializer.Deserialize<SwarmFilesResponse>(json, _jsonOptions);
-            SwarmApiFileEntry[] files = filesResponse?.Data?.Files ?? filesResponse?.Files ?? [];
-
-            return new SwarmFilesResult
-            {
-                Files = files,
-                Limited = filesResponse?.Data?.Limited ?? filesResponse?.Limited ?? false
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error getting Swarm review files {ReviewId}", reviewId);
-            return new SwarmFilesResult();
-        }
-    }
-
-    public async Task<List<string>> GetReviewFileReadByAsync(int reviewId)
-    {
-        IReadOnlyList<SwarmFileReadState> states = await GetReviewFileReadStatesAsync(reviewId).ConfigureAwait(false);
-        string? user = _resolvedConfiguration.ResolvedAuthUser;
-        if (string.IsNullOrWhiteSpace(user))
-        {
-            return new List<string>();
-        }
-
-        return states
-            .Where(state => state.ReadBy?.ContainsKey(user) == true)
-            .Select(state => state.DepotFile)
-            .Where(path => !string.IsNullOrWhiteSpace(path))
-            .Cast<string>()
-            .ToList();
-    }
-
-    public async Task<IReadOnlyList<SwarmFileReadState>> GetReviewFileReadStatesAsync(int reviewId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return [];
-
-        try
-        {
-            HttpResponseMessage response = await SendAsync(HttpMethod.Get, $"reviews/{reviewId}/files/readby").ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Warning("Failed to get Swarm review file readby {ReviewId}: {StatusCode}", reviewId, response.StatusCode);
-                return [];
-            }
-
-            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            var readByResponse = JsonSerializer.Deserialize<SwarmFileReadByResponse>(json, _jsonOptions);
-            return readByResponse?.Data?.FilesInfo ?? readByResponse?.FilesInfo ?? [];
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error getting Swarm review file readby {ReviewId}", reviewId);
-            return [];
-        }
-    }
-
-    public Task<bool> MarkReviewFileReadAsync(int reviewId, string depotFile, int version, string digest) =>
-        SetReviewFileReadStateAsync(reviewId, "read", depotFile, version, digest);
-    
-
-    public Task<bool> MarkReviewFileUnreadAsync(int reviewId, string depotFile, int version, string digest) =>    
-        SetReviewFileReadStateAsync(reviewId, "unread", depotFile, version, digest);
-    
-
-    private async Task<bool> SetReviewFileReadStateAsync(
-        int reviewId,
-        string state,
-        string depotFile,
-        int version,
-        string digest)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            var body = new
-            {
-                version,
-                depotFile,
-                digest
-            };
-            string jsonPayload = JsonSerializer.Serialize(body, _jsonOptions);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-            HttpResponseMessage response = await SendAsync(HttpMethod.Post, $"reviews/{reviewId}/files/{state}", content).ConfigureAwait(false);
-            if (response.IsSuccessStatusCode)
-            {
-                return true;
-            }
-
-            _logger.Warning(
-                "Failed to mark Swarm review file {State} {ReviewId} {DepotFile}: {StatusCode}",
-                state,
-                reviewId,
-                depotFile,
-                response.StatusCode);
-            return false;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error marking Swarm review file {State} {ReviewId} {DepotFile}", state, reviewId, depotFile);
-            return false;
-        }
-    }
-
-    public async Task<List<SwarmApiActivity>> GetReviewActivityAsync(int reviewId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return new List<SwarmApiActivity>();
-
-        try
-        {
-            HttpResponseMessage response = await SendAsync(HttpMethod.Get, $"reviews/{reviewId}/activity").ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Warning("Failed to get Swarm review activity {ReviewId}: {StatusCode}", reviewId, response.StatusCode);
-                return new List<SwarmApiActivity>();
-            }
-
-            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            SwarmActivityResponse? activityResponse = JsonSerializer.Deserialize<SwarmActivityResponse>(json, _jsonOptions);
-            SwarmApiActivity[] activities = activityResponse?.Data?.Activity ?? activityResponse?.Activity ?? [];
-            return activities.ToList();
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error getting Swarm review activity {ReviewId}", reviewId);
-            return new List<SwarmApiActivity>();
-        }
-    }
-
-    public async Task<List<SwarmApiComment>> GetReviewCommentsAsync(int reviewId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return new List<SwarmApiComment>();
-
-        string json;
-        try
-        {
-            HttpResponseMessage response = await SendAsync(HttpMethod.Get, $"comments/reviews/{reviewId}").ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Warning("Failed to get Swarm review comments {ReviewId}: {StatusCode}", reviewId, response.StatusCode);
-                return new List<SwarmApiComment>();
-            }
-
-            json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            SwarmCommentsResponse? commentsResponse = JsonSerializer.Deserialize<SwarmCommentsResponse>(json, _jsonOptions);
-            SwarmApiComment[] comments = commentsResponse?.Data?.Comments ?? commentsResponse?.Comments ?? [];
-            return comments.ToList();
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error getting Swarm review comments {ReviewId}", reviewId);
-            return new List<SwarmApiComment>();
-        }
-    }
-
-    public async Task<SwarmApiComment?> PostReviewCommentAsync(int reviewId, SwarmPostCommentRequest request)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return null;
-
-        try
-        {
-            var body = new Dictionary<string, object?>
-            {
-                ["body"] = request.Body,
-                ["taskState"] = request.TaskState ?? "comment",
-                ["attachments"] = Array.Empty<object>()
-            };
-
-            var context = new Dictionary<string, object?>();
-            if (request.File != null) context["file"] = request.File;
-            if (request.File != null) context["type"] = "text";
-            if (request.Version.HasValue) context["version"] = request.Version.Value;
-            if (request.LeftLine.HasValue) context["leftLine"] = request.LeftLine.Value;
-            if (request.RightLine.HasValue) context["rightLine"] = request.RightLine.Value;
-            if (request.LeftLine.HasValue && !request.RightLine.HasValue) context["rightLine"] = null;
-            if (request.RightLine.HasValue && !request.LeftLine.HasValue) context["leftLine"] = null;
-            if (request.StartLine.HasValue) context["startLine"] = request.StartLine.Value;
-            if (request.EndLine.HasValue) context["endLine"] = request.EndLine.Value;
-            if (request.Content != null) context["content"] = request.Content;
-            if (context.Count > 0) body["context"] = context;
-
-            string jsonPayload = JsonSerializer.Serialize(body, _jsonOptions);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-            string endpoint = request.Notify == null
-                ? $"comments/reviews/{reviewId}"
-                : $"comments/reviews/{reviewId}?notify={Uri.EscapeDataString(request.Notify)}";
-            HttpResponseMessage response = await SendAsync(HttpMethod.Post, endpoint, content).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                string error = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                _logger.Error("Failed to post Swarm comment on review {ReviewId}: {StatusCode} - {Error}", reviewId, response.StatusCode, error);
-                return null;
-            }
-
-            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            var commentResponse = JsonSerializer.Deserialize<SwarmSingleCommentResponse>(json, _jsonOptions);
-            return commentResponse?.Data?.Comments?.FirstOrDefault();
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error posting Swarm comment on review {ReviewId}", reviewId);
-            return null;
-        }
-    }
-
-    public async Task<SwarmApiComment?> ReplyToCommentAsync(int reviewId, int parentCommentId, string body)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return null;
-
-        try
-        {
-            var requestBody = new Dictionary<string, object>
-            {
-                ["body"] = body,
-                ["taskState"] = "comment",
-                ["context"] = new Dictionary<string, object> { ["comment"] = parentCommentId }
-            };
-
-            string jsonPayload = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-            HttpResponseMessage response = await SendAsync(HttpMethod.Post, $"comments/reviews/{reviewId}?notify=delayed", content).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Error("Failed to reply to Swarm comment {CommentId} on review {ReviewId}: {StatusCode}", parentCommentId, reviewId, response.StatusCode);
-                return null;
-            }
-
-            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            var commentResponse = JsonSerializer.Deserialize<SwarmSingleCommentResponse>(json, _jsonOptions);
-            return commentResponse?.Data?.Comments?.FirstOrDefault();
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error replying to Swarm comment {CommentId} on review {ReviewId}", parentCommentId, reviewId);
-            return null;
-        }
-    }
-
-    public async Task<bool> EditCommentAsync(int commentId, string? body, string? taskState = null)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            var requestBody = new Dictionary<string, object>();
-            if (body != null) requestBody["body"] = body;
-            if (taskState != null) requestBody["taskState"] = taskState;
-
-            string jsonPayload = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-            HttpResponseMessage response = await SendAsync(HttpMethod.Post, $"comments/{commentId}/edit", content).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Error("Failed to edit Swarm comment {CommentId}: {StatusCode}", commentId, response.StatusCode);
-                return false;
-            }
-
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error editing Swarm comment {CommentId}", commentId);
-            return false;
-        }
-    }
-
-    public async Task<bool> DeleteCommentAsync(int commentId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            HttpResponseMessage response = await SendAsync(HttpMethod.Delete, $"comments/{commentId}").ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Error("Failed to delete Swarm comment {CommentId}: {StatusCode}", commentId, response.StatusCode);
-                return false;
-            }
-
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error deleting Swarm comment {CommentId}", commentId);
-            return false;
-        }
-    }
-
-    public async Task<bool> AddCommentReactionAsync(int commentId, string emoji, string username)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            var requestBody = new Dictionary<string, object>
-            {
-                ["reactions"] = new Dictionary<string, string> { [emoji] = username }
-            };
-            string jsonPayload = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-            HttpResponseMessage response = await SendAsync(HttpMethod.Post, $"comments/{commentId}/addReaction", content).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Error("Failed to add {Emoji} reaction to comment {CommentId}: {StatusCode}", emoji, commentId, response.StatusCode);
-                return false;
-            }
-
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error adding {Emoji} reaction to comment {CommentId}", emoji, commentId);
-            return false;
-        }
-    }
-
-    public async Task<bool> RemoveCommentReactionAsync(int commentId, string emoji, string username)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            var requestBody = new Dictionary<string, object>
-            {
-                ["reactions"] = new Dictionary<string, string> { [emoji] = username }
-            };
-            string jsonPayload = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-            HttpResponseMessage response = await SendAsync(HttpMethod.Delete, $"comments/{commentId}/removeReaction", content).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Error("Failed to remove {Emoji} reaction from comment {CommentId}: {StatusCode}", emoji, commentId, response.StatusCode);
-                return false;
-            }
-
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error removing {Emoji} reaction from comment {CommentId}", emoji, commentId);
-            return false;
-        }
-    }
-
-    public async Task<List<SwarmApiTransition>> GetReviewTransitionsAsync(int reviewId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return new List<SwarmApiTransition>();
-
-        try
-        {
-            HttpResponseMessage response = await SendAsync(HttpMethod.Get, $"reviews/{reviewId}/transitions").ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Warning("Failed to get Swarm review transitions {ReviewId}: {StatusCode}", reviewId, response.StatusCode);
-                return new List<SwarmApiTransition>();
-            }
-
-            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            SwarmTransitionsResponse? transitionsResponse = JsonSerializer.Deserialize<SwarmTransitionsResponse>(json, _jsonOptions);
-            Dictionary<string, string>? transDict = transitionsResponse?.Data?.Transitions ?? transitionsResponse?.Transitions;
-            if (transDict == null || transDict.Count == 0)
-                return new List<SwarmApiTransition>();
-
-            return transDict.Select(kvp => new SwarmApiTransition { State = kvp.Key, Label = kvp.Value }).ToList();
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error getting Swarm review transitions {ReviewId}", reviewId);
-            return new List<SwarmApiTransition>();
-        }
-    }
-
-    public async Task<bool> UpdateReviewDescriptionAsync(int reviewId, string description)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            var requestBody = new Dictionary<string, object> { ["description"] = description };
-            string jsonPayload = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-            HttpResponseMessage response = await SendAsync(HttpMethod.Put, $"reviews/{reviewId}/description", content).ConfigureAwait(false);
-            return response.IsSuccessStatusCode;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error updating Swarm review description {ReviewId}", reviewId);
-            return false;
-        }
-    }
-
-    public async Task<bool> UpdateReviewParticipantsAsync(int reviewId, List<string> addUsers, List<string>? removeUsers = null, bool required = false)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            bool success = true;
-
-            if (addUsers.Count > 0)
-            {
-                var addBody = new Dictionary<string, object>
-                {
-                    ["reviewers"] = addUsers,
-                    ["required"] = required
-                };
-                string addJson = JsonSerializer.Serialize(addBody, _jsonOptions);
-                var addContent = new StringContent(addJson, Encoding.UTF8, "application/json");
-                HttpResponseMessage addResponse = await SendAsync(HttpMethod.Put, $"reviews/{reviewId}/participants", addContent).ConfigureAwait(false);
-                success = addResponse.IsSuccessStatusCode;
-            }
-
-            if (removeUsers != null && removeUsers.Count > 0 && success)
-            {
-                foreach (string user in removeUsers)
-                {
-                    string encodedUser = Uri.EscapeDataString(user);
-                    HttpResponseMessage removeResponse = await SendAsync(HttpMethod.Delete, $"reviews/{reviewId}/participants/{encodedUser}").ConfigureAwait(false);
-                    if (!removeResponse.IsSuccessStatusCode)
-                    {
-                        _logger.Warning("Failed to remove participant {User} from review {ReviewId}", user, reviewId);
-                        success = false;
-                    }
-                }
-            }
-
-            return success;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error updating Swarm review participants {ReviewId}", reviewId);
-            return false;
-        }
-    }
-
-    public async Task<bool> AppendChangeToReviewAsync(int reviewId, string changeId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            var requestBody = new Dictionary<string, object> { ["change"] = changeId };
-            string jsonPayload = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-            HttpResponseMessage response = await SendAsync(HttpMethod.Post, $"reviews/{reviewId}/appendchange", content).ConfigureAwait(false);
-            return response.IsSuccessStatusCode;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error appending change to Swarm review {ReviewId}", reviewId);
-            return false;
-        }
-    }
-
-    public async Task<bool> ReplaceReviewChangeAsync(int reviewId, string changeId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            var requestBody = new Dictionary<string, object> { ["change"] = changeId };
-            string jsonPayload = JsonSerializer.Serialize(requestBody, _jsonOptions);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-            HttpResponseMessage response = await SendAsync(HttpMethod.Post, $"reviews/{reviewId}/replacewithchange", content).ConfigureAwait(false);
-            return response.IsSuccessStatusCode;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error replacing change on Swarm review {ReviewId}", reviewId);
-            return false;
-        }
-    }
-
-    public async Task<bool> JoinReviewAsync(int reviewId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            HttpResponseMessage response = await SendAsync(HttpMethod.Post, $"reviews/{reviewId}/join").ConfigureAwait(false);
-            return response.IsSuccessStatusCode;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error joining Swarm review {ReviewId}", reviewId);
-            return false;
-        }
-    }
-
-    public async Task<bool> LeaveReviewAsync(int reviewId)
-    {
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured) return false;
-
-        try
-        {
-            HttpResponseMessage response = await SendAsync(HttpMethod.Delete, $"reviews/{reviewId}/leave").ConfigureAwait(false);
-            return response.IsSuccessStatusCode;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error leaving Swarm review {ReviewId}", reviewId);
-            return false;
-        }
-    }
-
-    // ──────────────────────────────────────────────────────────────
-    // Code Review Tool — internal helpers and DTOs
-    // ──────────────────────────────────────────────────────────────
-
-    private static string BuildListReviewsQuery(SwarmReviewListQuery query)
-    {
-        var sb = new StringBuilder("reviews?");
-        bool first = true;
-
-        void Append(string key, string value)
-        {
-            if (!first) sb.Append('&');
-            sb.Append(key).Append('=').Append(Uri.EscapeDataString(value));
-            first = false;
-        }
-
-        if (!string.IsNullOrWhiteSpace(query.Author))
-        {
-            Append("keywords", query.Author);
-            Append("keywordsFields[]", "author");
-        }
-
-        if (!string.IsNullOrWhiteSpace(query.HasReviewer))
-        {
-            Append("hasReviewer", query.HasReviewer);
-        }
-
-        if (query.States is { Count: > 0 })
-        {
-            foreach (string state in query.States)
-            {
-                Append("state[]", state);
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(query.Keywords) && string.IsNullOrWhiteSpace(query.Author))
-        {
-            Append("keywords", query.Keywords);
-            if (query.KeywordsFields is { Count: > 0 })
-            {
-                foreach (string field in query.KeywordsFields)
-                {
-                    Append("keywordsFields[]", field);
-                }
-            }
-        }
-
-        if (query.Projects is { Count: > 0 })
-        {
-            foreach (string project in query.Projects)
-            {
-                Append("project[]", project);
-            }
-        }
-
-        if (query.Max.HasValue)
-        {
-            Append("max", query.Max.Value.ToString());
-        }
-
-        if (query.After.HasValue)
-        {
-            Append("after", query.After.Value.ToString());
-        }
-
-        if (query.Metadata)
-        {
-            Append("metadata", "true");
-            Append("fields[]", "metadata");
-        }
-
-        // Participant filter: use keywords + keywordsFields=participants
-        // Only if Author keyword is not already set (they share the keywords param)
-        if (!string.IsNullOrWhiteSpace(query.Participant) && string.IsNullOrWhiteSpace(query.Author))
-        {
-            Append("keywords", query.Participant);
-            Append("keywordsFields[]", "participants");
-        }
-
-        if (query.Fields is { Count: > 0 })
-        {
-            foreach (string field in query.Fields)
-            {
-                Append("fields[]", field);
-            }
-        }
-
-        return sb.ToString();
-    }
-
-    private static List<SwarmApiReviewDetail> GetReviewDetailsFromListResponse(SwarmReviewDetailListResponse? response)
-    {
-        if (response?.Data?.Reviews != null)
-        {
-            return response.Data.Reviews;
-        }
-
-        if (response?.Reviews != null)
-        {
-            return response.Reviews;
-        }
-
-        return new List<SwarmApiReviewDetail>();
-    }
-
-    private class SwarmReviewDetailListResponse
-    {
-        public List<SwarmApiReviewDetail>? Reviews { get; set; }
-        public SwarmReviewDetailListDataEnvelope? Data { get; set; }
-        public int? LastSeen { get; set; }
-    }
-
-    private class SwarmReviewDetailListDataEnvelope
-    {
-        public List<SwarmApiReviewDetail>? Reviews { get; set; }
-    }
-
-    private class SwarmSingleCommentResponse
-    {
-        public SwarmSingleCommentDataEnvelope? Data { get; set; }
-    }
-
-    private class SwarmSingleCommentDataEnvelope
-    {
-        public IReadOnlyList<SwarmApiComment>? Comments { get; set; }
-    }
-
-    private class SwarmFileReadByResponse
-    {
-        public string[]? ReadBy { get; set; }
-        public SwarmFileReadByDataEnvelope? Data { get; set; }
-        public IReadOnlyList<SwarmFileReadState>? FilesInfo { get; set; }
-    }
-
-    private class SwarmFileReadByDataEnvelope
-    {
-        public IReadOnlyList<SwarmFileReadState>? FilesInfo { get; set; }
-    }
-
-    private async Task<SwarmReviewStatus?> GetReviewStatusForChangeInternalAsync(string changeId)
-    {
-        try
-        {
-            string requestPath = BuildReviewsForChangeQuery(changeId, statusOnly: true);
-            var response = await SendAsync(HttpMethod.Get, requestPath).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Warning("Failed to get Swarm review status for change {ChangeId}: {StatusCode}", changeId, response.StatusCode);
-                _statusCache[changeId] = (null, DateTime.UtcNow.Add(_cacheExpiration));
-                return null;
-            }
-
-            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            SwarmReviewsResponse? reviewsResponse = JsonSerializer.Deserialize<SwarmReviewsResponse>(json, _jsonOptions);
-            List<SwarmApiReview> reviews = GetReviewsFromResponse(reviewsResponse);
-            if (reviews.Count == 0)
-            {
-                _statusCache[changeId] = (null, DateTime.UtcNow.Add(_cacheExpiration));
-                return null;
-            }
-
-            SwarmApiReview? latestReview = reviews
-                .OrderByDescending(review => review.Updated ?? review.Created)
-                .FirstOrDefault();
-            if (latestReview == null)
-            {
-                _statusCache[changeId] = (null, DateTime.UtcNow.Add(_cacheExpiration));
-                return null;
-            }
-
-            SwarmReviewStatus status = SwarmReviewMapper.ToReviewStatus(latestReview);
-            _statusCache[changeId] = (status, DateTime.UtcNow.Add(_cacheExpiration));
-            return status;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Error getting Swarm review status for change {ChangeId}", changeId);
-            _statusCache[changeId] = (null, DateTime.UtcNow.Add(_cacheExpiration));
-            return null;
-        }
-    }
-
-    private static string BuildReviewsForChangeQuery(string changeId, bool statusOnly)
-    {
-        string encodedChangeId = Uri.EscapeDataString(changeId);
-        var queryBuilder = new StringBuilder($"reviews?keywordsFields[]=changes&keywords={encodedChangeId}");
-        if (!statusOnly)
-        {
-            return queryBuilder.ToString();
-        }
-
-        // Ask only for fields needed by review status.
-        queryBuilder.Append("&fields[]=id");
-        queryBuilder.Append("&fields[]=state");
-        queryBuilder.Append("&fields[]=votes");
-        queryBuilder.Append("&fields[]=comments");
-        queryBuilder.Append("&fields[]=testStatus");
-        queryBuilder.Append("&fields[]=updated");
-        queryBuilder.Append("&fields[]=created");
-        queryBuilder.Append("&fields[]=changes");
-
-        return queryBuilder.ToString();
-    }
-
-    private static List<SwarmApiReview> GetReviewsFromResponse(SwarmReviewsResponse? response)
-    {
-        // Query response: {"data": {"reviews": [...]}}
-        if (response?.Data?.Reviews != null)
-        {
-            return response.Data.Reviews;
-        }
-
-        // Legacy/fallback: root-level "reviews" array
-        if (response?.Reviews != null)
-        {
-            return response.Reviews;
-        }
-
-        return new List<SwarmApiReview>();
-    }
-
-    private static SwarmApiReview? GetReviewFromResponse(SwarmReviewResponse? response)
-    {
-        // Create/update response: {"data": {"review": [...]}}
-        if (response?.Data?.Review != null && response.Data.Review.Count > 0)
-        {
-            return response.Data.Review[0];
-        }
-
-        return null;
-    }
-
-    // ──────────────────────────────────────────────────────────────
-    // User / Avatar operations
-    // ──────────────────────────────────────────────────────────────
-
-    public async Task<SwarmUserInfo?> GetUserInfoAsync(string username)
-    {
-        if (string.IsNullOrWhiteSpace(username))
-        {
-            return null;
-        }
-
-        await RefreshConfigurationAsync().ConfigureAwait(false);
-        if (!IsConfigured)
-        {
-            return null;
-        }
-
-        try
-        {
-            string encodedUser = Uri.EscapeDataString(username);
-            string requestPath = $"users/{encodedUser}?fields[]=avatar&fields[]=User&fields[]=FullName&fields[]=Email";
-
-            HttpResponseMessage response = await SendAsync(HttpMethod.Get, requestPath).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.Debug("Swarm users API returned {StatusCode} for user {Username}", response.StatusCode, username);
-                return null;
-            }
-
-            string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            SwarmUserInfoResponse? envelope = JsonSerializer.Deserialize<SwarmUserInfoResponse>(json, _jsonOptions);
-
-            // The v11 API returns either { "data": { "users": [ {...} ] } } or { "users": [ {...} ] }
-            List<SwarmUserInfo>? users = envelope?.Data?.Users ?? envelope?.Users;
-            return users?.FirstOrDefault();
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Failed to get Swarm user info for {Username}", username);
-            return null;
-        }
-    }
-
-    // API Response DTOs
-    // Query response: {"data": {"reviews": [...]}}
-    // Create response: {"data": {"review": [...]}}
-    private class SwarmReviewsResponse
-    {
-        public List<SwarmApiReview>? Reviews { get; set; }
-        public SwarmReviewsDataEnvelope? Data { get; set; }
-    }
-    
-    private class SwarmReviewResponse
-    {
-        public string? Error { get; set; }
-        public List<string>? Messages { get; set; }
-        public SwarmReviewDataEnvelope? Data { get; set; }
-    }
-
-    /// <summary>
-    /// Envelope for query responses - uses plural "reviews" key
-    /// </summary>
-    private class SwarmReviewsDataEnvelope
-    {
-        public List<SwarmApiReview>? Reviews { get; set; }
-    }
-
-    /// <summary>
-    /// Envelope for create/update responses - uses singular "review" key
-    /// </summary>
-    private class SwarmReviewDataEnvelope
-    {
-        public List<SwarmApiReview>? Review { get; set; }
-    }
-    
-    internal class SwarmApiReview
-    {
-        public int Id { get; set; }
-        public string? Author { get; set; }
-        public string? Description { get; set; }
-        public string? State { get; set; }
-        public long Created { get; set; }
-        public long? Updated { get; set; }
-        public List<int>? Changes { get; set; }
-        public SwarmApiComments? Comments { get; set; }
-        public SwarmApiVotes? Votes { get; set; }
-        public List<string>? Participants { get; set; }
-        public Dictionary<string, JsonElement>? ParticipantsData { get; set; }
-        public string? TestStatus { get; set; }
-        public JsonElement? TestDetails { get; set; }
-        public string? DeployStatus { get; set; }
-        [JsonConverter(typeof(SwarmProjectsJsonConverter))]
-        public Dictionary<string, List<string>>? Projects { get; set; }
-        public List<string>? Groups { get; set; }
-    }
-    
-    internal class SwarmApiComments
-    {
-        public int Count { get; set; }
-    }
-    
-    internal class SwarmApiVotes
-    {
-        public int Up { get; set; }
-        public int Down { get; set; }
-    }
-    
-    private class SwarmProjectsResponse
-    {
-        public List<SwarmApiProject>? Projects { get; set; }
-    }
-    
-    private class SwarmApiProject
-    {
-        public string Id { get; set; } = string.Empty;
-        public string Name { get; set; } = string.Empty;
-    }
-    
-    private class SwarmGroupsResponse
-    {
-        public List<SwarmApiGroup>? Groups { get; set; }
-    }
-    
-    private class SwarmApiGroup
-    {
-        public string Id { get; set; } = string.Empty;
-        public string Name { get; set; } = string.Empty;
-    }
-
-    // Users API response DTOs
-    // GET api/v11/users/{username}?fields[]=avatar&fields[]=User&fields[]=FullName&fields[]=Email
-    // Response: { "data": { "users": [ { "User": "...", "FullName": "...", "Email": "...", "avatar": "..." } ] } }
-    private class SwarmUserInfoResponse
-    {
-        public SwarmUserInfoDataEnvelope? Data { get; set; }
-        public List<SwarmUserInfo>? Users { get; set; }
-    }
-
-    private class SwarmUserInfoDataEnvelope
-    {
-        public List<SwarmUserInfo>? Users { get; set; }
     }
 }

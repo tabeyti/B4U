@@ -33,7 +33,12 @@ This document itself should be updated with the actual design as development con
 Relevant existing code:
 
 - `B4U/Services/Base/ISwarmService.cs`
-- `B4U/Services/SwarmService.cs`
+- `B4U/Services/Tools/SwarmService.cs`
+- `B4U/Services/Tools/SwarmReviewQueryService.cs`
+- `B4U/Services/Tools/SwarmReviewMutationService.cs`
+- `B4U/Services/Tools/SwarmReviewCommentService.cs`
+- `B4U/Services/Tools/SwarmReviewFileService.cs`
+- `B4U/Services/Tools/SwarmUserDirectoryService.cs`
 - `B4U/ViewModels/Dialogs/CreateReviewDialogViewModel.cs`
 - `B4U/Services/Base/IUserAvatarService.cs`
 - `B4U/Services/UserAvatarService.cs`
@@ -85,13 +90,13 @@ Suggested model types:
 
 Swarm API DTOs (raw deserialization targets, separate from domain models):
 
-- keep these under `B4U/Models/Swarm/` alongside existing `SwarmApiReview`, `SwarmReviewsResponse`, etc.
+- keep shared code-review DTOs under `B4U/Models/Swarm/`; keep service-private envelopes and legacy review-list DTOs in `B4U/Services/Tools/SwarmDtos.cs`
 - add `SwarmApiComment`, `SwarmApiActivity`, `SwarmApiVersion`, `SwarmApiFileEntry`, `SwarmApiTransition`
 - map from DTOs to domain models in `CodeReviewService`, not in VMs
 
 ### Swarm expansion
 
-Keep `ISwarmService` as the Swarm-specific API boundary and expand it with missing raw operations. Do not put all orchestration into `SwarmService`.
+Keep `ISwarmService` as the Swarm-specific API boundary and expand it with missing raw operations. `SwarmService` is a facade; put query, mutation, comment, file-state, and user-directory behavior in the focused collaborators under `B4U/Services/Tools/`.
 
 Use `ICodeReviewService` for:
 
@@ -735,7 +740,7 @@ Add the raw data plumbing and testable model mapping before building any UI.
 
 - `ICodeReviewService` and `CodeReviewService`
 - all domain models under `B4U/Models/CodeReview/`
-- all Swarm API DTOs under `B4U/Models/Swarm/`
+- shared Swarm API DTOs under `B4U/Models/Swarm/`, with service-private envelopes in `B4U/Services/Tools/SwarmDtos.cs`
 - `ISwarmService` expanded with raw methods for:
   - list reviews (with filters: author, participant, state, keyword)
   - get review detail by id (full payload including versions, participantsData)

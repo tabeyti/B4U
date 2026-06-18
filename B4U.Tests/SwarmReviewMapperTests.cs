@@ -20,15 +20,15 @@ public class SwarmReviewMapperTests
     [Fact]
     public void ToReviewStatus_MapsCoreFields()
     {
-        var api = new SwarmService.SwarmApiReview
+        var api = new SwarmApiReview
         {
             Id = 55,
             State = "approved",
             Created = 100,
             Updated = 200,
             TestStatus = "pass",
-            Comments = new SwarmService.SwarmApiComments { Count = 7 },
-            Votes = new SwarmService.SwarmApiVotes { Up = 3, Down = 1 }
+            Comments = new SwarmApiComments { Count = 7 },
+            Votes = new SwarmApiVotes { Up = 3, Down = 1 }
         };
 
         SwarmReviewStatus result = SwarmReviewMapper.ToReviewStatus(api);
@@ -47,7 +47,7 @@ public class SwarmReviewMapperTests
         JsonElement details = JsonSerializer.Deserialize<JsonElement>("[\"line1\",\"line2\"]");
         JsonElement participantData = JsonSerializer.Deserialize<JsonElement>("{\"required\":true,\"vote\":{\"value\":-1}}");
 
-        var api = new SwarmService.SwarmApiReview
+        var api = new SwarmApiReview
         {
             Id = 11,
             Author = "alice",
@@ -56,8 +56,8 @@ public class SwarmReviewMapperTests
             Created = 100,
             Updated = 101,
             Changes = new List<int> { 1234 },
-            Comments = new SwarmService.SwarmApiComments { Count = 2 },
-            Votes = new SwarmService.SwarmApiVotes { Up = 1, Down = 0 },
+            Comments = new SwarmApiComments { Count = 2 },
+            Votes = new SwarmApiVotes { Up = 1, Down = 0 },
             TestStatus = "fail",
             TestDetails = details,
             DeployStatus = "queued",
