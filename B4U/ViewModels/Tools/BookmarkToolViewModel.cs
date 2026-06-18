@@ -50,6 +50,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
     [Reactive] private Bookmark? _selectedBookmark;
     [Reactive] private string _textFilter = string.Empty;
     [Reactive] private string _resultTotals = "0 / 0";
+    [Reactive] private bool _hasBookmarks;
 
     public BookmarkToolViewModel(
         ILogger logger,
@@ -117,6 +118,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
 
         BookmarkSource.RowSelection!.SingleSelect = true;
         BookmarkSource.RowSelection.SelectionChanged += OnSelectionChanged;
+        AllBookmarks.CollectionChanged += (_, _) => UpdateHasBookmarks();
 
         this.WhenAnyValue(vm => vm.TextFilter)
             .Throttle(TimeSpan.FromMilliseconds(200))
@@ -320,6 +322,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
             AllBookmarks.Add(bookmark);
         }
 
+        UpdateHasBookmarks();
         ApplyFilter();
     }
 
@@ -345,6 +348,11 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
         return bookmark.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                bookmark.Path.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                bookmark.Description.Contains(filter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void UpdateHasBookmarks()
+    {
+        HasBookmarks = AllBookmarks.Count > 0;
     }
 
     private async Task OpenFolderInExplorerAsync(string depotPath)
