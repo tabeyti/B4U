@@ -69,7 +69,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     // Selected file for diff viewing
     [Reactive] private DescribeFile? _selectedFile;
 
-    [Reactive] private bool _headerVisible = true;
+    [Reactive] private bool _isDetailsSectionVisible = true;
     [Reactive] private bool _isLivePreview;
 
     /// <summary>
@@ -91,6 +91,11 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     /// Gets a value indicating whether the filename-only toggle should be shown.
     /// </summary>
     public override bool ShowNameOnlyToggle => false;
+
+    /// <summary>
+    /// Gets a value indicating whether the submitted files section can be collapsed.
+    /// </summary>
+    public override bool CanCollapseContent => true;
 
     public ChangeDetailsViewModel(
         ILogger logger,
@@ -321,6 +326,8 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
         Status = string.Empty;
         Description = string.Empty;
         FileCount = 0;
+        IsDetailsSectionVisible = true;
+        IsContentVisible = true;
         SelectedFile = null;
         SelectedFiles.Clear();
         CurrentPage = 1;

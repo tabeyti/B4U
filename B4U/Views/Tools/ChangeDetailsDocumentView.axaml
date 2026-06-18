@@ -27,14 +27,52 @@
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch"
                         VerticalContentAlignment="Stretch">
-        <Grid RowDefinitions="Auto,Auto,Auto,75*">
+        <Grid x:Name="DetailsRoot">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
             <Border Grid.Row="0"
+                    Background="{DynamicResource AppBrush.Surface.Subtle}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                    BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="Details"
+                               FontWeight="SemiBold"
+                               Margin="8,5,0,5"
+                               VerticalAlignment="Center" />
+                    <ToggleButton Grid.Column="1"
+                                  IsChecked="{Binding IsDetailsSectionVisible, Mode=TwoWay}"
+                                  Classes="Small"
+                                  Padding="0"
+                                  Margin="0,0,4,0"
+                                  VerticalAlignment="Center"
+                                  Theme="{DynamicResource BorderlessButton}"
+                                  ToolTip.Tip="Collapse or expand section">
+                        <Grid>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Remove}"
+                                    IsVisible="{Binding IsDetailsSectionVisible}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+                                    IsVisible="{Binding !IsDetailsSectionVisible}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                        </Grid>
+                    </ToggleButton>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1"
                     Background="{DynamicResource AppBrush.Surface.Primary}"
                     Padding="12"
                     BorderBrush="{DynamicResource AppBrush.Border.Default}"
-                    BorderThickness="0,0,0,1">
-                <Grid ColumnDefinitions="Auto,*">
-                    <Grid Grid.Column="0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                    BorderThickness="0,0,0,1"
+                    IsVisible="{Binding IsDetailsSectionVisible}"
+                    VerticalAlignment="Stretch">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
                         <TextBlock Grid.Row="0" Grid.Column="0"
                                    Text="Change:"
                                    FontWeight="SemiBold"
@@ -109,33 +147,27 @@
                         </StackPanel>
                     </Grid>
 
-                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                        <ToggleButton IsChecked="{Binding HeaderVisible, Mode=TwoWay}"
-                                      ToolTip.Tip="Show/Hide Change Description"
-                                      HorizontalAlignment="Right">
-                            <i:Icon Value="{DynamicResource AppIcon.Action.ViewDetails}"
-                                    FontSize="{DynamicResource AppVar.FontSize.H6}"/>
-                        </ToggleButton>
-                    </StackPanel>
+                    <Border Grid.Row="1"
+                            Background="{DynamicResource AppBrush.Surface.Base}"
+                            Padding="8"
+                            Margin="0,8,0,0"
+                            VerticalAlignment="Stretch">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                      VerticalAlignment="Stretch"
+                                      VerticalScrollBarVisibility="Auto">
+                            <md:MarkdownRenderer x:Name="MarkdownRenderer"
+                                                 VerticalAlignment="Stretch"/>
+                        </ScrollViewer>
+                    </Border>
                 </Grid>
             </Border>
 
-            <Border Grid.Row="1"
-                    Background="{DynamicResource AppBrush.Surface.Base}"
-                    Padding="12"
-                    MaxHeight="300"
-                    IsVisible="{Binding HeaderVisible}"
-                    BorderBrush="{DynamicResource AppBrush.Border.Default}"
-                    BorderThickness="0,0,0,1"
-                    VerticalAlignment="Stretch">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                              VerticalAlignment="Stretch"
-                              VerticalScrollBarVisibility="Auto">
-                    <md:MarkdownRenderer x:Name="MarkdownRenderer"/>
-                </ScrollViewer>
-            </Border>
-
-            <GridSplitter Grid.Row="2"/>
+            <GridSplitter Grid.Row="2"
+                          ResizeDirection="Rows"
+                          Background="Transparent"
+                          ShowsPreview="True"
+                          Height="8"
+                          IsVisible="{Binding IsDetailsSectionVisible}"/>
 
             <controls:FlatFileGridControl Grid.Row="3">
                 <controls:FlatFileGridControl.Resources>
@@ -176,4 +208,3 @@
     </u:LoadingContainer>
     </ContentPage>
 </UserControl>
-

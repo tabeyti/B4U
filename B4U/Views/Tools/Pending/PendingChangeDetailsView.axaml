@@ -21,19 +21,53 @@
     <Grid x:Name="DetailsRoot" ColumnDefinitions="*">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="1" />
+            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <!-- Description Editor Section -->
         <Border Grid.Row="0"
+                Background="{DynamicResource AppBrush.Surface.Subtle}"
+                IsVisible="{Binding ShowDescriptionPanel}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="Details"
+                           FontWeight="SemiBold"
+                           Margin="8,5,0,5"
+                           VerticalAlignment="Center" />
+                <ToggleButton Grid.Column="1"
+                              IsChecked="{Binding IsDetailsSectionVisible, Mode=TwoWay}"
+                              Classes="Small"
+                              Padding="0"
+                              Margin="0,0,4,0"
+                              VerticalAlignment="Center"
+                              Theme="{DynamicResource BorderlessButton}"
+                              ToolTip.Tip="Collapse or expand section">
+                    <Grid>
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Remove}"
+                                IsVisible="{Binding IsDetailsSectionVisible}"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                        <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+                                IsVisible="{Binding !IsDetailsSectionVisible}"
+                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                    </Grid>
+                </ToggleButton>
+            </Grid>
+        </Border>
+        <!-- Description Editor Section -->
+        <Border Grid.Row="1"
                 Background="{DynamicResource AppBrush.Border.Default}"
                 Padding="8"
-                VerticalAlignment="Stretch"
-                IsVisible="{Binding ShowDescriptionPanel}">
-            <Grid RowDefinitions="Auto,*">
+                MinHeight="{Binding DetailsSectionMinHeight}"
+                VerticalAlignment="Stretch">
+            <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="ShowDescriptionPanel" />
+                    <Binding Path="IsDetailsSectionVisible" />
+                </MultiBinding>
+            </Border.IsVisible>
+            <Grid RowDefinitions="Auto,*" VerticalAlignment="Stretch">
                 <!-- Header with change number and edit action -->
                 <Grid Grid.Row="0"
                       ColumnDefinitions="*,Auto,Auto,Auto,Auto"
@@ -186,9 +220,12 @@
                         CornerRadius="4"
                         Background="{DynamicResource AppBrush.Surface.Base}"
                         Padding="8"
+                        VerticalAlignment="Stretch"
                         IsVisible="{Binding !IsDescriptionEditMode}">
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                        <md:MarkdownRenderer x:Name="DescriptionPreview" CodeBlockColorTheme="Abbys" />
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                  VerticalAlignment="Stretch"
+                                  VerticalScrollBarVisibility="Auto">
+                        <md:MarkdownRenderer x:Name="DescriptionPreview" CodeBlockColorTheme="Abbys" VerticalAlignment="Stretch"/>
                     </ScrollViewer>
                 </Border>
                 <!-- Edit mode: AvaloniaEdit (raw text) -->
@@ -232,7 +269,7 @@
 				</Border>
             </Grid>
         </Border>
-		<ProgressBar Grid.Row="1" 
+        <ProgressBar Grid.Row="2"
                      IsIndeterminate="True"
                      Height="1"
 					 CornerRadius="0"
@@ -241,12 +278,21 @@
         </ProgressBar>
         <GridSplitter Grid.Row="2"
                       ResizeDirection="Rows"
-                      IsVisible="{Binding ShowDescriptionPanel}" />
-		<Grid Grid.Row="3"
+                      Background="Transparent"
+                      ShowsPreview="True"
+                      Height="8">
+            <GridSplitter.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="ShowDescriptionPanel" />
+                    <Binding Path="IsDetailsSectionVisible" />
+                </MultiBinding>
+            </GridSplitter.IsVisible>
+        </GridSplitter>
+        <Grid Grid.Row="3"
               Grid.RowSpan="{Binding OpenedFilesRowSpan}"
               MinHeight="{Binding OpenedFilesSectionMinHeight}"
               IsVisible="{Binding ShowOpenedFilesGrid}">
-			<pnv:OpenedFilesGridView Grid.Row="3"
+			<pnv:OpenedFilesGridView
 									 DataContext="{Binding OpenedFilesGrid}"/>
 		</Grid>
         <GridSplitter Grid.Row="4"
@@ -255,7 +301,7 @@
 		<Grid Grid.Row="5"
               MinHeight="{Binding ShelvedFilesSectionMinHeight}"
               IsVisible="{Binding ShowShelvedGrid}">
-			<pnv:ShelvedFilesGridView Grid.Row="5"
+			<pnv:ShelvedFilesGridView
 									  DataContext="{Binding ShelvedFilesGrid}"/>
 		</Grid>
     </Grid>

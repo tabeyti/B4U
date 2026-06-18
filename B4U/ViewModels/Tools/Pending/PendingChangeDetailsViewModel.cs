@@ -40,6 +40,9 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
 
     // Panel visibility
     [Reactive] private bool _showDescriptionPanel;
+    [Reactive] private bool _isDetailsSectionVisible = true;
+    [Reactive] private string _detailsSectionRowHeight = "*";
+    [Reactive] private double _detailsSectionMinHeight = 96;
     [Reactive] private bool _showShelvedGrid = true;
     [Reactive] private bool _showOpenedFilesGrid = true;
     [Reactive] private int _openedFilesRowSpan = 1;
@@ -115,6 +118,9 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
 
         this.WhenAnyValue(vm => vm.ShelvedFilesGrid.IsContentVisible, vm => vm.ShowShelvedGrid)
             .Subscribe(_ => UpdateSectionLayout());
+
+        this.WhenAnyValue(vm => vm.ShowDescriptionPanel, vm => vm.IsDetailsSectionVisible)
+            .Subscribe(_ => UpdateSectionLayout());
     }
 
     /// <summary>
@@ -149,6 +155,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         IsDescriptionDirty = false;
         IsDescriptionEditMode = false;
         ShowDescriptionPanel = false;
+        IsDetailsSectionVisible = true;
         OpenedFilesRowSpan = 1;
         UpdateSectionLayout();
     }
@@ -168,6 +175,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         IsDescriptionEditMode = false;
         IsSavingDescription = false;
         ShowDescriptionPanel = false;
+        IsDetailsSectionVisible = true;
         ShowShelvedGrid = true;
         ShowOpenedFilesGrid = true;
         OpenedFilesRowSpan = 1;
@@ -179,7 +187,10 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
     {
         bool openedBodyVisible = ShowOpenedFilesGrid && OpenedFilesGrid.IsContentVisible;
         bool shelvedBodyVisible = ShowShelvedGrid && ShelvedFilesGrid.IsContentVisible;
+        bool detailsBodyVisible = ShowDescriptionPanel && IsDetailsSectionVisible;
 
+        DetailsSectionRowHeight = detailsBodyVisible ? "*" : "Auto";
+        DetailsSectionMinHeight = detailsBodyVisible ? 96 : 0;
         OpenedFilesSectionRowHeight = openedBodyVisible ? "*" : "Auto";
         ShelvedFilesSectionRowHeight = shelvedBodyVisible ? "*" : "Auto";
         OpenedFilesSectionMinHeight = openedBodyVisible ? 150 : 0;

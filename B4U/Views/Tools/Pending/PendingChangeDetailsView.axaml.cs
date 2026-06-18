@@ -12,12 +12,10 @@ namespace B4U.Views.Tools.Pending;
 
 public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChangeDetailsViewModel>
 {
-    private static readonly GridLength DefaultDescriptionPanelHeight = new(240);
-
     private readonly RegistryOptions _registryOptions = new(ThemeName.DarkPlus);
     private TextMate.Installation? _textMateInstallation;
     private ObservableStringBuilder? _markdownBuilder;
-    private GridLength _lastDescriptionPanelHeight = DefaultDescriptionPanelHeight;
+    private GridLength? _lastDescriptionPanelHeight;
     private bool _isDescriptionPanelVisible;
 
     public PendingChangeDetailsView()
@@ -66,6 +64,10 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
                     _markdownBuilder?.Append(DescriptionEditor.Text ?? string.Empty);
                 }));
 
+            d(this.WhenAnyValue(x => x.ViewModel!.DetailsSectionRowHeight)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .Subscribe(UpdateDescriptionPanelRow));
+
             d(this.WhenAnyValue(x => x.ViewModel!.OpenedFilesSectionRowHeight)
                 .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(height => DetailsRoot.RowDefinitions[3].Height = ToGridLength(height)));
@@ -73,21 +75,18 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
             d(this.WhenAnyValue(x => x.ViewModel!.ShelvedFilesSectionRowHeight)
                 .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(height => DetailsRoot.RowDefinitions[5].Height = ToGridLength(height)));
-
-            d(this.WhenAnyValue(x => x.ViewModel!.ShowDescriptionPanel)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
-                .Subscribe(UpdateDescriptionPanelRow));
         });
     }
 
-    private void UpdateDescriptionPanelRow(bool isVisible)
+    private void UpdateDescriptionPanelRow(string? rowHeight)
     {
-        RowDefinition row = DetailsRoot.RowDefinitions[0];
+        bool isVisible = !string.Equals(rowHeight, "Auto", StringComparison.OrdinalIgnoreCase);
+        RowDefinition row = DetailsRoot.RowDefinitions[1];
         if (isVisible)
         {
             if (!_isDescriptionPanelVisible)
             {
-                row.Height = _lastDescriptionPanelHeight;
+                row.Height = _lastDescriptionPanelHeight ?? new GridLength(1, GridUnitType.Star);
             }
 
             row.MinHeight = 96;
