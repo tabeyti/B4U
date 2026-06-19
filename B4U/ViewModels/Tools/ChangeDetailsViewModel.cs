@@ -73,6 +73,16 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     [Reactive] private bool _isLivePreview;
 
     /// <summary>
+    /// Gets a value indicating whether this document has a loaded changelist.
+    /// </summary>
+    public bool HasLoadedChange => Record != null;
+
+    /// <summary>
+    /// Gets a value indicating whether the loaded changelist details body should be shown.
+    /// </summary>
+    public bool IsDetailsPanelVisible => HasLoadedChange && IsDetailsSectionVisible;
+
+    /// <summary>
     /// Gets the header text shown by the shared file-grid control.
     /// </summary>
     public override string HeaderText => "Files";
@@ -181,6 +191,16 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
                     AppState.ActiveDescribeFile = file;
                 }
             });
+
+        this.WhenAnyValue(x => x.Record)
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(HasLoadedChange));
+                this.RaisePropertyChanged(nameof(IsDetailsPanelVisible));
+            });
+
+        this.WhenAnyValue(x => x.IsDetailsSectionVisible)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(IsDetailsPanelVisible)));
     }
 
     [ReactiveCommand]

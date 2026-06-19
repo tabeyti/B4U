@@ -4,6 +4,9 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vmt="using:B4U.ViewModels.Tools"
              xmlns:gantt="using:B4U.LaneGrapher.LaneGraph"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
@@ -268,66 +271,51 @@
                     Grid.Column="4"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
                     Background="{DynamicResource AppBrush.Surface.Base}">
-                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,*"
-                      VerticalAlignment="Top"
-                      RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <TextBlock Grid.Row="0"
-                               VerticalAlignment="Top"
-                               Text="{Binding SelectedNode.RevisionSpec}"
-                               FontWeight="SemiBold"
-                               FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                    <TextBlock Grid.Row="1"
-                               VerticalAlignment="Top"
-                               Text="{Binding SelectedNode.Action}"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                    <TextBlock Grid.Row="2"
-                               VerticalAlignment="Top"
-                               Text="{Binding SelectedNode.User}"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                    <TextBlock Grid.Row="3"
-                               VerticalAlignment="Top"
-                               Text="{Binding SelectedNode.SubmittedAtText}"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                    <TextBlock Grid.Row="4"
-                               Text="{Binding SelectedNode.FileType}"
-                               VerticalAlignment="Top"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                    <TextBox Grid.Row="5"
-                             Text="{Binding SelectedNode.Description}"
-                             VerticalAlignment="Top"
-                             IsReadOnly="True"
-                             TextWrapping="Wrap"
-                             AcceptsReturn="True"
-                             MinHeight="92" />
+                <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}"
+                                IsVisible="{Binding SelectedNode, Converter={x:Static conv:CommonStaticConverters.IsNotNull}}">
+                        <TextBlock Text="{Binding SelectedNode.RevisionSpec}"
+                                   FontWeight="SemiBold"
+                                   FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                        <TextBlock Text="{Binding SelectedNode.Action}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <TextBlock Text="{Binding SelectedNode.User}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <TextBlock Text="{Binding SelectedNode.SubmittedAtText}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <TextBlock Text="{Binding SelectedNode.FileType}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      MinHeight="92">
+                            <md:MarkdownRenderer>
+                                <Interaction.Behaviors>
+                                    <behav:MarkdownTextBehavior Text="{Binding SelectedNode.Description}" />
+                                </Interaction.Behaviors>
+                            </md:MarkdownRenderer>
+                        </ScrollViewer>
 
-                    <TextBlock Grid.Row="6"
-                               VerticalAlignment="Top"
-                               Text="Related Edges"
-                               FontWeight="SemiBold" />
-                    <ListBox Grid.Row="7"
-                             VerticalAlignment="Top"
-                             ItemsSource="{Binding SelectedRelationships}"
-                             SelectedItem="{Binding SelectedRelationship, Mode=TwoWay}"
-                             MinHeight="84">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vmt:RevisionGraphEdgeViewModel">
-                                <TextBlock Text="{Binding DisplayText}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                        <TextBlock Text="Related Edges"
+                                   FontWeight="SemiBold" />
+                        <ListBox ItemsSource="{Binding SelectedRelationships}"
+                                 SelectedItem="{Binding SelectedRelationship, Mode=TwoWay}"
+                                 MinHeight="84">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vmt:RevisionGraphEdgeViewModel">
+                                    <TextBlock Text="{Binding DisplayText}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
 
-                    <TextBlock Grid.Row="8"
-                               VerticalAlignment="Top"
-                               Text="Selected Edge"
-                               FontWeight="SemiBold" />
-                    <TextBlock Grid.Row="9"
-                               VerticalAlignment="Top"
-                               Text="{Binding SelectedRelationship.DisplayText}"
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                    <Expander Grid.Row="10"
-                              Header="Lane visibility">
+                        <TextBlock Text="Selected Edge"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding SelectedRelationship.DisplayText}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                    </StackPanel>
+
+                    <Expander Header="Lane visibility">
                         <ListBox ItemsSource="{Binding LaneFilters}"
                                  BorderThickness="0">
                             <ListBox.ItemTemplate>
@@ -338,7 +326,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </Expander>
-                </Grid>
+                </StackPanel>
             </Border>
 
             <Border Grid.Row="1"

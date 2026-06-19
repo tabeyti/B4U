@@ -30,7 +30,7 @@ public partial class ChangeDetailsDocumentView : ReactiveUserControl<ChangeDetai
                     markdownBuilder.Append(description);
                 }));
 
-            d(this.WhenAnyValue(x => x.ViewModel!.IsDetailsSectionVisible)
+            d(this.WhenAnyValue(x => x.ViewModel!.IsDetailsPanelVisible)
                 .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateDetailsRow));
         });
