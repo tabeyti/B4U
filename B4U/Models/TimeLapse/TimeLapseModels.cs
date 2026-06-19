@@ -32,6 +32,8 @@ public sealed record TimeLapseRevision(
 public sealed record TimeLapseLine(
     int LineNumber,
     string Change,
+    int LowerChange,
+    int UpperChange,
     string User,
     DateTimeOffset? SubmittedAt,
     string Text,

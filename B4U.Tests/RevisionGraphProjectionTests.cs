@@ -48,6 +48,7 @@ public sealed class RevisionGraphProjectionTests
 
         Assert.Equal("foo.cs", node.FileName);
         Assert.Equal("//depot/main/src", node.DirectoryPath);
+        Assert.Equal("5", node.GraphNodeLabel);
         Assert.Equal("#5 in CL 12345", node.RevisionListTitle);
         Assert.Equal("integrate by tester  2026-06-15 10:30", node.RevisionListMeta);
         Assert.Equal("Merged release fix", node.DescriptionFirstLine);

@@ -13,7 +13,7 @@ Implemented data sources mirror the P4V startup pattern where useful:
 - `p4 fstat -Olhp <file>` for current file metadata.
 - `p4 filelog -l -t -mN <file>` for revision rail metadata.
 - `p4 annotate -a -q -t -c -dl <file>` for line origin data across the loaded file.
-- `p4 changes -l -e <change>` hydration for per-line changelist descriptions/users when annotate output is sparse.
+- Annotate fallback metadata for per-line users/timestamps when filelog output does not cover a line's change.
 
 The tool should avoid shelling out from ViewModels. All Perforce calls go through `PerforceService` extension methods and a dedicated `ITimeLapseService`.
 
@@ -25,8 +25,8 @@ Implemented now:
 
 - `TimeLapseToolViewModel` is registered as a dockable primary tool and appears in the tool catalog/sidebar/default layout.
 - `ITimeLapseService` and `TimeLapseService` load file history and annotated line data up front.
-- Perforce startup calls are bounded to file-level load: `filelog` and `annotate` are run once for the active file load, with batched `changes -e` metadata hydration for annotate changes.
-- Revision selection no longer performs Perforce calls. Slider/node changes update selected revision details and selected-change highlighting from in-memory snapshots only.
+- Perforce startup calls are bounded to file-level load: `filelog` and `annotate` are run once for the active file load.
+- Revision selection no longer performs Perforce calls. Slider/node changes update selected revision details, selected-change highlighting, and reconstructed historical content from in-memory snapshots only.
 - The custom revision rail no longer animates selection. Pointer movement previews locally; pointer release commits the selected revision.
 - The annotated text surface now uses the shared AvaloniaEdit-backed `CodeEditorSurface` with TextMate syntax highlighting, native text selection/copy, zoom behavior, line numbers, word wrap, and time-lapse-specific margin/background decorations for change/user/age metadata.
 - The details pane hides empty metadata fields instead of showing labels with blank values.
@@ -37,16 +37,16 @@ Implemented now:
 
 Known current limits:
 
-- The current line surface is based on the up-front annotate snapshot. It does not yet reconstruct exact historical file content per selected revision.
-- Content range filtering currently narrows the revision rail/selection bounds; it does not recompute line lifetime visibility.
+- The historical line surface is reconstructed from annotate `lower`/`upper` lifetime metadata, so unusual integration or move edge cases may still need validation against live workspaces.
+- Content range filtering currently narrows the revision rail/selection bounds; selected revision changes drive line lifetime visibility.
 - `Show aging` and `Show user information` are display-only toggles and do not trigger additional Perforce queries.
 - Aging gradient colors are adjustable in the tool surface but are not yet persisted to user settings.
 - File size/client details are limited because the per-revision `fstat -OL -L` path was removed to avoid selection-time server calls.
 
 Recommended next work:
 
-1. Build a line lifetime model from annotate metadata so selected revisions can hide/show lines according to revision lifetime without server calls.
-2. Add tests around `TimeLapseService` data projection using captured tagged output samples.
+1. Validate annotate `lower`/`upper` lifetime behavior against integration-heavy and renamed-file live workspace samples.
+2. Add broader tests around `TimeLapseService` data projection using captured tagged output samples.
 3. Decide whether `filelog -1 -l` should replace or supplement the current bounded `filelog -l -t -mN` call for this tool after validating the tagged output shape against a live workspace.
 
 ## User Experience

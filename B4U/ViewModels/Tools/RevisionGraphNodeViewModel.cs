@@ -53,6 +53,8 @@ public sealed partial class RevisionGraphNodeViewModel : ViewModelBase
 
     public string RevisionSpec => $"{Node.DepotFile}#{Node.Revision}";
 
+    public string GraphNodeLabel => Revision.ToString();
+
     public string RevisionListTitle => Change > 0
         ? $"#{Revision} in CL {Change}"
         : $"#{Revision}";

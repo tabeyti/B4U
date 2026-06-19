@@ -49,6 +49,7 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
     [Reactive] private IReadOnlyList<TimeLapseRevision> _revisions = [];
     [Reactive] private IReadOnlyList<TimeLapseRevision> _visibleRevisions = [];
     [Reactive] private IReadOnlyList<TimeLapseLine> _lines = [];
+    private IReadOnlyList<TimeLapseLine> AllLines { get; set; } = [];
     [Reactive] private bool _wordWrapEnabled;
     [Reactive] private int _fontSize = 12;
     [Reactive] private HsvColor _agingStartColor = Color.Parse("#2D8C78").ToHsv();
@@ -302,6 +303,7 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
         try
         {
             Revisions = index.Revisions;
+            AllLines = index.Lines;
             Lines = index.Lines;
             SelectedLine = null;
             SelectedRevision = null;
@@ -368,6 +370,7 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
         }
 
         SelectedRevision = revision;
+        Lines = FilterLinesForRevision(AllLines, revision.Change);
         SelectedLine = null;
         SelectedChange = revision.Change > 0
             ? revision.Change.ToString(CultureInfo.InvariantCulture)
@@ -442,4 +445,48 @@ public partial class TimeLapseToolViewModel : ToolViewModelBase
 
         return $"{value:0.#} {units[unit]}";
     }
+
+    internal static IReadOnlyList<TimeLapseLine> FilterLinesForRevision(
+        IReadOnlyList<TimeLapseLine> lines,
+        long selectedChange)
+    {
+        if (selectedChange <= 0 || lines.Count == 0)
+        {
+            return lines;
+        }
+
+        var visibleLines = new List<TimeLapseLine>(lines.Count);
+        foreach (TimeLapseLine line in lines)
+        {
+            if (IsLineVisibleAtChange(line, selectedChange))
+            {
+                visibleLines.Add(line);
+            }
+        }
+
+        return visibleLines;
+    }
+
+    private static bool IsLineVisibleAtChange(TimeLapseLine line, long selectedChange)
+    {
+        long lowerChange = line.LowerChange > 0 ? line.LowerChange : ParseChange(line.Change);
+        long upperChange = line.UpperChange > 0 ? line.UpperChange : long.MaxValue;
+
+        if (lowerChange > selectedChange)
+        {
+            return false;
+        }
+
+        if (line.IsDeleted && upperChange != long.MaxValue)
+        {
+            return selectedChange < upperChange;
+        }
+
+        return selectedChange <= upperChange;
+    }
+
+    private static long ParseChange(string change) =>
+        long.TryParse(change, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed)
+            ? parsed
+            : 0;
 }

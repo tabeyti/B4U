@@ -683,7 +683,7 @@ Scope:
 
 - Query `p4 integrated file` for first-degree integration records.
 - Create placeholder nodes for related revisions when full filelog data is unavailable.
-- Optionally hydrate related file nodes with bounded `filelog` calls after initial graph renders.
+- Hydrate exact missing integration endpoint revisions with bounded `filelog file#rev` calls before projection.
 
 Acceptance:
 
@@ -694,7 +694,7 @@ Acceptance:
 Completion notes:
 
 - `RevisionGraphIntegrationNormalizer` maps `How` strings to `RevisionGraphEdgeKind` and parses representative revisions from ranges like `#3,#5` and `#none,#1`.
-- `RevisionGraphService` now creates integration edges, adds lanes for related files, and emits placeholder nodes when integration endpoints are outside the bounded filelog set.
+- `RevisionGraphService` creates integration edges, adds lanes for related files, hydrates missing endpoint revision metadata when Perforce returns an integration endpoint outside the bounded filelog set, and only emits placeholder nodes when that exact `file#rev` lookup is unavailable.
 - ViewModel/view now provide legend, relationship highlighting, selected-edge details, and a related-only visibility mode.
 
 ### Milestone 3: Follow Branch History And Filters (In Progress)

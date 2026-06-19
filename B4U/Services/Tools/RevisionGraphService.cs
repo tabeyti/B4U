@@ -68,6 +68,23 @@ public sealed class RevisionGraphService : IRevisionGraphService
             return EmptyGraph();
         }
 
+        IReadOnlyList<IntegratedRecord> integratedRecords = await LoadIntegratedRecordsAsync(
+            request.DepotFile,
+            request.Direction,
+            cancellationToken).ConfigureAwait(false);
+        integratedRecords = FilterIntegratedRecordsForDirection(integratedRecords, request.DepotFile, request.Direction);
+
+        if (integratedRecords.Count > 0)
+        {
+            IReadOnlyList<FileLogRecord> endpointFileLogs = await LoadMissingIntegrationEndpointFileLogsAsync(
+                filteredFileLogs,
+                integratedRecords,
+                request.IncludePathFilters,
+                request.ExcludePathFilters,
+                cancellationToken).ConfigureAwait(false);
+            AppendMissingRevisionFileLogs(filteredFileLogs, endpointFileLogs);
+        }
+
         List<RevisionGraphLane> lanes = BuildLanes(filteredFileLogs, request.DepotFile);
         List<RevisionGraphNode> nodes = BuildNodes(filteredFileLogs);
         List<RevisionGraphEdge> edges = BuildRevisionEdges(nodes);
@@ -77,11 +94,6 @@ public sealed class RevisionGraphService : IRevisionGraphService
             existingNodeIds.Add(node.Id);
         }
 
-        IReadOnlyList<IntegratedRecord> integratedRecords = await LoadIntegratedRecordsAsync(
-            request.DepotFile,
-            request.Direction,
-            cancellationToken).ConfigureAwait(false);
-        integratedRecords = FilterIntegratedRecordsForDirection(integratedRecords, request.DepotFile, request.Direction);
         AppendIntegrationProjection(nodes, edges, lanes, existingNodeIds, integratedRecords);
 
         RevisionGraphNodeId? focusNodeId = ResolveFocusNodeId(nodes, request.DepotFile);
@@ -324,6 +336,61 @@ public sealed class RevisionGraphService : IRevisionGraphService
             .IntegratedAsync(depotFile, new PerforceIntegratedQueryOptions(IntoOnly: true, MaxResults: 0), cancellationToken)
             .ConfigureAwait(false);
         return MergeIntegratedRecords(regularRecords, intoOnlyRecords);
+    }
+
+    private async Task<IReadOnlyList<FileLogRecord>> LoadMissingIntegrationEndpointFileLogsAsync(
+        IReadOnlyList<FileLogRecord> currentFileLogs,
+        IReadOnlyList<IntegratedRecord> integratedRecords,
+        IReadOnlyList<string> includePathFilters,
+        IReadOnlyList<string> excludePathFilters,
+        CancellationToken cancellationToken)
+    {
+        HashSet<RevisionGraphNodeId> loadedRevisionIds = BuildRevisionIdSet(currentFileLogs);
+        HashSet<RevisionGraphNodeId> requestedRevisionIds = [];
+        List<RevisionGraphNodeId> missingRevisionIds = [];
+        for (int i = 0; i < integratedRecords.Count; i++)
+        {
+            IntegratedRecord record = integratedRecords[i];
+            AddMissingIntegrationEndpoint(record.FromFile, record.FromRev);
+            AddMissingIntegrationEndpoint(record.ToFile, record.ToRev);
+        }
+
+        if (missingRevisionIds.Count == 0)
+        {
+            return [];
+        }
+
+        List<FileLogRecord> fileLogs = [];
+        var options = new PerforceFileLogQueryOptions(
+            MaxRevisions: 1,
+            IncludeLongDescriptions: true,
+            IncludeFileTypes: true);
+        for (int i = 0; i < missingRevisionIds.Count; i++)
+        {
+            RevisionGraphNodeId id = missingRevisionIds[i];
+            IReadOnlyList<FileLogRecord> endpointLogs = await _perforceService.FileLogAsync(
+                $"{id.DepotFile}#{id.Revision}",
+                options,
+                cancellationToken).ConfigureAwait(false);
+            AppendMissingRevisionFileLogs(fileLogs, ApplyPathFilters(endpointLogs, includePathFilters, excludePathFilters));
+        }
+
+        return fileLogs;
+
+        void AddMissingIntegrationEndpoint(string depotFile, string rawRevision)
+        {
+            if (string.IsNullOrWhiteSpace(depotFile)
+                || !RevisionGraphIntegrationNormalizer.TryParseRepresentativeRevision(rawRevision, out long revision))
+            {
+                return;
+            }
+
+            var id = new RevisionGraphNodeId(depotFile, revision);
+            if (!loadedRevisionIds.Contains(id) && requestedRevisionIds.Add(id))
+            {
+                missingRevisionIds.Add(id);
+            }
+        }
     }
 
     private static IReadOnlyList<IntegratedRecord> MergeIntegratedRecords(
@@ -737,6 +804,69 @@ public sealed class RevisionGraphService : IRevisionGraphService
                 target.Add(candidate);
             }
         }
+    }
+
+    private static void AppendMissingRevisionFileLogs(List<FileLogRecord> target, IReadOnlyList<FileLogRecord> candidates)
+    {
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<RevisionGraphNodeId> existing = BuildRevisionIdSet(target);
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            FileLogRecord candidate = candidates[i];
+            if (string.IsNullOrWhiteSpace(candidate.DepotFile))
+            {
+                continue;
+            }
+
+            List<long> missingRevisions = [];
+            for (int revisionIndex = 0; revisionIndex < candidate.Revisions.Count; revisionIndex++)
+            {
+                long revision = candidate.Revisions[revisionIndex];
+                if (revision > 0 && !existing.Contains(new RevisionGraphNodeId(candidate.DepotFile, revision)))
+                {
+                    missingRevisions.Add(revision);
+                }
+            }
+
+            if (missingRevisions.Count == 0)
+            {
+                continue;
+            }
+
+            target.Add(candidate);
+            for (int revisionIndex = 0; revisionIndex < missingRevisions.Count; revisionIndex++)
+            {
+                existing.Add(new RevisionGraphNodeId(candidate.DepotFile, missingRevisions[revisionIndex]));
+            }
+        }
+    }
+
+    private static HashSet<RevisionGraphNodeId> BuildRevisionIdSet(IReadOnlyList<FileLogRecord> fileLogs)
+    {
+        HashSet<RevisionGraphNodeId> revisionIds = [];
+        for (int i = 0; i < fileLogs.Count; i++)
+        {
+            FileLogRecord fileLog = fileLogs[i];
+            if (string.IsNullOrWhiteSpace(fileLog.DepotFile))
+            {
+                continue;
+            }
+
+            for (int revisionIndex = 0; revisionIndex < fileLog.Revisions.Count; revisionIndex++)
+            {
+                long revision = fileLog.Revisions[revisionIndex];
+                if (revision > 0)
+                {
+                    revisionIds.Add(new RevisionGraphNodeId(fileLog.DepotFile, revision));
+                }
+            }
+        }
+
+        return revisionIds;
     }
 
     private static List<string> NormalizePathFilters(IReadOnlyList<string> rawFilters)

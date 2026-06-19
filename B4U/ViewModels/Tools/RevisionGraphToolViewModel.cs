@@ -610,7 +610,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
 
             var content = new RevisionGraphNodeContent(
                 node,
-                node.Change > 0 ? node.Change.ToString() : $"#{node.Revision}",
+                node.GraphNodeLabel,
                 GetNodeBrush(node.Node.Kind),
                 $"{node.RevisionSpec}  {node.Action} by {node.User}");
             var graphNode = new LaneNode(node.DepotFile, columnIndex, content: content)

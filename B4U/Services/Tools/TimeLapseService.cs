@@ -8,19 +8,16 @@ using B4U.Perforce;
 using B4U.Perforce.Models;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
-using Serilog;
 
 namespace B4U.Services.Tools;
 
 /// <inheritdoc />
 public sealed class TimeLapseService : ITimeLapseService
 {
-    private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
 
-    public TimeLapseService(ILogger logger, PerforceService perforceService)
+    public TimeLapseService(PerforceService perforceService)
     {
-        _logger = logger;
         _perforceService = perforceService;
     }
 
@@ -51,10 +48,7 @@ public sealed class TimeLapseService : ITimeLapseService
         FileLogRecord? fileLog = fileLogs.FirstOrDefault();
         if (fileLog == null)
         {
-            IReadOnlyDictionary<string, TimeLapseRevisionMetadata> metadataOnly = await HydrateMetadataAsync(
-                annotateRecords,
-                depotFile,
-                cancellationToken).ConfigureAwait(false);
+            IReadOnlyDictionary<string, TimeLapseRevisionMetadata> metadataOnly = BuildMetadataFromAnnotate(annotateRecords);
             return new TimeLapseIndex(
                 depotFile,
                 [],
@@ -88,10 +82,7 @@ public sealed class TimeLapseService : ITimeLapseService
         }
 
         revisions.Sort(static (left, right) => left.Revision.CompareTo(right.Revision));
-        IReadOnlyDictionary<string, TimeLapseRevisionMetadata> metadata = await HydrateMetadataAsync(
-            annotateRecords,
-            fileLog.DepotFile,
-            cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<string, TimeLapseRevisionMetadata> metadata = BuildMetadata(fileLog, count, annotateRecords);
         return new TimeLapseIndex(
             fileLog.DepotFile,
             revisions,
@@ -126,6 +117,8 @@ public sealed class TimeLapseService : ITimeLapseService
             lines.Add(new TimeLapseLine(
                 record.LineNumber > 0 ? record.LineNumber : i + 1,
                 record.Change,
+                record.Lower,
+                record.Upper,
                 !string.IsNullOrWhiteSpace(lineMetadata?.User) ? lineMetadata.User : record.User,
                 submittedAt,
                 record.Data,
@@ -136,47 +129,64 @@ public sealed class TimeLapseService : ITimeLapseService
         return lines;
     }
 
-    private async Task<IReadOnlyDictionary<string, TimeLapseRevisionMetadata>> HydrateMetadataAsync(
-        IReadOnlyList<AnnotateLineRecord> annotateRecords,
-        string depotFile,
-        CancellationToken cancellationToken)
+    internal static IReadOnlyDictionary<string, TimeLapseRevisionMetadata> BuildMetadata(
+        FileLogRecord fileLog,
+        int revisionCount,
+        IReadOnlyList<AnnotateLineRecord> annotateRecords)
     {
-        List<string> changes = annotateRecords
-            .Select(record => record.Change)
-            .Where(change => !string.IsNullOrWhiteSpace(change))
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-        if (changes.Count == 0)
-        {
-            return new Dictionary<string, TimeLapseRevisionMetadata>();
-        }
-
         Dictionary<string, TimeLapseRevisionMetadata> metadata = new(StringComparer.Ordinal);
-        try
+        int count = Math.Min(
+            revisionCount,
+            Math.Min(fileLog.Changes.Count,
+                Math.Min(fileLog.Times.Count,
+                    Math.Min(fileLog.Users.Count, fileLog.Descriptions.Count))));
+
+        for (int i = 0; i < count; i++)
         {
-            IReadOnlyList<ChangeRecord> records = await _perforceService.ChangesAsync(changes, depotFile, cancellationToken)
-                .ConfigureAwait(false);
-            foreach (ChangeRecord record in records)
+            string change = fileLog.Changes[i].ToString();
+            if (string.IsNullOrWhiteSpace(change))
             {
-                if (string.IsNullOrWhiteSpace(record.Change))
-                {
-                    continue;
-                }
-
-                metadata[record.Change] = new TimeLapseRevisionMetadata(
-                    record.Change,
-                    record.User,
-                    record.Client,
-                    record.Time > 0 ? DateTimeOffset.FromUnixTimeSeconds(record.Time).LocalDateTime : null,
-                    record.Desc);
+                continue;
             }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Failed hydrating time-lapse changelist metadata for {DepotFile}", depotFile);
+
+            metadata[change] = new TimeLapseRevisionMetadata(
+                change,
+                fileLog.Users[i],
+                string.Empty,
+                fileLog.Times[i] > 0 ? DateTimeOffset.FromUnixTimeSeconds(fileLog.Times[i]).LocalDateTime : null,
+                fileLog.Descriptions[i]);
         }
 
+        AddAnnotateFallbackMetadata(metadata, annotateRecords);
         return metadata;
+    }
+
+    private static IReadOnlyDictionary<string, TimeLapseRevisionMetadata> BuildMetadataFromAnnotate(
+        IReadOnlyList<AnnotateLineRecord> annotateRecords)
+    {
+        Dictionary<string, TimeLapseRevisionMetadata> metadata = new(StringComparer.Ordinal);
+        AddAnnotateFallbackMetadata(metadata, annotateRecords);
+        return metadata;
+    }
+
+    private static void AddAnnotateFallbackMetadata(
+        Dictionary<string, TimeLapseRevisionMetadata> metadata,
+        IReadOnlyList<AnnotateLineRecord> annotateRecords)
+    {
+        foreach (AnnotateLineRecord record in annotateRecords)
+        {
+            if (string.IsNullOrWhiteSpace(record.Change) || metadata.ContainsKey(record.Change))
+            {
+                continue;
+            }
+
+            metadata[record.Change] = new TimeLapseRevisionMetadata(
+                record.Change,
+                record.User,
+                string.Empty,
+                record.Time > 0 ? DateTimeOffset.FromUnixTimeSeconds(record.Time).LocalDateTime : null,
+                string.Empty);
+        }
     }
 
     private static double CalculateAgeRatio(DateTimeOffset? submittedAt, DateTimeOffset? oldest, DateTimeOffset? newest)

@@ -6,6 +6,7 @@ The Time-lapse tool is a line-level history view for a selected file. It combine
 
 - Revision history for the active file.
 - Annotated file content loaded once for the active file.
+- Historical content reconstructed in memory when moving between revisions.
 - Syntax-highlighted source rendering through the shared AvaloniaEdit editor surface.
 - Per-line origin change, user, and age coloring.
 - Adjustable start/end colors for the aging gradient.
@@ -21,4 +22,4 @@ The Time-lapse tool is a line-level history view for a selected file. It combine
 
 ## Notes
 
-The first implementation uses a single-revision mode and keeps revision selection in memory after the initial file load. Lifetime margin, exact historical line visibility, two-revision diff selection, and persisted aging color preferences are tracked in the planning document at `docfx/articles/planning/time-lapse-tool.md`.
+The first implementation uses a single-revision mode and keeps revision selection in memory after the initial file load. It builds revision metadata from `p4 filelog -l -t` and annotate output, avoiding per-changelist `p4 changes -e` hydration during Time-lapse loads. Lifetime margin, two-revision diff selection, and persisted aging color preferences are tracked in the planning document at `docfx/articles/planning/time-lapse-tool.md`.

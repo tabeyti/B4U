@@ -971,17 +971,25 @@ public class LaneGraphControl : TemplatedControl
             double fromCenter = (fromLeft + fromRight) / 2d;
             double toCenter = (toLeft + toRight) / 2d;
 
-            double dir = toCenter >= fromCenter ? 1d : -1d;
             double edgeOutset = Math.Max(edge.Thickness ?? EdgeThickness, 1d);
-
-            var toX = dir > 0d ? toLeft : toRight;
-            double sourceEdgeX = dir > 0d ? fromRight : fromLeft;
-            double availableSourceGap = Math.Max(0d, Math.Abs(toX - sourceEdgeX) - 6d);
-            var fromX = sourceEdgeX + dir * Math.Min(edgeOutset, availableSourceGap);
             var fromY = fromLane * LaneHeight + LaneHeight / 2d;
             var toY = toLane * LaneHeight + LaneHeight / 2d;
 
-            var geom = BuildOrthogonalEdge(fromX, fromY, toX, toY, dir);
+            Geometry geom;
+            if (Math.Abs(toCenter - fromCenter) < 0.5d && Math.Abs(toY - fromY) >= 0.5d)
+            {
+                double verticalDir = toY >= fromY ? 1d : -1d;
+                geom = BuildVerticalEdge(fromCenter, fromY + verticalDir * Math.Min(edgeOutset, Math.Abs(toY - fromY) / 2d), toY, verticalDir);
+            }
+            else
+            {
+                double dir = toCenter >= fromCenter ? 1d : -1d;
+                var toX = dir > 0d ? toLeft : toRight;
+                double sourceEdgeX = dir > 0d ? fromRight : fromLeft;
+                double availableSourceGap = Math.Max(0d, Math.Abs(toX - sourceEdgeX) - 6d);
+                var fromX = sourceEdgeX + dir * Math.Min(edgeOutset, availableSourceGap);
+                geom = BuildOrthogonalEdge(fromX, fromY, toX, toY, dir);
+            }
 
             IBrush? edgeBrush = edge.Brush ?? EdgeBrush;
             var path = new Path
@@ -1288,6 +1296,26 @@ public class LaneGraphControl : TemplatedControl
         ctx.BeginFigure(new Point(x1, y1), true);
         ctx.LineTo(new Point(lineEndX, y1 - arrow / 1.4));
         ctx.LineTo(new Point(lineEndX, y1 + arrow / 1.4));
+        ctx.EndFigure(true);
+
+        return sg;
+    }
+
+    private static Geometry BuildVerticalEdge(double x, double y0, double y1, double dir)
+    {
+        var sg = new StreamGeometry();
+        using var ctx = sg.Open();
+
+        const double arrow = 5d;
+        var lineEndY = y1 - dir * Math.Min(arrow, Math.Abs(y1 - y0) / 2d);
+
+        ctx.BeginFigure(new Point(x, y0), false);
+        ctx.LineTo(new Point(x, lineEndY));
+        ctx.EndFigure(false);
+
+        ctx.BeginFigure(new Point(x, y1), true);
+        ctx.LineTo(new Point(x - arrow / 1.4, lineEndY));
+        ctx.LineTo(new Point(x + arrow / 1.4, lineEndY));
         ctx.EndFigure(true);
 
         return sg;
