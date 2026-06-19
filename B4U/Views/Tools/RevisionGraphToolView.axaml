@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vmt="using:B4U.ViewModels.Tools"
-             xmlns:gantt="using:B4U.LaneGrapher.LaneGraph"
+             xmlns:ctrls="using:B4U.Controls"
              xmlns:behav="using:B4U.Behaviors"
              xmlns:conv="using:B4U.Converters"
              xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
@@ -201,66 +201,25 @@
                     Grid.Column="2"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
                     Background="{DynamicResource AppBrush.Surface.Subtle}">
-                <gantt:LaneGraphControl x:Name="RevisionLaneGraph"
-                                        Model="{Binding LaneGraphModel}"
-                                        ColumnAxis="{Binding LaneGraphModel.ColumnAxis}"
-                                        SelectedNode="{Binding SelectedLaneNode, Mode=TwoWay}"
-                                        NodePointerReleased="OnLaneGraphNodePointerReleased"
-                                        NodeContextRequested="OnLaneGraphNodeContextRequested"
-                                        SelectedNodeBorderBrush="{DynamicResource AppBrush.Accent.Primary}"
-                                        SelectedNodeBorderThickness="5"
-                                        HeaderHeight="32"
-                                        LaneHeight="34"
-                                        NodeHeight="24"
-                                        LaneGutterWidth="240"
-                                        EdgeBrush="{DynamicResource AppBrush.Border.Emphasis}"
-                                        EdgeThickness="1.5"
-                                        LaneGutterBackground="{DynamicResource AppBrush.Surface.Base}"
-                                        LaneAlternateBrush="{DynamicResource AppBrush.Fill.Subtle}">
-                    <gantt:LaneGraphControl.LaneTemplate>
-                        <DataTemplate x:DataType="vmt:RevisionGraphLaneContent">
-                            <Grid ColumnDefinitions="Auto,*"
-                                  Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
-                                  ToolTip.Tip="{Binding Title}">
-                                <Border Grid.Column="0"
-                                        Width="10"
-                                        Height="10"
-                                        CornerRadius="2"
-                                        Margin="0,0,8,0"
-                                        VerticalAlignment="Center"
-                                        Background="{Binding Brush}" />
-                                <TextBlock Grid.Column="1"
-                                           VerticalAlignment="Center"
-                                           Text="{Binding Title}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </Grid>
-                        </DataTemplate>
-                    </gantt:LaneGraphControl.LaneTemplate>
-
-                    <gantt:LaneGraphControl.ColumnHeaderTemplate>
-                        <DataTemplate>
-                            <TextBlock VerticalAlignment="Center"
-                                       HorizontalAlignment="Center"
-                                       Text="{Binding}"
-                                       TextTrimming="CharacterEllipsis" />
-                        </DataTemplate>
-                    </gantt:LaneGraphControl.ColumnHeaderTemplate>
-
-                    <gantt:LaneGraphControl.NodeTemplate>
-                        <DataTemplate x:DataType="vmt:RevisionGraphNodeContent">
-                            <Border Background="{Binding Brush}"
-                                    CornerRadius="4"
-                                    Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
-                                    ToolTip.Tip="{Binding ToolTipText}">
-                                <TextBlock VerticalAlignment="Center"
-                                           HorizontalAlignment="Center"
-                                           Foreground="{DynamicResource AppBrush.Text.Inverse}"
-                                           Text="{Binding Label}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </Border>
-                        </DataTemplate>
-                    </gantt:LaneGraphControl.NodeTemplate>
-                </gantt:LaneGraphControl>
+                <ctrls:RevisionLaneGraphControl x:Name="RevisionLaneGraph"
+                                                Model="{Binding LaneGraphModel}"
+                                                ColumnAxis="{Binding LaneGraphModel.ColumnAxis}"
+                                                SelectedNode="{Binding SelectedLaneNode, Mode=TwoWay}"
+                                                NodePointerReleased="OnLaneGraphNodePointerReleased"
+                                                NodeContextRequested="OnLaneGraphNodeContextRequested"
+                                                SelectedNodeBorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                                                SelectedNodeBorderThickness="4"
+                                                HeaderHeight="32"
+                                                LaneHeight="34"
+                                                NodeHeight="24"
+                                                LaneGutterWidth="240"
+                                                EdgeBrush="{DynamicResource AppBrush.Border.Emphasis}"
+                                                LaneGutterBackground="{DynamicResource AppBrush.Surface.Base}"
+                                                LaneAlternateBrush="{DynamicResource AppBrush.Fill.Subtle}"
+                                                GridLineBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                                TextBrush="{DynamicResource AppBrush.Text.Primary}"
+                                                MutedTextBrush="{DynamicResource AppBrush.Text.Secondary}"
+                                                NodeTextBrush="{DynamicResource AppBrush.Text.Inverse}" />
             </Border>
 
             <GridSplitter Grid.Row="0"

@@ -24,7 +24,6 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using B4U.LaneGrapher.LaneGraph;
 
 namespace B4U.ViewModels.Tools.Streams;
 
@@ -170,7 +169,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
                 Stopwatch watch = Stopwatch.StartNew();
                 ApplyGraphSelection(node);
                 double applyMs = watch.Elapsed.TotalMilliseconds;
-                LaneGraphDiagnostics.Information(
+                _logger.Information(
                     "StreamsMetroGraphSelection Selected={SelectedStream} GraphNodes={NodeCount} GraphEdges={EdgeCount} ApplySelectionMs={ApplySelectionMs:F3} TotalMs={TotalMs:F3}",
                     node?.Path ?? string.Empty,
                     GraphNodes.Count,

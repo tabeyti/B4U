@@ -55,23 +55,6 @@
 
             <Separator Margin="0,6,0,6"/>
 
-            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto">
-                <StackPanel Grid.Column="0" Spacing="4">
-                    <TextBlock Text="Lane graph diagnostics" Classes="Subtitle"/>
-                    <TextBlock Text="Log lane graph reload, selection, and focus timings for revision and stream graph performance investigations."
-                                Classes="Tertiary"
-                                TextWrapping="Wrap"
-                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1"
-                              IsChecked="{Binding LaneGraphDiagnosticsEnabled}"
-                              VerticalAlignment="Center"
-                              OnContent=""
-                              OffContent=""/>
-            </Grid>
-
-            <Separator Margin="0,6,0,6"/>
-
             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                 <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
                     <TextBlock Text="Native Perforce diagnostics" Classes="Subtitle"/>

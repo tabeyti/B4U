@@ -15,8 +15,7 @@ using B4U.State;
 using Avalonia.Media;
 using ReactiveUI.SourceGenerators;
 using Serilog;
-using B4U.LaneGrapher;
-using B4U.LaneGrapher.LaneGraph;
+using B4U.Models.LaneGraph;
 
 namespace B4U.ViewModels.Tools;
 

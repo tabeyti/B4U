@@ -77,7 +77,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\B4U.Core\B4U.Core.csproj" />
-    <ProjectReference Include="..\B4U.LaneGrapher\B4U.LaneGrapher.csproj" />
     <ProjectReference Include="..\B4U.Perforce\B4U.Perforce.csproj" />
   </ItemGroup>
 

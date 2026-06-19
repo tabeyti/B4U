@@ -81,9 +81,14 @@ public sealed class StreamMetroGraphControl : Control
     private INotifyCollectionChanged? _edgeCollection;
     private Point _panOffset = new(48, 48);
     private Point _lastPointerPosition;
+    private Rect _minimapRect;
     private bool _isPanning;
+    private bool _isDraggingMinimap;
     private bool _needsFit = true;
     private double _scale = 1d;
+    private const double MinimapWidth = 220d;
+    private const double MinimapHeight = 140d;
+    private const double MinimapMargin = 14d;
 
     public event EventHandler<StreamMetroGraphNodeContextRequestedEventArgs>? NodeContextRequested;
 
@@ -196,6 +201,15 @@ public sealed class StreamMetroGraphControl : Control
         PointerPoint point = e.GetCurrentPoint(this);
         _lastPointerPosition = point.Position;
 
+        if (_minimapRect.Contains(point.Position))
+        {
+            _isDraggingMinimap = true;
+            e.Pointer.Capture(this);
+            PanToMinimapPoint(point.Position);
+            e.Handled = true;
+            return;
+        }
+
         if (point.Properties.IsLeftButtonPressed)
         {
             StreamGraphNodeViewModel? node = HitTestNode(point.Position);
@@ -220,6 +234,12 @@ public sealed class StreamMetroGraphControl : Control
         base.OnPointerMoved(e);
         if (!_isPanning)
         {
+            if (_isDraggingMinimap)
+            {
+                PanToMinimapPoint(e.GetPosition(this));
+                e.Handled = true;
+            }
+
             return;
         }
 
@@ -260,6 +280,13 @@ public sealed class StreamMetroGraphControl : Control
             e.Pointer.Capture(null);
             e.Handled = true;
         }
+
+        if (_isDraggingMinimap)
+        {
+            _isDraggingMinimap = false;
+            e.Pointer.Capture(null);
+            e.Handled = true;
+        }
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
@@ -290,6 +317,7 @@ public sealed class StreamMetroGraphControl : Control
 
         DrawRoutes(context);
         DrawNodes(context);
+        DrawMinimap(context);
     }
 
     /// <summary>
@@ -548,6 +576,52 @@ public sealed class StreamMetroGraphControl : Control
         }
     }
 
+    private void DrawMinimap(DrawingContext context)
+    {
+        Rect worldBounds = GetWorldBounds();
+        if (!TryGetMinimapLayout(worldBounds, out Rect map, out Rect inner, out double minimapScale))
+        {
+            _minimapRect = default;
+            return;
+        }
+
+        _minimapRect = map;
+        using (context.PushOpacity(0.92d))
+        {
+            context.DrawRectangle(BackgroundBrush, new Pen(BandTextBrush, 1d), map, 5d, 5d);
+        }
+
+        using (context.PushClip(inner))
+        {
+            for (int i = 0; i < _edges.Count; i++)
+            {
+                StreamGraphEdgeViewModel edge = _edges[i];
+                if (!_nodeWorldRects.TryGetValue(edge.ParentNode, out Rect parent)
+                    || !_nodeWorldRects.TryGetValue(edge.ChildNode, out Rect child))
+                {
+                    continue;
+                }
+
+                Point start = ToMinimap(parent.Center, worldBounds, inner, minimapScale);
+                Point end = ToMinimap(child.Center, worldBounds, inner, minimapScale);
+                var brush = new SolidColorBrush(Color.Parse(edge.Stroke), Math.Clamp(edge.Opacity, 0.18d, 0.75d));
+                context.DrawLine(new Pen(brush, Math.Max(1d, edge.StrokeThickness * 0.45d)), start, end);
+            }
+
+            for (int i = 0; i < _nodes.Count; i++)
+            {
+                StreamGraphNodeViewModel node = _nodes[i];
+                Rect worldRect = _nodeWorldRects[node];
+                Rect miniRect = ToMinimap(worldRect, worldBounds, inner, minimapScale);
+                IBrush fill = GetNodeBrush(node);
+                context.DrawRectangle(fill, null, miniRect, 1d, 1d);
+            }
+
+            Rect viewport = GetMinimapViewportRect(worldBounds, inner, minimapScale);
+            context.DrawRectangle(null, new Pen(SelectedNodeBorderBrush, 2d), viewport, 2d, 2d);
+        }
+    }
+
     private void DrawEmptyState(DrawingContext context, Rect viewport)
     {
         DrawText(
@@ -699,6 +773,80 @@ public sealed class StreamMetroGraphControl : Control
         }
 
         return bounds.Inflate(new Thickness(80d, 80d, 120d, 80d));
+    }
+
+    private bool TryGetMinimapLayout(Rect worldBounds, out Rect map, out Rect inner, out double minimapScale)
+    {
+        map = default;
+        inner = default;
+        minimapScale = 1d;
+        if (worldBounds.Width <= 0d || worldBounds.Height <= 0d || Bounds.Width < 160d || Bounds.Height < 120d)
+        {
+            return false;
+        }
+
+        double width = Math.Min(MinimapWidth, Math.Max(110d, Bounds.Width - MinimapMargin * 2d));
+        double height = Math.Min(MinimapHeight, Math.Max(80d, Bounds.Height - MinimapMargin * 2d));
+        if (width <= 110d || height <= 80d)
+        {
+            return false;
+        }
+
+        map = new Rect(Bounds.Width - width - MinimapMargin, Bounds.Height - height - MinimapMargin, width, height);
+        Rect available = map.Deflate(new Thickness(8d));
+        minimapScale = Math.Min(available.Width / worldBounds.Width, available.Height / worldBounds.Height);
+        double scaledWidth = worldBounds.Width * minimapScale;
+        double scaledHeight = worldBounds.Height * minimapScale;
+        inner = new Rect(
+            available.X + (available.Width - scaledWidth) / 2d,
+            available.Y + (available.Height - scaledHeight) / 2d,
+            scaledWidth,
+            scaledHeight);
+        return true;
+    }
+
+    private Rect GetMinimapViewportRect(Rect worldBounds, Rect inner, double minimapScale)
+    {
+        double scale = Math.Max(0.01d, _scale);
+        Rect viewportWorld = new(
+            -_panOffset.X / scale,
+            -_panOffset.Y / scale,
+            Bounds.Width / scale,
+            Bounds.Height / scale);
+        return ToMinimap(viewportWorld, worldBounds, inner, minimapScale);
+    }
+
+    private void PanToMinimapPoint(Point point)
+    {
+        Rect worldBounds = GetWorldBounds();
+        if (!TryGetMinimapLayout(worldBounds, out _, out Rect inner, out double minimapScale))
+        {
+            return;
+        }
+
+        double worldX = worldBounds.X + (point.X - inner.X) / minimapScale;
+        double worldY = worldBounds.Y + (point.Y - inner.Y) / minimapScale;
+        _panOffset = new Point(
+            Bounds.Width / 2d - worldX * _scale,
+            Bounds.Height / 2d - worldY * _scale);
+        InvalidateVisual();
+    }
+
+    private static Point ToMinimap(Point world, Rect worldBounds, Rect inner, double minimapScale)
+    {
+        return new Point(
+            inner.X + (world.X - worldBounds.X) * minimapScale,
+            inner.Y + (world.Y - worldBounds.Y) * minimapScale);
+    }
+
+    private static Rect ToMinimap(Rect world, Rect worldBounds, Rect inner, double minimapScale)
+    {
+        Point topLeft = ToMinimap(world.TopLeft, worldBounds, inner, minimapScale);
+        return new Rect(
+            topLeft.X,
+            topLeft.Y,
+            Math.Max(2d, world.Width * minimapScale),
+            Math.Max(2d, world.Height * minimapScale));
     }
 
     private Point ToScreen(Point world)

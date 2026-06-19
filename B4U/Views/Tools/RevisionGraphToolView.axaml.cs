@@ -4,10 +4,11 @@ using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using B4U.Controls;
+using B4U.Models.LaneGraph;
 using B4U.ViewModels.Tools;
 using ReactiveUI.Avalonia;
 using Serilog;
-using B4U.LaneGrapher.LaneGraph;
 
 namespace B4U.Views.Tools;
 
@@ -25,7 +26,6 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
     {
         InitializeComponent();
         RevisionLaneGraph.LayoutUpdated += OnRevisionLaneGraphLayoutUpdated;
-        RevisionLaneGraph.ReloadDiagnostics += OnRevisionLaneGraphReloadDiagnostics;
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -91,31 +91,6 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
         TryBringSelectedLaneNodeIntoView();
     }
 
-    private void OnRevisionLaneGraphReloadDiagnostics(object? sender, LaneGraphReloadDiagnosticsEventArgs e)
-    {
-        _logger.Information(
-            "RevisionGraphPerf LaneGraphReloadComplete Lanes={LaneCount} VisibleLanes={VisibleLaneCount} Nodes={NodeCount} Edges={EdgeCount} Columns={ColumnCount} HeaderVisuals={HeaderVisualCount} LaneBackgroundVisuals={LaneBackgroundVisualCount} LaneGutterVisuals={LaneGutterVisualCount} NodeCanvasVisuals={NodeCanvasVisualCount} NodePresenters={NodePresenterCount} EdgePaths={EdgePathCount} ClearMs={ClearMs:F1} LaneIndexMs={LaneIndexMs:F1} HeaderMs={HeaderMs:F1} BackgroundMs={BackgroundMs:F1} GutterMs={GutterMs:F1} EdgeMs={EdgeMs:F1} NodeMs={NodeMs:F1} TotalMs={TotalMs:F1}",
-            e.ModelLaneCount,
-            e.VisibleLaneCount,
-            e.ModelNodeCount,
-            e.ModelEdgeCount,
-            e.ColumnCount,
-            e.HeaderVisualCount,
-            e.LaneBackgroundVisualCount,
-            e.LaneGutterVisualCount,
-            e.NodeCanvasVisualCount,
-            e.NodePresenterCount,
-            e.EdgePathCount,
-            e.ClearMilliseconds,
-            e.LaneIndexMilliseconds,
-            e.HeaderMilliseconds,
-            e.BackgroundMilliseconds,
-            e.GutterMilliseconds,
-            e.EdgeMilliseconds,
-            e.NodeMilliseconds,
-            e.TotalMilliseconds);
-    }
-
     private void OnBringSelectedIntoViewClick(object? sender, RoutedEventArgs e)
     {
         QueueSelectedNodeScroll();
@@ -148,7 +123,7 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
         RevisionLaneGraph.ZoomOut();
     }
 
-    private void OnLaneGraphNodePointerReleased(object? sender, LaneNodePointerReleasedEventArgs e)
+    private void OnLaneGraphNodePointerReleased(object? sender, RevisionLaneGraphNodePointerReleasedEventArgs e)
     {
         if (ViewModel == null
             || e.Node.Content is not RevisionGraphNodeContent content)
@@ -159,7 +134,7 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
         ViewModel.SelectedNode = content.Node;
     }
 
-    private void OnLaneGraphNodeContextRequested(object? sender, LaneNodeContextRequestedEventArgs e)
+    private void OnLaneGraphNodeContextRequested(object? sender, RevisionLaneGraphNodeContextRequestedEventArgs e)
     {
         if (ViewModel == null
             || e.Node.Content is not RevisionGraphNodeContent content)

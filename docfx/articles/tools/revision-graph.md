@@ -24,6 +24,8 @@ Revision Graph gives you a timeline-oriented view of file revisions and integrat
 | Timeline controls | Refresh, column scale, max-revision bound, visibility controls |
 | Revision actions | Open changelist, diff previous, sync revision, blame revision, show in history |
 
+The lane graph is rendered by a dedicated revision canvas control. Each visible revision occupies the CL/time-slot range until the next revision on the same lane, so the timeline shows which file revision is current across intermediate changelists instead of treating every revision as a single isolated cell. Selecting a revision animates the graph to that span, and the lower-right minimap can jump around large histories.
+
 ## Common Tasks
 
 ### Load Graph For A File

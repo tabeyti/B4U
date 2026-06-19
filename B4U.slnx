@@ -20,7 +20,6 @@
   </Folder>
   <Project Path="B4U.Core/B4U.Core.csproj" />
   <Project Path="B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj" />
-  <Project Path="B4U.LaneGrapher/B4U.LaneGrapher.csproj" />
   <Project Path="B4U.Perforce/B4U.Perforce.csproj" />
   <Project Path="B4U.Seeding/B4U.Seeding.csproj" />
   <Project Path="B4U.Tests/B4U.Tests.csproj" />

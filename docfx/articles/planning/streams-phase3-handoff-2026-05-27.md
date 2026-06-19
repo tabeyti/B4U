@@ -29,8 +29,9 @@ This file is a continuation handoff for Stream integration Phase 3.
   - Stream graph selection no longer auto-loads merge/copy hints with `p4 istat`; the details panel shows cheap selected-stream context instead.
 - 2026-06-10 lane graph diagnostics update:
   - Settings > Performance now has a `Lane graph diagnostics` toggle. `B4U_LANE_GRAPH_DIAGNOSTICS=1` also enables the process-level diagnostics at startup.
-  - Diagnostic events include `LaneGraphReload`, `LaneGraphSelection`, `LaneGraphBringIntoView`, and `StreamsMetroGraphSelection`.
-  - Streams graph selection no longer rebuilds the lane graph projection; selected-node visuals are updated directly by the metro graph control.
+  - Streams graph selection logs through the normal Streams tool logger.
+  - Streams graph selection no longer rebuilds a lane graph projection; selected-node visuals are updated directly by the metro graph control.
+  - The Streams metro graph includes a lower-right minimap for jumping around large stream maps.
   - Lane graph edge style changes are applied to existing edge visuals so selected stream highlighting updates without a full graph reload.
 - `Work in this Stream` behavior is driven by `UserSettings.StreamWorkspaces.WorkInStreamBehavior`:
   - `Ask`: confirmation dialog chooses reuse vs different workspace.

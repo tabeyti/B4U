@@ -6,11 +6,14 @@ the rename is performed on the copy, then the copy is zipped and placed
 inside the original project folder (or wherever --out points).
 
 Usage:
-    python rename_project.py <project_path> <old_name> <new_name> [--out DIR]
+    python rename_project.py <project_path> <old_name> <new_name> [--out DIR] [--file-list FILE]
 
 Example:
     python rename_project.py C:\\src\\BaconBit BaconBit Ham
     -> produces C:\\src\\BaconBit\\Ham.zip
+
+    python rename_project.py C:\\src\\BaconBit BaconBit Ham --file-list files.txt
+    -> produces C:\\src\\BaconBit\\Ham.zip containing only the listed files
 
 Exclusions
 ----------
@@ -215,18 +218,73 @@ def rename_paths(root: Path, pattern: re.Pattern, repl) -> int:
 # Archive
 # ---------------------------------------------------------------------------
 
-def write_zip(staged: Path, zip_path: Path, archive_excludes) -> int:
+def read_file_list(file_list_path: Path, src_root: Path) -> list[Path]:
+    """Read newline-delimited files and return paths relative to `src_root`."""
+    try:
+        lines = file_list_path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError as exc:
+        raise ValueError(f"could not read file list {file_list_path}: {exc}") from exc
+
+    rel_paths: list[Path] = []
+    seen: set[str] = set()
+    for line_number, raw in enumerate(lines, start=1):
+        value = raw.strip().strip('"')
+        if not value:
+            continue
+
+        candidate = Path(value)
+        if not candidate.is_absolute():
+            candidate = src_root / candidate
+
+        try:
+            rel = candidate.resolve().relative_to(src_root)
+        except ValueError as exc:
+            raise ValueError(
+                f"file list entry {line_number} is outside project root: {value}"
+            ) from exc
+
+        source_file = src_root / rel
+        if not source_file.is_file():
+            raise ValueError(f"file list entry {line_number} is not a file: {value}")
+
+        key = rel.as_posix().lower()
+        if key not in seen:
+            rel_paths.append(rel)
+            seen.add(key)
+
+    return rel_paths
+
+
+def renamed_relative_path(rel_path: Path, pattern: re.Pattern, repl) -> Path:
+    """Apply the path rename rule to each relative path segment."""
+    return Path(*(pattern.sub(repl, part) for part in rel_path.parts))
+
+
+def validate_included_files(staged: Path, include_files: set[str], archive_excludes) -> list[str]:
+    """Return listed archive paths that cannot be written."""
+    missing: list[str] = []
+    for rel_posix in sorted(include_files):
+        rel = Path(rel_posix)
+        if matches_any(rel, archive_excludes) or not (staged / rel).is_file():
+            missing.append(rel_posix)
+    return missing
+
+
+def write_zip(staged: Path, zip_path: Path, archive_excludes, include_files: set[str] | None = None) -> int:
     """Zip the contents of `staged` into `zip_path`, flat (no wrapping folder).
 
     Returns the number of files written.
     """
     written = 0
+    include_lookup = {rel.lower() for rel in include_files} if include_files is not None else None
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for p in staged.rglob("*"):
             if not p.is_file():
                 continue
             rel = p.relative_to(staged)
             if matches_any(rel, archive_excludes):
+                continue
+            if include_lookup is not None and rel.as_posix().lower() not in include_lookup:
                 continue
             zf.write(p, arcname=rel.as_posix())
             written += 1
@@ -247,6 +305,8 @@ def main() -> int:
     ap.add_argument("new_name", help="Replacement project name (e.g. Ham)")
     ap.add_argument("--out", type=Path, default=None,
                     help="Directory to write the zip into (default: inside project_path)")
+    ap.add_argument("--file-list", type=Path, default=None,
+                    help="Newline-delimited list of files to include in the zip after renaming")
     args = ap.parse_args()
 
     src: Path = args.project_path.resolve()
@@ -258,6 +318,23 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     pattern, repl = make_replacer(args.old_name, args.new_name)
+    include_files: set[str] | None = None
+    if args.file_list is not None:
+        try:
+            selected_files = read_file_list(args.file_list.resolve(), src)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+
+        include_files = {
+            renamed_relative_path(rel, pattern, repl).as_posix()
+            for rel in selected_files
+        }
+        if not include_files:
+            print(f"error: file list contains no files: {args.file_list}", file=sys.stderr)
+            return 2
+
+        print(f"Using file list: {args.file_list.resolve()} ({len(include_files)} file(s))")
 
     with tempfile.TemporaryDirectory(prefix="rename_project_") as tmp:
         staged = Path(tmp) / src.name
@@ -279,8 +356,16 @@ def main() -> int:
         if zip_path.exists():
             zip_path.unlink()
 
+        if include_files is not None:
+            missing = validate_included_files(staged, include_files, ARCHIVE_EXCLUDES)
+            if missing:
+                print("error: listed file(s) are missing from the staged project after rename:", file=sys.stderr)
+                for rel in missing:
+                    print(f"  {rel}", file=sys.stderr)
+                return 2
+
         print(f"Zipping -> {zip_path}")
-        count = write_zip(staged, zip_path, ARCHIVE_EXCLUDES)
+        count = write_zip(staged, zip_path, ARCHIVE_EXCLUDES, include_files)
         print(f"  {count} file(s) archived")
 
     print(f"Done: {zip_path}")

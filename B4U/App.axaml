@@ -11,7 +11,6 @@
 			 xmlns:b="https://www.myget.org/F/xamlbehaviors-nightly/api/v"
              xmlns:dialogHostAvalonia="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
              xmlns:dock="clr-namespace:Dock.Avalonia.Controls;assembly=Dock.Avalonia"
-             xmlns:laneGrapherThemes="using:B4U.LaneGrapher.Themes"
              RequestedThemeVariant="Dark"
              xmlns:avalonia_controls="using:Avalonia.Controls"
              xmlns:avalonia_controls_primitives="using:Avalonia.Controls.Primitives">
@@ -74,7 +73,6 @@
         <FluentTheme />
         <DockFluentTheme />
         <StyleInclude Source="avares://Avalonia.Controls.TreeDataGrid/Themes/Fluent.axaml"/>
-        <laneGrapherThemes:LaneGrapherTheme />
         <semi:SemiTheme Locale="en-US" />
         <semi:UrsaSemiTheme Locale="en-US" />
         <semi:AvaloniaEditSemiTheme />
@@ -92,7 +90,6 @@
         <StyleInclude Source="avares://B4U/Styles/Controls/Progress.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/SelectionList.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/ColorPickerButton.axaml" />
-        <StyleInclude Source="avares://B4U/Styles/Controls/LaneGrapher.axaml" />
         <StyleInclude Source="avares://B4U/Styles/CompactMode.axaml" />
         <StyleInclude Source="avares://LiveMarkdown.Avalonia/Styles.axaml"/>
 
