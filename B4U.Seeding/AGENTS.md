@@ -43,6 +43,7 @@ dotnet run --project B4U.Seeding -- seed --config B4U.Seeding/seedsettings.json
 dotnet run --project B4U.Seeding -- verify --config B4U.Seeding/seedsettings.json
 dotnet run --project B4U.Seeding -- cleanup --config B4U.Seeding/seedsettings.json
 dotnet run --project B4U.Seeding -- revision-graph-fixture --config B4U.Seeding/seedsettings.json
+dotnet run --project B4U.Seeding -- project-fixture --config B4U.Seeding/seedsettings.json --namespace b4u-project-fixture
 ```
 
 Useful overrides:
@@ -55,6 +56,10 @@ Useful overrides:
 - `--dry-run`
 
 The `revision-graph-fixture` verb creates one namespace-scoped stream depot/mainline stream/workspace and submits `RevisionGraphPerf/history-200.txt` 200 times for Revision Graph UI profiling.
+
+The `resolve-fixture` verb creates one namespace-scoped local depot plus main/conflict workspaces, then leaves multiple edit/edit content conflicts open in one pending changelist for Resolve tool demos and functional validation.
+
+The `project-fixture` verb creates one namespace-scoped stream depot with a compact project stream topology and a branched file history suitable for the Stream Graph and Revision Graph tools. It is designed to use fewer Perforce clients and depots than the Unreal replay seed.
 
 ## Validation
 

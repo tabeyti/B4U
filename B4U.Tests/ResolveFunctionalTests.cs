@@ -46,6 +46,8 @@ public sealed class ResolveFunctionalTests
             _ = await perforce.LoginAsync(manifest.FunctionalAdminPassword).ConfigureAwait(false);
         }
 
+        Assert.True(manifest.Files.Count > 1, "Resolve fixture should seed multiple unresolved files.");
+
         var resolveService = new ResolveService(logger, perforce);
         var tool = new ResolveToolViewModel(
             logger,
@@ -59,14 +61,20 @@ public sealed class ResolveFunctionalTests
 
         var request = new ResolveLaunchRequest
         {
-            DepotFiles = [manifest.DepotFile],
+            DepotFiles = manifest.Files.Select(file => file.DepotFile).ToArray(),
             ChangeId = manifest.ConflictChangeId,
             SourceLabel = "Seeded Resolve Conflict"
         };
 
         await tool.LoadSessionAsync(request);
 
-        ResolveItemViewModel item = Assert.Single(tool.Items);
+        Assert.Equal(manifest.Files.Count, tool.Items.Count);
+        foreach (ResolveFixtureFile fixtureFile in manifest.Files)
+        {
+            Assert.Contains(tool.Items, item => string.Equals(item.DepotFile, fixtureFile.DepotFile, StringComparison.OrdinalIgnoreCase));
+        }
+
+        ResolveItemViewModel item = Assert.Single(tool.Items, candidate => string.Equals(candidate.DepotFile, manifest.DepotFile, StringComparison.OrdinalIgnoreCase));
         Assert.Equal(manifest.DepotFile, item.DepotFile);
         Assert.Equal(manifest.ConflictChangeId, item.ChangeId);
         Assert.True(item.IsContentResolve);
@@ -89,6 +97,10 @@ public sealed class ResolveFunctionalTests
         IReadOnlyList<B4U.Perforce.Records.FStatRecord> remaining =
             await perforce.GetUnresolvedFilesInChangeAsync(manifest.ConflictChangeId, TestContext.Current.CancellationToken);
         Assert.DoesNotContain(remaining, record => string.Equals(record.DepotFile, manifest.DepotFile, StringComparison.OrdinalIgnoreCase));
+        foreach (ResolveFixtureFile fixtureFile in manifest.Files.Skip(1))
+        {
+            Assert.Contains(remaining, record => string.Equals(record.DepotFile, fixtureFile.DepotFile, StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     private static bool TryLoadEnvironment(out FunctionalTestEnvironment? environment, out string? reason)

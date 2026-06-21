@@ -109,7 +109,7 @@
             <Grid Grid.Row="2">
                 <TreeDataGrid Source="{Binding CurrentSource}"
                               CanUserSortColumns="True"
-                              IsVisible="{Binding !IsGraphMode}">
+                              CanUserResizeColumns="True"                              IsVisible="{Binding !IsGraphMode}">
                 <Interaction.Behaviors>
                     <behav:TreeDataGridStreamContextMenuBehavior/>
                 </Interaction.Behaviors>

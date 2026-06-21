@@ -3,6 +3,7 @@ using B4U.Perforce.Records;
 using B4U.Seeding.Configuration;
 using B4U.Seeding.Models;
 using Serilog;
+using System.Text.Json;
 
 namespace B4U.Seeding.Services;
 
@@ -22,10 +23,10 @@ internal sealed class ResolveFixtureRunner : SeederRunnerBase
             ResolveFixtureManifest manifest = BuildManifest();
             report.Metrics.Add(new SeedMetric { Name = "Depot", Value = manifest.DepotName });
             report.Metrics.Add(new SeedMetric { Name = "Conflict client", Value = manifest.ConflictClient });
-            report.Metrics.Add(new SeedMetric { Name = "Functional admin user", Value = manifest.FunctionalAdminUser });
 
             if (dryRun)
             {
+                report.Metrics.Add(new SeedMetric { Name = "Functional admin user", Value = manifest.FunctionalAdminUser });
                 report.Issues.Add(new SeedIssue { Severity = "info", Message = "Dry run completed without mutating the server." });
                 await WriteReportAsync(report).ConfigureAwait(false);
                 return report;
@@ -34,8 +35,15 @@ internal sealed class ResolveFixtureRunner : SeederRunnerBase
             await SeedAsync(manifest).ConfigureAwait(false);
             await WriteResolveFixtureManifestAsync(manifest).ConfigureAwait(false);
 
+            report.Metrics.Add(new SeedMetric { Name = "Functional admin user", Value = manifest.FunctionalAdminUser });
             report.Metrics.Add(new SeedMetric { Name = "Conflict changelist", Value = manifest.ConflictChangeId });
-            report.Metrics.Add(new SeedMetric { Name = "Depot file", Value = manifest.DepotFile });
+            report.Metrics.Add(new SeedMetric { Name = "Unresolved file count", Value = manifest.Files.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+            foreach (ResolveFixtureFile file in manifest.Files)
+            {
+                report.Metrics.Add(new SeedMetric { Name = "Depot file", Value = file.DepotFile });
+            }
+
+            report.Success = true;
         }
         catch (Exception ex)
         {
@@ -79,18 +87,21 @@ internal sealed class ResolveFixtureRunner : SeederRunnerBase
         PerforceService main = await CreateFunctionalAccountServiceAsync(manifest, manifest.MainClient).ConfigureAwait(false);
         PerforceService conflict = await CreateFunctionalAccountServiceAsync(manifest, manifest.ConflictClient).ConfigureAwait(false);
 
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(manifest.MainRoot, "conflict.txt"))!);
-        string mainFile = Path.Combine(manifest.MainRoot, "conflict.txt");
-        await File.WriteAllTextAsync(
-            mainFile,
-            "alpha\nshared base\nomega\n").ConfigureAwait(false);
+        foreach (ResolveFixtureFile file in manifest.Files)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file.MainLocalPath)!);
+            await File.WriteAllTextAsync(file.MainLocalPath, file.BaseContent).ConfigureAwait(false);
+        }
 
         string? baseChange = await main.CreatePendingChangeForAsync(
             manifest.FunctionalAdminUser,
             manifest.MainClient,
             "Seed resolve fixture base revision.").ConfigureAwait(false);
         EnsureChangeCreated(baseChange, "base");
-        await main.RunRawAsync("add", ["-c", baseChange!, mainFile]).ConfigureAwait(false);
+        foreach (ResolveFixtureFile file in manifest.Files)
+        {
+            await main.RunRawAsync("add", ["-c", baseChange!, file.MainLocalPath]).ConfigureAwait(false);
+        }
         await main.SubmitAsync(baseChange!).ConfigureAwait(false);
         manifest.BaseChangeId = baseChange!;
 
@@ -102,31 +113,39 @@ internal sealed class ResolveFixtureRunner : SeederRunnerBase
             "Seed unresolved edit/edit conflict for functional resolve validation.").ConfigureAwait(false);
         EnsureChangeCreated(conflictChange, "conflict");
 
-        await conflict.RunRawAsync("edit", ["-c", conflictChange!, manifest.ConflictLocalPath]).ConfigureAwait(false);
-        await File.WriteAllTextAsync(
-            manifest.ConflictLocalPath,
-            "alpha\nshared base from yours\nomega\n").ConfigureAwait(false);
+        foreach (ResolveFixtureFile file in manifest.Files)
+        {
+            await conflict.RunRawAsync("edit", ["-c", conflictChange!, file.ConflictLocalPath]).ConfigureAwait(false);
+            Directory.CreateDirectory(Path.GetDirectoryName(file.ConflictLocalPath)!);
+            await File.WriteAllTextAsync(file.ConflictLocalPath, file.YoursContent).ConfigureAwait(false);
+        }
 
         string? theirsChange = await main.CreatePendingChangeForAsync(
             manifest.FunctionalAdminUser,
             manifest.MainClient,
             "Seed resolve fixture theirs revision.").ConfigureAwait(false);
         EnsureChangeCreated(theirsChange, "theirs");
-        await main.RunRawAsync("edit", ["-c", theirsChange!, mainFile]).ConfigureAwait(false);
-        await File.WriteAllTextAsync(
-            mainFile,
-            "alpha\nshared base from theirs\nomega\n").ConfigureAwait(false);
+        foreach (ResolveFixtureFile file in manifest.Files)
+        {
+            await main.RunRawAsync("edit", ["-c", theirsChange!, file.MainLocalPath]).ConfigureAwait(false);
+            await File.WriteAllTextAsync(file.MainLocalPath, file.TheirsContent).ConfigureAwait(false);
+        }
         await main.SubmitAsync(theirsChange!).ConfigureAwait(false);
         manifest.TheirsChangeId = theirsChange!;
 
-        await conflict.SyncAsync($"{manifest.DepotFile}#head").ConfigureAwait(false);
-
-        IReadOnlyList<FStatRecord> unresolved = await conflict.GetUnresolvedFilesInChangeAsync(conflictChange!).ConfigureAwait(false);
-        if (!unresolved.Any(record => string.Equals(record.DepotFile, manifest.DepotFile, StringComparison.OrdinalIgnoreCase)))
+        foreach (ResolveFixtureFile file in manifest.Files)
         {
-            throw new InvalidOperationException($"Resolve fixture did not create an unresolved record for '{manifest.DepotFile}'.");
+            await conflict.SyncAsync($"{file.DepotFile}#head").ConfigureAwait(false);
         }
 
+        IReadOnlyList<FStatRecord> unresolved = await conflict.GetUnresolvedFilesInChangeAsync(conflictChange!).ConfigureAwait(false);
+        foreach (ResolveFixtureFile file in manifest.Files)
+        {
+            if (!unresolved.Any(record => string.Equals(record.DepotFile, file.DepotFile, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException($"Resolve fixture did not create an unresolved record for '{file.DepotFile}'.");
+            }
+        }
         manifest.ConflictChangeId = conflictChange!;
     }
 
@@ -267,16 +286,72 @@ internal sealed class ResolveFixtureRunner : SeederRunnerBase
             ViewText = $"//{depotName}/... //{client}/..."
         };
 
-        WorkspaceSaveResult result = await service.SaveWorkspaceSpecAsync(spec).ConfigureAwait(false);
-        if (!result.Success)
+        string form = BuildWorkspaceSpecForm(spec);
+        IReadOnlyList<JsonElement> response = await service.RunWithInputAsync(
+            "client",
+            ["-i"],
+            () => form).ConfigureAwait(false);
+        string responseText = string.Join(
+            Environment.NewLine,
+            response
+                .Where(element => element.ValueKind == JsonValueKind.String)
+                .Select(element => element.GetString())
+                .Where(message => !string.IsNullOrWhiteSpace(message)));
+        if (!string.IsNullOrWhiteSpace(responseText)
+            && (responseText.Contains("error", StringComparison.OrdinalIgnoreCase)
+            || responseText.Contains("can't", StringComparison.OrdinalIgnoreCase)
+            || responseText.Contains("failed", StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException($"Failed to save workspace '{client}': {result.Message}");
+            throw new InvalidOperationException($"Failed to save workspace '{client}': {responseText}");
         }
 
         IReadOnlyList<WorkspaceRecord> workspaces = await service.WorkspacesAsync(workspaceNameFilter: client).ConfigureAwait(false);
         if (!workspaces.Any(record => string.Equals(record.Client, client, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException($"Workspace '{client}' was reported saved but could not be found. Save response: {result.Message}");
+            throw new InvalidOperationException($"Workspace '{client}' was reported saved but could not be found. Save response: {responseText}");
+        }
+    }
+
+    private static string BuildWorkspaceSpecForm(WorkspaceSpecRecord spec) =>
+        $"""
+        Client: {spec.Client}
+
+        Owner: {spec.Owner}
+
+        Host: {spec.Host}
+
+        Description:
+        {IndentFormBlock(spec.Description)}
+
+        Root: {spec.Root}
+
+        Options: {spec.Options}
+
+        SubmitOptions: {spec.SubmitOptions}
+
+        LineEnd: {spec.LineEnd}
+
+        View:
+        {IndentFormBlock(spec.ViewText)}
+        """;
+
+    private static string IndentFormBlock(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "\t";
+        }
+
+        string normalized = value.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        string[] lines = normalized.Split('\n', StringSplitOptions.None);
+        return string.Join(Environment.NewLine, lines.Select(line => $"\t{line}"));
+    }
+
+    private static void EnsureChangeCreated(string? changeId, string purpose)
+    {
+        if (string.IsNullOrWhiteSpace(changeId))
+        {
+            throw new InvalidOperationException($"Failed to create {purpose} fixture changelist.");
         }
     }
 
@@ -298,6 +373,8 @@ internal sealed class ResolveFixtureRunner : SeederRunnerBase
         string rootBase = ResolveWorkspaceRootBase();
         string mainRoot = Path.Combine(rootBase, mainClient);
         string conflictRoot = Path.Combine(rootBase, conflictClient);
+        List<ResolveFixtureFile> files = BuildFixtureFiles(depotName, mainRoot, conflictRoot);
+        ResolveFixtureFile primaryFile = files[0];
 
         return new ResolveFixtureManifest
         {
@@ -309,9 +386,52 @@ internal sealed class ResolveFixtureRunner : SeederRunnerBase
             FunctionalAdminPassword = functionalAdminPassword,
             MainRoot = mainRoot,
             ConflictRoot = conflictRoot,
-            DepotFile = $"//{depotName}/conflict.txt",
-            ConflictLocalPath = Path.Combine(conflictRoot, "conflict.txt")
+            DepotFile = primaryFile.DepotFile,
+            ConflictLocalPath = primaryFile.ConflictLocalPath,
+            Files = files
         };
+    }
+
+    private static List<ResolveFixtureFile> BuildFixtureFiles(
+        string depotName,
+        string mainRoot,
+        string conflictRoot)
+    {
+        (string RelativePath, string BaseContent, string YoursContent, string TheirsContent)[] definitions =
+        [
+            (
+                "Source/Gameplay/InventoryRules.txt",
+                "inventory:\n  max-slots: 24\n  stack-limit: 99\n",
+                "inventory:\n  max-slots: 32\n  stack-limit: 99\n",
+                "inventory:\n  max-slots: 24\n  stack-limit: 120\n"),
+            (
+                "Source/UI/HudLayout.txt",
+                "hud:\n  minimap: left\n  action-bar: bottom\n",
+                "hud:\n  minimap: right\n  action-bar: bottom\n",
+                "hud:\n  minimap: left\n  action-bar: compact-bottom\n"),
+            (
+                "Config/Balance/CombatTuning.txt",
+                "combat:\n  light-damage: 10\n  heavy-damage: 24\n",
+                "combat:\n  light-damage: 12\n  heavy-damage: 24\n",
+                "combat:\n  light-damage: 10\n  heavy-damage: 30\n")
+        ];
+
+        var files = new List<ResolveFixtureFile>(definitions.Length);
+        foreach ((string relativePath, string baseContent, string yoursContent, string theirsContent) in definitions)
+        {
+            files.Add(new ResolveFixtureFile
+            {
+                RelativePath = relativePath,
+                DepotFile = $"//{depotName}/{relativePath.Replace('\\', '/')}",
+                MainLocalPath = Path.Combine(mainRoot, relativePath),
+                ConflictLocalPath = Path.Combine(conflictRoot, relativePath),
+                BaseContent = baseContent,
+                YoursContent = yoursContent,
+                TheirsContent = theirsContent
+            });
+        }
+
+        return files;
     }
 
     private string ResolveWorkspaceRootBase()
@@ -356,14 +476,6 @@ internal sealed class ResolveFixtureRunner : SeederRunnerBase
             {
                 File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
             }
-        }
-    }
-
-    private static void EnsureChangeCreated(string? changeId, string purpose)
-    {
-        if (string.IsNullOrWhiteSpace(changeId))
-        {
-            throw new InvalidOperationException($"Failed to create {purpose} fixture changelist.");
         }
     }
 

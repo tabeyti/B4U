@@ -211,8 +211,6 @@
                               Background="{DynamicResource AppBrush.Surface.Tertiary}" />
                 <!-- Right: Detail pane for selected file -->
                 <Border Grid.Column="2"
-                        BorderBrush="{DynamicResource AppBrush.Accent.PrimaryActive}"
-						BorderThickness="1"
                         Background="{DynamicResource AppBrush.Surface.Base}">
                     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                         <!-- Multiple selection message -->

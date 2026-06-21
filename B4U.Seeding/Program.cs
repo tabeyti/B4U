@@ -28,6 +28,7 @@ internal static class Program
                 SeedVerb.Cleanup => await new CleanupRunner(settings, logger).RunAsync(options.DryRun).ConfigureAwait(false),
                 SeedVerb.ResolveFixture => await new ResolveFixtureRunner(settings, logger).RunAsync(options.DryRun).ConfigureAwait(false),
                 SeedVerb.RevisionGraphFixture => await new RevisionGraphFixtureRunner(settings, logger).RunAsync(options.DryRun).ConfigureAwait(false),
+                SeedVerb.ProjectFixture => await new ProjectFixtureRunner(settings, logger).RunAsync(options.DryRun).ConfigureAwait(false),
                 _ => throw new InvalidOperationException($"Unsupported verb: {options.Verb}")
             };
 
