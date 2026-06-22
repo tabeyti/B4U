@@ -1,3 +1,4 @@
 # Needed for agents to look at local docs (non public)
 !docs/
 !site/
+!tmp/
