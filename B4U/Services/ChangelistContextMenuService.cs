@@ -94,6 +94,14 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         var historyFileItems = selectedItems
             .OfType<FileHistoryRowViewModel>()
             .ToList();
+        var revisionGraphItems = selectedItems
+            .OfType<RevisionGraphNodeViewModel>()
+            .ToList();
+        var revisionGraphChanges = selectedItems
+            .OfType<long>()
+            .Where(change => change > 0)
+            .Distinct()
+            .ToList();
 
         switch (contextDataContext)
         {
@@ -110,6 +118,10 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
                 {
                     AddHistoryActions(flyout, historyViewModel, historyItems);
                 }
+                break;
+
+            case RevisionGraphToolViewModel revisionGraphViewModel:
+                AddRevisionGraphActions(flyout, revisionGraphViewModel, revisionGraphItems, revisionGraphChanges);
                 break;
         }
 
@@ -452,6 +464,168 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
         // Add external tools for HistoryGrid context
         AddExternalTools(flyout, ExternalToolContext.HistoryGrid, selectedItems);
+    }
+
+    private void AddRevisionGraphActions(
+        MenuFlyout flyout,
+        RevisionGraphToolViewModel revisionGraphViewModel,
+        IReadOnlyList<RevisionGraphNodeViewModel> selectedNodes,
+        IReadOnlyList<long> selectedChanges)
+    {
+        List<HistoryTreeRowViewModel> historyRows = [];
+        if (selectedNodes.Count > 0)
+        {
+            for (int i = 0; i < selectedNodes.Count; i++)
+            {
+                if (TryCreateHistoryRow(selectedNodes[i], out HistoryTreeRowViewModel? row) && row is not null)
+                {
+                    historyRows.Add(row);
+                }
+            }
+        }
+        else
+        {
+            for (int i = 0; i < selectedChanges.Count; i++)
+            {
+                historyRows.Add(new HistoryTreeRowViewModel(new ChangeRecord
+                {
+                    Change = selectedChanges[i].ToString(System.Globalization.CultureInfo.InvariantCulture)
+                }));
+            }
+        }
+
+        if (historyRows.Count == 0)
+        {
+            return;
+        }
+
+        AddRevisionGraphNodeActions(flyout, revisionGraphViewModel, selectedNodes);
+        AddRevisionGraphSubmittedActions(flyout, historyRows);
+    }
+
+    private static bool TryCreateHistoryRow(RevisionGraphNodeViewModel node, out HistoryTreeRowViewModel? row)
+    {
+        row = null;
+        if (node.Change <= 0)
+        {
+            return false;
+        }
+
+        long time = node.Node.SubmittedAt.ToUnixTimeSeconds();
+        row = new HistoryTreeRowViewModel(new ChangeRecord
+        {
+            Change = node.Change.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            User = node.User,
+            Time = time > 0 ? time : 0,
+            Desc = node.DescriptionFirstLine
+        });
+        return true;
+    }
+
+    private void AddRevisionGraphNodeActions(
+        MenuFlyout flyout,
+        RevisionGraphToolViewModel revisionGraphViewModel,
+        IReadOnlyList<RevisionGraphNodeViewModel> selectedNodes)
+    {
+        if (selectedNodes.Count != 1)
+        {
+            return;
+        }
+
+        RevisionGraphNodeViewModel node = selectedNodes[0];
+        AddAction(
+            flyout,
+            "Show Revision in History",
+            AppIconKeys.ToolHistory,
+            true,
+            () =>
+            {
+                revisionGraphViewModel.SelectedNode = node;
+                return revisionGraphViewModel.ShowNodeInHistoryAsync(node);
+            },
+            commandId: "revisionGraph.node.showInHistory");
+
+        AddSeparator(flyout);
+    }
+
+    private void AddRevisionGraphSubmittedActions(
+        MenuFlyout flyout,
+        IReadOnlyList<HistoryTreeRowViewModel> selectedItems)
+    {
+        bool hasAny = selectedItems.Count > 0;
+        AddAction(
+            flyout,
+            "View Submitted Changelist",
+            AppIconKeys.ActionViewDetails,
+            hasAny,
+            () => OpenRevisionGraphSubmittedChangesAsync(selectedItems),
+            commandId: "history.changelist.view");
+
+        AddSeparator(flyout);
+
+        AddAction(
+            flyout,
+            "Undo Changes...",
+            AppIconKeys.ActionRevert,
+            CanUndoSubmittedChange(selectedItems),
+            async () =>
+            {
+                if (selectedItems.Count == 1)
+                {
+                    await _undoWorkflowService.ShowChangeUndoDialogAsync(selectedItems[0].ChangeRecord);
+                }
+            },
+            iconForegroundResourceKey: "AppBrush.Danger",
+            foregroundResourceKey: "AppBrush.Danger",
+            commandId: "history.changelist.undo");
+
+        AddAction(
+            flyout,
+            "Tag with Label...",
+            AppIconKeys.ToolLabels,
+            selectedItems.Count == 1 && !string.IsNullOrWhiteSpace(selectedItems[0].Change),
+            async () =>
+            {
+                if (selectedItems.Count == 1)
+                {
+                    string changeId = selectedItems[0].Change;
+                    IReadOnlyList<DescribeRecord> describe = await _perforceService.DescribeAsync([changeId], int.MaxValue);
+                    IReadOnlyList<string> fileSpecs = describe
+                        .SelectMany(record => record.Files)
+                        .Where(file => !string.IsNullOrWhiteSpace(file.DepotFile) && !string.IsNullOrWhiteSpace(file.Rev))
+                        .Select(file => $"{file.DepotFile}@{changeId},{changeId}")
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                    await _labelWorkflowService.TagWithLabelAsync(new Workflows.LabelTagSource
+                    {
+                        SourceDescription = $"Revision graph changelist {changeId}",
+                        FileSpecs = fileSpecs,
+                        AllowedOperations = [ViewModels.Dialogs.LabelTagOperationKind.TagSubmittedChangelistFiles, ViewModels.Dialogs.LabelTagOperationKind.RemoveSelectedFilesFromLabel],
+                        DefaultOperation = ViewModels.Dialogs.LabelTagOperationKind.TagSubmittedChangelistFiles
+                    });
+                }
+            },
+            commandId: "history.changelist.label.tag");
+
+        AddSeparator(flyout);
+
+        AddAction(
+            flyout,
+            "Copy Submitted Changelist Number",
+            AppIconKeys.ActionCopy,
+            hasAny,
+            () => CopyHistoryChangesAsync(selectedItems),
+            commandId: "history.changelist.copy");
+
+        AddExternalTools(flyout, ExternalToolContext.HistoryGrid, selectedItems);
+    }
+
+    private async Task OpenRevisionGraphSubmittedChangesAsync(IReadOnlyList<HistoryTreeRowViewModel> selectedItems)
+    {
+        foreach (HistoryTreeRowViewModel row in selectedItems)
+        {
+            await _toolNavigationService.OpenSubmittedChangeAsync(row.ChangeRecord);
+        }
     }
 
     internal static bool CanUndoSubmittedChange(IReadOnlyList<HistoryTreeRowViewModel> selectedItems)

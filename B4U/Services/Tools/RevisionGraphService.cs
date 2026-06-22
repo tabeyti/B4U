@@ -12,7 +12,7 @@ using Serilog;
 namespace B4U.Services.Tools;
 
 /// <summary>
-/// Builds a bounded revision graph from filelog and integrated data.
+/// Builds a bounded revision graph from filelog data.
 /// </summary>
 public sealed class RevisionGraphService : IRevisionGraphService
 {
@@ -68,22 +68,12 @@ public sealed class RevisionGraphService : IRevisionGraphService
             return EmptyGraph();
         }
 
-        IReadOnlyList<IntegratedRecord> integratedRecords = await LoadIntegratedRecordsAsync(
-            request.DepotFile,
-            request.Direction,
+        IReadOnlyList<FileLogRecord> endpointFileLogs = await LoadMissingFileLogIntegrationEndpointFileLogsAsync(
+            filteredFileLogs,
+            request.IncludePathFilters,
+            request.ExcludePathFilters,
             cancellationToken).ConfigureAwait(false);
-        integratedRecords = FilterIntegratedRecordsForDirection(integratedRecords, request.DepotFile, request.Direction);
-
-        if (integratedRecords.Count > 0)
-        {
-            IReadOnlyList<FileLogRecord> endpointFileLogs = await LoadMissingIntegrationEndpointFileLogsAsync(
-                filteredFileLogs,
-                integratedRecords,
-                request.IncludePathFilters,
-                request.ExcludePathFilters,
-                cancellationToken).ConfigureAwait(false);
-            AppendMissingRevisionFileLogs(filteredFileLogs, endpointFileLogs);
-        }
+        AppendMissingRevisionFileLogs(filteredFileLogs, endpointFileLogs);
 
         List<RevisionGraphLane> lanes = BuildLanes(filteredFileLogs, request.DepotFile);
         List<RevisionGraphNode> nodes = BuildNodes(filteredFileLogs);
@@ -94,7 +84,7 @@ public sealed class RevisionGraphService : IRevisionGraphService
             existingNodeIds.Add(node.Id);
         }
 
-        AppendIntegrationProjection(nodes, edges, lanes, existingNodeIds, integratedRecords);
+        AppendFileLogIntegrationProjection(nodes, edges, lanes, existingNodeIds, filteredFileLogs, request.DepotFile, request.Direction);
 
         RevisionGraphNodeId? focusNodeId = ResolveFocusNodeId(nodes, request.DepotFile);
         bool isTruncated = nodes.Count >= maxRevisions;
@@ -228,14 +218,16 @@ public sealed class RevisionGraphService : IRevisionGraphService
         };
     }
 
-    private static void AppendIntegrationProjection(
+    private static void AppendFileLogIntegrationProjection(
         List<RevisionGraphNode> nodes,
         List<RevisionGraphEdge> edges,
         List<RevisionGraphLane> lanes,
         HashSet<RevisionGraphNodeId> existingNodeIds,
-        IReadOnlyList<IntegratedRecord> integratedRecords)
+        IReadOnlyList<FileLogRecord> fileLogs,
+        string focusDepotFile,
+        RevisionGraphDirection direction)
     {
-        if (integratedRecords.Count == 0)
+        if (fileLogs.Count == 0)
         {
             return;
         }
@@ -246,42 +238,193 @@ public sealed class RevisionGraphService : IRevisionGraphService
             laneByDepotFile[lanes[i].DepotFile] = lanes[i].Index;
         }
 
-        for (int i = 0; i < integratedRecords.Count; i++)
+        Dictionary<RevisionGraphNodeId, RevisionGraphNode> nodesById = BuildNodeLookup(nodes);
+        for (int fileLogIndex = 0; fileLogIndex < fileLogs.Count; fileLogIndex++)
         {
-            IntegratedRecord record = integratedRecords[i];
-            if (!RevisionGraphIntegrationNormalizer.TryParseRepresentativeRevision(record.FromRev, out long fromRevision))
+            FileLogRecord fileLog = fileLogs[fileLogIndex];
+            for (int integrationIndex = 0; integrationIndex < fileLog.Integrations.Count; integrationIndex++)
             {
-                continue;
+                FileLogIntegrationRecord integration = fileLog.Integrations[integrationIndex];
+                if (!TryResolveFileLogIntegrationEndpoints(fileLog, integration, out RevisionGraphNodeId sourceId, out RevisionGraphNodeId targetId, out RevisionGraphEdgeKind edgeKind))
+                {
+                    continue;
+                }
+
+                if (!ShouldIncludeIntegrationEdge(sourceId, targetId, focusDepotFile, direction))
+                {
+                    continue;
+                }
+
+                long change = ResolveIntegrationChange(nodesById, sourceId, targetId);
+                EnsurePlaceholderNode(nodes, existingNodeIds, sourceId, integration.How, change);
+                EnsurePlaceholderNode(nodes, existingNodeIds, targetId, integration.How, change);
+                EnsureLane(lanes, laneByDepotFile, sourceId.DepotFile);
+                EnsureLane(lanes, laneByDepotFile, targetId.DepotFile);
+
+                edges.Add(new RevisionGraphEdge(
+                    sourceId,
+                    targetId,
+                    edgeKind,
+                    integration.How,
+                    change > 0 ? change.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+                    false,
+                    edgeKind is RevisionGraphEdgeKind.Undo or RevisionGraphEdgeKind.UndoneBy));
+            }
+        }
+    }
+
+    private static bool TryResolveFileLogIntegrationEndpoints(
+        FileLogRecord fileLog,
+        FileLogIntegrationRecord integration,
+        out RevisionGraphNodeId sourceId,
+        out RevisionGraphNodeId targetId,
+        out RevisionGraphEdgeKind edgeKind)
+    {
+        sourceId = default;
+        targetId = default;
+        edgeKind = RevisionGraphIntegrationNormalizer.ToEdgeKind(integration.How);
+
+        if (string.IsNullOrWhiteSpace(fileLog.DepotFile) || string.IsNullOrWhiteSpace(integration.File))
+        {
+            return false;
+        }
+
+        if (integration.RevisionIndex < 0 || integration.RevisionIndex >= fileLog.Revisions.Count)
+        {
+            return false;
+        }
+
+        long currentRevision = fileLog.Revisions[integration.RevisionIndex];
+        if (currentRevision <= 0
+            || !RevisionGraphIntegrationNormalizer.TryParseRepresentativeRevision(integration.EndRevision, out long relatedRevision))
+        {
+            return false;
+        }
+
+        var currentId = new RevisionGraphNodeId(fileLog.DepotFile, currentRevision);
+        var relatedId = new RevisionGraphNodeId(integration.File, relatedRevision);
+        if (IsIntoRelationship(edgeKind))
+        {
+            sourceId = currentId;
+            targetId = relatedId;
+        }
+        else
+        {
+            sourceId = relatedId;
+            targetId = currentId;
+        }
+
+        return true;
+    }
+
+    private static bool IsIntoRelationship(RevisionGraphEdgeKind edgeKind) =>
+        edgeKind is RevisionGraphEdgeKind.BranchInto
+            or RevisionGraphEdgeKind.MergeInto
+            or RevisionGraphEdgeKind.CopyInto
+            or RevisionGraphEdgeKind.DeleteInto
+            or RevisionGraphEdgeKind.UndoneBy;
+
+    private static bool ShouldIncludeIntegrationEdge(
+        RevisionGraphNodeId sourceId,
+        RevisionGraphNodeId targetId,
+        string focusDepotFile,
+        RevisionGraphDirection direction)
+    {
+        if (direction == RevisionGraphDirection.AncestorsAndDescendants || string.IsNullOrWhiteSpace(focusDepotFile))
+        {
+            return true;
+        }
+
+        return direction switch
+        {
+            RevisionGraphDirection.AncestorsOnly => string.Equals(targetId.DepotFile, focusDepotFile, StringComparison.Ordinal),
+            RevisionGraphDirection.DescendantsOnly => string.Equals(sourceId.DepotFile, focusDepotFile, StringComparison.Ordinal),
+            _ => true
+        };
+    }
+
+    private static long ResolveIntegrationChange(
+        IReadOnlyDictionary<RevisionGraphNodeId, RevisionGraphNode> nodesById,
+        RevisionGraphNodeId sourceId,
+        RevisionGraphNodeId targetId)
+    {
+        if (nodesById.TryGetValue(sourceId, out RevisionGraphNode? source) && source.Change > 0)
+        {
+            return source.Change;
+        }
+
+        return nodesById.TryGetValue(targetId, out RevisionGraphNode? target) ? target.Change : 0;
+    }
+
+    private static Dictionary<RevisionGraphNodeId, RevisionGraphNode> BuildNodeLookup(IReadOnlyList<RevisionGraphNode> nodes)
+    {
+        var lookup = new Dictionary<RevisionGraphNodeId, RevisionGraphNode>(nodes.Count);
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            lookup[nodes[i].Id] = nodes[i];
+        }
+
+        return lookup;
+    }
+
+    private async Task<IReadOnlyList<FileLogRecord>> LoadMissingFileLogIntegrationEndpointFileLogsAsync(
+        IReadOnlyList<FileLogRecord> currentFileLogs,
+        IReadOnlyList<string> includePathFilters,
+        IReadOnlyList<string> excludePathFilters,
+        CancellationToken cancellationToken)
+    {
+        HashSet<RevisionGraphNodeId> loadedRevisionIds = BuildRevisionIdSet(currentFileLogs);
+        HashSet<RevisionGraphNodeId> requestedRevisionIds = [];
+        List<RevisionGraphNodeId> missingRevisionIds = [];
+        for (int fileLogIndex = 0; fileLogIndex < currentFileLogs.Count; fileLogIndex++)
+        {
+            FileLogRecord fileLog = currentFileLogs[fileLogIndex];
+            for (int integrationIndex = 0; integrationIndex < fileLog.Integrations.Count; integrationIndex++)
+            {
+                FileLogIntegrationRecord integration = fileLog.Integrations[integrationIndex];
+                if (!TryResolveFileLogIntegrationEndpoints(fileLog, integration, out RevisionGraphNodeId sourceId, out RevisionGraphNodeId targetId, out _))
+                {
+                    continue;
+                }
+
+                AddMissingEndpoint(sourceId);
+                AddMissingEndpoint(targetId);
+            }
+        }
+
+        if (missingRevisionIds.Count == 0)
+        {
+            return [];
+        }
+
+        List<FileLogRecord> fileLogs = [];
+        var options = new PerforceFileLogQueryOptions(
+            MaxRevisions: 1,
+            IncludeLongDescriptions: true,
+            IncludeFileTypes: true);
+        for (int i = 0; i < missingRevisionIds.Count; i++)
+        {
+            RevisionGraphNodeId id = missingRevisionIds[i];
+            IReadOnlyList<FileLogRecord> endpointLogs = await _perforceService.FileLogAsync(
+                $"{id.DepotFile}#{id.Revision}",
+                options,
+                cancellationToken).ConfigureAwait(false);
+            AppendMissingRevisionFileLogs(fileLogs, ApplyPathFilters(endpointLogs, includePathFilters, excludePathFilters));
+        }
+
+        return fileLogs;
+
+        void AddMissingEndpoint(RevisionGraphNodeId id)
+        {
+            if (id.Revision <= 0 || string.IsNullOrWhiteSpace(id.DepotFile))
+            {
+                return;
             }
 
-            if (!RevisionGraphIntegrationNormalizer.TryParseRepresentativeRevision(record.ToRev, out long toRevision))
+            if (!loadedRevisionIds.Contains(id) && requestedRevisionIds.Add(id))
             {
-                continue;
+                missingRevisionIds.Add(id);
             }
-
-            if (string.IsNullOrWhiteSpace(record.FromFile) || string.IsNullOrWhiteSpace(record.ToFile))
-            {
-                continue;
-            }
-
-            var sourceId = new RevisionGraphNodeId(record.FromFile, fromRevision);
-            var targetId = new RevisionGraphNodeId(record.ToFile, toRevision);
-
-            long change = TryParsePositiveLong(record.Change, out long parsedChange) ? parsedChange : 0;
-            EnsurePlaceholderNode(nodes, existingNodeIds, sourceId, record.How, change);
-            EnsurePlaceholderNode(nodes, existingNodeIds, targetId, record.How, change);
-            EnsureLane(lanes, laneByDepotFile, record.FromFile);
-            EnsureLane(lanes, laneByDepotFile, record.ToFile);
-
-            RevisionGraphEdgeKind edgeKind = RevisionGraphIntegrationNormalizer.ToEdgeKind(record.How);
-            edges.Add(new RevisionGraphEdge(
-                sourceId,
-                targetId,
-                edgeKind,
-                record.How,
-                string.IsNullOrWhiteSpace(record.Change) ? null : record.Change,
-                false,
-                edgeKind is RevisionGraphEdgeKind.Undo or RevisionGraphEdgeKind.UndoneBy));
         }
     }
 
@@ -310,129 +453,6 @@ public sealed class RevisionGraphService : IRevisionGraphService
             RevisionGraphNodeKind.Unknown);
         nodes.Add(node);
         existingNodeIds.Add(nodeId);
-    }
-
-    private async Task<IReadOnlyList<IntegratedRecord>> LoadIntegratedRecordsAsync(
-        string depotFile,
-        RevisionGraphDirection direction,
-        CancellationToken cancellationToken)
-    {
-        if (direction == RevisionGraphDirection.DescendantsOnly)
-        {
-            return await _perforceService
-                .IntegratedAsync(depotFile, new PerforceIntegratedQueryOptions(IntoOnly: true, MaxResults: 0), cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        IReadOnlyList<IntegratedRecord> regularRecords = await _perforceService
-            .IntegratedAsync(depotFile, new PerforceIntegratedQueryOptions(IntoOnly: false, MaxResults: 0), cancellationToken)
-            .ConfigureAwait(false);
-        if (direction == RevisionGraphDirection.AncestorsOnly)
-        {
-            return regularRecords;
-        }
-
-        IReadOnlyList<IntegratedRecord> intoOnlyRecords = await _perforceService
-            .IntegratedAsync(depotFile, new PerforceIntegratedQueryOptions(IntoOnly: true, MaxResults: 0), cancellationToken)
-            .ConfigureAwait(false);
-        return MergeIntegratedRecords(regularRecords, intoOnlyRecords);
-    }
-
-    private async Task<IReadOnlyList<FileLogRecord>> LoadMissingIntegrationEndpointFileLogsAsync(
-        IReadOnlyList<FileLogRecord> currentFileLogs,
-        IReadOnlyList<IntegratedRecord> integratedRecords,
-        IReadOnlyList<string> includePathFilters,
-        IReadOnlyList<string> excludePathFilters,
-        CancellationToken cancellationToken)
-    {
-        HashSet<RevisionGraphNodeId> loadedRevisionIds = BuildRevisionIdSet(currentFileLogs);
-        HashSet<RevisionGraphNodeId> requestedRevisionIds = [];
-        List<RevisionGraphNodeId> missingRevisionIds = [];
-        for (int i = 0; i < integratedRecords.Count; i++)
-        {
-            IntegratedRecord record = integratedRecords[i];
-            AddMissingIntegrationEndpoint(record.FromFile, record.FromRev);
-            AddMissingIntegrationEndpoint(record.ToFile, record.ToRev);
-        }
-
-        if (missingRevisionIds.Count == 0)
-        {
-            return [];
-        }
-
-        List<FileLogRecord> fileLogs = [];
-        var options = new PerforceFileLogQueryOptions(
-            MaxRevisions: 1,
-            IncludeLongDescriptions: true,
-            IncludeFileTypes: true);
-        for (int i = 0; i < missingRevisionIds.Count; i++)
-        {
-            RevisionGraphNodeId id = missingRevisionIds[i];
-            IReadOnlyList<FileLogRecord> endpointLogs = await _perforceService.FileLogAsync(
-                $"{id.DepotFile}#{id.Revision}",
-                options,
-                cancellationToken).ConfigureAwait(false);
-            AppendMissingRevisionFileLogs(fileLogs, ApplyPathFilters(endpointLogs, includePathFilters, excludePathFilters));
-        }
-
-        return fileLogs;
-
-        void AddMissingIntegrationEndpoint(string depotFile, string rawRevision)
-        {
-            if (string.IsNullOrWhiteSpace(depotFile)
-                || !RevisionGraphIntegrationNormalizer.TryParseRepresentativeRevision(rawRevision, out long revision))
-            {
-                return;
-            }
-
-            var id = new RevisionGraphNodeId(depotFile, revision);
-            if (!loadedRevisionIds.Contains(id) && requestedRevisionIds.Add(id))
-            {
-                missingRevisionIds.Add(id);
-            }
-        }
-    }
-
-    private static IReadOnlyList<IntegratedRecord> MergeIntegratedRecords(
-        IReadOnlyList<IntegratedRecord> first,
-        IReadOnlyList<IntegratedRecord> second)
-    {
-        if (first.Count == 0)
-        {
-            return second;
-        }
-
-        if (second.Count == 0)
-        {
-            return first;
-        }
-
-        List<IntegratedRecord> merged = new(first.Count + second.Count);
-        HashSet<string> seen = new(StringComparer.Ordinal);
-        AddIntegratedRecords(merged, seen, first);
-        AddIntegratedRecords(merged, seen, second);
-        return merged;
-    }
-
-    private static void AddIntegratedRecords(
-        List<IntegratedRecord> destination,
-        HashSet<string> seen,
-        IReadOnlyList<IntegratedRecord> source)
-    {
-        for (int i = 0; i < source.Count; i++)
-        {
-            IntegratedRecord record = source[i];
-            string key = string.Join('\u001f', record.FromFile, record.FromRev, record.ToFile, record.ToRev, record.How, record.Change);
-            if (seen.Add(key))
-            {
-                destination.Add(record);
-            }
-        }
-    }
-
-    private static bool TryParsePositiveLong(string value, out long parsed)
-    {
-        return long.TryParse(value, out parsed) && parsed > 0;
     }
 
     private static void EnsureLane(List<RevisionGraphLane> lanes, Dictionary<string, int> laneByDepotFile, string depotFile)
@@ -530,36 +550,6 @@ public sealed class RevisionGraphService : IRevisionGraphService
         }
 
         return lanes;
-    }
-
-    private static IReadOnlyList<IntegratedRecord> FilterIntegratedRecordsForDirection(
-        IReadOnlyList<IntegratedRecord> records,
-        string focusDepotFile,
-        RevisionGraphDirection direction)
-    {
-        if (direction == RevisionGraphDirection.AncestorsAndDescendants || string.IsNullOrWhiteSpace(focusDepotFile))
-        {
-            return records;
-        }
-
-        List<IntegratedRecord> filtered = [];
-        for (int i = 0; i < records.Count; i++)
-        {
-            IntegratedRecord record = records[i];
-            bool include = direction switch
-            {
-                RevisionGraphDirection.AncestorsOnly => string.Equals(record.ToFile, focusDepotFile, StringComparison.Ordinal),
-                RevisionGraphDirection.DescendantsOnly => string.Equals(record.FromFile, focusDepotFile, StringComparison.Ordinal),
-                _ => true
-            };
-
-            if (include)
-            {
-                filtered.Add(record);
-            }
-        }
-
-        return filtered;
     }
 
     private static RevisionGraphNodeId? ResolveFocusNodeId(IReadOnlyList<RevisionGraphNode> nodes, string depotFile)

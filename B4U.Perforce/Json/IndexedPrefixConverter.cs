@@ -22,18 +22,25 @@ public class IndexedPrefixAttribute : Attribute
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class IndexedCompositeAttribute : Attribute { }
 
+/// Marks a list property whose items are spread across xxxN,M keys.
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class IndexedNestedCompositeAttribute : Attribute { }
+
 /// Factory that creates a converter for any T with at least one [IndexedPrefix] prop
 public class IndexedListConverterFactory : JsonConverterFactory
 {
     private static readonly Regex Indexed = 
         new(@"^([A-Za-z_][A-Za-z0-9_]*?)(\d+)$", RegexOptions.Compiled);
+    private static readonly Regex NestedIndexed =
+        new(@"^([A-Za-z_][A-Za-z0-9_]*?)(\d+),(\d+)$", RegexOptions.Compiled);
 
 
     public override bool CanConvert(Type t)
     {
         var props = t.GetProperties();
-        if (props.Any(p => p.IsDefined(typeof(IndexedPrefixAttribute)))) return true;
-        return props.Any(p => p.IsDefined(typeof(IndexedCompositeAttribute)));
+        return props.Any(p => p.IsDefined(typeof(IndexedPrefixAttribute)))
+            || props.Any(p => p.IsDefined(typeof(IndexedCompositeAttribute)))
+            || props.Any(p => p.IsDefined(typeof(IndexedNestedCompositeAttribute)));
     }
 
     public override JsonConverter CreateConverter(Type t, JsonSerializerOptions o)
@@ -59,6 +66,10 @@ public class IndexedListConverterFactory : JsonConverterFactory
         // composites
         private readonly PropertyInfo? _compositeProp;
         private readonly Dictionary<string, (PropertyInfo Prop, int Slot)> _srcMap = new(StringComparer.OrdinalIgnoreCase);
+        private readonly PropertyInfo? _nestedCompositeProp;
+        private readonly Dictionary<string, (PropertyInfo Prop, int Slot)> _nestedSrcMap = new(StringComparer.OrdinalIgnoreCase);
+        private readonly PropertyInfo? _nestedRevisionIndexProp;
+        private readonly PropertyInfo? _nestedIntegrationIndexProp;
 
         // scalars
         private readonly Dictionary<string, PropertyInfo> _scalar = new(StringComparer.OrdinalIgnoreCase);
@@ -70,7 +81,7 @@ public class IndexedListConverterFactory : JsonConverterFactory
             {
                 var ip = p.GetCustomAttribute<IndexedPrefixAttribute>();
                 if (ip != null) { _prefixProps[ip.Prefix] = p; continue; }
-                if (!p.IsDefined(typeof(IndexedCompositeAttribute)))
+                if (!p.IsDefined(typeof(IndexedCompositeAttribute)) && !p.IsDefined(typeof(IndexedNestedCompositeAttribute)))
                     _scalar[p.Name] = p;
             }
 
@@ -88,6 +99,26 @@ public class IndexedListConverterFactory : JsonConverterFactory
 
                 foreach (var (pr, attr, idx) in marked) _srcMap[attr!.Prefix] = (pr, idx);
                 break; // only one composite supported
+            }
+
+            foreach (var p in typeof(T).GetProperties().Where(x => x.IsDefined(typeof(IndexedNestedCompositeAttribute))))
+            {
+                _nestedCompositeProp = p;
+                var elemT = GetElementType(p.PropertyType) ?? throw new InvalidOperationException("Nested composite must be list/array");
+                _nestedRevisionIndexProp = elemT.GetProperty("RevisionIndex");
+                _nestedIntegrationIndexProp = elemT.GetProperty("IntegrationIndex");
+                var marked = elemT.GetProperties()
+                                  .Select((pr, i) => (pr, attr: pr.GetCustomAttribute<IndexedPrefixAttribute>(), idx: i))
+                                  .Where(x => x.attr != null)
+                                  .ToArray();
+                if (marked.Length == 0)
+                    throw new InvalidOperationException("Nested composite element type has no [IndexedPrefix] members");
+
+                for (int i = 0; i < marked.Length; i++)
+                {
+                    _nestedSrcMap[marked[i].attr!.Prefix] = (marked[i].pr, i);
+                }
+                break;
             }
         }
 
@@ -184,6 +215,7 @@ public class IndexedListConverterFactory : JsonConverterFactory
             // temp buckets
             var simpleBuckets = _prefixProps.Keys.ToDictionary(k => k, _ => new SortedDictionary<int, string>());
             Dictionary<int, object[]>? compBuckets = _compositeProp != null ? new() : null;
+            Dictionary<(int RevisionIndex, int IntegrationIndex), object[]>? nestedCompBuckets = _nestedCompositeProp != null ? new() : null;
 
             // read all props
             while (r.Read() && r.TokenType != JsonTokenType.EndObject)
@@ -195,6 +227,22 @@ public class IndexedListConverterFactory : JsonConverterFactory
                 {
                     s.SetValue(obj, JsonSerializer.Deserialize(ref r, s.PropertyType, o));
                     continue;
+                }
+
+                var nestedMatch = NestedIndexed.Match(name);
+                if (nestedMatch.Success && nestedCompBuckets != null)
+                {
+                    string nestedPrefix = nestedMatch.Groups[1].Value;
+                    int revisionIndex = int.Parse(nestedMatch.Groups[2].Value, CultureInfo.InvariantCulture);
+                    int integrationIndex = int.Parse(nestedMatch.Groups[3].Value, CultureInfo.InvariantCulture);
+                    if (_nestedSrcMap.TryGetValue(nestedPrefix, out var nestedTarget))
+                    {
+                        var key = (revisionIndex, integrationIndex);
+                        if (!nestedCompBuckets.TryGetValue(key, out var arr))
+                            nestedCompBuckets[key] = arr = new object[_nestedSrcMap.Count];
+                        arr[nestedTarget.Slot] = ConvertScalar(r.GetString()!, nestedTarget.Prop.PropertyType);
+                        continue;
+                    }
                 }
 
                 var m = Indexed.Match(name);
@@ -243,6 +291,22 @@ public class IndexedListConverterFactory : JsonConverterFactory
                     list.Add(item);
                 }
                 _compositeProp.SetValue(obj, Finalise(_compositeProp.PropertyType, list, elemT));
+            }
+
+            if (nestedCompBuckets != null)
+            {
+                var elemT = GetElementType(_nestedCompositeProp!.PropertyType)!;
+                var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(elemT))!;
+                foreach (var kv in nestedCompBuckets.OrderBy(k => k.Key.RevisionIndex).ThenBy(k => k.Key.IntegrationIndex))
+                {
+                    var item = Activator.CreateInstance(elemT)!;
+                    _nestedRevisionIndexProp?.SetValue(item, kv.Key.RevisionIndex);
+                    _nestedIntegrationIndexProp?.SetValue(item, kv.Key.IntegrationIndex);
+                    foreach (var (_, (p, slot)) in _nestedSrcMap)
+                        if (kv.Value[slot] != null) p.SetValue(item, kv.Value[slot]);
+                    list.Add(item);
+                }
+                _nestedCompositeProp.SetValue(obj, Finalise(_nestedCompositeProp.PropertyType, list, elemT));
             }
 
             return obj;

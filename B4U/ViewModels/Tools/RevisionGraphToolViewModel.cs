@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading;
@@ -52,6 +53,11 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     [Reactive] private string _queryCostText = "Linear mode: low cost.";
     [Reactive] private bool _showOnlyRelatedToSelection;
     [Reactive] private bool _showIntegrationLabels = true;
+    [Reactive] private bool _showDebugOverlay;
+    [Reactive] private bool _useCurvedGraphEdges = true;
+    [Reactive] private bool _showRevisionListPanel = true;
+    [Reactive] private bool _showRevisionDetailsPanel = true;
+    [Reactive] private double _revisionGraphNodeGap = 12d;
     [Reactive] private DateModes _laneGraphDateMode = DateModes.Weekly;
     [Reactive] private LaneGraphModel _laneGraphModel = new();
     [Reactive] private LaneNode? _selectedLaneNode;
@@ -204,6 +210,32 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     }
 
     [ReactiveCommand]
+    private async Task OpenChangelistNumber(long change)
+    {
+        if (change <= 0)
+        {
+            return;
+        }
+
+        await _toolNavigationService.OpenSubmittedChangeByIdAsync(change);
+    }
+
+    [ReactiveCommand]
+    private async Task CopyChangelistNumber(long change)
+    {
+        if (change <= 0)
+        {
+            return;
+        }
+
+        bool copied = await _clipboardService.SetTextAsync(change.ToString(CultureInfo.InvariantCulture));
+        if (copied)
+        {
+            await _notificationService.NotifySuccess(string.Empty, "Changelist copied");
+        }
+    }
+
+    [ReactiveCommand]
     private void ResetLayout()
     {
         if (Graph == null)
@@ -217,12 +249,14 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
     [ReactiveCommand]
     private async Task ShowInHistory()
     {
-        if (SelectedNode == null)
-        {
-            return;
-        }
+        await ShowNodeInHistoryAsync(SelectedNode);
+    }
 
-        await _toolNavigationService.ShowInHistoryAsync(SelectedNode.DepotFile);
+    public Task ShowNodeInHistoryAsync(RevisionGraphNodeViewModel? node)
+    {
+        return node == null
+            ? Task.CompletedTask
+            : _toolNavigationService.ShowInHistoryAsync(node.DepotFile);
     }
 
     [ReactiveCommand]
@@ -522,10 +556,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             RevisionGraphEdgeViewModel edge = Edges[i];
             bool laneVisible = visibleLanes.Contains(edge.SourceNode.DepotFile) && visibleLanes.Contains(edge.TargetNode.DepotFile);
             bool related = hasSelection && selectedEdges.Contains(edge);
-            if (ShowOnlyRelatedToSelection)
-            {
-                edge.SetHighlightState(related, hasSelection);
-            }
+            edge.SetHighlightState(ShowOnlyRelatedToSelection && related, ShowOnlyRelatedToSelection && hasSelection);
 
             edge.IsVisible = laneVisible && (!ShowOnlyRelatedToSelection || !hasSelection || related);
             if (related && edge.IsVisible)
@@ -602,7 +633,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             RevisionGraphNodeViewModel node = graphNodes[i];
             long columnKey = GetColumnKey(node.Node);
             if (!columnIndexes.TryGetValue(columnKey, out int columnIndex)
-                || !lanesByDepotFile.ContainsKey(node.DepotFile))
+                || !lanesByDepotFile.TryGetValue(node.DepotFile, out Lane? lane))
             {
                 continue;
             }
@@ -610,7 +641,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             var content = new RevisionGraphNodeContent(
                 node,
                 node.GraphNodeLabel,
-                GetNodeBrush(node.Node.Kind),
+                GetLaneNodeBrush(lane),
                 $"{node.RevisionSpec}  {node.Action} by {node.User}");
             var graphNode = new LaneNode(node.DepotFile, columnIndex, content: content)
             {
@@ -626,6 +657,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         {
             RevisionGraphEdgeViewModel edge = Edges[i];
             if (!edge.IsVisible
+                || string.Equals(edge.SourceNode.DepotFile, edge.TargetNode.DepotFile, StringComparison.Ordinal)
                 || !graphNodesByNode.TryGetValue(edge.SourceNode, out LaneNode? sourceNode)
                 || !graphNodesByNode.TryGetValue(edge.TargetNode, out LaneNode? targetNode))
             {
@@ -734,16 +766,11 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
         };
     }
 
-    private static IBrush GetNodeBrush(RevisionGraphNodeKind kind)
+    private static IBrush GetLaneNodeBrush(Lane lane)
     {
-        return kind switch
-        {
-            RevisionGraphNodeKind.Add => ThemeResourceResolver.ResolveBrush(AppBrushKeys.Success, Brushes.Green),
-            RevisionGraphNodeKind.Delete => ThemeResourceResolver.ResolveBrush(AppBrushKeys.Danger, Brushes.Red),
-            RevisionGraphNodeKind.Branch or RevisionGraphNodeKind.Merge or RevisionGraphNodeKind.Copy => ThemeResourceResolver.ResolveBrush(AppBrushKeys.Info, Brushes.SteelBlue),
-            RevisionGraphNodeKind.Unknown => ThemeResourceResolver.ResolveBrush(AppBrushKeys.TextSubtle, Brushes.Gray),
-            _ => ThemeResourceResolver.ResolveBrush(AppBrushKeys.AccentPrimary, Brushes.DodgerBlue)
-        };
+        return lane.Content is RevisionGraphLaneContent content
+            ? content.Brush
+            : ThemeResourceResolver.ResolveBrush(AppBrushKeys.AccentPrimary, Brushes.DodgerBlue);
     }
 
     private static IBrush GetLaneBrush(int index)

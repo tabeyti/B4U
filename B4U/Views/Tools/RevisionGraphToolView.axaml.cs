@@ -1,20 +1,27 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using B4U.Controls;
 using B4U.Models.LaneGraph;
+using B4U.Services.Base;
 using B4U.ViewModels.Tools;
 using ReactiveUI.Avalonia;
 using Serilog;
+using Splat;
 
 namespace B4U.Views.Tools;
 
 public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphToolViewModel>
 {
-    private readonly ILogger _logger = Log.ForContext<RevisionGraphToolView>();
+    private static readonly GridLength HiddenColumnWidth = new(0d);
+    private static readonly GridLength SplitterColumnWidth = new(1d);
+    private readonly Serilog.ILogger _logger = Log.ForContext<RevisionGraphToolView>();
+    private GridLength _revisionListColumnVisibleWidth = new(320d);
+    private GridLength _detailsColumnVisibleWidth = new(360d);
     private RevisionGraphToolViewModel? _subscribedViewModel;
     private Stopwatch? _pendingLaneGraphLayoutWatch;
     private int _pendingLaneGraphLayoutNodes;
@@ -42,6 +49,8 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
         {
             _subscribedViewModel.PropertyChanged += OnViewModelPropertyChanged;
         }
+
+        UpdatePanelColumnVisibility();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -70,6 +79,51 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
         if (e.PropertyName == nameof(RevisionGraphToolViewModel.SelectedLaneNode))
         {
             QueueSelectedNodeScroll();
+            return;
+        }
+
+        if (e.PropertyName == nameof(RevisionGraphToolViewModel.ShowRevisionListPanel)
+            || e.PropertyName == nameof(RevisionGraphToolViewModel.ShowRevisionDetailsPanel))
+        {
+            UpdatePanelColumnVisibility();
+        }
+    }
+
+    private void UpdatePanelColumnVisibility()
+    {
+        bool showRevisionList = ViewModel?.ShowRevisionListPanel ?? true;
+        bool showDetails = ViewModel?.ShowRevisionDetailsPanel ?? true;
+
+        if (showRevisionList)
+        {
+            MainLayoutGrid.ColumnDefinitions[0].Width = _revisionListColumnVisibleWidth;
+            MainLayoutGrid.ColumnDefinitions[1].Width = SplitterColumnWidth;
+        }
+        else
+        {
+            if (MainLayoutGrid.ColumnDefinitions[0].Width.Value > 0d)
+            {
+                _revisionListColumnVisibleWidth = MainLayoutGrid.ColumnDefinitions[0].Width;
+            }
+
+            MainLayoutGrid.ColumnDefinitions[0].Width = HiddenColumnWidth;
+            MainLayoutGrid.ColumnDefinitions[1].Width = HiddenColumnWidth;
+        }
+
+        if (showDetails)
+        {
+            MainLayoutGrid.ColumnDefinitions[4].Width = _detailsColumnVisibleWidth;
+            MainLayoutGrid.ColumnDefinitions[3].Width = SplitterColumnWidth;
+        }
+        else
+        {
+            if (MainLayoutGrid.ColumnDefinitions[4].Width.Value > 0d)
+            {
+                _detailsColumnVisibleWidth = MainLayoutGrid.ColumnDefinitions[4].Width;
+            }
+
+            MainLayoutGrid.ColumnDefinitions[4].Width = HiddenColumnWidth;
+            MainLayoutGrid.ColumnDefinitions[3].Width = HiddenColumnWidth;
         }
     }
 
@@ -143,21 +197,27 @@ public partial class RevisionGraphToolView : ReactiveUserControl<RevisionGraphTo
         }
 
         ViewModel.SelectedNode = content.Node;
-        e.ContextMenu = new ContextMenu
+        IChangelistContextMenuService? service = Locator.Current.GetService<IChangelistContextMenuService>();
+        if (service is not null)
         {
-            Items =
-            {
-                new MenuItem { Header = "Open Changelist", Command = ViewModel.OpenNodeChangelistCommand, CommandParameter = content.Node },
-                new MenuItem { Header = "Show in History", Command = ViewModel.ShowInHistoryCommand },
-                new Separator(),
-                new MenuItem { Header = "Diff Previous", Command = ViewModel.DiffPreviousCommand },
-                new MenuItem { Header = "Diff Selected", Command = ViewModel.DiffSelectedCommand },
-                new Separator(),
-                new MenuItem { Header = "Get Revision", Command = ViewModel.GetRevisionCommand },
-                new MenuItem { Header = "Blame Revision", Command = ViewModel.BlameRevisionCommand },
-                new Separator(),
-                new MenuItem { Header = "Copy Revision Spec", Command = ViewModel.CopyRevisionSpecCommand }
-            }
-        };
+            e.MenuFlyout = service.BuildFor(ViewModel, [content.Node]);
+        }
+    }
+
+    private void OnLaneGraphColumnHeaderContextRequested(object? sender, RevisionLaneGraphColumnHeaderContextRequestedEventArgs e)
+    {
+        if (ViewModel == null
+            || e.Header.Label is null
+            || !long.TryParse(e.Header.Label.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long change)
+            || change <= 0)
+        {
+            return;
+        }
+
+        IChangelistContextMenuService? service = Locator.Current.GetService<IChangelistContextMenuService>();
+        if (service is not null)
+        {
+            e.MenuFlyout = service.BuildFor(ViewModel, [change]);
+        }
     }
 }

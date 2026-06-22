@@ -43,6 +43,12 @@ public sealed class RevisionLaneGraphControl : Control
     public static readonly StyledProperty<double> NodeHeightProperty =
         AvaloniaProperty.Register<RevisionLaneGraphControl, double>(nameof(NodeHeight), 24d);
 
+    public static readonly StyledProperty<double> RevisionNodeGapProperty =
+        AvaloniaProperty.Register<RevisionLaneGraphControl, double>(nameof(RevisionNodeGap), 12d);
+
+    public static readonly StyledProperty<bool> UseCurvedEdgesProperty =
+        AvaloniaProperty.Register<RevisionLaneGraphControl, bool>(nameof(UseCurvedEdges), true);
+
     public static readonly StyledProperty<double> LaneGutterWidthProperty =
         AvaloniaProperty.Register<RevisionLaneGraphControl, double>(nameof(LaneGutterWidth), 240d);
 
@@ -86,6 +92,31 @@ public sealed class RevisionLaneGraphControl : Control
             nameof(EdgeBrush),
             ThemeResourceResolver.ResolveBrush(AppBrushKeys.BorderEmphasis, Brushes.Gray));
 
+    public static readonly StyledProperty<IBrush> HeaderHoverBrushProperty =
+        AvaloniaProperty.Register<RevisionLaneGraphControl, IBrush>(
+            nameof(HeaderHoverBrush),
+            ThemeResourceResolver.ResolveBrush(AppBrushKeys.FillSubtle, Brushes.LightGray));
+
+    public static readonly StyledProperty<IBrush> HeaderSelectedBrushProperty =
+        AvaloniaProperty.Register<RevisionLaneGraphControl, IBrush>(
+            nameof(HeaderSelectedBrush),
+            ThemeResourceResolver.ResolveBrush(AppBrushKeys.AccentSubtle, Brushes.Silver));
+
+    public static readonly StyledProperty<IBrush> ColumnHoverBrushProperty =
+        AvaloniaProperty.Register<RevisionLaneGraphControl, IBrush>(
+            nameof(ColumnHoverBrush),
+            ThemeResourceResolver.ResolveBrush(AppBrushKeys.FillSubtle, Brushes.LightGray));
+
+    public static readonly StyledProperty<IBrush> ColumnSelectedBrushProperty =
+        AvaloniaProperty.Register<RevisionLaneGraphControl, IBrush>(
+            nameof(ColumnSelectedBrush),
+            ThemeResourceResolver.ResolveBrush(AppBrushKeys.AccentSubtle, Brushes.Silver));
+
+    public static readonly StyledProperty<IBrush> NodeHoverBorderBrushProperty =
+        AvaloniaProperty.Register<RevisionLaneGraphControl, IBrush>(
+            nameof(NodeHoverBorderBrush),
+            ThemeResourceResolver.ResolveBrush(AppBrushKeys.AccentPrimary, Brushes.SteelBlue));
+
     public static readonly StyledProperty<IBrush> SelectedNodeBorderBrushProperty =
         AvaloniaProperty.Register<RevisionLaneGraphControl, IBrush>(
             nameof(SelectedNodeBorderBrush),
@@ -94,8 +125,13 @@ public sealed class RevisionLaneGraphControl : Control
     public static readonly StyledProperty<double> SelectedNodeBorderThicknessProperty =
         AvaloniaProperty.Register<RevisionLaneGraphControl, double>(nameof(SelectedNodeBorderThickness), 3d);
 
+    public static readonly StyledProperty<bool> ShowDebugOverlayProperty =
+        AvaloniaProperty.Register<RevisionLaneGraphControl, bool>(nameof(ShowDebugOverlay));
+
     private readonly Dictionary<object, int> _laneIndexByKey = new();
     private readonly Dictionary<LaneNode, Rect> _nodeScreenRects = new();
+    private readonly Dictionary<Lane, Rect> _laneCheckboxRects = new();
+    private readonly List<EdgeRouteDebugInfo> _edgeRouteDebugInfos = [];
     private readonly List<Lane> _visibleLanes = [];
     private readonly HashSet<Lane> _subscribedLanes = [];
     private readonly HashSet<LaneNode> _subscribedNodes = [];
@@ -105,6 +141,9 @@ public sealed class RevisionLaneGraphControl : Control
     private LaneGraphModel? _subscribedModel;
     private Point _lastPointerPosition;
     private Rect _minimapRect;
+    private LaneNode? _hoveredNode;
+    private int _hoveredColumnIndex = -1;
+    private int _selectedColumnIndex = -1;
     private bool _isPanning;
     private bool _isDraggingMinimap;
     private double _scrollX;
@@ -128,6 +167,11 @@ public sealed class RevisionLaneGraphControl : Control
     /// Raised when a rendered revision span requests a context menu.
     /// </summary>
     public event EventHandler<RevisionLaneGraphNodeContextRequestedEventArgs>? NodeContextRequested;
+
+    /// <summary>
+    /// Raised when a rendered column header requests a context menu.
+    /// </summary>
+    public event EventHandler<RevisionLaneGraphColumnHeaderContextRequestedEventArgs>? ColumnHeaderContextRequested;
 
     public LaneGraphModel? Model
     {
@@ -163,6 +207,24 @@ public sealed class RevisionLaneGraphControl : Control
     {
         get => GetValue(NodeHeightProperty);
         set => SetValue(NodeHeightProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the horizontal gap between adjacent revision spans in the same lane.
+    /// </summary>
+    public double RevisionNodeGap
+    {
+        get => GetValue(RevisionNodeGapProperty);
+        set => SetValue(RevisionNodeGapProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether cross-lane edges are rendered with a subtle curve.
+    /// </summary>
+    public bool UseCurvedEdges
+    {
+        get => GetValue(UseCurvedEdgesProperty);
+        set => SetValue(UseCurvedEdgesProperty, value);
     }
 
     public double LaneGutterWidth
@@ -219,6 +281,36 @@ public sealed class RevisionLaneGraphControl : Control
         set => SetValue(EdgeBrushProperty, value);
     }
 
+    public IBrush HeaderHoverBrush
+    {
+        get => GetValue(HeaderHoverBrushProperty);
+        set => SetValue(HeaderHoverBrushProperty, value);
+    }
+
+    public IBrush HeaderSelectedBrush
+    {
+        get => GetValue(HeaderSelectedBrushProperty);
+        set => SetValue(HeaderSelectedBrushProperty, value);
+    }
+
+    public IBrush ColumnHoverBrush
+    {
+        get => GetValue(ColumnHoverBrushProperty);
+        set => SetValue(ColumnHoverBrushProperty, value);
+    }
+
+    public IBrush ColumnSelectedBrush
+    {
+        get => GetValue(ColumnSelectedBrushProperty);
+        set => SetValue(ColumnSelectedBrushProperty, value);
+    }
+
+    public IBrush NodeHoverBorderBrush
+    {
+        get => GetValue(NodeHoverBorderBrushProperty);
+        set => SetValue(NodeHoverBorderBrushProperty, value);
+    }
+
     public IBrush SelectedNodeBorderBrush
     {
         get => GetValue(SelectedNodeBorderBrushProperty);
@@ -231,6 +323,12 @@ public sealed class RevisionLaneGraphControl : Control
         set => SetValue(SelectedNodeBorderThicknessProperty, value);
     }
 
+    public bool ShowDebugOverlay
+    {
+        get => GetValue(ShowDebugOverlayProperty);
+        set => SetValue(ShowDebugOverlayProperty, value);
+    }
+
     static RevisionLaneGraphControl()
     {
         AffectsRender<RevisionLaneGraphControl>(
@@ -240,6 +338,8 @@ public sealed class RevisionLaneGraphControl : Control
             HeaderHeightProperty,
             LaneHeightProperty,
             NodeHeightProperty,
+            RevisionNodeGapProperty,
+            UseCurvedEdgesProperty,
             LaneGutterWidthProperty,
             BackgroundBrushProperty,
             LaneGutterBackgroundProperty,
@@ -249,8 +349,14 @@ public sealed class RevisionLaneGraphControl : Control
             MutedTextBrushProperty,
             NodeTextBrushProperty,
             EdgeBrushProperty,
+            HeaderHoverBrushProperty,
+            HeaderSelectedBrushProperty,
+            ColumnHoverBrushProperty,
+            ColumnSelectedBrushProperty,
+            NodeHoverBorderBrushProperty,
             SelectedNodeBorderBrushProperty,
-            SelectedNodeBorderThicknessProperty);
+            SelectedNodeBorderThicknessProperty,
+            ShowDebugOverlayProperty);
 
         ModelProperty.Changed.AddClassHandler<RevisionLaneGraphControl>((control, e) => control.OnModelChanged(e));
         ColumnAxisProperty.Changed.AddClassHandler<RevisionLaneGraphControl>((control, _) => control.InvalidateVisual());
@@ -299,6 +405,27 @@ public sealed class RevisionLaneGraphControl : Control
 
         if (point.Properties.IsLeftButtonPressed)
         {
+            Lane? lane = HitTestLaneCheckbox(point.Position);
+            if (lane is not null)
+            {
+                lane.IsVisible = !lane.IsVisible;
+                RebuildLaneIndexes();
+                _nodeScreenRects.Clear();
+                _laneCheckboxRects.Clear();
+                ClampScroll();
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
+
+            if (TryHitTestHeader(point.Position, out ColumnHeaderSpan headerSpan))
+            {
+                _selectedColumnIndex = headerSpan.FirstColumn;
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
+
             LaneNode? node = HitTestNode(point.Position);
             if (node is not null)
             {
@@ -327,6 +454,7 @@ public sealed class RevisionLaneGraphControl : Control
                 e.Handled = true;
             }
 
+            UpdateHoverState(e.GetPosition(this));
             return;
         }
 
@@ -348,13 +476,36 @@ public sealed class RevisionLaneGraphControl : Control
         PointerPoint point = e.GetCurrentPoint(this);
         if (point.Properties.PointerUpdateKind == PointerUpdateKind.RightButtonReleased)
         {
+            if (TryHitTestHeader(point.Position, out ColumnHeaderSpan headerSpan))
+            {
+                _selectedColumnIndex = headerSpan.FirstColumn;
+                var args = new RevisionLaneGraphColumnHeaderContextRequestedEventArgs(headerSpan);
+                ColumnHeaderContextRequested?.Invoke(this, args);
+                if (args.MenuFlyout is not null)
+                {
+                    args.MenuFlyout.ShowAt(this, true);
+                }
+                else if (args.ContextMenu is not null)
+                {
+                    args.ContextMenu.Open(this);
+                }
+
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
+
             LaneNode? node = HitTestNode(point.Position);
             if (node is not null)
             {
                 SelectedNode = node;
                 var args = new RevisionLaneGraphNodeContextRequestedEventArgs(node);
                 NodeContextRequested?.Invoke(this, args);
-                if (args.ContextMenu is not null)
+                if (args.MenuFlyout is not null)
+                {
+                    args.MenuFlyout.ShowAt(this, true);
+                }
+                else if (args.ContextMenu is not null)
                 {
                     args.ContextMenu.Open(this);
                 }
@@ -389,6 +540,17 @@ public sealed class RevisionLaneGraphControl : Control
             _isPanning = false;
             e.Pointer.Capture(null);
             e.Handled = true;
+        }
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        if (_hoveredNode is not null || _hoveredColumnIndex >= 0)
+        {
+            _hoveredNode = null;
+            _hoveredColumnIndex = -1;
+            InvalidateVisual();
         }
     }
 
@@ -434,11 +596,14 @@ public sealed class RevisionLaneGraphControl : Control
         }
 
         _nodeScreenRects.Clear();
+        _laneCheckboxRects.Clear();
+        _edgeRouteDebugInfos.Clear();
         DrawHeader(context, axis);
         DrawLaneBackgrounds(context, axis);
         DrawLaneGutter(context);
-        DrawEdges(context, axis);
         DrawRevisionSpans(context, axis);
+        DrawEdges(context, axis);
+        DrawDebugOverlay(context);
         DrawSeparators(context);
         DrawMinimap(context, axis);
     }
@@ -671,11 +836,6 @@ public sealed class RevisionLaneGraphControl : Control
         for (int i = 0; i < Model.Lanes.Count; i++)
         {
             Lane lane = Model.Lanes[i];
-            if (!lane.IsVisible)
-            {
-                continue;
-            }
-
             _laneIndexByKey[lane.Key] = _visibleLanes.Count;
             _visibleLanes.Add(lane);
         }
@@ -692,6 +852,15 @@ public sealed class RevisionLaneGraphControl : Control
                 double x = BodyX(axis.GetStart(span.FirstColumn));
                 double width = GetHeaderSpanWidth(axis, span);
                 Rect rect = new(x, 0d, width, HeaderHeight);
+                if (span.FirstColumn == _selectedColumnIndex)
+                {
+                    context.DrawRectangle(HeaderSelectedBrush, null, rect);
+                }
+                else if (span.FirstColumn == _hoveredColumnIndex)
+                {
+                    context.DrawRectangle(HeaderHoverBrush, null, rect);
+                }
+
                 context.DrawRectangle(null, new Pen(GridLineBrush, 1d), rect);
                 DrawText(context, span.Label?.ToString() ?? string.Empty, rect.Deflate(new Thickness(4d, 7d)), MutedTextBrush, 11d, FontWeight.Regular, TextAlignment.Center);
             }
@@ -715,11 +884,29 @@ public sealed class RevisionLaneGraphControl : Control
                 context.DrawLine(new Pen(GridLineBrush, 1d), new Point(LaneGutterWidth, y), new Point(Bounds.Width, y));
             }
 
+            DrawColumnHighlight(context, axis, body, _hoveredColumnIndex, ColumnHoverBrush);
+            DrawColumnHighlight(context, axis, body, _selectedColumnIndex, ColumnSelectedBrush);
+
             for (int column = 0; column < axis.ColumnCount; column++)
             {
                 double x = BodyX(axis.GetStart(column));
                 context.DrawLine(new Pen(GridLineBrush, 0.5d), new Point(x, HeaderHeight), new Point(x, Bounds.Height));
             }
+        }
+    }
+
+    private void DrawColumnHighlight(DrawingContext context, IColumnAxis axis, Rect body, int columnIndex, IBrush brush)
+    {
+        if (columnIndex < 0 || columnIndex >= axis.ColumnCount)
+        {
+            return;
+        }
+
+        double x = BodyX(axis.GetStart(columnIndex));
+        double width = axis.GetWidth(columnIndex) * _zoom;
+        using (context.PushOpacity(columnIndex == _selectedColumnIndex ? 0.30d : 0.18d))
+        {
+            context.DrawRectangle(brush, null, new Rect(x, body.Y, width, body.Height));
         }
     }
 
@@ -741,15 +928,41 @@ public sealed class RevisionLaneGraphControl : Control
 
                 if (lane.Content is RevisionGraphLaneContent content)
                 {
-                    context.DrawRectangle(content.Brush, null, new Rect(8d, y + LaneHeight / 2d - 5d, 10d, 10d), 2d, 2d);
-                    DrawText(context, content.Title, new Rect(26d, y + 7d, LaneGutterWidth - 34d, LaneHeight - 10d), TextBrush, 12d, FontWeight.Regular, TextAlignment.Left);
+                    Rect checkboxRect = new(8d, y + LaneHeight / 2d - 6d, 12d, 12d);
+                    _laneCheckboxRects[lane] = checkboxRect;
+                    DrawLaneCheckbox(context, checkboxRect, lane.IsVisible);
+                    context.DrawRectangle(content.Brush, null, new Rect(28d, y + LaneHeight / 2d - 5d, 10d, 10d), 2d, 2d);
+                    DrawText(context, content.Title, new Rect(46d, y + 7d, LaneGutterWidth - 54d, LaneHeight - 10d), TextBrush, 12d, FontWeight.Regular, TextAlignment.Left);
                 }
                 else
                 {
-                    DrawText(context, lane.Key.ToString() ?? string.Empty, new Rect(10d, y + 7d, LaneGutterWidth - 18d, LaneHeight - 10d), TextBrush, 12d, FontWeight.Regular, TextAlignment.Left);
+                    Rect checkboxRect = new(8d, y + LaneHeight / 2d - 6d, 12d, 12d);
+                    _laneCheckboxRects[lane] = checkboxRect;
+                    DrawLaneCheckbox(context, checkboxRect, lane.IsVisible);
+                    DrawText(context, lane.Key.ToString() ?? string.Empty, new Rect(28d, y + 7d, LaneGutterWidth - 36d, LaneHeight - 10d), TextBrush, 12d, FontWeight.Regular, TextAlignment.Left);
                 }
             }
         }
+    }
+
+    private void DrawLaneCheckbox(DrawingContext context, Rect rect, bool isChecked)
+    {
+        context.DrawRectangle(BackgroundBrush, new Pen(GridLineBrush, 1d), rect, 2d, 2d);
+        if (!isChecked)
+        {
+            return;
+        }
+
+        var pen = new Pen(TextBrush, 1.6d)
+        {
+            LineCap = PenLineCap.Round,
+            LineJoin = PenLineJoin.Round
+        };
+        Point p1 = new(rect.X + 3d, rect.Y + 6d);
+        Point p2 = new(rect.X + 5d, rect.Y + 8d);
+        Point p3 = new(rect.X + 9d, rect.Y + 3.5d);
+        context.DrawLine(pen, p1, p2);
+        context.DrawLine(pen, p2, p3);
     }
 
     private void DrawRevisionSpans(DrawingContext context, IColumnAxis axis)
@@ -764,7 +977,8 @@ public sealed class RevisionLaneGraphControl : Control
         {
             foreach (IGrouping<object, LaneNode> laneNodes in Model.Nodes.Where(node => node.IsVisible).GroupBy(node => node.LaneKey))
             {
-                if (!_laneIndexByKey.TryGetValue(laneNodes.Key, out int laneIndex))
+                if (!_laneIndexByKey.TryGetValue(laneNodes.Key, out int laneIndex)
+                    || !_visibleLanes[laneIndex].IsVisible)
                 {
                     continue;
                 }
@@ -777,10 +991,12 @@ public sealed class RevisionLaneGraphControl : Control
                     int nextColumn = i + 1 < ordered.Count
                         ? Math.Clamp(ordered[i + 1].FirstColumn, firstColumn + 1, axis.ColumnCount)
                         : axis.ColumnCount;
-                    double left = BodyX(axis.GetStart(firstColumn)) + 3d;
+                    double revisionGap = Math.Clamp(RevisionNodeGap, 0d, 48d);
+                    double halfGap = revisionGap * 0.5d;
+                    double left = BodyX(axis.GetStart(firstColumn)) + halfGap;
                     double right = nextColumn < axis.ColumnCount
-                        ? BodyX(axis.GetStart(nextColumn)) - 3d
-                        : BodyX(axis.TotalWidth) - 3d;
+                        ? BodyX(axis.GetStart(nextColumn)) - halfGap
+                        : BodyX(axis.TotalWidth) - halfGap;
                     double width = Math.Max(18d, right - left);
                     double top = LaneY(laneIndex) + (LaneHeight - NodeHeight) / 2d;
                     Rect rect = new(left, top, width, NodeHeight);
@@ -797,6 +1013,8 @@ public sealed class RevisionLaneGraphControl : Control
         IBrush fill = content?.Brush ?? ThemeResourceResolver.ResolveBrush(AppBrushKeys.AccentPrimary, Brushes.DodgerBlue);
         var border = ReferenceEquals(node, SelectedNode)
             ? new Pen(SelectedNodeBorderBrush, SelectedNodeBorderThickness)
+            : ReferenceEquals(node, _hoveredNode)
+                ? new Pen(NodeHoverBorderBrush, 2d)
             : new Pen(Brushes.Transparent, 0d);
         context.DrawRectangle(fill, border, rect, 4d, 4d);
 
@@ -828,10 +1046,28 @@ public sealed class RevisionLaneGraphControl : Control
                     continue;
                 }
 
-                double fromX = BodyX(axis.GetCenter(Math.Clamp(edge.From.FirstColumn, 0, axis.ColumnCount - 1)));
-                double toX = BodyX(axis.GetCenter(Math.Clamp(edge.To.FirstColumn, 0, axis.ColumnCount - 1)));
-                double fromY = LaneY(fromLane) + LaneHeight / 2d;
-                double toY = LaneY(toLane) + LaneHeight / 2d;
+                if (!_visibleLanes[fromLane].IsVisible || !_visibleLanes[toLane].IsVisible)
+                {
+                    continue;
+                }
+
+                if (!_nodeScreenRects.TryGetValue(edge.From, out Rect fromRect)
+                    || !_nodeScreenRects.TryGetValue(edge.To, out Rect toRect))
+                {
+                    continue;
+                }
+
+                if (Equals(edge.From.LaneKey, edge.To.LaneKey))
+                {
+                    continue;
+                }
+
+                (Point start, Point end) = ResolveEdgeAnchors(fromRect, toRect);
+                if (ShowDebugOverlay)
+                {
+                    _edgeRouteDebugInfos.Add(new EdgeRouteDebugInfo(edge, fromRect, toRect, start, end));
+                }
+
                 IBrush brush = edge.Brush ?? EdgeBrush;
                 double thickness = edge.Thickness ?? 1.5d;
                 var pen = new Pen(brush, thickness)
@@ -839,11 +1075,13 @@ public sealed class RevisionLaneGraphControl : Control
                     LineCap = PenLineCap.Round,
                     LineJoin = PenLineJoin.Round
                 };
-                Geometry geometry = BuildEdgeGeometry(fromX, fromY, toX, toY);
+                Geometry geometry = BuildEdgeGeometry(start, end, UseCurvedEdges);
+                Point arrowSource = ResolveArrowSource(start, end, UseCurvedEdges);
                 using (context.PushOpacity(edge.Opacity ?? 1d))
                 {
                     context.DrawGeometry(null, pen, geometry);
-                    DrawArrow(context, new Point(toX, toY), new Point(fromX, fromY), brush);
+                    DrawEdgeStartMarker(context, start, brush, thickness);
+                    DrawArrow(context, end, arrowSource, brush);
                 }
             }
         }
@@ -854,6 +1092,79 @@ public sealed class RevisionLaneGraphControl : Control
         var pen = new Pen(GridLineBrush, 1d);
         context.DrawLine(pen, new Point(0d, HeaderHeight), new Point(Bounds.Width, HeaderHeight));
         context.DrawLine(pen, new Point(LaneGutterWidth, 0d), new Point(LaneGutterWidth, Bounds.Height));
+    }
+
+    private void DrawDebugOverlay(DrawingContext context)
+    {
+        if (!ShowDebugOverlay || Model is null)
+        {
+            return;
+        }
+
+        Rect body = new(LaneGutterWidth, HeaderHeight, Math.Max(0d, Bounds.Width - LaneGutterWidth), Math.Max(0d, Bounds.Height - HeaderHeight));
+        using (context.PushClip(body))
+        {
+            var nodePen = new Pen(Brushes.Yellow, 1d);
+            foreach ((LaneNode _, Rect rect) in _nodeScreenRects)
+            {
+                context.DrawRectangle(null, nodePen, rect);
+                DrawDebugPoint(context, rect.Center, Brushes.Yellow, 2.5d);
+            }
+
+            var routePen = new Pen(Brushes.White, 1d, DashStyle.Dash);
+            for (int i = 0; i < _edgeRouteDebugInfos.Count; i++)
+            {
+                EdgeRouteDebugInfo route = _edgeRouteDebugInfos[i];
+                Geometry geometry = BuildEdgeGeometry(route.Start, route.End, UseCurvedEdges);
+                context.DrawGeometry(null, routePen, geometry);
+                DrawDebugPoint(context, route.Start, Brushes.Lime, 4d);
+                DrawDebugPoint(context, route.End, Brushes.Red, 4d);
+
+                string label = BuildDebugEdgeLabel(route.Edge);
+                Point labelPoint = new(
+                    Math.Min(route.Start.X, route.End.X) + Math.Abs(route.End.X - route.Start.X) * 0.5d + 4d,
+                    Math.Min(route.Start.Y, route.End.Y) + Math.Abs(route.End.Y - route.Start.Y) * 0.5d - 14d);
+                DrawDebugLabel(context, label, labelPoint);
+            }
+        }
+    }
+
+    private static void DrawDebugPoint(DrawingContext context, Point center, IBrush brush, double radius)
+    {
+        context.DrawEllipse(brush, new Pen(Brushes.Black, 1d), center, radius, radius);
+    }
+
+    private static string BuildDebugEdgeLabel(LaneEdge edge)
+    {
+        if (edge.Content is RevisionGraphEdgeViewModel revisionEdge)
+        {
+            return $"{revisionEdge.Edge.Kind}: {revisionEdge.SourceNode.RevisionSpec} -> {revisionEdge.TargetNode.RevisionSpec}";
+        }
+
+        return "edge";
+    }
+
+    private static void DrawDebugLabel(DrawingContext context, string label, Point point)
+    {
+        if (string.IsNullOrWhiteSpace(label))
+        {
+            return;
+        }
+
+        var formatted = new FormattedText(
+            label,
+            CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight,
+            new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold),
+            11d,
+            Brushes.Black)
+        {
+            MaxTextWidth = 420d,
+            MaxTextHeight = 18d
+        };
+        Rect background = new(point.X - 3d, point.Y - 2d, formatted.Width + 6d, formatted.Height + 4d);
+        context.DrawRectangle(Brushes.Yellow, new Pen(Brushes.Black, 1d), background, 2d, 2d);
+        context.DrawText(formatted, point);
     }
 
     private void DrawMinimap(DrawingContext context, IColumnAxis axis)
@@ -884,7 +1195,8 @@ public sealed class RevisionLaneGraphControl : Control
 
             foreach (IGrouping<object, LaneNode> laneNodes in Model.Nodes.Where(node => node.IsVisible).GroupBy(node => node.LaneKey))
             {
-                if (!_laneIndexByKey.TryGetValue(laneNodes.Key, out int laneIndex))
+                if (!_laneIndexByKey.TryGetValue(laneNodes.Key, out int laneIndex)
+                    || !_visibleLanes[laneIndex].IsVisible)
                 {
                     continue;
                 }
@@ -927,25 +1239,48 @@ public sealed class RevisionLaneGraphControl : Control
             TextAlignment.Center);
     }
 
-    private static Geometry BuildEdgeGeometry(double fromX, double fromY, double toX, double toY)
+    private static (Point Start, Point End) ResolveEdgeAnchors(Rect fromRect, Rect toRect)
+    {
+        const double yOffset = 6d;
+        return (
+            new Point(fromRect.Left, fromRect.Center.Y + yOffset),
+            new Point(toRect.Left, toRect.Center.Y - yOffset));
+    }
+
+    private static Geometry BuildEdgeGeometry(Point start, Point end, bool useCurvedEdges)
     {
         var geometry = new StreamGeometry();
         using StreamGeometryContext ctx = geometry.Open();
-        ctx.BeginFigure(new Point(fromX, fromY), false);
-        if (Math.Abs(fromY - toY) < 0.5d)
+        ctx.BeginFigure(start, false);
+        if (!useCurvedEdges || Math.Abs(start.Y - end.Y) < 0.5d)
         {
-            ctx.LineTo(new Point(toX, toY));
+            ctx.LineTo(end);
         }
         else
         {
-            double midX = fromX + (toX - fromX) * 0.5d;
-            ctx.LineTo(new Point(midX, fromY));
-            ctx.LineTo(new Point(midX, toY));
-            ctx.LineTo(new Point(toX, toY));
+            double direction = end.X >= start.X ? 1d : -1d;
+            double distance = Math.Abs(end.X - start.X);
+            double handle = Math.Clamp(distance * 0.28d, 28d, 120d);
+            var control1 = new Point(start.X + handle * direction, start.Y);
+            var control2 = new Point(end.X - handle * direction, end.Y);
+            ctx.CubicBezierTo(control1, control2, end);
         }
 
         ctx.EndFigure(false);
         return geometry;
+    }
+
+    private static Point ResolveArrowSource(Point start, Point end, bool useCurvedEdges)
+    {
+        if (!useCurvedEdges || Math.Abs(start.Y - end.Y) < 0.5d)
+        {
+            return start;
+        }
+
+        double direction = end.X >= start.X ? 1d : -1d;
+        double distance = Math.Abs(end.X - start.X);
+        double handle = Math.Clamp(distance * 0.28d, 28d, 120d);
+        return new Point(end.X - handle * direction, end.Y);
     }
 
     private static void DrawArrow(DrawingContext context, Point tip, Point source, IBrush brush)
@@ -968,6 +1303,18 @@ public sealed class RevisionLaneGraphControl : Control
         ctx.LineTo(baseCenter - normal * width);
         ctx.EndFigure(true);
         context.DrawGeometry(brush, null, geometry);
+    }
+
+    private void DrawEdgeStartMarker(DrawingContext context, Point center, IBrush brush, double edgeThickness)
+    {
+        double radius = Math.Clamp(edgeThickness + 2.25d, 3.75d, 5d);
+        var outline = new Pen(BackgroundBrush, 1.25d)
+        {
+            LineCap = PenLineCap.Round,
+            LineJoin = PenLineJoin.Round
+        };
+        context.DrawEllipse(brush, outline, center, radius, radius);
+        context.DrawEllipse(null, new Pen(GridLineBrush, 0.75d), center, radius + 0.75d, radius + 0.75d);
     }
 
     private void DrawText(
@@ -1022,6 +1369,79 @@ public sealed class RevisionLaneGraphControl : Control
         return null;
     }
 
+    private Lane? HitTestLaneCheckbox(Point point)
+    {
+        if (_laneCheckboxRects.Count == 0)
+        {
+            RebuildLaneIndexes();
+            for (int laneIndex = 0; laneIndex < _visibleLanes.Count; laneIndex++)
+            {
+                Lane lane = _visibleLanes[laneIndex];
+                Rect rect = new(8d, LaneY(laneIndex) + LaneHeight / 2d - 6d, 12d, 12d);
+                if (rect.Contains(point))
+                {
+                    return lane;
+                }
+            }
+        }
+
+        foreach ((Lane lane, Rect rect) in _laneCheckboxRects)
+        {
+            if (rect.Contains(point))
+            {
+                return lane;
+            }
+        }
+
+        return null;
+    }
+
+    private void UpdateHoverState(Point point)
+    {
+        LaneNode? hoveredNode = HitTestNode(point);
+        int hoveredColumn = TryHitTestHeader(point, out ColumnHeaderSpan span) ? span.FirstColumn : HitTestBodyColumn(point);
+        if (!ReferenceEquals(_hoveredNode, hoveredNode) || _hoveredColumnIndex != hoveredColumn)
+        {
+            _hoveredNode = hoveredNode;
+            _hoveredColumnIndex = hoveredColumn;
+            InvalidateVisual();
+        }
+    }
+
+    private bool TryHitTestHeader(Point point, out ColumnHeaderSpan span)
+    {
+        span = default;
+        if (point.Y < 0d || point.Y > HeaderHeight || point.X < LaneGutterWidth || ResolveAxis() is not { } axis)
+        {
+            return false;
+        }
+
+        double worldX = (point.X - LaneGutterWidth + _scrollX) / Math.Max(0.01d, _zoom);
+        int columnIndex = axis.HitTest(worldX);
+        for (int i = 0; i < axis.Headers.Count; i++)
+        {
+            ColumnHeaderSpan candidate = axis.Headers[i];
+            if (columnIndex >= candidate.FirstColumn && columnIndex < candidate.FirstColumn + candidate.Span)
+            {
+                span = candidate;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private int HitTestBodyColumn(Point point)
+    {
+        if (point.Y < HeaderHeight || point.X < LaneGutterWidth || ResolveAxis() is not { } axis)
+        {
+            return -1;
+        }
+
+        double worldX = (point.X - LaneGutterWidth + _scrollX) / Math.Max(0.01d, _zoom);
+        return axis.HitTest(worldX);
+    }
+
     private void RebuildHitTestRects(IColumnAxis axis)
     {
         _nodeScreenRects.Clear();
@@ -1032,7 +1452,8 @@ public sealed class RevisionLaneGraphControl : Control
 
         foreach (IGrouping<object, LaneNode> laneNodes in Model.Nodes.Where(node => node.IsVisible).GroupBy(node => node.LaneKey))
         {
-            if (!_laneIndexByKey.TryGetValue(laneNodes.Key, out int laneIndex))
+            if (!_laneIndexByKey.TryGetValue(laneNodes.Key, out int laneIndex)
+                || !_visibleLanes[laneIndex].IsVisible)
             {
                 continue;
             }
@@ -1043,8 +1464,10 @@ public sealed class RevisionLaneGraphControl : Control
                 LaneNode node = ordered[i];
                 int firstColumn = Math.Clamp(node.FirstColumn, 0, axis.ColumnCount - 1);
                 int nextColumn = i + 1 < ordered.Count ? Math.Clamp(ordered[i + 1].FirstColumn, firstColumn + 1, axis.ColumnCount) : axis.ColumnCount;
-                double left = BodyX(axis.GetStart(firstColumn)) + 3d;
-                double right = nextColumn < axis.ColumnCount ? BodyX(axis.GetStart(nextColumn)) - 3d : BodyX(axis.TotalWidth) - 3d;
+                double revisionGap = Math.Clamp(RevisionNodeGap, 0d, 48d);
+                double halfGap = revisionGap * 0.5d;
+                double left = BodyX(axis.GetStart(firstColumn)) + halfGap;
+                double right = nextColumn < axis.ColumnCount ? BodyX(axis.GetStart(nextColumn)) - halfGap : BodyX(axis.TotalWidth) - halfGap;
                 double top = LaneY(laneIndex) + (LaneHeight - NodeHeight) / 2d;
                 _nodeScreenRects[node] = new Rect(left, top, Math.Max(18d, right - left), NodeHeight);
             }
@@ -1220,6 +1643,13 @@ public sealed class RevisionLaneGraphControl : Control
     {
         return start + (end - start) * progress;
     }
+
+    private sealed record EdgeRouteDebugInfo(
+        LaneEdge Edge,
+        Rect FromRect,
+        Rect ToRect,
+        Point Start,
+        Point End);
 }
 
 /// <summary>
@@ -1246,5 +1676,21 @@ public sealed class RevisionLaneGraphNodeContextRequestedEventArgs : EventArgs
     }
 
     public LaneNode Node { get; }
+    public MenuFlyout? MenuFlyout { get; set; }
+    public ContextMenu? ContextMenu { get; set; }
+}
+
+/// <summary>
+/// Provides context for revision lane graph column-header context-menu requests.
+/// </summary>
+public sealed class RevisionLaneGraphColumnHeaderContextRequestedEventArgs : EventArgs
+{
+    public RevisionLaneGraphColumnHeaderContextRequestedEventArgs(ColumnHeaderSpan header)
+    {
+        Header = header;
+    }
+
+    public ColumnHeaderSpan Header { get; }
+    public MenuFlyout? MenuFlyout { get; set; }
     public ContextMenu? ContextMenu { get; set; }
 }

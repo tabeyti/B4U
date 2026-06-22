@@ -21,7 +21,7 @@
                 Background="{DynamicResource AppBrush.Surface.Subtle}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
-            <Grid RowDefinitions="Auto,Auto"
+            <Grid RowDefinitions="Auto,Auto,Auto"
                   RowSpacing="{DynamicResource AppVar.Spacing.Tight}"
                   HorizontalAlignment="Stretch">
                 <TextBlock Classes="Small"
@@ -45,18 +45,6 @@
                     <ComboBox Width="130"
                               SelectedItem="{Binding LaneGraphDateMode}"
                               ItemsSource="{Binding LaneGraphDateModeOptions}" />
-                    <TextBlock Text="Include:"
-                               VerticalAlignment="Center" />
-                    <TextBox Classes="Small ClearButton"
-                             Width="180"
-                             Watermark="path1;path2"
-                             Text="{Binding IncludePathFilterText}" />
-                    <TextBlock Text="Exclude:"
-                               VerticalAlignment="Center" />
-                    <TextBox Classes="Small ClearButton"
-                             Width="180"
-                             Watermark="path1;path2"
-                             Text="{Binding ExcludePathFilterText}" />
                     <TextBlock Text="Max Revisions:"
                                VerticalAlignment="Center"
                                Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
@@ -96,30 +84,18 @@
                                 FontSize="{DynamicResource AppVar.FontSize.H6}" />
                     </Button>
                     <u:ToolBarSeparator />
-                    <Button Classes="Small"
-                            Command="{Binding OpenChangelistCommand}">
-                        <TextBlock Text="Open CL" />
-                    </Button>
-                    <Button Classes="Small"
-                            Command="{Binding DiffPreviousCommand}">
-                        <TextBlock Text="Diff Prev" />
-                    </Button>
-                    <Button Classes="Small"
-                            Command="{Binding DiffSelectedCommand}">
-                        <TextBlock Text="Diff Selected" />
-                    </Button>
-                    <Button Classes="Small"
-                            Command="{Binding GetRevisionCommand}">
-                        <TextBlock Text="Get Rev" />
-                    </Button>
-                    <Button Classes="Small"
-                            Command="{Binding BlameRevisionCommand}">
-                        <TextBlock Text="Blame" />
-                    </Button>
-                    <Button Classes="Small"
-                            Command="{Binding CopyRevisionSpecCommand}">
-                        <TextBlock Text="Copy Spec" />
-                    </Button>
+                    <StackPanel Orientation="Horizontal">
+                        <ToggleButton Classes="Small"
+                                      IsChecked="{Binding ShowRevisionListPanel}"
+                                      Content="Revisions"
+                                      CornerRadius="4 0 0 4"
+                                      ToolTip.Tip="Show or hide the revisions list" />
+                        <ToggleButton Classes="Small"
+                                      IsChecked="{Binding ShowRevisionDetailsPanel}"
+                                      Content="Details"
+                                      CornerRadius="0 4 4 0"
+                                      ToolTip.Tip="Show or hide the selected revision details" />
+                    </StackPanel>
                     <CheckBox VerticalAlignment="Center"
                               IsChecked="{Binding ShowOnlyRelatedToSelection}"
                               Content="Related only" />
@@ -130,6 +106,44 @@
                                Text="{Binding QueryCostText}"
                                Foreground="{DynamicResource AppBrush.Text.Secondary}" />
                 </WrapPanel>
+                <WrapPanel Grid.Row="2"
+                           Orientation="Horizontal"
+                           ItemSpacing="{DynamicResource AppVar.Spacing.Tight}"
+                           LineSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock Text="Filters:"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                    <TextBlock Text="Include"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                    <TextBox Classes="Small ClearButton"
+                             Width="180"
+                             Watermark="path1;path2"
+                             Text="{Binding IncludePathFilterText}" />
+                    <TextBlock Text="Exclude"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                    <TextBox Classes="Small ClearButton"
+                             Width="180"
+                             Watermark="path1;path2"
+                             Text="{Binding ExcludePathFilterText}" />
+                    <u:ToolBarSeparator />
+                    <CheckBox VerticalAlignment="Center"
+                              IsChecked="{Binding ShowDebugOverlay}"
+                              Content="Debug routes" />
+                    <CheckBox VerticalAlignment="Center"
+                              IsChecked="{Binding UseCurvedGraphEdges}"
+                              Content="Curved edges" />
+                    <TextBlock Text="Node gap"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                    <NumericUpDown Classes="Small"
+                                   Minimum="0"
+                                   Maximum="48"
+                                   Increment="2"
+                                   Width="72"
+                                   Value="{Binding RevisionGraphNodeGap}" />
+                </WrapPanel>
             </Grid>
         </Border>
 
@@ -139,11 +153,19 @@
                      IsVisible="{Binding IsLoading}"
                      HorizontalAlignment="Stretch" />
 
-        <Grid Grid.Row="2"
-              ColumnDefinitions="320,1,*,1,360"
+        <Grid x:Name="MainLayoutGrid"
+              Grid.Row="2"
               RowDefinitions="*,Auto">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="360" />
+            </Grid.ColumnDefinitions>
             <Border Grid.Row="0"
                     Grid.Column="0"
+                    IsVisible="{Binding ShowRevisionListPanel}"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
                     Background="{DynamicResource AppBrush.Surface.Base}">
                 <Grid RowDefinitions="Auto,*"
@@ -195,6 +217,7 @@
 
             <GridSplitter Grid.Row="0"
                           Grid.Column="1"
+                          IsVisible="{Binding ShowRevisionListPanel}"
                           ShowsPreview="True" />
 
             <Border Grid.Row="0"
@@ -205,29 +228,41 @@
                                                 Model="{Binding LaneGraphModel}"
                                                 ColumnAxis="{Binding LaneGraphModel.ColumnAxis}"
                                                 SelectedNode="{Binding SelectedLaneNode, Mode=TwoWay}"
+                                                ShowDebugOverlay="{Binding ShowDebugOverlay}"
+                                                UseCurvedEdges="{Binding UseCurvedGraphEdges}"
+                                                RevisionNodeGap="{Binding RevisionGraphNodeGap}"
                                                 NodePointerReleased="OnLaneGraphNodePointerReleased"
                                                 NodeContextRequested="OnLaneGraphNodeContextRequested"
-                                                SelectedNodeBorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                                                ColumnHeaderContextRequested="OnLaneGraphColumnHeaderContextRequested"
+                                                SelectedNodeBorderBrush="{DynamicResource AppBrush.Accent.PrimaryActive}"
                                                 SelectedNodeBorderThickness="4"
                                                 HeaderHeight="32"
                                                 LaneHeight="34"
                                                 NodeHeight="24"
                                                 LaneGutterWidth="240"
-                                                EdgeBrush="{DynamicResource AppBrush.Border.Emphasis}"
+                                                BackgroundBrush="{DynamicResource AppBrush.Surface.Subtle}"
+                                                EdgeBrush="{DynamicResource AppBrush.Accent.PrimaryActive}"
                                                 LaneGutterBackground="{DynamicResource AppBrush.Surface.Base}"
                                                 LaneAlternateBrush="{DynamicResource AppBrush.Fill.Subtle}"
                                                 GridLineBrush="{DynamicResource AppBrush.Border.Subtle}"
                                                 TextBrush="{DynamicResource AppBrush.Text.Primary}"
                                                 MutedTextBrush="{DynamicResource AppBrush.Text.Secondary}"
+                                                HeaderHoverBrush="{DynamicResource AppBrush.Fill.Subtle}"
+                                                HeaderSelectedBrush="{DynamicResource AppBrush.Accent.Subtle}"
+                                                ColumnHoverBrush="{DynamicResource AppBrush.Fill.Subtle}"
+                                                ColumnSelectedBrush="{DynamicResource AppBrush.Accent.Subtle}"
+                                                NodeHoverBorderBrush="{DynamicResource AppBrush.Accent.PrimaryActive}"
                                                 NodeTextBrush="{DynamicResource AppBrush.Text.Inverse}" />
             </Border>
 
             <GridSplitter Grid.Row="0"
                           Grid.Column="3"
+                          IsVisible="{Binding ShowRevisionDetailsPanel}"
                           ShowsPreview="True" />
 
             <Border Grid.Row="0"
                     Grid.Column="4"
+                    IsVisible="{Binding ShowRevisionDetailsPanel}"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
                     Background="{DynamicResource AppBrush.Surface.Base}">
                 <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
@@ -247,11 +282,16 @@
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
                                       MinHeight="92">
-                            <md:MarkdownRenderer>
-                                <Interaction.Behaviors>
-                                    <behav:MarkdownTextBehavior Text="{Binding SelectedNode.Description}" />
-                                </Interaction.Behaviors>
-                            </md:MarkdownRenderer>
+                            <Border BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                    Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                    CornerRadius="5"
+                                    BorderThickness="1">
+                                <md:MarkdownRenderer>
+                                    <Interaction.Behaviors>
+                                        <behav:MarkdownTextBehavior Text="{Binding SelectedNode.Description}" />
+                                    </Interaction.Behaviors>
+                                </md:MarkdownRenderer>
+                            </Border>
                         </ScrollViewer>
 
                         <TextBlock Text="Related Edges"
@@ -273,18 +313,6 @@
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource AppBrush.Text.Secondary}" />
                     </StackPanel>
-
-                    <Expander Header="Lane visibility">
-                        <ListBox ItemsSource="{Binding LaneFilters}"
-                                 BorderThickness="0">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="vmt:RevisionGraphLaneFilterItemViewModel">
-                                    <CheckBox IsChecked="{Binding IsVisible}"
-                                              Content="{Binding DepotFile}" />
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </Expander>
                 </StackPanel>
             </Border>
 
