@@ -20,6 +20,7 @@ Workspaces lists Perforce clients, lets you inspect workspace specs, and support
 |------|---------|
 | Workspaces grid | Client name, owner, host, root, and access/update metadata |
 | Current indicator | Shows which workspace is active right now |
+| Header workspace switcher | Lists switchable workspaces from Perforce clients on the active server |
 | Owner filter | Narrow list by workspace owner |
 | Paging controls | Navigate large workspace result sets |
 
@@ -30,6 +31,8 @@ Workspaces lists Perforce clients, lets you inspect workspace specs, and support
 1. Select a target workspace.
 2. Run `Switch To Workspace`.
 3. Confirm the current-workspace indicator and continue work.
+
+The header client drop-down also switches workspaces. It is populated from Perforce clients, not only saved B4U connection entries.
 
 ### Inspect Workspace Details
 

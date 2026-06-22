@@ -353,6 +353,10 @@ public class PerforceService
 
             return _commandTextFormatter.ConvertRawTextRecordsToText(result.Records);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.Error(ex, "RunNativeRawAsync threw an exception");
@@ -389,6 +393,10 @@ public class PerforceService
             }
 
             return _commandTextFormatter.SerializeJsonLines(result.Records);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -434,6 +442,10 @@ public class PerforceService
         {
             PerforceCommandResult result = await _cliExecutor.ExecuteAsync(request).ConfigureAwait(false);
             return result.WasCancelled ? null : result.Output;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

@@ -7,72 +7,83 @@
                      xmlns:behav="using:B4U.Behaviors"
                      xmlns:common="using:B4U.Common"
                      xmlns:conv="using:B4U.Converters"
+                     xmlns:ctrls="using:B4U.Controls"
                      xmlns:u="https://irihi.tech/ursa"
-                     xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
                      xmlns:tools="using:B4U.ViewModels.Tools"
                      x:Class="B4U.Views.Tools.WorkspacesToolView"
                      x:DataType="tools:WorkspacesToolViewModel"
                      mc:Ignorable="d"
                      d:DesignWidth="1100"
                      d:DesignHeight="700">
-    <u:LoadingContainer IsLoading="{Binding IsLoading}"
-                        LoadingMessage="Loading workspaces..."
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        VerticalContentAlignment="Stretch">
-        <Grid RowDefinitions="Auto,*,Auto">
-            <Expander Grid.Row="0" Header="Options" Padding="5">
-                <StackPanel Orientation="Vertical">
-                    <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
-                        <AutoCompleteBox Width="260"
-                                         Margin="0,0,5,0"
-                                         Text="{Binding UserFilter}"
-                                         PlaceholderText="Owner"
-                                         ItemsSource="{Binding UserSuggestions}"
-                                         MinimumPrefixLength="0"
-                                         IsTextCompletionEnabled="True"/>
-                        <u:IconButton Classes="Small"
-                                      i:Attached.Icon="{DynamicResource AppIcon.Refresh}"
-                                      Command="{Binding RefreshCommand}"/>
-                        <Button Content="Create Workspace"
-                                Margin="8,0,0,0"
-                                Command="{Binding CreateWorkspaceCommand}"
-                                Classes="Primary"/>
-                    </u:ToolBar>
-                    <TextBlock Text="{Binding ResultTotals}" FontSize="{DynamicResource AppVar.FontSize.Small}" Margin="2"/>
-                </StackPanel>
-            </Expander>
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+        <u:ToolBar Grid.Row="0"
+                   HorizontalAlignment="Stretch"
+                   Orientation="Horizontal">
+            <ctrls:IconButton Classes="Small"
+                              Theme="{DynamicResource BorderlessButton}"
+                              Icon="{DynamicResource AppIcon.Refresh}"
+                              IconSize="{DynamicResource AppVar.FontSize.H6}"
+                              Command="{Binding RefreshCommand}"
+                              ToolTip.Tip="Refresh Workspaces"/>
+            <ctrls:IconButton Classes="Small"
+                              Theme="{DynamicResource BorderlessButton}"
+                              Icon="{DynamicResource AppIcon.Action.Add}"
+                              IconSize="{DynamicResource AppVar.FontSize.H6}"
+                              Command="{Binding CreateWorkspaceCommand}"
+                              ToolTip.Tip="Create Workspace"/>
+        </u:ToolBar>
 
-            <TreeDataGrid Grid.Row="1"
-                          x:Name="WorkspaceTreeDataGrid"
-                          Source="{Binding WorkspacesSource}"
-                          CanUserSortColumns="True">
-                <Interaction.Behaviors>
-                    <behav:TreeDataGridWorkspaceContextMenuBehavior/>
-                </Interaction.Behaviors>
-                <TreeDataGrid.Styles>
-                    <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
-                    </Style>
-                    <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                    </Style>
-                </TreeDataGrid.Styles>
-            </TreeDataGrid>
-            <u:Pagination Grid.Row="2"
-                          Margin="4"
-                          HorizontalAlignment="Right"
-                          PageSize="{Binding PageSize}"
-                          PageSizeOptions="25, 50, 100, 250"
-                          CurrentPage="{Binding CurrentPage}"
-                          ShowQuickJump="True"
-                          ShowPageSizeSelector="True"
-                          Theme="{DynamicResource TinyPagination}"
-                          Command="{Binding LoadPageCommand}"
-                          CommandParameter="{Binding $self.CurrentPage}"
-                          TotalCount="{Binding TotalCount}" />
-        </Grid>
-    </u:LoadingContainer>
+        <Expander Grid.Row="1" Header="Filter" Padding="5">
+            <StackPanel Orientation="Vertical">
+                <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
+                    <AutoCompleteBox Width="260"
+                                     Margin="0,0,5,0"
+                                     Text="{Binding UserFilter}"
+                                     PlaceholderText="Owner"
+                                     ItemsSource="{Binding UserSuggestions}"
+                                     MinimumPrefixLength="0"
+                                     IsTextCompletionEnabled="True"/>
+                </u:ToolBar>
+                <TextBlock Text="{Binding ResultTotals}" FontSize="{DynamicResource AppVar.FontSize.Small}" Margin="2"/>
+            </StackPanel>
+        </Expander>
+
+        <Border Grid.Row="2" Height="1">
+            <ProgressBar IsIndeterminate="True"
+                         Height="1"
+                         CornerRadius="0"
+                         IsVisible="{Binding IsLoading}"
+                         HorizontalAlignment="Stretch"/>
+        </Border>
+
+        <TreeDataGrid Grid.Row="3"
+                      x:Name="WorkspaceTreeDataGrid"
+                      Source="{Binding WorkspacesSource}"
+                      CanUserSortColumns="True">
+            <Interaction.Behaviors>
+                <behav:TreeDataGridWorkspaceContextMenuBehavior/>
+            </Interaction.Behaviors>
+            <TreeDataGrid.Styles>
+                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                </Style>
+                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
+                </Style>
+            </TreeDataGrid.Styles>
+        </TreeDataGrid>
+        <u:Pagination Grid.Row="4"
+                      Margin="4"
+                      HorizontalAlignment="Right"
+                      PageSize="{Binding PageSize}"
+                      PageSizeOptions="25, 50, 100, 250"
+                      CurrentPage="{Binding CurrentPage}"
+                      ShowQuickJump="True"
+                      ShowPageSizeSelector="True"
+                      Theme="{DynamicResource TinyPagination}"
+                      Command="{Binding LoadPageCommand}"
+                      CommandParameter="{Binding $self.CurrentPage}"
+                      TotalCount="{Binding TotalCount}" />
+    </Grid>
 </UserControl>
 

@@ -283,6 +283,10 @@ public static partial class PerforceServiceExtensions
 
             return JsonSerializer.Deserialize<InfoRecord>(output, svc.SerializerOptions);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch
         {
             svc.Logger.Error("Unable to retrieve P4 server info. Please ensure you are logged into P4 and restart the application.");

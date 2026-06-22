@@ -378,6 +378,7 @@ public partial class WorkspacesToolViewModel : ToolViewModelBase
             return;
         }
 
+        string? previousWorkspace = _connectionManager.ActiveConnection?.Client;
         try
         {
             IsLoading = true;
@@ -389,25 +390,57 @@ public partial class WorkspacesToolViewModel : ToolViewModelBase
                 return;
             }
 
+            if (WorkspaceSwitchRequested != null)
+            {
+                await WorkspaceSwitchRequested.Invoke(targetWorkspace.Client);
+            }
+
             UpdateCurrentWorkspaceMarkers(targetWorkspace.Client);
             RefreshLocal();
 
             _logger.Information("Switched to workspace: {Workspace}", targetWorkspace.Client);
             await _notificationService.NotifySuccess($"Switched to workspace: {targetWorkspace.Client}", "Switch Workspace");
-
-            if (WorkspaceSwitchRequested != null)
-            {
-                await WorkspaceSwitchRequested.Invoke(targetWorkspace.Client);
-            }
+        }
+        catch (OperationCanceledException)
+        {
+            await RestorePreviousWorkspaceAsync(previousWorkspace);
+            UpdateCurrentWorkspaceMarkers(previousWorkspace ?? _perforceService.Client ?? string.Empty);
+            RefreshLocal();
+            _logger.Information("Workspace switch to {Workspace} was cancelled", targetWorkspace.Client);
+            await _notificationService.NotifyInfo("Workspace switch cancelled.", "Switch Workspace");
         }
         catch (Exception ex)
         {
+            await RestorePreviousWorkspaceAsync(previousWorkspace);
+            UpdateCurrentWorkspaceMarkers(previousWorkspace ?? _perforceService.Client ?? string.Empty);
+            RefreshLocal();
             _logger.Error(ex, "Failed to switch to workspace {Workspace}", targetWorkspace.Client);
             await _notificationService.NotifyError(ex, "Failed to switch workspace");
         }
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    private async Task RestorePreviousWorkspaceAsync(string? previousWorkspace)
+    {
+        if (string.IsNullOrWhiteSpace(previousWorkspace)
+            || string.Equals(_connectionManager.ActiveConnection?.Client, previousWorkspace, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            await _connectionManager.SwitchWorkspaceAsync(previousWorkspace);
+        }
+        catch (Exception rollbackEx)
+        {
+            _logger.Warning(
+                rollbackEx,
+                "Failed to restore workspace {Workspace} after unsuccessful switch",
+                previousWorkspace);
         }
     }
 

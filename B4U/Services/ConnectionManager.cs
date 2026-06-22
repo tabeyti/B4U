@@ -204,6 +204,9 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
             return false;
         }
 
+        string previousClient = ActiveConnection.Client;
+        string? previousServiceClient = _perforceService.Client;
+
         try
         {
             if (string.Equals(ActiveConnection.Client, workspaceName, StringComparison.OrdinalIgnoreCase))
@@ -221,6 +224,18 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
 
             _logger.Information("Switched active workspace to {Workspace}", workspaceName);
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            _perforceService.Client = previousServiceClient;
+            ActiveConnection.Client = previousClient;
+            UpdateActiveConnectionFlags();
+            SaveConnectionsToSettings();
+            _logger.Information(
+                "Cancelled workspace switch to {Workspace}; restored active workspace to {PreviousWorkspace}",
+                workspaceName,
+                previousClient);
+            throw;
         }
         catch (Exception ex)
         {
@@ -288,6 +303,10 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
             {
                 _appState.UserInfo = infoRecord;
             }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
