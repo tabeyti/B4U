@@ -225,7 +225,7 @@
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                   VerticalAlignment="Stretch"
                                   VerticalScrollBarVisibility="Auto">
-                        <md:MarkdownRenderer x:Name="DescriptionPreview" CodeBlockColorTheme="Abbys" VerticalAlignment="Stretch"/>
+                        <md:MarkdownRenderer x:Name="DescriptionPreview" VerticalAlignment="Stretch"/>
                     </ScrollViewer>
                 </Border>
                 <!-- Edit mode: AvaloniaEdit (raw text) -->
@@ -264,7 +264,7 @@
                         </MultiBinding>
                     </Border.IsVisible>
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                        <md:MarkdownRenderer x:Name="EditPreview" CodeBlockColorTheme="Abbys" />
+                        <md:MarkdownRenderer x:Name="EditPreview" />
                     </ScrollViewer>      
 				</Border>
             </Grid>

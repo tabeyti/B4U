@@ -237,6 +237,14 @@ These files are the **abstraction boundary** — they are the *only* places `Sem
 
 ---
 
+## Markdown Renderer Theme Bridge
+
+`LiveMarkdown.Avalonia` uses package-owned resource keys such as `ForegroundColor`, `CardBackgroundColor`, and `SecondaryCardBackgroundColor` rather than B4U's `AppBrush.*` brush aliases. B4U overrides those package keys centrally in `B4U/Styles/Controls/Markdown.axaml`, loaded after `LiveMarkdown.Avalonia/Styles.axaml`.
+
+The renderer's code-block syntax theme is selected by `B4U/Behaviors/MarkdownThemeBehavior.cs`, which applies `LightPlus` for light/desert themes and `DarkPlus` for dark/aquatic/dusk/night sky themes. Feature views should not set `CodeBlockColorTheme` directly unless they have a specific local requirement.
+
+---
+
 ## Agent Rules (Critical)
 
 These rules must be enforced in `AGENTS.md` to prevent agents from re-introducing raw Semi/mdi references:

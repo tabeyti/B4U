@@ -20,6 +20,8 @@ namespace B4U.Controls;
 public class EtherealBackground : Control
 {
     private const string RibbonBackgroundColorKey = "AppBrush.Surface.AppPrimary";
+    private const string RibbonPalette0ColorKey = "AppBrush.Surface.AppPrimary.Palette0";
+    private const string RibbonPalette4ColorKey = "AppBrush.Surface.AppPrimary.Palette4";
 
     private readonly Stopwatch _clock = new();
     private readonly DispatcherTimer _timer;
@@ -49,11 +51,24 @@ public class EtherealBackground : Control
         (float)TopBarAnimationSettings.DefaultEtherealTintGreen,
         (float)TopBarAnimationSettings.DefaultEtherealTintBlue
     ];
+    private float[] _tintWeights =
+    [
+        (float)TopBarAnimationSettings.DefaultEtherealTintRed,
+        (float)TopBarAnimationSettings.DefaultEtherealTintGreen,
+        (float)TopBarAnimationSettings.DefaultEtherealTintBlue
+    ];
+    private float[] _themeTint = [178f / 255f, 106f / 255f, 232f / 255f];
+    private float[] _smokeColor = [72f / 255f, 40f / 255f, 112f / 255f];
     private float[] _backgroundColor = [22f / 255f, 22f / 255f, 26f / 255f];
+    private float _smokeMix;
+    private float _smokeStrength = 0.65f;
 
     private const string Sksl = @"uniform vec2 u_resolution;
 uniform float u_time;
 uniform vec3 u_background_color;
+uniform vec3 u_eth_smoke_color;
+uniform float u_eth_smoke_mix;
+uniform float u_eth_smoke_strength;
 uniform float u_eth_speed;
 uniform float u_eth_flow_speed;
 uniform float u_eth_brightness;
@@ -122,7 +137,13 @@ vec4 main(vec2 fragCoord) {
         u_eth_band_height * 0.5 + u_eth_band_softness,
         distFromCenter);
 
-    vec3 color = u_background_color + ethereal * bandMask;
+    vec3 additiveColor = u_background_color + ethereal * bandMask;
+    float smokeDensity = max(max(ethereal.r, ethereal.g), ethereal.b) * bandMask;
+    vec3 smokeColor = mix(
+        u_background_color,
+        u_eth_smoke_color,
+        clamp(smokeDensity * u_eth_smoke_strength, 0.0, 1.0));
+    vec3 color = mix(additiveColor, smokeColor, u_eth_smoke_mix);
     return vec4(color, 1.0);
 }";
 
@@ -173,6 +194,9 @@ vec4 main(vec2 fragCoord) {
             _effect,
             (float)_clock.Elapsed.TotalSeconds,
             _backgroundColor,
+            _smokeColor,
+            _smokeMix,
+            _smokeStrength,
             _speed,
             _flowSpeed,
             _brightness,
@@ -228,12 +252,13 @@ vec4 main(vec2 fragCoord) {
         _bandHeight = (float)Math.Clamp(settings.EtherealBandHeight, TopBarAnimationSettings.MinEtherealBandHeight, TopBarAnimationSettings.MaxEtherealBandHeight);
         _bandSoftness = (float)Math.Clamp(settings.EtherealBandSoftness, TopBarAnimationSettings.MinEtherealBandSoftness, TopBarAnimationSettings.MaxEtherealBandSoftness);
         _lightCenterX = (float)Math.Clamp(settings.EtherealLightCenterX, TopBarAnimationSettings.MinEtherealLightCenterX, TopBarAnimationSettings.MaxEtherealLightCenterX);
-        _colorTint =
+        _tintWeights =
         [
             (float)Math.Clamp(settings.EtherealTintRed, TopBarAnimationSettings.MinEtherealTintRed, TopBarAnimationSettings.MaxEtherealTintRed),
             (float)Math.Clamp(settings.EtherealTintGreen, TopBarAnimationSettings.MinEtherealTintGreen, TopBarAnimationSettings.MaxEtherealTintGreen),
             (float)Math.Clamp(settings.EtherealTintBlue, TopBarAnimationSettings.MinEtherealTintBlue, TopBarAnimationSettings.MaxEtherealTintBlue)
         ];
+        UpdateColorTint();
     }
 
     private void SubscribeToWindowActivity()
@@ -335,6 +360,15 @@ vec4 main(vec2 fragCoord) {
         _backgroundColor = ToUniform(ResolveRibbonColor(
             RibbonBackgroundColorKey,
             Color.FromArgb(255, 22, 22, 26)));
+        _smokeColor = ToUniform(ResolveRibbonColor(
+            RibbonPalette0ColorKey,
+            Color.FromArgb(255, 72, 40, 112)));
+        _themeTint = ToUniform(ResolveRibbonColor(
+            RibbonPalette4ColorKey,
+            Color.FromArgb(255, 178, 106, 232)));
+        _smokeMix = IsLightSmokeTheme(currentTheme) ? 1f : 0f;
+        _smokeStrength = Equals(currentTheme, Semi.Avalonia.SemiTheme.Desert) ? 0.55f : 0.65f;
+        UpdateColorTint();
     }
 
     private Color ResolveRibbonColor(string key, Color fallback)
@@ -367,12 +401,32 @@ vec4 main(vec2 fragCoord) {
         ];
     }
 
+    private void UpdateColorTint()
+    {
+        _colorTint =
+        [
+            _themeTint[0] * _tintWeights[0],
+            _themeTint[1] * _tintWeights[1],
+            _themeTint[2] * _tintWeights[2]
+        ];
+    }
+
+    private static bool IsLightSmokeTheme(ThemeVariant? theme)
+    {
+        return Equals(theme, ThemeVariant.Light)
+            || Equals(theme, ThemeVariant.Default)
+            || Equals(theme, Semi.Avalonia.SemiTheme.Desert);
+    }
+
     private sealed class EtherealOp : ICustomDrawOperation
     {
         private readonly Rect _rect;
         private readonly SKRuntimeEffect _effect;
         private readonly float _time;
         private readonly float[] _backgroundColor;
+        private readonly float[] _smokeColor;
+        private readonly float _smokeMix;
+        private readonly float _smokeStrength;
         private readonly float _speed;
         private readonly float _flowSpeed;
         private readonly float _brightness;
@@ -392,6 +446,9 @@ vec4 main(vec2 fragCoord) {
             SKRuntimeEffect effect,
             float time,
             float[] backgroundColor,
+            float[] smokeColor,
+            float smokeMix,
+            float smokeStrength,
             float speed,
             float flowSpeed,
             float brightness,
@@ -410,6 +467,9 @@ vec4 main(vec2 fragCoord) {
             _effect = effect;
             _time = time;
             _backgroundColor = backgroundColor;
+            _smokeColor = smokeColor;
+            _smokeMix = smokeMix;
+            _smokeStrength = smokeStrength;
             _speed = speed;
             _flowSpeed = flowSpeed;
             _brightness = brightness;
@@ -453,6 +513,9 @@ vec4 main(vec2 fragCoord) {
             uniforms["u_time"] = _time;
             uniforms["u_resolution"] = new[] { (float)_rect.Width, (float)_rect.Height };
             uniforms["u_background_color"] = _backgroundColor;
+            uniforms["u_eth_smoke_color"] = _smokeColor;
+            uniforms["u_eth_smoke_mix"] = _smokeMix;
+            uniforms["u_eth_smoke_strength"] = _smokeStrength;
             uniforms["u_eth_speed"] = _speed;
             uniforms["u_eth_flow_speed"] = _flowSpeed;
             uniforms["u_eth_brightness"] = _brightness;

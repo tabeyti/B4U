@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
 using AvaloniaEdit;
 using AvaloniaEdit.TextMate;
 using System;
@@ -48,8 +49,10 @@ public partial class CodeEditorSurface : UserControl
         PART_Editor.Options.RequireControlModifierForHyperlinkClick = true;
         PART_Editor.TextArea.RightClickMovesCaret = true;
         _textMateInstallation = PART_Editor.InstallTextMate(_registryOptions);
+        ApplyTextMateTheme();
         SyncEditorProperties();
         UpdateGrammar();
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
     }
 
     public TextEditor Editor => PART_Editor;
@@ -216,8 +219,12 @@ public partial class CodeEditorSurface : UserControl
         if (_textMateInstallation is null)
         {
             _textMateInstallation = PART_Editor.InstallTextMate(_registryOptions);
+            ApplyTextMateTheme();
             UpdateGrammar();
         }
+
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
 
         for (int i = 0; i < _decorationInstallers.Count; i++)
         {
@@ -227,6 +234,8 @@ public partial class CodeEditorSurface : UserControl
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+
         for (int i = 0; i < _decorationInstallers.Count; i++)
         {
             _decorationInstallers[i].Uninstall(PART_Editor);
@@ -236,6 +245,22 @@ public partial class CodeEditorSurface : UserControl
         _textMateInstallation = null;
         _resourceScope.Dispose();
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs args)
+    {
+        ApplyTextMateTheme();
+    }
+
+    private void ApplyTextMateTheme()
+    {
+        if (_textMateInstallation is null)
+        {
+            return;
+        }
+
+        ThemeName themeName = CodeEditorThemeResolver.ResolveTextMateTheme(ActualThemeVariant);
+        _textMateInstallation.SetTheme(_registryOptions.LoadTheme(themeName));
     }
 
     private void SyncEditorProperties()

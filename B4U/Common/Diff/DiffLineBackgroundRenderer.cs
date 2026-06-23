@@ -72,7 +72,7 @@ public sealed class DiffLineBackgroundRenderer : IBackgroundRenderer
             foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
             {
                 // Rects are in TextView coordinates already
-                drawingContext.FillRectangle(brush, new Rect(rect.X, rect.Y, rect.Width, rect.Height));
+                drawingContext.FillRectangle(brush, new Rect(rect.X, rect.Y - .5, rect.Width, rect.Height + .5));
             }
         }
     }

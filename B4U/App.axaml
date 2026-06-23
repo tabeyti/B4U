@@ -92,6 +92,7 @@
         <StyleInclude Source="avares://B4U/Styles/Controls/ColorPickerButton.axaml" />
         <StyleInclude Source="avares://B4U/Styles/CompactMode.axaml" />
         <StyleInclude Source="avares://LiveMarkdown.Avalonia/Styles.axaml"/>
+        <StyleInclude Source="avares://B4U/Styles/Controls/Markdown.axaml" />
 
         <Style Selector="DockControl">
             <Setter Property="(ControlRecyclingDataTemplate.ControlRecycling)" Value="{StaticResource ControlRecyclingKey}" />
