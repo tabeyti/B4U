@@ -81,6 +81,7 @@ This is the always-loaded agent guide for the B4U project. Keep this file small.
 - Avoid static state except truly immutable constants.
 - Prefer explicit types where clarity improves. Avoid `var` in public APIs.
 - All public APIs must be documented.
+- Commit messages must use `area: concise imperative description`, such as `pending: add changelist actions`.
 - When adding new implementations, preserve the old thing if possible to make rollback easier.
 - If unsure of something, ask for input.
 
