@@ -26,6 +26,7 @@ namespace B4U.ViewModels.Tools;
 public enum CommandLogMode
 {
     Perforce,
+    Groups,
     Swarm
 }
 
@@ -42,15 +43,17 @@ public partial class CommandLogViewModel : ToolViewModelBase
     private readonly ISwarmCommandLogService _swarmCommandLogService;
     private readonly IClipboardService _clipboardService;
     private readonly Subject<Unit> _filterRequested = new();
+    private readonly Subject<Unit> _groupFilterRequested = new();
     private readonly Subject<Unit> _swarmFilterRequested = new();
     private readonly IDisposable _filterSubscription;
+    private readonly IDisposable _groupFilterSubscription;
     private readonly IDisposable _swarmFilterSubscription;
     private readonly IDisposable _runningCommandsTimer;
 
     /// <summary>
     /// Available modes for the segmented toggle.
     /// </summary>
-    public IReadOnlyList<CommandLogMode> Modes { get; } = [CommandLogMode.Perforce, CommandLogMode.Swarm];
+    public IReadOnlyList<CommandLogMode> Modes { get; } = [CommandLogMode.Perforce, CommandLogMode.Groups, CommandLogMode.Swarm];
 
     /// <summary>
     /// Reusable SelectionList options for command log mode selection.
@@ -58,6 +61,7 @@ public partial class CommandLogViewModel : ToolViewModelBase
     public IReadOnlyList<SelectionListOption> ModeOptions { get; } =
     [
         new SelectionListOption("Perforce", CommandLogMode.Perforce, AppIconKeys.EntityServer),
+        new SelectionListOption("Groups", CommandLogMode.Groups, AppIconKeys.EntityGroup),
         new SelectionListOption("Swarm", CommandLogMode.Swarm, AppIconKeys.EntityWeb)
     ];
 
@@ -77,6 +81,21 @@ public partial class CommandLogViewModel : ToolViewModelBase
     /// Data source for Perforce grid rendering.
     /// </summary>
     public FlatTreeDataGridSource<CommandLogEntry> CommandSource { get; }
+
+    /// <summary>
+    /// Complete set of grouped Perforce command log entries.
+    /// </summary>
+    public ObservableCollection<CommandLogGroupRow> AllCommandGroups { get; } = [];
+
+    /// <summary>
+    /// Filtered grouped Perforce entries bound to the TreeDataGrid.
+    /// </summary>
+    public ObservableCollection<CommandLogGroupRow> VisibleCommandGroups { get; } = [];
+
+    /// <summary>
+    /// Data source for grouped Perforce grid rendering.
+    /// </summary>
+    public HierarchicalTreeDataGridSource<CommandLogGroupRow> GroupSource { get; }
 
     // ── Swarm ──
 
@@ -100,12 +119,14 @@ public partial class CommandLogViewModel : ToolViewModelBase
     [Reactive] private CommandLogMode _selectedMode = CommandLogMode.Perforce;
     [Reactive] private SelectionListOption? _selectedModeOption;
     [Reactive] private CommandLogEntry? _selectedEntry;
+    [Reactive] private CommandLogGroupRow? _selectedGroupEntry;
     [Reactive] private SwarmCommandLogEntry? _selectedSwarmEntry;
     [Reactive] private string _selectedDetailText = DefaultDetailsText;
     [Reactive] private string _textFilter = string.Empty;
     [Reactive] private string _resultTotals = "0 / 0";
     [Reactive] private bool _isDetailsPanelExpanded = false;
     [Reactive] private bool _isPerforceMode = true;
+    [Reactive] private bool _isGroupMode = false;
     [Reactive] private bool _isSwarmMode = false;
     [Reactive] private long _durationRefreshTick;
 
@@ -169,6 +190,59 @@ public partial class CommandLogViewModel : ToolViewModelBase
         CommandSource.RowSelection!.SingleSelect = false;
         CommandSource.RowSelection.SelectionChanged += OnSelectionChanged;
 
+        GroupSource = new HierarchicalTreeDataGridSource<CommandLogGroupRow>(VisibleCommandGroups)
+        {
+            Columns =
+            {
+                new HierarchicalExpanderColumn<CommandLogGroupRow>(
+                    new TextColumn<CommandLogGroupRow, string>(
+                        "Group / Command",
+                        x => x.CommandText,
+                        width: new GridLength(3.5, GridUnitType.Star)),
+                    x => x.Children,
+                    x => x.HasChildren,
+                    x => x.IsExpanded),
+                new TextColumn<CommandLogGroupRow, string>(
+                    "Time",
+                    x => x.TimeText,
+                    width: new GridLength(140),
+                    options: new TextColumnOptions<CommandLogGroupRow>
+                    {
+                        CompareAscending = (x, y) => (x?.StartedAtUtc ?? DateTime.MinValue).CompareTo(y?.StartedAtUtc ?? DateTime.MinValue),
+                        CompareDescending = (x, y) => (y?.StartedAtUtc ?? DateTime.MinValue).CompareTo(x?.StartedAtUtc ?? DateTime.MinValue)
+                    }),
+                new TemplateColumn<CommandLogGroupRow>(
+                    "Status",
+                    "GroupStatusCell",
+                    width: new GridLength(140),
+                    options: new TemplateColumnOptions<CommandLogGroupRow>
+                    {
+                        CompareAscending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(x?.Status, y?.Status),
+                        CompareDescending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(y?.Status, x?.Status)
+                    }),
+                new TemplateColumn<CommandLogGroupRow>(
+                    "Duration",
+                    "GroupDurationCell",
+                    width: new GridLength(110),
+                    options: new TemplateColumnOptions<CommandLogGroupRow>
+                    {
+                        CompareAscending = (x, y) => (x?.DurationMs ?? 0).CompareTo(y?.DurationMs ?? 0),
+                        CompareDescending = (x, y) => (y?.DurationMs ?? 0).CompareTo(x?.DurationMs ?? 0)
+                    }),
+                new TextColumn<CommandLogGroupRow, string>(
+                    "Commands",
+                    x => x.CountText,
+                    width: new GridLength(90)),
+                new TextColumn<CommandLogGroupRow, string>(
+                    "Connection",
+                    x => x.ConnectionKey,
+                    width: new GridLength(1.6, GridUnitType.Star))
+            }
+        };
+
+        GroupSource.RowSelection!.SingleSelect = false;
+        GroupSource.RowSelection.SelectionChanged += OnGroupSelectionChanged;
+
         // ── Swarm grid ──
         SwarmSource = new FlatTreeDataGridSource<SwarmCommandLogEntry>(VisibleSwarmEntries)
         {
@@ -228,10 +302,12 @@ public partial class CommandLogViewModel : ToolViewModelBase
             .Subscribe(mode =>
             {
                 IsPerforceMode = mode == CommandLogMode.Perforce;
+                IsGroupMode = mode == CommandLogMode.Groups;
                 IsSwarmMode = mode == CommandLogMode.Swarm;
                 SelectedDetailText = DefaultDetailsText;
                 SelectedModeOption = ResolveModeOption(mode);
                 if (IsPerforceMode) ApplyFilter();
+                else if (IsGroupMode) ApplyGroupFilter();
                 else ApplySwarmFilter();
             });
 
@@ -253,6 +329,7 @@ public partial class CommandLogViewModel : ToolViewModelBase
             .Subscribe(_ =>
             {
                 if (IsPerforceMode) ApplyFilter();
+                else if (IsGroupMode) ApplyGroupFilter();
                 else ApplySwarmFilter();
             });
 
@@ -260,6 +337,11 @@ public partial class CommandLogViewModel : ToolViewModelBase
             .Throttle(TimeSpan.FromMilliseconds(100))
             .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => { if (IsPerforceMode) ApplyFilter(); else UpdateResultTotals(); });
+
+        _groupFilterSubscription = _groupFilterRequested
+            .Throttle(TimeSpan.FromMilliseconds(100))
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .Subscribe(_ => { if (IsGroupMode) ApplyGroupFilter(); else UpdateResultTotals(); });
 
         _swarmFilterSubscription = _swarmFilterRequested
             .Throttle(TimeSpan.FromMilliseconds(100))
@@ -273,6 +355,8 @@ public partial class CommandLogViewModel : ToolViewModelBase
         }
 
         ApplyFilter();
+        RebuildCommandGroups();
+        ApplyGroupFilter();
 
         // ── Load Swarm snapshot ──
         foreach (SwarmCommandLogEntry entry in _swarmCommandLogService.GetEntriesSnapshot())
@@ -316,6 +400,17 @@ public partial class CommandLogViewModel : ToolViewModelBase
                 }
             }
         }
+        else if (IsGroupMode)
+        {
+            for (int i = 0; i < VisibleCommandGroups.Count; i++)
+            {
+                if (VisibleCommandGroups[i].IsRunning)
+                {
+                    hasRunningEntries = true;
+                    break;
+                }
+            }
+        }
         else
         {
             for (int i = 0; i < VisibleSwarmEntries.Count; i++)
@@ -340,6 +435,10 @@ public partial class CommandLogViewModel : ToolViewModelBase
         {
             ResultTotals = $"{VisibleEntries.Count} / {AllEntries.Count}";
         }
+        else if (IsGroupMode)
+        {
+            ResultTotals = $"{VisibleCommandGroups.Count} / {AllCommandGroups.Count}";
+        }
         else
         {
             ResultTotals = $"{VisibleSwarmEntries.Count} / {AllSwarmEntries.Count}";
@@ -353,6 +452,11 @@ public partial class CommandLogViewModel : ToolViewModelBase
         {
             _commandLogService.Clear();
             _logger.Debug("Cleared Perforce command log entries");
+        }
+        else if (IsGroupMode)
+        {
+            _commandLogService.Clear();
+            _logger.Debug("Cleared grouped Perforce command log entries");
         }
         else
         {
@@ -388,10 +492,38 @@ public partial class CommandLogViewModel : ToolViewModelBase
     }
 
     [ReactiveCommand]
+    private void CancelGroupRow(CommandLogGroupRow commandRow)
+    {
+        if (commandRow.Command is not { Status: "Running", IsCancellable: true } entry)
+        {
+            _logger.Debug("Cancel requested but no cancellable grouped command row is selected");
+            return;
+        }
+
+        bool cancelled = _commandLogService.RequestCancellation(entry.Id);
+        _logger.Debug("Cancel request for grouped command {CommandId}: {Result}", entry.Id, cancelled ? "accepted" : "rejected");
+    }
+
+    [ReactiveCommand]
+    private void CancelSelectedGroupCommand()
+    {
+        if (SelectedGroupEntry?.Command is not { Status: "Running", IsCancellable: true } entry)
+        {
+            _logger.Debug("Cancel requested but no cancellable grouped command row is selected");
+            return;
+        }
+
+        bool cancelled = _commandLogService.RequestCancellation(entry.Id);
+        _logger.Debug("Cancel request for grouped command {CommandId}: {Result}", entry.Id, cancelled ? "accepted" : "rejected");
+    }
+
+    [ReactiveCommand]
     private async Task CopySelectedCommandText()
     {
         if (IsPerforceMode)
             await CopySelectedValuesAsync(x => x.CommandText, "command text");
+        else if (IsGroupMode)
+            await CopySelectedGroupValuesAsync(BuildGroupCommandText, "group commands");
         else
             await CopySelectedSwarmValuesAsync(x => x.RequestUrl, "request URL");
     }
@@ -401,6 +533,8 @@ public partial class CommandLogViewModel : ToolViewModelBase
     {
         if (IsPerforceMode)
             await CopySelectedValuesAsync(x => x.ConnectionKey, "connection");
+        else if (IsGroupMode)
+            await CopySelectedGroupValuesAsync(x => x.ConnectionKey, "connection");
         else
             await CopySelectedSwarmValuesAsync(x => x.ServerUrl, "server");
     }
@@ -410,6 +544,8 @@ public partial class CommandLogViewModel : ToolViewModelBase
     {
         if (IsPerforceMode)
             await CopySelectedValuesAsync(x => x.DurationMs.MillisToString(), "duration");
+        else if (IsGroupMode)
+            await CopySelectedGroupValuesAsync(x => x.DurationMs.MillisToString(), "duration");
         else
             await CopySelectedSwarmValuesAsync(x => x.DurationMs.MillisToString(), "duration");
     }
@@ -429,7 +565,9 @@ public partial class CommandLogViewModel : ToolViewModelBase
         Dispatcher.UIThread.Post(() =>
         {
             InsertEntryDescending(AllEntries, entry);
+            RebuildCommandGroups();
             _filterRequested.OnNext(Unit.Default);
+            _groupFilterRequested.OnNext(Unit.Default);
         });
     }
 
@@ -444,6 +582,7 @@ public partial class CommandLogViewModel : ToolViewModelBase
             }
 
             InsertEntryDescending(AllEntries, entry);
+            RebuildCommandGroups();
 
             if (SelectedEntry?.Id == entry.Id)
             {
@@ -452,6 +591,7 @@ public partial class CommandLogViewModel : ToolViewModelBase
             }
 
             _filterRequested.OnNext(Unit.Default);
+            _groupFilterRequested.OnNext(Unit.Default);
         });
     }
 
@@ -461,8 +601,11 @@ public partial class CommandLogViewModel : ToolViewModelBase
         {
             AllEntries.Clear();
             VisibleEntries.Clear();
+            AllCommandGroups.Clear();
+            VisibleCommandGroups.Clear();
             SelectedEntry = null;
-            if (IsPerforceMode) SelectedDetailText = DefaultDetailsText;
+            SelectedGroupEntry = null;
+            if (IsPerforceMode || IsGroupMode) SelectedDetailText = DefaultDetailsText;
             UpdateResultTotals();
         });
     }
@@ -552,6 +695,25 @@ public partial class CommandLogViewModel : ToolViewModelBase
         UpdateResultTotals();
     }
 
+    private void ApplyGroupFilter()
+    {
+        string filter = TextFilter?.Trim() ?? string.Empty;
+        bool hasFilter = !string.IsNullOrWhiteSpace(filter);
+
+        VisibleCommandGroups.Clear();
+        foreach (CommandLogGroupRow entry in AllCommandGroups)
+        {
+            if (hasFilter && !PassesGroupFilter(entry, filter))
+            {
+                continue;
+            }
+
+            VisibleCommandGroups.Add(entry);
+        }
+
+        UpdateResultTotals();
+    }
+
     private static bool PassesFilter(CommandLogEntry entry, string filter)
     {
         return entry.CommandText.Contains(filter, StringComparison.OrdinalIgnoreCase)
@@ -567,6 +729,27 @@ public partial class CommandLogViewModel : ToolViewModelBase
             || entry.RequestPath.Contains(filter, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool PassesGroupFilter(CommandLogGroupRow entry, string filter)
+    {
+        if (entry.CommandText.Contains(filter, StringComparison.OrdinalIgnoreCase)
+            || entry.Status.Contains(filter, StringComparison.OrdinalIgnoreCase)
+            || entry.ConnectionKey.Contains(filter, StringComparison.OrdinalIgnoreCase)
+            || (entry.Group?.Id.Contains(filter, StringComparison.OrdinalIgnoreCase) ?? false))
+        {
+            return true;
+        }
+
+        foreach (CommandLogGroupRow child in entry.Children)
+        {
+            if (PassesGroupFilter(child, filter))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // ── Selection ──
 
     private void OnSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<CommandLogEntry> args)
@@ -579,6 +762,12 @@ public partial class CommandLogViewModel : ToolViewModelBase
     {
         SelectedSwarmEntry = SwarmSource.RowSelection?.SelectedItem;
         SelectedDetailText = SelectedSwarmEntry?.DetailText ?? DefaultDetailsText;
+    }
+
+    private void OnGroupSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<CommandLogGroupRow> args)
+    {
+        SelectedGroupEntry = GroupSource.RowSelection?.SelectedItem;
+        SelectedDetailText = SelectedGroupEntry?.DetailText ?? DefaultDetailsText;
     }
 
     // ── Helpers ──
@@ -609,7 +798,150 @@ public partial class CommandLogViewModel : ToolViewModelBase
         return -1;
     }
 
+    private void RebuildCommandGroups()
+    {
+        CommandLogGroupRow? selectedGroup = SelectedGroupEntry;
+        AllCommandGroups.Clear();
+
+        var grouped = new Dictionary<string, List<CommandLogEntry>>(StringComparer.Ordinal);
+        foreach (CommandLogEntry entry in AllEntries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.CommandGroupId))
+            {
+                continue;
+            }
+
+            if (!grouped.TryGetValue(entry.CommandGroupId, out List<CommandLogEntry>? commands))
+            {
+                commands = [];
+                grouped.Add(entry.CommandGroupId, commands);
+            }
+
+            commands.Add(entry);
+        }
+
+        foreach (KeyValuePair<string, List<CommandLogEntry>> pair in grouped)
+        {
+            CommandLogGroupRow group = BuildGroupRow(pair.Key, pair.Value);
+            InsertGroupEntryDescending(AllCommandGroups, group);
+
+            if (selectedGroup?.Group?.Id == group.Group?.Id)
+            {
+                SelectedGroupEntry = group;
+                SelectedDetailText = group.DetailText;
+            }
+        }
+    }
+
+    private static CommandLogGroupRow BuildGroupRow(string groupId, List<CommandLogEntry> commands)
+    {
+        commands.Sort((x, y) => x.StartedAtUtc.CompareTo(y.StartedAtUtc));
+        DateTime startedAtUtc = commands[0].StartedAtUtc;
+        DateTime completedAtUtc = startedAtUtc;
+        int runningCount = 0;
+        bool hasError = false;
+        bool hasWarning = false;
+        bool hasCancelled = false;
+
+        foreach (CommandLogEntry command in commands)
+        {
+            if (command.IsRunning)
+            {
+                runningCount++;
+            }
+            else
+            {
+                DateTime commandCompletedAtUtc = command.StartedAtUtc.AddMilliseconds(command.DurationMs);
+                if (commandCompletedAtUtc > completedAtUtc)
+                {
+                    completedAtUtc = commandCompletedAtUtc;
+                }
+            }
+
+            hasError |= string.Equals(command.Status, "Error", StringComparison.OrdinalIgnoreCase);
+            hasWarning |= string.Equals(command.Status, "Warning", StringComparison.OrdinalIgnoreCase);
+            hasCancelled |= string.Equals(command.Status, "Cancelled", StringComparison.OrdinalIgnoreCase);
+        }
+
+        string status = runningCount > 0
+            ? "Running"
+            : hasError
+                ? "Error"
+                : hasWarning
+                    ? "Warning"
+                    : hasCancelled
+                        ? "Cancelled"
+                        : "Success";
+
+        var childRows = new List<CommandLogGroupRow>(commands.Count);
+        foreach (CommandLogEntry command in commands)
+        {
+            childRows.Add(new CommandLogGroupRow { Command = command });
+        }
+
+        var group = new CommandLogGroupEntry
+        {
+            Id = groupId,
+            StartedAtUtc = startedAtUtc,
+            Name = ResolveGroupName(groupId, commands),
+            Status = status,
+            ConnectionKey = ResolveGroupConnection(commands),
+            CommandCount = commands.Count,
+            RunningCount = runningCount,
+            DurationMs = runningCount > 0 ? 0 : Math.Max(0, (long)(completedAtUtc - startedAtUtc).TotalMilliseconds),
+            Commands = commands.ToArray()
+        };
+
+        return new CommandLogGroupRow
+        {
+            Group = group,
+            Children = childRows,
+            IsExpanded = true
+        };
+    }
+
+    private static string ResolveGroupName(string groupId, IReadOnlyList<CommandLogEntry> commands)
+    {
+        foreach (CommandLogEntry command in commands)
+        {
+            if (!string.IsNullOrWhiteSpace(command.CommandGroupName))
+            {
+                return command.CommandGroupName;
+            }
+        }
+
+        int slashIndex = groupId.LastIndexOf('/');
+        return slashIndex >= 0 && slashIndex + 1 < groupId.Length
+            ? groupId[(slashIndex + 1)..]
+            : groupId;
+    }
+
+    private static string ResolveGroupConnection(IReadOnlyList<CommandLogEntry> commands)
+    {
+        string connection = commands[0].ConnectionKey;
+        for (int i = 1; i < commands.Count; i++)
+        {
+            if (!string.Equals(connection, commands[i].ConnectionKey, StringComparison.Ordinal))
+            {
+                return "Multiple";
+            }
+        }
+
+        return connection;
+    }
+
     private static void InsertEntryDescending(ObservableCollection<CommandLogEntry> entries, CommandLogEntry entry)
+    {
+        int index = 0;
+        while (index < entries.Count && entries[index].StartedAtUtc > entry.StartedAtUtc)
+        {
+            index++;
+        }
+
+        entries.Insert(index, entry);
+    }
+
+    private static void InsertGroupEntryDescending(ObservableCollection<CommandLogGroupRow> entries, CommandLogGroupRow entry)
     {
         int index = 0;
         while (index < entries.Count && entries[index].StartedAtUtc > entry.StartedAtUtc)
@@ -707,6 +1039,74 @@ public partial class CommandLogViewModel : ToolViewModelBase
 
     private SelectionListOption ResolveModeOption(CommandLogMode mode)
     {
-        return ModeOptions[mode == CommandLogMode.Perforce ? 0 : 1];
+        return mode switch
+        {
+            CommandLogMode.Perforce => ModeOptions[0],
+            CommandLogMode.Groups => ModeOptions[1],
+            _ => ModeOptions[2]
+        };
+    }
+
+    private async Task CopySelectedGroupValuesAsync(Func<CommandLogGroupRow, string> valueSelector, string valueName)
+    {
+        var selectedItems = GroupSource.RowSelection?.SelectedItems;
+        if (selectedItems == null || selectedItems.Count == 0)
+        {
+            _logger.Debug("Copy {ValueName} requested but no command group rows are selected", valueName);
+            return;
+        }
+
+        var values = new System.Text.StringBuilder();
+        foreach (var entry in selectedItems)
+        {
+            if (entry == null) continue;
+            string value = valueSelector(entry);
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                if (values.Length > 0)
+                {
+                    values.AppendLine();
+                }
+                values.Append(value);
+            }
+        }
+
+        if (values.Length == 0)
+        {
+            _logger.Debug("Copy {ValueName} requested but selected command group values are empty", valueName);
+            return;
+        }
+
+        bool copied = await _clipboardService.SetTextAsync(values.ToString());
+        if (!copied)
+        {
+            _logger.Warning("Copy {ValueName} requested but clipboard write failed", valueName);
+        }
+    }
+
+    private static string BuildGroupCommandText(CommandLogGroupRow row)
+    {
+        if (row.Command is not null)
+        {
+            return row.Command.CommandText;
+        }
+
+        var builder = new System.Text.StringBuilder();
+        foreach (CommandLogGroupRow child in row.Children)
+        {
+            if (child.Command is null)
+            {
+                continue;
+            }
+
+            if (builder.Length > 0)
+            {
+                builder.AppendLine();
+            }
+
+            builder.Append(child.Command.CommandText);
+        }
+
+        return builder.ToString();
     }
 }

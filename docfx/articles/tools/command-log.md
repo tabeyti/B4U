@@ -12,14 +12,15 @@ Command Log shows Perforce and Swarm commands executed by B4U, including status,
 
 - Open `Command Log` from the right-hand tool sidebar.
 - Use the footer running-command indicator to jump directly into the tool.
-- Switch between Perforce and Swarm command sources in the tool.
+- Switch between Perforce, grouped Perforce actions, and Swarm command sources in the tool.
 
 ## What You See
 
 | Area | Purpose |
 |------|---------|
-| Source selector | Switch between Perforce and Swarm command streams |
+| Source selector | Switch between Perforce, command-group, and Swarm command streams |
 | Command list | Command, status, duration, connection, and timestamp |
+| Command groups | User-action grouped Perforce commands, such as workspace refresh traffic |
 | Filter controls | Narrow results by command text and status |
 | Details panel | Full output, errors, and warning details for selected entries |
 
@@ -37,6 +38,12 @@ Command Log shows Perforce and Swarm commands executed by B4U, including status,
 2. Watch for new entries in Command Log.
 3. Verify command shape, status, and duration.
 
+### Inspect A Grouped Action
+
+1. Switch to the `Groups` source.
+2. Select the user action, such as `Refresh Workspace`.
+3. Review the grouped command list in the details panel.
+
 ### Capture Diagnostic Details
 
 1. Select one or more relevant entries.
@@ -49,6 +56,7 @@ Command Log shows Perforce and Swarm commands executed by B4U, including status,
 |-------|--------|------------|
 | Basic log output | Dedicated command log tool | Richer filtering and detail inspection |
 | Mostly Perforce-focused visibility | Perforce and Swarm streams | Better mixed-workflow diagnostics |
+| Command groups in P4V logs | Groups source for tagged B4U Perforce actions | Keeps grouped action diagnostics separate from the flat command stream |
 | Minimal selection actions | Multi-select and copy helpers | Easier evidence collection |
 
 ## Tips

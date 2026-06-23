@@ -29,6 +29,8 @@ internal sealed record PerforceCommandRequest
     public required string Command { get; init; }
     public IReadOnlyList<string> Args { get; init; } = [];
     public required PerforceConnectionSettings Connection { get; init; }
+    public string CommandGroupId { get; set; } = string.Empty;
+    public string CommandGroupName { get; set; } = string.Empty;
     public required PerforceCommandTransport Transport { get; init; }
     public PerforceCommandOutputMode OutputMode { get; init; } = PerforceCommandOutputMode.TaggedJson;
     public PerforceCommandProgressMode ProgressMode { get; init; } = PerforceCommandProgressMode.None;

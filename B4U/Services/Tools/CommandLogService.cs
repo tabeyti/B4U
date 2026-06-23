@@ -90,6 +90,8 @@ public sealed class CommandLogService : ICommandLogService
             Status = "Running",
             DurationMs = 0,
             ConnectionKey = telemetry.ConnectionKey,
+            CommandGroupId = telemetry.CommandGroupId,
+            CommandGroupName = telemetry.CommandGroupName,
             CommandText = telemetry.CommandText,
             HasDetail = true,
             DetailText = BuildRunningDetail(telemetry),
@@ -134,6 +136,8 @@ public sealed class CommandLogService : ICommandLogService
             Status = status,
             DurationMs = telemetry.DurationMs,
             ConnectionKey = telemetry.ConnectionKey,
+            CommandGroupId = telemetry.CommandGroupId,
+            CommandGroupName = telemetry.CommandGroupName,
             CommandText = telemetry.CommandText,
             HasDetail = !string.IsNullOrWhiteSpace(detail),
             DetailText = detail
@@ -195,6 +199,7 @@ public sealed class CommandLogService : ICommandLogService
         builder.AppendLine("Status: Running");
         builder.AppendLine("Duration: Running...");
         builder.AppendLine($"Connection: {telemetry.ConnectionKey}");
+        AppendCommandGroup(builder, telemetry.CommandGroupId, telemetry.CommandGroupName);
         builder.AppendLine($"Transport: {telemetry.Transport}");
         return builder.ToString();
     }
@@ -232,6 +237,7 @@ public sealed class CommandLogService : ICommandLogService
         builder.AppendLine($"Status: {status}");
         builder.AppendLine($"Duration: {telemetry.DurationMs} ms");
         builder.AppendLine($"Connection: {telemetry.ConnectionKey}");
+        AppendCommandGroup(builder, telemetry.CommandGroupId, telemetry.CommandGroupName);
         builder.AppendLine($"Transport: {telemetry.Transport}");
 
         if (telemetry.ExitCode.HasValue)
@@ -270,5 +276,15 @@ public sealed class CommandLogService : ICommandLogService
         }
 
         return $"{detail[..MaxDetailChars]}\n... [detail truncated]";
+    }
+
+    private static void AppendCommandGroup(StringBuilder builder, string groupId, string groupName)
+    {
+        if (string.IsNullOrWhiteSpace(groupId))
+        {
+            return;
+        }
+
+        builder.AppendLine($"CommandGroup: {groupName} ({groupId})");
     }
 }

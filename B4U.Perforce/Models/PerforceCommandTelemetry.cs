@@ -23,6 +23,8 @@ public sealed record PerforceCommandStartedTelemetry
     public DateTime StartedAtUtc { get; init; } = DateTime.UtcNow;
     public string CommandText { get; init; } = string.Empty;
     public string ConnectionKey { get; init; } = string.Empty;
+    public string CommandGroupId { get; init; } = string.Empty;
+    public string CommandGroupName { get; init; } = string.Empty;
     public PerforceCommandTransport Transport { get; init; }
     public bool IsCancellable { get; init; }
 }
@@ -37,6 +39,8 @@ public sealed record PerforceCommandTelemetry
     public long DurationMs { get; init; }
     public string CommandText { get; init; } = string.Empty;
     public string ConnectionKey { get; init; } = string.Empty;
+    public string CommandGroupId { get; init; } = string.Empty;
+    public string CommandGroupName { get; init; } = string.Empty;
     public PerforceCommandTransport Transport { get; init; }
     public bool Success { get; init; }
     public bool WasCancelled { get; init; }

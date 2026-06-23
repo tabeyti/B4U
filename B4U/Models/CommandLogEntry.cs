@@ -12,6 +12,8 @@ public sealed record CommandLogEntry
     public string Status { get; init; } = "Success";
     public long DurationMs { get; init; }
     public string ConnectionKey { get; init; } = string.Empty;
+    public string CommandGroupId { get; init; } = string.Empty;
+    public string CommandGroupName { get; init; } = string.Empty;
     public string CommandText { get; init; } = string.Empty;
     public bool HasDetail { get; init; }
     public string DetailText { get; init; } = string.Empty;

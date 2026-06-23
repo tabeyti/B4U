@@ -155,6 +155,98 @@
             </TreeDataGrid.Styles>
         </TreeDataGrid>
 
+        <!-- Perforce command groups grid -->
+        <TreeDataGrid Grid.Row="2"
+                      x:Name="CommandGroupTreeDataGrid"
+                      Source="{Binding GroupSource}"
+                      CanUserSortColumns="True"
+                      IsVisible="{Binding IsGroupMode}">
+            <TreeDataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Cancel command"
+                              Command="{Binding CancelSelectedGroupCommandCommand}"
+                              IsVisible="{Binding SelectedGroupEntry.IsCancellable, FallbackValue=False}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="{DynamicResource AppIcon.Status.Error}"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator IsVisible="{Binding SelectedGroupEntry.IsCancellable, FallbackValue=False}"/>
+                    <MenuItem Header="Copy commands"
+                              Command="{Binding CopySelectedCommandTextCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="{DynamicResource AppIcon.Tool.CommandLog}"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Copy connection"
+                              Command="{Binding CopySelectedConnectionCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Server}"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Copy duration"
+                              Command="{Binding CopySelectedDurationCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Timer}"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="Clear log"
+                              Command="{Binding ClearEntriesCommand}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Clear}"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </ContextMenu>
+            </TreeDataGrid.ContextMenu>
+            <TreeDataGrid.Resources>
+                <DataTemplate x:Key="GroupStatusCell" x:DataType="model:CommandLogGroupRow">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="6"
+                                Margin="4,0"
+                                VerticalAlignment="Center">
+                        <i:Icon Value="{Binding Status, Converter={StaticResource CommandStatusIconConverter}}"
+                                FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Foreground="{Binding Status, Converter={StaticResource CommandStatusBrushConverter}}"
+                                VerticalAlignment="Center"/>
+                        <Button Classes="Small"
+                                Theme="{DynamicResource BorderlessButton}"
+                                ToolTip.Tip="Cancel this command"
+                                Command="{ReflectionBinding DataContext.CancelGroupRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                IsVisible="{Binding IsCancellable}"
+                                Padding="2"
+                                VerticalAlignment="Center">
+                            <i:Icon Value="{DynamicResource AppIcon.Status.Error}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                    Foreground="{DynamicResource AppBrush.Danger}"/>
+                        </Button>
+                    </StackPanel>
+                </DataTemplate>
+                <DataTemplate x:Key="GroupDurationCell" x:DataType="model:CommandLogGroupRow">
+                    <TextBlock VerticalAlignment="Center"
+                               HorizontalAlignment="Right"
+                               Margin="4,0">
+                        <TextBlock.Text>
+                            <MultiBinding Converter="{x:Static conv:DurationWithRefreshConverter.Instance}">
+                                <Binding Path="CurrentElapsedMs" />
+                                <Binding Path="$parent[UserControl].((toolvm:CommandLogViewModel)DataContext).DurationRefreshTick" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </DataTemplate>
+            </TreeDataGrid.Resources>
+            <TreeDataGrid.Styles>
+                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                    <Setter Property="Background"
+                            Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                </Style>
+                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                    <Setter Property="Background"
+                            Value="{DynamicResource AppBrush.Fill.Subtle}"/>
+                </Style>
+            </TreeDataGrid.Styles>
+        </TreeDataGrid>
+
         <!-- Swarm grid -->
         <TreeDataGrid Grid.Row="2"
                       x:Name="SwarmTreeDataGrid"

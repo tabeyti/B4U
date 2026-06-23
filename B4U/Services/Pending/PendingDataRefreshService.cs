@@ -29,6 +29,7 @@ public sealed class PendingDataRefreshService : IPendingDataRefreshService
 
     public async Task<PendingRefreshWork> FetchPendingRefreshWorkAsync(string userToLoad, bool isViewingOtherUser, string selectedUser)
     {
+        using IDisposable commandGroup = _perforceService.BeginCommandGroup("Refresh Workspace");
         IReadOnlyList<ChangeRecord> changes = await FetchPendingChangesCoreAsync(userToLoad, isViewingOtherUser);
 
         List<string> changeIds = changes

@@ -6,8 +6,10 @@ using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using Serilog;
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 
 namespace B4U.Perforce;
 
@@ -32,6 +34,7 @@ public class PerforceService
     private readonly IPerforceCommandExecutor _nativeExecutor;
     private readonly IPerforceCommandExecutor _nativeAuthExecutor;
     private readonly IPerforceCommandExecutor _cliExecutor;
+    private readonly AsyncLocal<PerforceCommandGroupScope?> _currentCommandGroup = new();
 
     // Connection details - injected by caller
     public string? Port { get; set; }
@@ -155,6 +158,26 @@ public class PerforceService
     }
 
     /// <summary>
+    /// Begins a logical command group for all Perforce commands run in the current async flow.
+    /// </summary>
+    /// <param name="groupName">Readable user action name, such as <c>Refresh Workspace</c>.</param>
+    /// <param name="groupId">Optional stable group identifier. A unique identifier is generated when omitted.</param>
+    /// <returns>A disposable scope that restores the previous command group when disposed.</returns>
+    public IDisposable BeginCommandGroup(string groupName, string? groupId = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(groupName);
+
+        PerforceCommandGroupScope? previous = _currentCommandGroup.Value;
+        var scope = new PerforceCommandGroupScope(
+            this,
+            previous,
+            string.IsNullOrWhiteSpace(groupId) ? BuildCommandGroupId(groupName) : groupId,
+            groupName.Trim());
+        _currentCommandGroup.Value = scope;
+        return scope;
+    }
+
+    /// <summary>
     /// Runs a Perforce command using the active transport.
     /// Uses native execution when connection settings are present; otherwise falls back to CLI.
     /// </summary>
@@ -227,6 +250,7 @@ public class PerforceService
             UseJsonElementsPreview = true,
             IsCancellable = false
         };
+        ApplyCurrentCommandGroup(request);
 
         PerforceCommandResult result = await _nativeExecutor.ExecuteAsync(request).ConfigureAwait(false);
         return result.Records;
@@ -263,6 +287,7 @@ public class PerforceService
             MaxAuthRetries = MaxAuthRetries,
             AuthenticateAsync = BuildAuthenticateAsync(connection!)
         };
+        ApplyCurrentCommandGroup(request);
 
         PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
         if (!result.Success)
@@ -313,6 +338,7 @@ public class PerforceService
             MaxAuthRetries = MaxAuthRetries,
             AuthenticateAsync = BuildAuthenticateAsync(connection!)
         };
+        ApplyCurrentCommandGroup(request);
 
         PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
         if (!result.Success)
@@ -342,6 +368,7 @@ public class PerforceService
             MaxAuthRetries = MaxAuthRetries,
             AuthenticateAsync = BuildAuthenticateAsync(connection!)
         };
+        ApplyCurrentCommandGroup(request);
 
         try
         {
@@ -383,6 +410,7 @@ public class PerforceService
             MaxAuthRetries = MaxAuthRetries,
             AuthenticateAsync = BuildAuthenticateAsync(connection!)
         };
+        ApplyCurrentCommandGroup(request);
 
         try
         {
@@ -437,6 +465,7 @@ public class PerforceService
             InputProvider = inputProvider,
             IsCancellable = true
         };
+        ApplyCurrentCommandGroup(request);
 
         try
         {
@@ -489,6 +518,89 @@ public class PerforceService
         LoginRequestCallback is null
             ? null
             : async () => await LoginRequestCallback(connection.Port, connection.User, connection.Client).ConfigureAwait(false);
+
+    private void ApplyCurrentCommandGroup(PerforceCommandRequest request)
+    {
+        PerforceCommandGroupScope? scope = _currentCommandGroup.Value;
+        if (scope is null)
+        {
+            return;
+        }
+
+        request.CommandGroupId = scope.GroupId;
+        request.CommandGroupName = scope.GroupName;
+    }
+
+    private void RestoreCommandGroup(PerforceCommandGroupScope? previous)
+    {
+        _currentCommandGroup.Value = previous;
+    }
+
+    private static string BuildCommandGroupId(string groupName)
+    {
+        return $"{Guid.NewGuid():N}/{BuildCommandGroupSlug(groupName)}";
+    }
+
+    private static string BuildCommandGroupSlug(string groupName)
+    {
+        var builder = new StringBuilder(groupName.Length);
+        bool previousWasSeparator = false;
+        foreach (char value in groupName.Trim())
+        {
+            if (char.IsLetterOrDigit(value))
+            {
+                builder.Append(char.ToLowerInvariant(value));
+                previousWasSeparator = false;
+                continue;
+            }
+
+            if (!previousWasSeparator && builder.Length > 0)
+            {
+                builder.Append('-');
+                previousWasSeparator = true;
+            }
+        }
+
+        if (builder.Length > 0 && builder[^1] == '-')
+        {
+            builder.Length--;
+        }
+
+        return builder.Length == 0 ? "command-group" : builder.ToString();
+    }
+
+    private sealed class PerforceCommandGroupScope : IDisposable
+    {
+        private readonly PerforceService _owner;
+        private readonly PerforceCommandGroupScope? _previous;
+        private bool _disposed;
+
+        public PerforceCommandGroupScope(
+            PerforceService owner,
+            PerforceCommandGroupScope? previous,
+            string groupId,
+            string groupName)
+        {
+            _owner = owner;
+            _previous = previous;
+            GroupId = groupId;
+            GroupName = groupName;
+        }
+
+        public string GroupId { get; }
+        public string GroupName { get; }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _owner.RestoreCommandGroup(_previous);
+        }
+    }
 
     private void EmitCommandStarted(PerforceCommandStartedTelemetry telemetry)
     {
