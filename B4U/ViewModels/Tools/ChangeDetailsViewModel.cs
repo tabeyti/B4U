@@ -70,7 +70,11 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     [Reactive] private DescribeFile? _selectedFile;
 
     [Reactive] private bool _isDetailsSectionVisible = true;
+    [Reactive] private string _filesSectionRowHeight = "*";
+    [Reactive] private double _filesSectionMinHeight = 150;
+    [Reactive] private bool _showDetailsFilesSplitter = true;
     [Reactive] private bool _isLivePreview;
+    private const double CollapsedFilesHeaderMinHeight = 32;
 
     /// <summary>
     /// Gets a value indicating whether this document has a loaded changelist.
@@ -197,10 +201,18 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
             {
                 this.RaisePropertyChanged(nameof(HasLoadedChange));
                 this.RaisePropertyChanged(nameof(IsDetailsPanelVisible));
+                UpdateSectionLayout();
             });
 
         this.WhenAnyValue(x => x.IsDetailsSectionVisible)
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(IsDetailsPanelVisible)));
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(IsDetailsPanelVisible));
+                UpdateSectionLayout();
+            });
+
+        this.WhenAnyValue(x => x.IsContentVisible)
+            .Subscribe(_ => UpdateSectionLayout());
     }
 
     [ReactiveCommand]
@@ -243,6 +255,16 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
         }
 
         SwarmService.OpenChangeInBrowser(ChangeNumber);
+    }
+
+    private void UpdateSectionLayout()
+    {
+        bool detailsBodyVisible = IsDetailsPanelVisible;
+        bool filesBodyVisible = IsContentVisible;
+
+        FilesSectionRowHeight = filesBodyVisible ? "*" : "Auto";
+        FilesSectionMinHeight = filesBodyVisible ? 150 : CollapsedFilesHeaderMinHeight;
+        ShowDetailsFilesSplitter = detailsBodyVisible && filesBodyVisible;
     }
 
     private void OnFileSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<DescribeFile> e)

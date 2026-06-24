@@ -45,16 +45,20 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
     [Reactive] private double _detailsSectionMinHeight = 96;
     [Reactive] private bool _showShelvedGrid = true;
     [Reactive] private bool _showOpenedFilesGrid = true;
-    [Reactive] private int _openedFilesRowSpan = 1;
     [Reactive] private string _openedFilesSectionRowHeight = "*";
     [Reactive] private string _shelvedFilesSectionRowHeight = "*";
+    [Reactive] private string _filesSectionRowHeight = "*";
     [Reactive] private double _openedFilesSectionMinHeight = 150;
     [Reactive] private double _shelvedFilesSectionMinHeight = 150;
+    [Reactive] private double _filesSectionMinHeight = 300;
+    [Reactive] private bool _showDetailsFilesSplitter = true;
+    [Reactive] private bool _showFileSectionSplitter = true;
     [Reactive] private bool _isDetailsLoading;
 
     // Whether viewing another user's changes (affects UI visibility)
     [Reactive] private bool _isViewingOtherUser;
     private int _activeChangeLoadVersion;
+    private const double CollapsedFileSectionHeaderMinHeight = 32;
 
     /// <summary>
     /// Grid for opened files in the selected changelist.
@@ -156,7 +160,6 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         IsDescriptionEditMode = false;
         ShowDescriptionPanel = false;
         IsDetailsSectionVisible = true;
-        OpenedFilesRowSpan = 1;
         UpdateSectionLayout();
     }
 
@@ -178,7 +181,6 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         IsDetailsSectionVisible = true;
         ShowShelvedGrid = true;
         ShowOpenedFilesGrid = true;
-        OpenedFilesRowSpan = 1;
         IsViewingOtherUser = false;
         UpdateSectionLayout();
     }
@@ -193,9 +195,33 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         DetailsSectionMinHeight = detailsBodyVisible ? 96 : 0;
         OpenedFilesSectionRowHeight = openedBodyVisible ? "*" : "Auto";
         ShelvedFilesSectionRowHeight = shelvedBodyVisible ? "*" : "Auto";
+        FilesSectionRowHeight = openedBodyVisible || shelvedBodyVisible ? "*" : "Auto";
         OpenedFilesSectionMinHeight = openedBodyVisible ? 150 : 0;
         ShelvedFilesSectionMinHeight = shelvedBodyVisible ? 150 : 0;
-        OpenedFilesRowSpan = ShowShelvedGrid ? 1 : 3;
+        FilesSectionMinHeight = GetFileSectionMinHeight(openedBodyVisible, shelvedBodyVisible);
+        ShowDetailsFilesSplitter = detailsBodyVisible && (openedBodyVisible || shelvedBodyVisible);
+        ShowFileSectionSplitter = openedBodyVisible && shelvedBodyVisible;
+    }
+
+    private double GetFileSectionMinHeight(bool openedBodyVisible, bool shelvedBodyVisible)
+    {
+        double minHeight = 0;
+
+        if (ShowOpenedFilesGrid)
+        {
+            minHeight += openedBodyVisible
+                ? OpenedFilesSectionMinHeight
+                : CollapsedFileSectionHeaderMinHeight;
+        }
+
+        if (ShowShelvedGrid)
+        {
+            minHeight += shelvedBodyVisible
+                ? ShelvedFilesSectionMinHeight
+                : CollapsedFileSectionHeaderMinHeight;
+        }
+
+        return minHeight;
     }
 
     /// <summary>
@@ -470,15 +496,19 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
     /// Shows the selected change's author in the Users tool.
     /// </summary>
     [ReactiveCommand]
-    public async Task ShowCreatedByInUsers()
+    public async Task ShowCreatedByInUsers(string? userName)
     {
-        if (SelectedChange == null || string.IsNullOrWhiteSpace(SelectedChange.Author))
+        string? targetUser = string.IsNullOrWhiteSpace(userName)
+            ? SelectedChange?.Author
+            : userName;
+
+        if (string.IsNullOrWhiteSpace(targetUser))
         {
             await _notificationService.NotifyWarning("No author specified.", "Show User");
             return;
         }
 
-        await _toolNavigationService.ShowUserInUsersAsync(SelectedChange.Author);
+        await _toolNavigationService.ShowUserInUsersAsync(targetUser);
     }
 
     /// <summary>

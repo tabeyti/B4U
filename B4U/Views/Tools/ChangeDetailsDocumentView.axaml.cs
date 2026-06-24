@@ -10,6 +10,9 @@ namespace B4U.Views.Tools;
 
 public partial class ChangeDetailsDocumentView : ReactiveUserControl<ChangeDetailsViewModel>
 {
+    private const int DetailsBodyRowIndex = 1;
+    private const int FilesSectionRowIndex = 3;
+
     private GridLength? _lastDetailsHeight;
     private bool _isDetailsVisible;
 
@@ -33,12 +36,20 @@ public partial class ChangeDetailsDocumentView : ReactiveUserControl<ChangeDetai
             d(this.WhenAnyValue(x => x.ViewModel!.IsDetailsPanelVisible)
                 .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateDetailsRow));
+
+            d(this.WhenAnyValue(x => x.ViewModel!.FilesSectionRowHeight)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .Subscribe(UpdateFilesRowHeight));
+
+            d(this.WhenAnyValue(x => x.ViewModel!.FilesSectionMinHeight)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .Subscribe(UpdateFilesRowMinHeight));
         });
     }
 
     private void UpdateDetailsRow(bool isVisible)
     {
-        RowDefinition row = DetailsRoot.RowDefinitions[1];
+        RowDefinition row = DetailsRoot.RowDefinitions[DetailsBodyRowIndex];
         if (isVisible)
         {
             if (!_isDetailsVisible)
@@ -59,5 +70,17 @@ public partial class ChangeDetailsDocumentView : ReactiveUserControl<ChangeDetai
         row.MinHeight = 0;
         row.Height = new GridLength(0);
         _isDetailsVisible = false;
+    }
+
+    private void UpdateFilesRowHeight(string? rowHeight)
+    {
+        DetailsRoot.RowDefinitions[FilesSectionRowIndex].Height = string.Equals(rowHeight, "Auto", StringComparison.OrdinalIgnoreCase)
+            ? GridLength.Auto
+            : new GridLength(1, GridUnitType.Star);
+    }
+
+    private void UpdateFilesRowMinHeight(double minHeight)
+    {
+        DetailsRoot.RowDefinitions[FilesSectionRowIndex].MinHeight = minHeight;
     }
 }

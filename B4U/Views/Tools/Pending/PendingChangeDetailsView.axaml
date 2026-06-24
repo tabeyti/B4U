@@ -24,8 +24,6 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Border Grid.Row="0"
                 Background="{DynamicResource AppBrush.Surface.Subtle}"
@@ -280,29 +278,25 @@
                       ResizeDirection="Rows"
                       Background="Transparent"
                       ShowsPreview="True"
-                      Height="8">
-            <GridSplitter.IsVisible>
-                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="ShowDescriptionPanel" />
-                    <Binding Path="IsDetailsSectionVisible" />
-                </MultiBinding>
-            </GridSplitter.IsVisible>
-        </GridSplitter>
-        <Grid Grid.Row="3"
-              Grid.RowSpan="{Binding OpenedFilesRowSpan}"
-              MinHeight="{Binding OpenedFilesSectionMinHeight}"
-              IsVisible="{Binding ShowOpenedFilesGrid}">
-			<pnv:OpenedFilesGridView
-									 DataContext="{Binding OpenedFilesGrid}"/>
-		</Grid>
-        <GridSplitter Grid.Row="4"
-                      ResizeDirection="Rows"
-                      IsVisible="{Binding ShowShelvedGrid}" />
-		<Grid Grid.Row="5"
-              MinHeight="{Binding ShelvedFilesSectionMinHeight}"
-              IsVisible="{Binding ShowShelvedGrid}">
-			<pnv:ShelvedFilesGridView
-									  DataContext="{Binding ShelvedFilesGrid}"/>
+                      Height="8"
+                      IsVisible="{Binding ShowDetailsFilesSplitter}" />
+		<Grid x:Name="FilesRoot"
+              Grid.Row="3"
+              RowDefinitions="*,Auto,*"
+              MinHeight="{Binding FilesSectionMinHeight}">
+            <Grid Grid.Row="0"
+                  MinHeight="{Binding OpenedFilesSectionMinHeight}"
+                  IsVisible="{Binding ShowOpenedFilesGrid}">
+			    <pnv:OpenedFilesGridView DataContext="{Binding OpenedFilesGrid}"/>
+		    </Grid>
+            <GridSplitter Grid.Row="1"
+                          ResizeDirection="Rows"
+                          IsVisible="{Binding ShowFileSectionSplitter}" />
+		    <Grid Grid.Row="2"
+                  MinHeight="{Binding ShelvedFilesSectionMinHeight}"
+                  IsVisible="{Binding ShowShelvedGrid}">
+			    <pnv:ShelvedFilesGridView DataContext="{Binding ShelvedFilesGrid}"/>
+		    </Grid>
 		</Grid>
     </Grid>
 </UserControl>

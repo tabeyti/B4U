@@ -168,9 +168,10 @@
                           Background="Transparent"
                           ShowsPreview="True"
                           Height="8"
-                          IsVisible="{Binding IsDetailsPanelVisible}"/>
+                          IsVisible="{Binding ShowDetailsFilesSplitter}"/>
 
-            <controls:FlatFileGridControl Grid.Row="3">
+            <controls:FlatFileGridControl Grid.Row="3"
+                                          MinHeight="{Binding FilesSectionMinHeight}">
                 <controls:FlatFileGridControl.Resources>
                     <DataTemplate x:Key="ActionCell" x:DataType="pcs:DescribeFile">
                         <i:Icon Value="{Binding Icon}"

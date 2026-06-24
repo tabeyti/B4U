@@ -12,6 +12,11 @@ namespace B4U.Views.Tools.Pending;
 
 public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChangeDetailsViewModel>
 {
+    private const int DetailsBodyRowIndex = 1;
+    private const int FilesSectionRowIndex = 3;
+    private const int OpenedFilesRowIndex = 0;
+    private const int ShelvedFilesRowIndex = 2;
+
     private readonly RegistryOptions _registryOptions = new(ThemeName.DarkPlus);
     private TextMate.Installation? _textMateInstallation;
     private ObservableStringBuilder? _markdownBuilder;
@@ -70,18 +75,34 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
 
             d(this.WhenAnyValue(x => x.ViewModel!.OpenedFilesSectionRowHeight)
                 .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
-                .Subscribe(height => DetailsRoot.RowDefinitions[3].Height = ToGridLength(height)));
+                .Subscribe(height => UpdateFileSectionRow(OpenedFilesRowIndex, height, ViewModel?.OpenedFilesSectionMinHeight ?? 0)));
+
+            d(this.WhenAnyValue(x => x.ViewModel!.OpenedFilesSectionMinHeight)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .Subscribe(minHeight => UpdateFileSectionRow(OpenedFilesRowIndex, ViewModel?.OpenedFilesSectionRowHeight, minHeight)));
 
             d(this.WhenAnyValue(x => x.ViewModel!.ShelvedFilesSectionRowHeight)
                 .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
-                .Subscribe(height => DetailsRoot.RowDefinitions[5].Height = ToGridLength(height)));
+                .Subscribe(height => UpdateFileSectionRow(ShelvedFilesRowIndex, height, ViewModel?.ShelvedFilesSectionMinHeight ?? 0)));
+
+            d(this.WhenAnyValue(x => x.ViewModel!.ShelvedFilesSectionMinHeight)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .Subscribe(minHeight => UpdateFileSectionRow(ShelvedFilesRowIndex, ViewModel?.ShelvedFilesSectionRowHeight, minHeight)));
+
+            d(this.WhenAnyValue(x => x.ViewModel!.FilesSectionRowHeight)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .Subscribe(UpdateFilesPanelRowHeight));
+
+            d(this.WhenAnyValue(x => x.ViewModel!.FilesSectionMinHeight)
+                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .Subscribe(UpdateFilesPanelMinHeight));
         });
     }
 
     private void UpdateDescriptionPanelRow(string? rowHeight)
     {
         bool isVisible = !string.Equals(rowHeight, "Auto", StringComparison.OrdinalIgnoreCase);
-        RowDefinition row = DetailsRoot.RowDefinitions[1];
+        RowDefinition row = DetailsRoot.RowDefinitions[DetailsBodyRowIndex];
         if (isVisible)
         {
             if (!_isDescriptionPanelVisible)
@@ -104,9 +125,25 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
         _isDescriptionPanelVisible = false;
     }
 
-    private static GridLength ToGridLength(string? value)
+    private void UpdateFileSectionRow(int rowIndex, string? rowHeight, double minHeight)
     {
-        return string.Equals(value, "Auto", StringComparison.OrdinalIgnoreCase)
+        RowDefinition row = FilesRoot.RowDefinitions[rowIndex];
+        bool isCollapsed = string.Equals(rowHeight, "Auto", StringComparison.OrdinalIgnoreCase);
+
+        row.MinHeight = isCollapsed ? 0 : minHeight;
+        row.Height = isCollapsed
+            ? GridLength.Auto
+            : new GridLength(1, GridUnitType.Star);
+    }
+
+    private void UpdateFilesPanelMinHeight(double minHeight)
+    {
+        DetailsRoot.RowDefinitions[FilesSectionRowIndex].MinHeight = minHeight;
+    }
+
+    private void UpdateFilesPanelRowHeight(string? rowHeight)
+    {
+        DetailsRoot.RowDefinitions[FilesSectionRowIndex].Height = string.Equals(rowHeight, "Auto", StringComparison.OrdinalIgnoreCase)
             ? GridLength.Auto
             : new GridLength(1, GridUnitType.Star);
     }
