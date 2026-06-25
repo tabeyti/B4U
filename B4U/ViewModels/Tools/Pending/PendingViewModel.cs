@@ -260,12 +260,7 @@ public partial class PendingViewModel : ToolViewModelBase
 
         SelectedLayoutModeOption = ResolveLayoutModeOption(LayoutMode);
 
-        InitializeToolPreferences(toolPreferenceService);
-        RegisterToolPreference(nameof(LayoutMode), nameof(LayoutMode), () => LayoutMode, value => LayoutMode = value);
-        RegisterToolPreference(nameof(SortMode), nameof(SortMode), () => SortMode, value => SortMode = value);
-        RegisterToolPreference(nameof(DescriptionFilter), nameof(DescriptionFilter), () => DescriptionFilter, value => DescriptionFilter = value ?? string.Empty);
-        RegisterToolPreference(nameof(FilterByCurrentWorkspace), nameof(FilterByCurrentWorkspace), () => FilterByCurrentWorkspace, value => FilterByCurrentWorkspace = value);
-        RegisterToolPreference(nameof(ShowGroups), nameof(ShowGroups), () => ShowGroups, value => ShowGroups = value);
+        InitializePendingPreferences(toolPreferenceService);
     }
 
     public async Task Initialize()
