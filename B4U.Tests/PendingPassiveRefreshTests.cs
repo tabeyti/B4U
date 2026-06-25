@@ -117,6 +117,57 @@ public class PendingPassiveRefreshTests
     }
 
     [AvaloniaFact]
+    public void OpenedFilesGrid_SelectAllFilteredItems_SelectsAcrossPages()
+    {
+        RunOnUiThread(() =>
+        {
+            UserSettings settings = CreateUserSettings();
+            settings.DefaultPageSize = 2;
+            var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
+            viewModel.Update(
+            [
+                CreateOpenedFile("//depot/main/a.txt", "edit"),
+                CreateOpenedFile("//depot/main/b.txt", "add"),
+                CreateOpenedFile("//depot/main/c.txt", "edit"),
+                CreateOpenedFile("//depot/main/d.txt", "delete")
+            ]);
+            viewModel.ActionFilter = "edit";
+
+            viewModel.SelectAllFilteredItems();
+
+            Assert.Equal(2, viewModel.SelectedFiles.Count);
+            Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt");
+            Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/c.txt");
+            Assert.True(viewModel.IsMultipleSelected);
+            Assert.Equal(["//depot/main/a.txt", "//depot/main/c.txt"], viewModel.CaptureSelectionKeys());
+        });
+    }
+
+    [AvaloniaFact]
+    public void OpenedFilesGrid_ClearSelection_ClearsCrossPageSelection()
+    {
+        RunOnUiThread(() =>
+        {
+            UserSettings settings = CreateUserSettings();
+            settings.DefaultPageSize = 1;
+            var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
+            viewModel.Update(
+            [
+                CreateOpenedFile("//depot/main/a.txt", "edit"),
+                CreateOpenedFile("//depot/main/b.txt", "edit")
+            ]);
+            viewModel.SelectAllFilteredItems();
+
+            viewModel.ClearSelection();
+
+            Assert.Empty(viewModel.SelectedFiles);
+            Assert.Null(viewModel.SelectedFile);
+            Assert.False(viewModel.IsMultipleSelected);
+            Assert.Empty(viewModel.FilesSource.RowSelection!.SelectedItems);
+        });
+    }
+
+    [AvaloniaFact]
     public void ChangeGrid_Update_ClearsSelectionWhenFileDisappears()
     {
         RunOnUiThread(() =>

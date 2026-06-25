@@ -86,6 +86,34 @@
                                 <TextBlock Text="Unread" VerticalAlignment="Center"/>
                             </StackPanel>
                         </CheckBox>
+                        <Button Classes="Small"
+                                Margin="8,0,0,0"
+                                Padding="6,2"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Select every item matching the current filters"
+                                Command="{Binding SelectAllFilteredItemsCommand}"
+                                IsVisible="{Binding ShowSelectionActions}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.SelectAll}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="Select All" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Small"
+                                Margin="4,0,0,0"
+                                Padding="6,2"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Clear selected items"
+                                Command="{Binding ClearSelectionCommand}"
+                                IsVisible="{Binding ShowSelectionActions}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Clear}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="Clear" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <Border HorizontalAlignment="Left"
                                 Theme="{StaticResource RadioButtonGroupBorder}"
                                 Margin="5,0"

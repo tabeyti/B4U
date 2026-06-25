@@ -66,6 +66,11 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
     public override bool ShowNameOnlyToggle => true;
 
     /// <summary>
+    /// Gets a value indicating whether bulk selection actions should be shown.
+    /// </summary>
+    public override bool ShowSelectionActions => true;
+
+    /// <summary>
     /// Gets a value indicating whether the pending file section body can be collapsed.
     /// </summary>
     public override bool CanCollapseContent => true;
@@ -275,19 +280,19 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
 
     private List<string> CaptureSelectedKeys()
     {
-        if (FilesSource.RowSelection?.SelectedItems is { Count: > 0 } selectedItems)
+        if (SelectedFiles.Count > 0)
         {
-            return selectedItems
-                .OfType<PendingFileViewModel>()
+            return SelectedFiles
                 .Select(GetFileKey)
                 .Where(key => !string.IsNullOrWhiteSpace(key))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
-        if (SelectedFiles.Count > 0)
+        if (FilesSource.RowSelection?.SelectedItems is { Count: > 0 } selectedItems)
         {
-            return SelectedFiles
+            return selectedItems
+                .OfType<PendingFileViewModel>()
                 .Select(GetFileKey)
                 .Where(key => !string.IsNullOrWhiteSpace(key))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -385,6 +390,34 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
                 _isSyncingSelection = false;
             }
         }
+    }
+
+    /// <summary>
+    /// Selects every file matching the current filters, including files on non-visible pages.
+    /// </summary>
+    [ReactiveCommand]
+    public void SelectAllFilteredItems()
+    {
+        List<PendingFileViewModel> filteredFiles = AllItems
+            .Where(FilterFile)
+            .ToList();
+
+        ReplaceSelectedFiles(filteredFiles);
+        SelectedFile = filteredFiles.Count > 0 ? filteredFiles[0] : null;
+        IsMultipleSelected = filteredFiles.Count > 1;
+        SyncRowSelection();
+    }
+
+    /// <summary>
+    /// Clears selected files across all pages.
+    /// </summary>
+    [ReactiveCommand]
+    public void ClearSelection()
+    {
+        SelectedFiles.Clear();
+        SelectedFile = null;
+        IsMultipleSelected = false;
+        ClearRowSelection();
     }
 
     private void ReplaceSelectedFiles(IReadOnlyList<PendingFileViewModel> selectedItems)

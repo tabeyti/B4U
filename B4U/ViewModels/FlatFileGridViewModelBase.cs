@@ -170,6 +170,11 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     public virtual bool ShowNameOnlyToggle => false;
 
     /// <summary>
+    /// Gets a value indicating whether bulk selection actions should be shown.
+    /// </summary>
+    public virtual bool ShowSelectionActions => false;
+
+    /// <summary>
     /// Gets a value indicating whether result totals should be shown.
     /// </summary>
     public virtual bool ShowResultTotals => true;

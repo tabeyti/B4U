@@ -49,6 +49,11 @@ public interface IFlatFileGridViewModel
     bool ShowReadFilter => false;
 
     /// <summary>
+    /// Gets a value indicating whether bulk selection actions should be shown.
+    /// </summary>
+    bool ShowSelectionActions => false;
+
+    /// <summary>
     /// Gets a value indicating whether result totals should be shown under the filters.
     /// </summary>
     bool ShowResultTotals { get; }
@@ -180,6 +185,16 @@ public interface IFlatFileGridViewModel
     /// Gets the command used by the action filter bar.
     /// </summary>
     ICommand ActionFilterCommand { get; }
+
+    /// <summary>
+    /// Gets an optional command that selects every item matching the active filters.
+    /// </summary>
+    ICommand? SelectAllFilteredItemsCommand => null;
+
+    /// <summary>
+    /// Gets an optional command that clears the current selection.
+    /// </summary>
+    ICommand? ClearSelectionCommand => null;
 
     /// <summary>
     /// Gets the command used to collapse or expand the filter and grid body.
