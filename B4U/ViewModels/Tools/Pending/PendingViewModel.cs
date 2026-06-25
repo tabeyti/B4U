@@ -11,7 +11,6 @@ using B4U.Services;
 using B4U.Services.Base;
 using B4U.Services.Pending;
 using B4U.ViewModels;
-using Splat;
 using ReactiveUI.SourceGenerators;
 using System;
 using System.Collections.Generic;
@@ -144,6 +143,7 @@ public partial class PendingViewModel : ToolViewModelBase
     private readonly IToolNavigationService _toolNavigationService;
     private readonly IPendingDataRefreshService _pendingDataRefreshService;
     private readonly IPendingChangeRefreshService _pendingChangeRefreshService;
+    private readonly IRefreshCoordinator _refreshCoordinator;
     private bool _hasInitialized;
     private bool _isVisibilityRefreshInProgress;
     private int _pendingRefreshGeneration;
@@ -163,6 +163,7 @@ public partial class PendingViewModel : ToolViewModelBase
         IToolNavigationService toolNavigationService,
         IPendingDataRefreshService pendingDataRefreshService,
         IPendingChangeRefreshService pendingChangeRefreshService,
+        IRefreshCoordinator refreshCoordinator,
         IToolPreferenceService? toolPreferenceService = null)
     {
         _logger = logger;
@@ -176,6 +177,7 @@ public partial class PendingViewModel : ToolViewModelBase
         _toolNavigationService = toolNavigationService;
         _pendingDataRefreshService = pendingDataRefreshService;
         _pendingChangeRefreshService = pendingChangeRefreshService;
+        _refreshCoordinator = refreshCoordinator;
         DetailsPanel = detailsPanel;
         ChangeGroups = changeGroupsViewModel;
         IconKey = AppIconKeys.StatusPending;
@@ -683,7 +685,7 @@ public partial class PendingViewModel : ToolViewModelBase
         {
             var changeId = item.Changelist.Change;
             CommandResult result = await _fileOperationService.DeleteChangelistsAsync(new[] { changeId });
-            await GetRefreshCoordinator().ApplyRefreshPlanAsync(result.Refresh);
+            await _refreshCoordinator.ApplyRefreshPlanAsync(result.Refresh);
         }
         catch (Exception ex)
         {
@@ -699,7 +701,7 @@ public partial class PendingViewModel : ToolViewModelBase
         {
             var changeId = item.Changelist.Change;
             var res = await _fileOperationService.RevertAllFilesInChangeAsync(changeId);
-            await GetRefreshCoordinator().ApplyRefreshPlanAsync(res.Refresh);
+            await _refreshCoordinator.ApplyRefreshPlanAsync(res.Refresh);
         }
         catch (Exception ex)
         {
@@ -715,7 +717,7 @@ public partial class PendingViewModel : ToolViewModelBase
         {
             var changeId = item.Changelist.Change;
             var res = await _fileOperationService.RevertAllUnchangedFilesInChangeAsync(changeId);
-            await GetRefreshCoordinator().ApplyRefreshPlanAsync(res.Refresh);
+            await _refreshCoordinator.ApplyRefreshPlanAsync(res.Refresh);
         }
         catch (Exception ex)
         {
@@ -731,7 +733,7 @@ public partial class PendingViewModel : ToolViewModelBase
         {
             var changeId = item.Changelist.Change;
             var res = await _fileOperationService.ShelveAllFilesInChangeAsync(changeId);
-            await GetRefreshCoordinator().ApplyRefreshPlanAsync(res.Refresh);
+            await _refreshCoordinator.ApplyRefreshPlanAsync(res.Refresh);
         }
         catch (Exception ex)
         {
@@ -747,7 +749,7 @@ public partial class PendingViewModel : ToolViewModelBase
         {
             var changeId = item.Changelist.Change;
             var res = await _fileOperationService.DeleteAllShelvedFilesInChangeAsync(changeId);
-            await GetRefreshCoordinator().ApplyRefreshPlanAsync(res.Refresh);
+            await _refreshCoordinator.ApplyRefreshPlanAsync(res.Refresh);
         }
         catch (Exception ex)
         {
@@ -1009,9 +1011,6 @@ public partial class PendingViewModel : ToolViewModelBase
 
     private static bool IsDefaultChangeId(string? changeId) =>
         string.Equals(changeId, DefaultChangelistId, StringComparison.OrdinalIgnoreCase);
-
-    private static IRefreshCoordinator GetRefreshCoordinator() =>
-        Locator.Current.GetService<IRefreshCoordinator>() ?? throw new InvalidOperationException("Unable to resolve refresh coordinator.");
 
     private SelectionListOption ResolveLayoutModeOption(PendingLayoutMode mode)
     {
