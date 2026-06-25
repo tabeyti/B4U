@@ -184,6 +184,20 @@
                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                    VerticalAlignment="Center"
                                    IsVisible="{Binding ShowResultTotals}"/>
+                        <TextBlock Text="|"
+                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding ShowSelectedCount}"/>
+                        <TextBlock Text="Selected:"
+                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding ShowSelectedCount}"/>
+                        <TextBlock Text="{Binding SelectedCount}"
+                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding ShowSelectedCount}"/>
                     </StackPanel>
                 </Border>
                 <u:Pagination PageSize="{Binding PageSize}"

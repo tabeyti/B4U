@@ -19,7 +19,7 @@ using B4U.State;
 
 namespace B4U.ViewModels.Tools.Pending;
 
-public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModelBase<PendingFileViewModel>
+public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModelBase<PendingFileViewModel>, IFlatFileGridDragSelectionProvider
 {
     private bool _isSyncingSelection;
 
@@ -71,6 +71,11 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
     public override bool ShowSelectionActions => true;
 
     /// <summary>
+    /// Gets a value indicating whether the selected file count should be shown.
+    /// </summary>
+    public override bool ShowSelectedCount => true;
+
+    /// <summary>
     /// Gets a value indicating whether the pending file section body can be collapsed.
     /// </summary>
     public override bool CanCollapseContent => true;
@@ -79,6 +84,16 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
     /// Gets the command invoked when a row is double-clicked.
     /// </summary>
     public override ICommand? RowDoubleTapCommand => OpenSelectedFileCommand;
+
+    /// <summary>
+    /// Gets the command that selects every file matching the active filters.
+    /// </summary>
+    public override ICommand? SelectAllFilteredItemsCommand => SelectAllFilteredFilesCommand;
+
+    /// <summary>
+    /// Gets the command that clears selected files across all pages.
+    /// </summary>
+    public override ICommand? ClearSelectionCommand => ClearFileSelectionCommand;
 
     protected PendingChangeGridViewModel(UserSettings userSettings, IFileOpenService fileOpenService)
         : base(userSettings)
@@ -92,7 +107,7 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
     {
         AllItems.Clear();
         DisplayableItems.Clear();
-        SelectedFiles.Clear();
+        ClearSelectedFiles();
         SelectedFile = null;
         IsMultipleSelected = false;
         ClearRowSelection();
@@ -156,7 +171,7 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
 
         if (s is not TreeDataGridRowSelectionModel<PendingFileViewModel> source)
         {
-            SelectedFiles.Clear();
+            ClearSelectedFiles();
             SelectedFile = null;
             IsMultipleSelected = false;
             return;
@@ -169,7 +184,7 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
 
         if (selectedItems.Count == 0)
         {
-            SelectedFiles.Clear();
+            ClearSelectedFiles();
             SelectedFile = null;
             IsMultipleSelected = false;
             return;
@@ -278,6 +293,18 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
         return CaptureSelectedKeys();
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<object> GetDragItems(object? draggedItem)
+    {
+        if (draggedItem is PendingFileViewModel pendingFile &&
+            SelectedFiles.Contains(pendingFile))
+        {
+            return SelectedFiles.Cast<object>().ToList();
+        }
+
+        return draggedItem is null ? [] : [draggedItem];
+    }
+
     private List<string> CaptureSelectedKeys()
     {
         if (SelectedFiles.Count > 0)
@@ -307,7 +334,7 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
     {
         if (selectedKeys.Count == 0)
         {
-            SelectedFiles.Clear();
+            ClearSelectedFiles();
             SelectedFile = null;
             IsMultipleSelected = false;
             return;
@@ -396,7 +423,7 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
     /// Selects every file matching the current filters, including files on non-visible pages.
     /// </summary>
     [ReactiveCommand]
-    public void SelectAllFilteredItems()
+    public void SelectAllFilteredFiles()
     {
         List<PendingFileViewModel> filteredFiles = AllItems
             .Where(FilterFile)
@@ -412,9 +439,9 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
     /// Clears selected files across all pages.
     /// </summary>
     [ReactiveCommand]
-    public void ClearSelection()
+    public void ClearFileSelection()
     {
-        SelectedFiles.Clear();
+        ClearSelectedFiles();
         SelectedFile = null;
         IsMultipleSelected = false;
         ClearRowSelection();
@@ -422,11 +449,19 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
 
     private void ReplaceSelectedFiles(IReadOnlyList<PendingFileViewModel> selectedItems)
     {
-        SelectedFiles.Clear();
+        ClearSelectedFiles();
         foreach (PendingFileViewModel selectedItem in selectedItems)
         {
             SelectedFiles.Add(selectedItem);
         }
+
+        SelectedCount = SelectedFiles.Count;
+    }
+
+    private void ClearSelectedFiles()
+    {
+        SelectedFiles.Clear();
+        SelectedCount = 0;
     }
 
     /// <summary>

@@ -54,6 +54,11 @@ public interface IFlatFileGridViewModel
     bool ShowSelectionActions => false;
 
     /// <summary>
+    /// Gets a value indicating whether the selected item count should be shown in the footer.
+    /// </summary>
+    bool ShowSelectedCount => false;
+
+    /// <summary>
     /// Gets a value indicating whether result totals should be shown under the filters.
     /// </summary>
     bool ShowResultTotals { get; }
@@ -172,6 +177,11 @@ public interface IFlatFileGridViewModel
     int TotalCount { get; }
 
     /// <summary>
+    /// Gets the current selected item count.
+    /// </summary>
+    int SelectedCount => 0;
+
+    /// <summary>
     /// Gets the current result totals label.
     /// </summary>
     string ResultTotals { get; }
@@ -221,4 +231,17 @@ public interface IFlatFileGridReadState
     /// Gets a value indicating whether the row should be styled as read.
     /// </summary>
     bool IsRead { get; }
+}
+
+/// <summary>
+/// Optional contract for flat file grids that maintain selection outside the visible grid page.
+/// </summary>
+public interface IFlatFileGridDragSelectionProvider
+{
+    /// <summary>
+    /// Gets the items that should be included in a drag operation started from the supplied row item.
+    /// </summary>
+    /// <param name="draggedItem">The row item where the drag started.</param>
+    /// <returns>The items to include in the drag payload.</returns>
+    IReadOnlyList<object> GetDragItems(object? draggedItem);
 }

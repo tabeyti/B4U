@@ -342,7 +342,6 @@ public static partial class PerforceServiceExtensions
             throw new InvalidOperationException("Could not find Description field in change spec");
 
         form.SetMultiline("Description", newDescription);
-        form.RemoveField("Files");
         string updatedSpec = form.ToText();
 
         svc.Logger.Debug("Submitting updated change spec:\n{Spec}", updatedSpec);

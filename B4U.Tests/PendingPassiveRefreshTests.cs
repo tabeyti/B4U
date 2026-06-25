@@ -133,13 +133,40 @@ public class PendingPassiveRefreshTests
             ]);
             viewModel.ActionFilter = "edit";
 
-            viewModel.SelectAllFilteredItems();
+            viewModel.SelectAllFilteredFiles();
 
             Assert.Equal(2, viewModel.SelectedFiles.Count);
+            Assert.True(viewModel.ShowSelectedCount);
+            Assert.Equal(2, viewModel.SelectedCount);
             Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt");
             Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/c.txt");
             Assert.True(viewModel.IsMultipleSelected);
             Assert.Equal(["//depot/main/a.txt", "//depot/main/c.txt"], viewModel.CaptureSelectionKeys());
+            Assert.Equal(2, viewModel.GetDragItems(viewModel.DisplayableFiles[0]).Count);
+        });
+    }
+
+    [AvaloniaFact]
+    public void OpenedFilesGrid_GetDragItems_UsesDraggedItemWhenRowIsNotSelected()
+    {
+        RunOnUiThread(() =>
+        {
+            UserSettings settings = CreateUserSettings();
+            settings.DefaultPageSize = 2;
+            var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
+            viewModel.Update(
+            [
+                CreateOpenedFile("//depot/main/a.txt", "edit"),
+                CreateOpenedFile("//depot/main/b.txt", "add"),
+                CreateOpenedFile("//depot/main/c.txt", "edit")
+            ]);
+            viewModel.ActionFilter = "edit";
+            viewModel.SelectAllFilteredFiles();
+
+            IReadOnlyList<object> dragItems = viewModel.GetDragItems(viewModel.AllFiles[1]);
+
+            object item = Assert.Single(dragItems);
+            Assert.Same(viewModel.AllFiles[1], item);
         });
     }
 
@@ -156,11 +183,12 @@ public class PendingPassiveRefreshTests
                 CreateOpenedFile("//depot/main/a.txt", "edit"),
                 CreateOpenedFile("//depot/main/b.txt", "edit")
             ]);
-            viewModel.SelectAllFilteredItems();
+            viewModel.SelectAllFilteredFiles();
 
-            viewModel.ClearSelection();
+            viewModel.ClearFileSelection();
 
             Assert.Empty(viewModel.SelectedFiles);
+            Assert.Equal(0, viewModel.SelectedCount);
             Assert.Null(viewModel.SelectedFile);
             Assert.False(viewModel.IsMultipleSelected);
             Assert.Empty(viewModel.FilesSource.RowSelection!.SelectedItems);

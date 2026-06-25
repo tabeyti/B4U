@@ -105,32 +105,6 @@ Files:
     }
 
     [Fact]
-    public void RemoveField_RemovesIndentedBodyAndKeepsFollowingSection()
-    {
-        const string raw = """
-Change: 12345
-Description:
-	old line
-
-Files:
-	//depot/main/a.txt#1 add
-	//depot/main/b.txt#2 edit
-
-Jobs:
-	job000001 fixed
-""";
-
-        string updated = PerforceFormUtilities.RemoveField(raw, "Files");
-
-        Assert.Contains("Change: 12345", updated, StringComparison.Ordinal);
-        Assert.Contains("Description:", updated, StringComparison.Ordinal);
-        Assert.DoesNotContain("Files:", updated, StringComparison.Ordinal);
-        Assert.DoesNotContain("//depot/main/a.txt", updated, StringComparison.Ordinal);
-        Assert.Contains("Jobs:", updated, StringComparison.Ordinal);
-        Assert.Contains("\tjob000001 fixed", updated, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void BuildPendingChangeForm_IncludesExpectedSections()
     {
         string spec = PerforceFormUtilities.BuildPendingChangeForm("alice", "alice_ws", "description text");

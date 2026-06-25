@@ -13,6 +13,7 @@ using Avalonia.Xaml.Interactivity;
 using B4U.Common;
 using B4U.Models;
 using B4U.Services.Base;
+using B4U.ViewModels;
 using Splat;
 
 namespace B4U.Behaviors;
@@ -645,6 +646,24 @@ public sealed class TreeDataGridDragBehavior : Behavior<TreeDataGrid>
         if (AssociatedObject?.Source is not ITreeDataGridSource source)
             return;
 
+        object? draggedItem = ResolveDraggedRowItem();
+        if (AssociatedObject.DataContext is IFlatFileGridDragSelectionProvider dragSelectionProvider)
+        {
+            IReadOnlyList<object> dragItems = dragSelectionProvider.GetDragItems(draggedItem);
+            if (dragItems.Count > 0)
+            {
+                _selectedItems.AddRange(dragItems);
+                CaptureSelectedRows();
+                if (_selectedRows.Count == 0 && _draggedRow != null)
+                {
+                    _selectedRows.Add(_draggedRow);
+                    _selectedIndices.Add(_dragIndex);
+                }
+
+                return;
+            }
+        }
+
         try
         {
             // Try to get actual selection from TreeDataGrid using the correct API (same as original behavior)
@@ -692,6 +711,46 @@ public sealed class TreeDataGridDragBehavior : Behavior<TreeDataGrid>
                 _selectedItems.Add(_draggedRow.DataContext);
             }
         }
+    }
+
+    private void CaptureSelectedRows()
+    {
+        if (AssociatedObject?.RowSelection == null)
+        {
+            return;
+        }
+
+        var selectedIndexPaths = AssociatedObject.RowSelection.SelectedIndexes;
+        foreach (var indexPath in selectedIndexPaths)
+        {
+            if (indexPath.Count == 0)
+            {
+                continue;
+            }
+
+            var index = indexPath[0];
+            _selectedIndices.Add(index);
+            if (TryGetRowAtIndex(index, out var row))
+            {
+                _selectedRows.Add(row);
+            }
+        }
+    }
+
+    private object? ResolveDraggedRowItem()
+    {
+        if (_draggedRow != null &&
+            AssociatedObject?.TryGetRowModel<object>(_draggedRow, out object? rowModel) == true)
+        {
+            return rowModel;
+        }
+
+        if (_draggedRow?.DataContext != null)
+        {
+            return _draggedRow.DataContext;
+        }
+
+        return TryGetItemAtIndex(_dragIndex, out object? item) ? item : null;
     }
 
     private bool TryGetItemAtIndex(int index, out object? item)

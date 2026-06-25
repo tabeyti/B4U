@@ -109,6 +109,8 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     /// </summary>
     [Reactive] private bool _isContentVisible = true;
 
+    [Reactive] private int _selectedCount = 0;
+
     /// <summary>
     /// Gets the command used to load a specific page.
     /// </summary>
@@ -133,6 +135,16 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     /// Gets the action filter command exposed through the shared control contract.
     /// </summary>
     public ICommand ActionFilterCommand => OnlyFilterCommand;
+
+    /// <summary>
+    /// Gets an optional command that selects every item matching the active filters.
+    /// </summary>
+    public virtual ICommand? SelectAllFilteredItemsCommand => null;
+
+    /// <summary>
+    /// Gets an optional command that clears the current selection.
+    /// </summary>
+    public virtual ICommand? ClearSelectionCommand => null;
 
     /// <summary>
     /// Gets the header text displayed by the shared control.
@@ -173,6 +185,11 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     /// Gets a value indicating whether bulk selection actions should be shown.
     /// </summary>
     public virtual bool ShowSelectionActions => false;
+
+    /// <summary>
+    /// Gets a value indicating whether bulk selection actions should be shown.
+    /// </summary>
+    public virtual bool ShowSelectedCount => false;
 
     /// <summary>
     /// Gets a value indicating whether result totals should be shown.
