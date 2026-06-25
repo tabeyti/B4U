@@ -22,7 +22,7 @@ Use the repo-local .NET environment described by the repo root guide.
 Known-good PowerShell pattern:
 
 ```powershell
-$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1'
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
 dotnet build B4U.Seeding\B4U.Seeding.csproj -nologo --no-restore -m:1 --disable-build-servers

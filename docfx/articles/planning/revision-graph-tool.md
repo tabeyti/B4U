@@ -91,14 +91,14 @@ P4V already proves the core data model: revisions as nodes, integration/copy/bra
 - `p4 filelog` CLI help: https://help.perforce.com/helix-core/server-apps/cmdref/current/Content/CmdRef/p4_filelog.html
 - `p4 integrated` CLI help: https://help.perforce.com/helix-core/server-apps/cmdref/2025.1/Content/CmdRef/p4_integrated.html
 - Local screenshots: `tmp/revision-graph/*.png`
-- Local Nodify source: `C:\dev\projects\other\nodify-avalonia`
-- Local Avalonia/Nodify revision graph sample: `C:\dev\projects\other\ava-graph`
+- Local Nodify source: sibling checkout outside this repository.
+- Local Avalonia/Nodify revision graph sample: sibling checkout outside this repository.
 
 ## AvaGraph Spike Findings
 
 A separate sample project exists at:
 
-`C:\dev\projects\other\ava-graph`
+`<sibling-checkouts>\ava-graph`
 
 It is not B4U-ready code, but it proves the basic interaction model for an Avalonia 12 + Nodify revision graph:
 
@@ -228,7 +228,7 @@ The repo currently consumes local packages from `./packages` via `NuGet.config`.
 
 Nodify source lives at:
 
-`C:\dev\projects\other\nodify-avalonia`
+`<sibling-checkouts>\nodify-avalonia`
 
 Observed package metadata:
 
@@ -256,7 +256,7 @@ Reasoning:
 
 ### Package Tasks
 
-1. Build/package `C:\dev\projects\other\nodify-avalonia\Nodify\Nodify.csproj` in Release.
+1. Build/package `<sibling-checkouts>\nodify-avalonia\Nodify\Nodify.csproj` in Release.
 2. Override package version to `12.0.0-b4u.1` during pack, or update the local fork metadata if this package will be rebuilt repeatedly.
 3. Copy `.nupkg` and `.snupkg` to `B4U/packages/`.
 4. Add `<PackageReference Include="NodifyAvalonia" Version="12.0.0-b4u.1" />` to `B4U/B4U.csproj`.
@@ -277,7 +277,7 @@ Do not assume `avares://Nodify/Theme.axaml` is still the right include path for 
 Use the repo build constraints from `agents/AGENTS_TESTING_BUILD.md`:
 
 ```powershell
-$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
 dotnet build B4U\B4U.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
 ```

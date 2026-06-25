@@ -204,7 +204,7 @@ Test gating:
 Recommended command:
 
 ```powershell
-$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1'
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
 dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers --filter PerforceSyncFunctionalTests
@@ -548,7 +548,7 @@ The change is done when all of the following are true:
 Run:
 
 ```powershell
-$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1'
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
 dotnet build B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers /p:BuildProjectReferences=false /p:UsedAvaloniaProducts=

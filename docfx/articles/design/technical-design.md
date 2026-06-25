@@ -2,7 +2,7 @@
 
 ## Purpose and Scope
 
-This document describes the architecture of the B4U desktop client (Avalonia 12, .NET 9) and sets conventions for building tools and commands consistently across the app.
+This document describes the architecture of the B4U desktop client (Avalonia 12, .NET 10) and sets conventions for building tools and commands consistently across the app.
 
 ---
 

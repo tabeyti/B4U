@@ -1,0 +1,70 @@
+# Reviewer Guide
+
+This guide is for people evaluating B4U source from a portfolio, architecture, or hiring perspective.
+
+## What This Project Is
+
+B4U is a modern Avalonia desktop client for Perforce workflows. It explores a faster and more integrated alternative to P4V with dockable tools, connected navigation, Swarm code review integration, command telemetry, large-list handling, and workflow-focused Perforce operations.
+
+The app is not a runtime AI product. The AI story is about engineering process: the repository uses agent instructions, local conventions, repeatable scripts, and validation gates to make AI-assisted development safer and less context-heavy.
+
+## Fast Reading Path
+
+1. Read the root `README.md` for product intent and setup.
+2. Read [Architecture Overview](architecture.md) for project boundaries and major services.
+3. Skim the root `AGENTS.md` to understand the AI-assisted engineering rules.
+4. Read [Testing For Reviewers](testing-for-reviewers.md) to understand safe checks versus live infrastructure checks.
+5. Inspect `B4U.Perforce/PerforceService.cs` and `B4U.Perforce/Extensions/` for the Perforce boundary.
+6. Inspect one representative tool:
+   - `B4U/ViewModels/Tools/SearchToolViewModel.cs` for query planning and result handoff.
+   - `B4U/ViewModels/Tools/Pending/PendingViewModel.cs` for core Perforce workflow orchestration.
+   - `B4U/ViewModels/Tools/CodeReview/` for Swarm review workflows.
+7. Inspect `B4U/Services/Workflows/` to see how cross-tool actions are being extracted from ViewModels.
+
+## What To Look For
+
+Strong signals:
+
+- Clear separation between UI, ViewModels, workflow services, and Perforce integration.
+- Typed Perforce records and centralized parsing.
+- Command logging, authentication retry, native progress callbacks, and diagnostic capture/replay.
+- Broad tests across parsers, ViewModels, workflow services, Avalonia Headless, and live functional scenarios.
+- Explicit AI-agent instructions that reduce repeated explanation and local convention drift.
+
+Known tradeoffs:
+
+- Some ViewModels and services are still large because the app grew quickly across many Perforce workflows.
+- Some framework lifecycle boundaries still use service location.
+- Some code-behind files contain view integration glue that should stay clearly separated from business logic.
+
+## AI-Assisted Development
+
+The repository uses AI assistance as a constrained engineering workflow:
+
+- `AGENTS.md` contains global architecture rules.
+- `agents/AGENTS_*.md` files are loaded only for the area being changed.
+- Repetitive tasks have checklists for adding tools, services, AppState properties, and Perforce APIs.
+- `scripts/b4u.ps1` gives agents and humans one build/test entry point.
+- Functional tests and diagnostic replay reduce the need to repeatedly describe external Perforce or Swarm state in prompts.
+
+That structure is intended to reduce token use and improve consistency across repeated implementation sessions.
+
+## Safe Local Checks
+
+Use the repository script rather than raw `dotnet` commands:
+
+```powershell
+.\scripts\b4u.ps1 -Task Build -Project App
+.\scripts\b4u.ps1 -Task Test
+```
+
+The default test command excludes functional tests. Functional tests require a seeded live Perforce or Swarm environment and should not be run as a casual reviewer check.
+
+## Suggested Discussion Questions
+
+- How does B4U isolate Perforce command execution from UI logic?
+- Which workflow services replaced direct ViewModel orchestration?
+- What parts of the app still need decomposition?
+- How does the project distinguish fast deterministic tests from live infrastructure validation?
+- What agent-guide rules most reduce AI-assisted development drift?
+

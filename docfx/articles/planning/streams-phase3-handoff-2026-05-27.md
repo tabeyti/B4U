@@ -78,7 +78,7 @@ Recommended ownership:
 ## Suggested next commands
 
 ```powershell
-$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
 dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts= --filter "FullyQualifiedName~StreamsToolViewModelTests|FullyQualifiedName~StreamsToolViewTests|FullyQualifiedName~StreamApiTests|FullyQualifiedName~SettingsDialogViewModelTests"
 ```

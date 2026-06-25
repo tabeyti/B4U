@@ -1,237 +1,130 @@
 # Architecture Overview
 
-B4Ufollows a strict layered architecture with MVVM and SOLID principles at its core.
+B4U follows a layered MVVM architecture for a desktop Perforce client. The codebase is organized around passive Avalonia views, testable ViewModels, focused workflow services, and a Perforce integration layer that owns command execution and parsing.
 
-## Layering
+## Layers
 
-```
-┌─────────────────────────────────────────────────────────┐
-│  UI Layer (Avalonia Views + XAML)                       │
-│  - Visual composition only                              │
-│  - No code-behind logic                                 │
-├─────────────────────────────────────────────────────────┤
-│  Presentation Layer (ViewModels)                        │
-│  - State, commands, reactive composition                │
-│  - UI-framework agnostic and testable                   │
-├─────────────────────────────────────────────────────────┤
-│  Domain/Services Layer                                  │
-│  - Business logic, parsing, validation                  │
-│  - Cross-tool coordination                              │
-├─────────────────────────────────────────────────────────┤
-│  Infrastructure Layer                                   │
-│  - File system, persistence                             │
-│  - Perforce integration                                 │
-└─────────────────────────────────────────────────────────┘
-```
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| UI | `B4U/Views`, `B4U/Styles`, `B4U/Behaviors` | Avalonia XAML composition, view-only interaction glue, resources, and controls. |
+| Presentation | `B4U/ViewModels`, `B4U/State` | Tool state, commands, reactive subscriptions, shared navigation/session state, and dockable documents. |
+| Application services | `B4U/Services`, `B4U/Services/Workflows` | Cross-tool orchestration, dialogs, refresh coordination, file operations, tool navigation, Swarm workflows, and settings-backed services. |
+| Integration | `B4U.Perforce`, `native/` | Perforce command facade, command execution pipeline, record parsing, native bridge integration, progress callbacks, and authentication retry behavior. |
+| Shared core | `B4U.Core` | Shared models, interfaces, and utility extensions used by multiple projects. |
+| Validation | `B4U.Tests`, `B4U.Seeding` | Unit tests, Avalonia Headless tests, live functional tests, and seeded Perforce fixture setup. |
 
 ## Project Structure
 
-### B4U/ (Main Application)
-
-| Folder | Purpose |
+| Project | Purpose |
 | --- | --- |
-| `ViewModels/` | All ViewModels, including `Tools/` subfolder |
-| `Views/` | All XAML Views, mirroring ViewModel structure |
-| `Services/` | Service implementations |
-| `Services/Base/` | Service interfaces |
-| `State/` | `AppState.cs` - shared navigation/session context |
-| `Configuration/` | Settings classes |
-| `Models/` | Data models |
-| `Behaviors/` | Avalonia behaviors |
-| `Converters/` | Value converters |
+| `B4U/` | Main Avalonia application. |
+| `B4U.Core/` | Shared core types and utilities. |
+| `B4U.Perforce/` | Perforce integration library and native bridge integration. |
+| `B4U.Seeding/` | Repeatable Perforce fixture setup and verification. |
+| `B4U.Tests/` | Unit, parser, workflow, headless UI, and functional tests. |
 
-### B4U.Core/
+## UI And Presentation
 
-Shared utilities and extensions used across projects.
+Views are expected to stay passive. They derive from `ReactiveUserControl<TViewModel>` and bind to ViewModel properties, commands, and behaviors. Code-behind should be limited to `InitializeComponent()`, activation wiring, and view-only integration details that cannot live cleanly in XAML.
 
-### B4U.Perforce/
-
-| Folder | Purpose |
-| --- | --- |
-| `Records/` | P4 command response records |
-| `Extensions/` | `PerforceServiceExtensions.*.cs` - P4 API methods |
-| `Models/` | Perforce-specific models |
-
-## Key Components
-
-### AppState
-
-`B4U/State/AppState.cs` is a DI singleton containing shared navigation/session context:
+ViewModels inherit from `ViewModelBase` or `ToolViewModelBase`. Reactive properties and commands use `ReactiveUI.SourceGenerators`:
 
 ```csharp
-// Example properties
-[Reactive] private string? _currentDepotPath;
-[Reactive] private FStatRecord? _activeFileRecord;
-[Reactive] private InfoRecord _userInfo;
+[Reactive]
+private string _queryText = string.Empty;
+
+[ReactiveCommand]
+private async Task RefreshAsync()
+{
+    // Tool-specific orchestration.
+}
 ```
 
-Tools subscribe via `WhenAnyValue` to react to shared selections and session changes.
-Tool-specific result sets stay in the owning ViewModel or service.
+Shared navigation/session context lives in `B4U/State/AppState.cs`. Tool-specific result sets stay in the owning ViewModel or service. Tools communicate through shared context or explicit workflow/navigation services instead of directly coupling ViewModels to each other.
 
-### Workflow Services
+## Tool Pattern
 
-Cross-tool orchestration is split across explicit workflow services under `B4U/Services/Workflows/`:
+Dockable tools follow a consistent path:
+
+1. Create a `ToolViewModelBase` implementation under `B4U/ViewModels/Tools/`.
+2. Create a matching `ReactiveUserControl<TViewModel>` under `B4U/Views/Tools/`.
+3. Register the ViewModel in the composition root.
+4. Add the ViewModel-to-View mapping in `ViewLocator`.
+5. Add the tool to `DockFactory` or the relevant document/tool creation flow.
+6. Add cross-tool actions through workflow services or tool navigation services.
+
+This convention makes it easier to add tools and makes repeated AI-assisted changes less expensive because the expected file locations and wiring steps are explicit.
+
+## Workflow Services
+
+Cross-tool orchestration is split into services under `B4U/Services/Workflows/`.
+
+Important examples:
 
 - `ToolNavigationService` owns show/open flows between tools.
-- `FileOpenService` owns opening depot and local files.
+- `FileOpenService` owns depot/local file opening behavior.
 - `PendingFileWorkflowService` owns pending-file prompts before file operations.
 - `SyncWorkflowService`, `SubmitWorkflowService`, `ReconcileWorkflowService`, and `UndoWorkflowService` own long-running Perforce workflows.
-- `ResolveWorkflowService` and `BookmarkWorkflowService` own focused tool launch and bookmark flows.
-- `FileContextMenuCommandRelay` is only a thin adapter from file context-menu builders to those services.
+- `ResolveWorkflowService`, `BookmarkWorkflowService`, and `LabelWorkflowService` own focused feature workflows.
+- `FileContextMenuCommandRelay` adapts menu requests to workflow services.
 
-Startup and session lifecycle are handled by `ApplicationStartupService` and `ConnectionSessionCoordinator`, after the main shell has been assigned.
+`RefreshCoordinator` centralizes refresh plans so file operations can refresh the right tools without each command knowing every affected screen.
 
-### PerforceService
+## Perforce Integration
 
-`B4U.Perforce/PerforceService.cs` is the single point for all P4 operations:
+`B4U.Perforce/PerforceService.cs` is the facade for Perforce operations. ViewModels should not shell out to `p4` directly.
 
-- Never shell out to P4 directly from ViewModels
-- All operations wrapped with loading state
-- Extension methods in `PerforceServiceExtensions.*.cs`
+The integration layer is split into focused pieces:
 
-The service now uses an internal execution pipeline so command lifecycle behavior is centralized:
-
-- `PerforceCommandRequest` carries command, connection, output mode, and progress/input options.
+- `PerforceServiceExtensions.*.cs` groups Perforce APIs by domain, such as sync, submit, streams, labels, users, and workspaces.
+- `B4U.Perforce/Records/` contains typed command response records.
+- `PerforceJsonRecordParser` centralizes tagged JSON record parsing.
+- `PerforceDiffParser` centralizes diff and diff2 parsing.
 - `IPerforceCommandExecutor` implementations handle native and CLI transport execution.
-- Decorators (`TelemetryPerforceCommandExecutor`, `AuthenticationRetryPerforceCommandExecutor`) apply cross-cutting rules in one place.
-- `PerforceCommandTextFormatter` centralizes command sanitization and preview formatting.
+- Executor decorators such as telemetry and authentication retry apply cross-cutting behavior once.
+- Native progress mapping is centralized in `NativeTransferProgressMapper` and operation-specific accumulators.
 
-This keeps `PerforceService` as the facade while transport details stay in focused internal components.
+This keeps command transport, parsing, telemetry, authentication, and progress concerns from leaking into ViewModels.
 
-### Perforce Parsing
+## Swarm And Code Review
 
-Tagged JSON parsing is centralized in `B4U.Perforce/Parsing/PerforceJsonRecordParser.cs`.
+Swarm integration lives in application services and models under `B4U/Services/Tools`, `B4U/Models/Swarm`, and Code Review ViewModels under `B4U/ViewModels/Tools/CodeReview`.
 
-Diff parsing is also centralized in `B4U.Perforce/Parsing/PerforceDiffParser.cs`:
+The code review tool uses the same application patterns as Perforce tools:
 
-- `diff` / `diff2` parsing and depot-extension extraction live in one parser.
-- Extension call sites (including annotate/diff flows) should call `PerforceDiffParser` directly.
-- `PerforceService` keeps facade compatibility but does not own diff parsing behavior.
-
-Extension methods should use:
-
-- `ParseRecords<T>(...)` for list-style responses
-- `ParseSingle<T>(...)` for first-match/single responses
-
-Avoid per-method `Split('\n') + JsonSerializer.Deserialize<T>(...)` loops.
-
-### Native Pool Plumbing
-
-`PerforceConnectionPool` uses shared internal invocation helpers for native command execution:
-
-- `NativeArgumentArray`
-- `NativeCallbackRegistration`
-- `NativeRequestRegistration`
-- `InvokePooledCommand(...)`
-
-`RunDetailed`, `RunRawDetailed`, `RunWithProgressDetailed`, and `RunWithInputDetailed` are thin wrappers over this common path.
-
-Progress accounting is unified for sync and submit in `B4U.Perforce/Progress/NativeTransferProgressMapper.cs`:
-
-- Shared constants: `NativeProgressConstants`
-- Shared transfer state contract: `INativeTransferProgressState`
-- Shared transfer accounting implementation: `NativeTransferProgressMapper`
-
-Operation-specific phase classification still stays in operation code, while byte/file transfer rollups use one shared implementation.
-
-Reconcile and status-preview extension APIs were moved out of `PerforceServiceExtensions.Admin.cs` into `PerforceServiceExtensions.Reconcile.cs` so admin and reconcile responsibilities are separated.
-
-Cancellation hardening now includes callback-lifetime protection in both native and managed layers:
-
-- Native `CallbackSink` stops accepting new callbacks and waits for in-flight invocations before teardown.
-- Managed callback dispatch in `PerforceConnection` validates callback handle lifetime and captures callback exceptions.
-- Native pool execution guarantees `JsonUser` teardown runs before connection discard/finalization during cancellation paths.
-
-### DockFactory
-
-`B4U/ViewModels/DockFactory.cs` creates and initializes the dock layout:
-
-- Creates tool instances
-- Defines default layout
-- Handles layout persistence
+- service-backed API access,
+- command logging,
+- document ViewModels,
+- cross-tool navigation to diffs and review files,
+- tests for mapping, file state, comments, and workflow behavior.
 
 ## Dependency Injection
 
-B4Uuses Splat for DI:
+B4U uses Splat for dependency registration. The composition root is `App.axaml.cs`, where services, settings, and ViewModels are registered.
 
-```csharp
-// Registration in App.axaml.cs
-SplatRegistrations.RegisterLazySingleton<IPerforceService, PerforceService>();
-SplatRegistrations.RegisterLazySingleton<PendingViewModel>();
+The preferred dependency flow is constructor injection. Runtime service location should be limited to framework boundaries, startup paths, or places where the Avalonia/Dock lifecycle makes direct construction impractical.
 
-// Resolution
-var vm = Locator.Current.GetService<PendingViewModel>();
-```
+## Validation Architecture
 
-## Tool Architecture
+Validation is intentionally layered:
 
-Every tool follows this pattern:
+- Fast build and non-functional test runs use `scripts/b4u.ps1`.
+- Unit tests cover parsers, services, ViewModels, workflow rules, and command planning.
+- Avalonia Headless tests cover UI-dependent ViewModel/view behavior without launching the full app.
+- Functional tests are tagged with `Category=Functional` and require explicit permission because they use live Perforce or Swarm infrastructure.
+- `B4U.Seeding` creates repeatable Perforce fixture data for functional validation.
+- Diagnostic capture/replay can record Perforce and Swarm service-boundary traffic for reproduction.
 
-1. **ViewModel**: `ToolViewModelBase` in `ViewModels/Tools/`
-2. **View**: `ReactiveUserControl<TViewModel>` in `Views/Tools/`
-3. **Registration**: Lazy singleton in `App.axaml.cs`
-4. **View Mapping**: Entry in `ViewLocator.cs`
-5. **Dock Integration**: Added to layout in `DockFactory.cs`
+See [Testing For Reviewers](testing-for-reviewers.md) for the safe reviewer path.
 
-## Reactive Patterns
+## Known Architecture Pressure
 
-### Source Generators (Mandatory)
+The architecture is deliberately layered, but some high-velocity areas still need decomposition:
 
-```csharp
-// Properties
-[Reactive] private string _name = string.Empty;
+- Some large tool ViewModels should continue moving orchestration into focused services.
+- `DialogService` is a useful candidate for splitting into smaller dialog or settings coordinators.
+- Remaining service locator calls should be audited and replaced with constructor injection where practical.
+- Larger code-behind files should be kept clearly view-only or moved into behaviors/services.
 
-// Commands
-[ReactiveCommand]
-private async Task SaveAsync() { ... }
-```
+These are active cleanup targets, not signs that the architecture is absent. The current structure already provides the seams needed to keep extracting responsibilities safely.
 
-### State Subscriptions
-
-```csharp
-this.WhenAnyValue(x => x._appState.CurrentDepotPath)
-    .Where(path => !string.IsNullOrEmpty(path))
-    .Subscribe(path => LoadHistory(path));
-```
-
-### Deferred Async Subscriptions (Avalonia 12)
-
-When a Subscribe callback triggers async work (especially P4 calls) in response to
-dock activation properties (`IsActive`, `IsSelected`), use `Dispatcher.UIThread.Post`
-to defer execution. This prevents the async work from blocking the dock framework's
-tab activation in Avalonia 12's dispatcher model.
-
-```csharp
-// WRONG – async void Subscribe blocks tab switching in Avalonia 12
-.Subscribe(async _ => await RefreshAsync());
-
-// CORRECT – deferred dispatch; tab switch completes before refresh starts
-.Subscribe(_ =>
-{
-    Dispatcher.UIThread.Post(
-        () => _ = RefreshAsync(),
-        DeferredDispatchPriority);   // ToolViewModelBase property
-});
-```
-
-`ToolViewModelBase.DeferredDispatchPriority` defaults to `DispatcherPriority.Background`
-in production, which yields to input, rendering, and layout work before running the
-deferred P4 refresh. Tests override it to `DispatcherPriority.Default` because the
-Avalonia headless dispatcher does not pump Background-priority items during
-`Task.Delay` polls.
-
-### Performance Diagnostics
-
-`DispatcherLatencyMonitor` (`B4U/Services/DispatcherLatencyMonitor.cs`) is a lightweight
-service that probes UI thread responsiveness every 500 ms. When dispatch latency exceeds
-32 ms (~2 frames), it logs a `[Perf]` warning via Serilog. It starts automatically during
-application startup and has negligible overhead.
-
-`RefreshCoordinator.RefreshVisibleToolsAsync` logs `[Perf]` timing for each tool refresh
-and the total duration, helping identify which P4-backed refreshes cause UI congestion.
-
-## Next Steps
-
-- [Engineering Guide](development/agents.md) - Full coding standards
-- [Adding a Tool](development/adding-a-tool.md) - Create a new tool
-- [Tools Guide](tools/README.md) - Existing tool documentation

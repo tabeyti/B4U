@@ -55,6 +55,7 @@ Pending is the primary tool for managing work in progress: changelists, opened f
 
 - Keep descriptions clear; they are reused in reviews and history.
 - Use groupings to separate feature work, fixes, and experiments.
+- Enable tool preference persistence from the Pending tool chrome to restore changelist filters and opened/shelved grid filter choices across sessions.
 - If switching between users, verify actions are still enabled before editing.
 
 ## Limitations

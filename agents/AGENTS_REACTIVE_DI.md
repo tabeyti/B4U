@@ -35,6 +35,7 @@ private string _name = string.Empty;
 - Method names become command names with a `Command` suffix. Example: `Save()` becomes `SaveCommand`.
 - Async methods returning `Task` or `Task<T>` become async commands.
 - Parameters are supported. Example: `[ReactiveCommand] private void DoSomething(MyType param)`.
+- Generated command parameter types must match bound `CommandParameter` values. Shared controls such as user-link/avatar controls may always pass a string parameter, so receiving commands should accept that parameter or the view should omit/adjust `CommandParameter`.
 - Exception: use raw `ReactiveCommand.Create(...)` only when advanced features are needed, such as `canExecute` observables or custom schedulers.
 
 ## Avalonia ReactiveUI integration

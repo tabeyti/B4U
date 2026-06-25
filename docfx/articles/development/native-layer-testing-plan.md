@@ -228,7 +228,7 @@ Tests require a live Perforce server. Configuration via environment variables:
 B4U_TEST_PORT=ssl:perforce.example.com:1666
 B4U_TEST_USER=testuser
 B4U_TEST_CLIENT=testclient
-B4U_TEST_PASSWORD=testpassword  # Optional, for auth tests
+B4U_TEST_PASSWORD=<test-password>  # Optional, for auth tests
 B4U_TEST_DEPOT_PATH=//depot/test/...  # Known test path
 ```
 

@@ -101,7 +101,7 @@ export PATH="$PATH:$HOME/.dotnet"
 Use a repo-local CLI home to avoid profile/first-run conflicts:
 
 ```powershell
-$env:DOTNET_CLI_HOME='D:\projects\other\B4U\.dotnet-home'
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 ```
 
 ```bash
@@ -139,7 +139,7 @@ Reason: parallel builds in this repo can lock `obj\Debug\net10.0\*.cache`, `Reso
 When Visual Studio may be open on this solution, use `scripts/b4u.ps1`. If you must run raw commands, use a repo-local SDK artifacts path from the first CLI validation attempt:
 
 ```powershell
-$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
 dotnet restore B4U.slnx -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
 dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
@@ -186,7 +186,7 @@ Preferred:
 Raw fallback app build:
 
 ```powershell
-$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
 dotnet restore B4U\B4U.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
 dotnet build B4U\B4U.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
@@ -195,7 +195,7 @@ dotnet build B4U\B4U.csproj -nologo --no-restore -m:1 --disable-build-servers --
 Raw fallback focused tests:
 
 ```powershell
-$env:DOTNET_CLI_HOME='C:\dev\projects\B4U\.dotnet-home'
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
 dotnet restore B4U.Tests\B4U.Tests.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
 dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts= --blame-hang --blame-hang-timeout 60s --filter "FullyQualifiedName~FileContextMenuServiceTests|FullyQualifiedName~SelectionPathResolverTests"

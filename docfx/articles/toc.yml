@@ -2,12 +2,16 @@
   items:
   - name: Overview
     href: README.md
+  - name: Reviewer Guide
+    href: reviewer-guide.md
   - name: Quick Start
     href: quick-start.md
   - name: B4U vs P4V
     href: b4u-vs-p4v.md
   - name: Core Concepts
     href: core-concepts.md
+  - name: Testing For Reviewers
+    href: testing-for-reviewers.md
 - name: Tools
   items:
   - name: Overview
@@ -146,9 +150,3 @@
     href: design/pending-control-design.md
   - name: Revert Selected Lines
     href: design/revert-selected-lines-design.md
-- name: Internal Planning
-  items:
-  - name: Runtime Connection Switching
-    href: planning/runtime-connection-switching-plan.md
-  - name: Time-lapse Tool
-    href: planning/time-lapse-tool.md

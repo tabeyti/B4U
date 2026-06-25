@@ -99,6 +99,11 @@ Full plan and migration status: `docfx/articles/planning/ui-resource-abstraction
 - Treat this as a current project constraint, not a permanent rule. It may change if stronger open-source MIT-licensed controls become available.
 - For flat file-list sections (pending files, submitted files, reconcile previews, label files), prefer `B4U/Controls/FlatFileGridControl.axaml` with an `IFlatFileGridViewModel` implementation instead of ad-hoc filter + pagination markup in each view.
 
+## Resizable sections
+
+- For split-pane layouts with collapsible child sections, do not let a `GridSplitter` resize a collapsed header row directly. Put related collapsible sections inside one outer resizable row, switch collapsed body rows to `Auto`, clamp actual `RowDefinition.MinHeight`, and hide splitters when both adjacent bodies are collapsed.
+- When mutating `RowDefinitions` from code-behind, use named row-index constants instead of numeric indices.
+
 ## Custom controls
 
 - Use `StyledProperty` only for values that must participate in styling.
