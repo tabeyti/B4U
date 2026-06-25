@@ -48,6 +48,16 @@ internal static class PerforceFormUtilities
     }
 
     /// <summary>
+    /// Removes a field and its multiline body from a Perforce form when present.
+    /// </summary>
+    public static string RemoveField(string raw, string fieldName)
+    {
+        PerforceFormDocument doc = Parse(raw);
+        doc.RemoveField(fieldName);
+        return doc.ToText();
+    }
+
+    /// <summary>
     /// Rewrites submitted change metadata fields in a change spec text payload.
     /// </summary>
     public static string UpdateSubmittedChangeForm(
@@ -215,6 +225,35 @@ internal static class PerforceFormUtilities
             _lines = output;
         }
 
+        public void RemoveField(string fieldName)
+        {
+            var output = new List<string>(_lines.Count);
+            bool skippingField = false;
+
+            foreach (string line in _lines)
+            {
+                if (!skippingField && IsFieldLine(line, fieldName))
+                {
+                    skippingField = true;
+                    continue;
+                }
+
+                if (skippingField)
+                {
+                    if (line.StartsWith('\t') || string.IsNullOrWhiteSpace(line))
+                    {
+                        continue;
+                    }
+
+                    skippingField = false;
+                }
+
+                output.Add(line);
+            }
+
+            _lines = output;
+        }
+
         public string ToText() => string.Join('\n', _lines);
 
         private static void WriteMultilineBody(List<string> output, string fieldName, string? value)
@@ -241,6 +280,9 @@ internal static class PerforceFormUtilities
 
             return -1;
         }
+
+        private static bool IsFieldLine(string line, string fieldName) =>
+            line.StartsWith($"{fieldName}:", StringComparison.Ordinal);
     }
 
     private static IEnumerable<string> NormalizeMultilineValue(string? value) =>

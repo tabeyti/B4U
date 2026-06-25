@@ -66,6 +66,26 @@ public sealed class PerforceJsonRecordParserTests
     }
 
     [Fact]
+    public void ParseRecords_JsonStringLine_SkipsWithoutDeserializingAsRecord()
+    {
+        const string output = """
+{"name":"alpha","include":true}
+"//depot/main/file.cs - can't change from change 389 - use 'reopen'"
+{"name":"beta","include":true}
+""";
+
+        IReadOnlyList<TestRecord> records = PerforceJsonRecordParser.ParseRecords<TestRecord>(
+            output,
+            JsonOptions,
+            Logger,
+            "ParseRecords_JsonStringLine_SkipsWithoutDeserializingAsRecord");
+
+        Assert.Equal(2, records.Count);
+        Assert.Equal("alpha", records[0].Name);
+        Assert.Equal("beta", records[1].Name);
+    }
+
+    [Fact]
     public void ParseRecords_StringRecords_ReturnsNonEmptyLines()
     {
         const string output = "first\n\nsecond\r\n  \nthird";

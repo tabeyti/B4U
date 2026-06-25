@@ -126,6 +126,17 @@ internal static class PerforceJsonRecordParser
             return false;
         }
 
+        if (typeof(T) != typeof(JsonElement) && parsed.ValueKind != JsonValueKind.Object)
+        {
+            logger.Debug(
+                "{OperationName}: Skipping non-object {RecordType} record. JsonValueKind={JsonValueKind} Line preview: {LinePreview}",
+                operationName,
+                typeof(T).Name,
+                parsed.ValueKind,
+                PreviewLine(line));
+            return false;
+        }
+
         if (filter is not null && !filter(parsed))
         {
             return false;
