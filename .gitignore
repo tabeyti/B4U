@@ -176,7 +176,7 @@ native/p4api/
 B4U.Seeding/seedsettings.json
 
 # TEMP
-site/
+
 native/perforce_native.dll
 native/perforce_native.pdb
 

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="B4U is desktop client for Perforce and P4 workflows, with native review, selective revert, layouts, customization, and overrideable tools.">
+  <title>B4U Submitf</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas class="ribbon-canvas" aria-hidden="true"></canvas>
+  <header class="site-header" data-reveal>
+    <a class="brand" href="#top" aria-label="B4U home">
+      <img class="brand-logo" src="icon.svg" alt="">
+      <span class="brand-name">B4U</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="b4u-vs-p4v.html">B4U vs P4V</a>
+      <a href="#tools">Tools</a>
+      <a href="#teams">Teams</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <p class="page-disclaimer">The author used no AI for any of the words on this page. They are also very colorblind.</p>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="logo-title">
+          <span class="text">B4U</span>
+          <img class="hero-logo" src="icon.svg" alt="B4U">
+          <span class="text">Submit</span>
+      </div>
+      <p class="eyebrow">A Perforce client for people who can't escape Perforce.</p>
+      <div class="hero-image" role="img" aria-label="P4V transforming into B4U on a desktop monitor.">
+        <img class="hero-image-layer hero-image-p4v" src="media/main/monitor-p4v.png" alt="">
+        <img class="hero-image-layer hero-image-b4u" src="media/main/monitor-b4u.png" alt="">
+      </div>
+      <h1 id="hero-title">
+          The future is finally here,
+          <br>
+          <strong class="hero-subtitle">and it's almost too late.</strong>
+      </h1>
+      <div class="hero-shade"></div>
+      <div class="hero-copy" data-reveal>        
+        <p class="hero-lede">B4U Submit is a <span class="super-neat">super neat</span>, cross-platform desktop client for P4, built around dockable tools, workflows, fast diffs, and all the stuff you have to do B4U can finally submit <span class="emoji-preserve">😏</span>. </p>
+        <p class="hero-lede">Actually it does stuff after submit as well.</p>
+        <p class="hero-lede">It's basically P4V.</p>
+        <div class="hero-actions" aria-label="Primary actions">
+          <a class="button primary" href="b4u-vs-p4v.html">B4U vs P4V</a>
+          <a class="button secondary" href="#tools">See the tools</a>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#intro" aria-label="Skip to product overview">
+        <span></span>
+      </a>
+    </section>
+
+    <section class="intro section" id="intro" data-reveal>
+       <div class="section-heading" data-reveal>
+          <div class="section-kicker">Why would someone do this?</div>
+          <div class="intro-grid">
+            <h2>Unlimited power</h2>
+            <p><span style="color:white">"A better question is, why didn't someone do this before? Over the course of 20 years, no one wanted a better Perforce client?!"</span> the author shouted unnecessarily.</p>
+            <p>And that is why B4U was made. A highly (possibly overlly) customizeable Perforce client to suite your own workflows. Do all the P4 stuff and more: browse depot and workspace trees, review pending work, inspect history,, resolve files, submit changes, and behold with perfect clarity the very commands that were wrought beneath the surface.</p>
+            <p>It may not be clever, it may not be performant, but you'll definitely know why "it" happened.</p>
+          </div>
+       </div>
+    </section>
+
+    <section class="section section--wide feature-spotlight" id="p4v" aria-labelledby="p4v-title" data-showcase>
+      <div class="section-heading" data-reveal>
+        <div class="section-kicker">Is that it?</div>
+        <h2 id="p4v-title">Not even a little bit</h2>
+        <p class="section-intro">Take a gander at some of the highlights B4U offers to speed up your jam.</p>
+      </div>
+      <div class="feature-spotlight-carousel" data-reveal>
+        <div class="feature-spotlight-marquee" data-feature-carousel>
+          <div class="feature-spotlight-track" data-feature-carousel-track>
+            <button type="button" class="feature-card" data-showcase-item="code-editor">
+              <p class="feature-card__eyebrow">Code-Editor</p>
+              <h3>Finally, right?!</h3>
+            </button>
+            <button type="button" class="feature-card" data-showcase-item="review">
+              <p class="feature-card__eyebrow">Code-Review</p>
+              <h3>Lives in-client</h3>
+            </button>
+            <button type="button" class="feature-card is-active" data-showcase-item="revert">
+              <p class="feature-card__eyebrow">Revert</p>
+              <h3>Lines, not files</h3>
+            </button>
+            <button type="button" class="feature-card" data-showcase-item="dock">
+              <p class="feature-card__eyebrow">Docking</p>
+              <h3>Not that kind...</h3>
+            </button>
+            <button type="button" class="feature-card" data-showcase-item="customization">
+              <p class="feature-card__eyebrow">Customize</p>
+              <h3>Your world</h3>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="feature-spotlight-content" data-reveal>
+        <div class="feature-spotlight-media">
+
+          <figure class="feature-preview" data-showcase-panel="code-editor">
+            <video class="feature-preview__shot feature-preview__video" src="media/main/diff.mp4" autoplay muted loop playsinline preload="auto" aria-label="Looped demo of diff editor."></video>
+            <figcaption>An actual <span class="syntax-highlighted">SYNTAX HIGHLIGHTED</span> editor surface for all tools display source.</figcaption>
+          </figure>
+          <figure class="feature-preview is-active" data-showcase-panel="revert">
+            <video class="feature-preview__shot feature-preview__video" src="media/main/chunk-revert.mp4" autoplay muted loop playsinline preload="auto" aria-label="Looped source revert demo in a diff workspace."></video>
+            <figcaption>Opened-file diffs can revert selected lines and hunks back to the base revision without leaving the client.</figcaption>
+          </figure>
+          <figure class="feature-preview" data-showcase-panel="review">
+            <video class="feature-preview__shot feature-preview__video" src="media/main/code-review.mp4"></video>
+            <figcaption>Swarm reviews, votes, comments, and file discussion stay in the same workspace.</figcaption>
+          </figure>
+          <figure class="feature-preview" data-showcase-panel="dock">
+            <img class="feature-preview__shot" src="media/main/dock.png" alt="B4U layouts screenshot showing saved layouts and docked tools.">
+            <figcaption>Every tool is dockable. Save layouts for review, submit, merge, investigation, or whatever workflow you use most.</figcaption>
+          </figure>
+          <figure class="feature-preview" data-showcase-panel="customization">
+            <img class="feature-preview__shot" src="media/main/themes.png" alt="B4U themes screenshot showing theme choices.">
+            <figcaption>Theme choices, layout colors, icon overrides, and tool settings all update in realtime.</figcaption>
+          </figure>
+          <figure class="feature-preview" data-showcase-panel="external-tools">
+            <div class="feature-preview__shot placeholder-feature placeholder-feature--external-tools"></div>
+            <figcaption>Custom tools can appear in menus, context menus, and the launcher bar, and they can even override core actions like Submit.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--wide screenshot-wall" aria-labelledby="gallery-title" data-carousel>
+      <div class="section-heading" data-reveal>
+        <div class="section-kicker">You made a tool with tools?</div>
+        <h2 id="gallery-title">Everything is a tool when you think about it</h2>
+        <p class="section-intro">Although not true at all, there is a wide array of tools available to assist with nearly every workflow. So cast your eyes upon our humble assemblage of instruments, and consider well how each may lend its virtues.</p>
+        <div class="screenshot-controls" role="group" aria-label="Screenshot carousel controls">
+          <button type="button" class="carousel-button" data-carousel-prev aria-label="Previous screenshot">
+            <span aria-hidden="true">&larr;</span>
+          </button>
+          <button type="button" class="carousel-button" data-carousel-next aria-label="Next screenshot">
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+      </div>
+      <div class="screenshot-marquee" data-reveal>
+        <div class="screenshot-track" data-carousel-track>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open pending screenshot">
+            <img class="screenshot-card__image" src="media/main/pending.png" alt="B4U pending changes screenshot.">
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Pending</p>
+              <p class="screenshot-card__description">Customizeable groups, section view toggling, file list pagination with real-time filtering...you're welcome.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open resolve screenshot">
+            <img class="screenshot-card__image" src="media/main/resolve.png" alt="B4U resolve screenshot.">
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Resolve</p>
+              <p class="screenshot-card__description">A dedicated resolve surface for sorting out file conflicts and integration work.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open blame screenshot">
+            <img class="screenshot-card__image" src="media/main/blame.png" alt="B4U blame screenshot.">
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Blame</p>
+              <p class="screenshot-card__description">I didn't do you. You did it.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open history screenshot">
+            <img class="screenshot-card__image" src="media/main/history.png" alt="B4U history screenshot.">
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">History</p>
+              <p class="screenshot-card__description">History and revision context for folders and files.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open docking screenshot">
+            <img class="screenshot-card__image" src="media/main/dock.png" alt="All tools dockable to what suits you. ">
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Docking</p>
+              <p class="screenshot-card__description">All tools are dockable to any layout that suits your workflow.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open revision graph screenshot">
+            <img class="screenshot-card__image" src="media/main/revision.png" alt="B4U revision graph screenshot.">
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Revision Graph</p>
+              <p class="screenshot-card__description">Did he just remake the revision graph? Sure did!</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open streams screenshot">
+            <img class="screenshot-card__image" src="media/main/streams.png" alt="B4U streams tool screenshot.">
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Streams</p>
+              <p class="screenshot-card__description">View and interact with streams and their relationships as a tree, flat list, or a canvas style metrograph.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open time-lapse screenshot">
+            <img class="screenshot-card__image" src="media/main/time-lapse.png" alt="B4U time-lapse style revision view screenshot.">
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Time-lapse</p>
+              <p class="screenshot-card__description">Inspect file evolution and revision context and look good while doing it.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open review screenshot">
+            <img class="screenshot-card__image" src="media/main/code-review.png" alt="B4U code-review screenshot.">
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Code Review</p>
+              <p class="screenshot-card__description">Yep. Review, comment, react, reject/approve, and more all within the app.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open command log screenshot">
+            <img class="screenshot-card__image" src="media/main/command-log.png" alt="B4U command log screenshot.">
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Command log</p>
+              <p class="screenshot-card__description">No Perforce or Swarm commands are hidden. Everything API called is reflected, searchable, and copyable.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section founder" aria-labelledby="behind-title">
+      <div class="section-heading" data-reveal>
+        <div class="section-kicker">Who's behind B4U</div>
+        <h2 id="behind-title">Built by someone who requires continuous validation (CV) in order to function properly.</h2>
+      </div>
+      <div class="founder-note" data-reveal>
+        <div class="founder-head">
+          <img class="founder-avatar" src="media/main/face.png" width="72" height="72" alt="B4U logo">
+          <div>
+            <strong>Travis Abeyti</strong>
+            <span>The metal will live on.</span>
+          </div>
+        </div>
+        <p>
+           By golly, I love creating desktop tools, and that's the honest truth! Like, a lot. I don't know why. I'm not even great at it. But I tell you what, there's nothing like making a super-useful AND sikk-looking desktop client for those that live in desktop land.
+        </p>
+        <p>
+          Oh, it wants me to write more? Sure. 
+        </p>
+        <p>
+          The main goal for this project was to see if I could actually do it. Could I architect *hack* piggyback on *cough* such an expansive and sprawling desktop client, one in which the original has had literal <b>decades</b> to mature, and somehow make that tool actually useful to people and possibly, just maybe, a little bit better?
+        </p>
+        <p>I also wanted it to look <span class="author-retro">dope</span>.</p>
+      </div>
+    </section>
+
+    <div class="screenshot-modal" data-screenshot-modal hidden aria-hidden="true">
+      <div class="screenshot-modal__backdrop" data-screenshot-modal-close></div>
+      <div class="screenshot-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="screenshot-modal-title" aria-describedby="screenshot-modal-description">
+        <button type="button" class="screenshot-modal__close" data-screenshot-modal-close aria-label="Close screenshot">
+          <span aria-hidden="true">&times;</span>
+        </button>
+        <div class="screenshot-modal__media" data-screenshot-modal-media></div>
+        <div class="screenshot-modal__body">
+          <p class="screenshot-modal__eyebrow" id="screenshot-modal-eyebrow"></p>
+          <h3 id="screenshot-modal-title"></h3>
+          <p class="screenshot-modal__description" id="screenshot-modal-description"></p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>B4U is currently in active development.</p>
+    <a href="#top">Back to top</a>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

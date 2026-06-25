@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="B4U is desktop client for Perforce and P4 workflows, with native review, selective revert, layouts, customization, and overrideable tools.">
+  <title>B4U Submitf</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas class="ribbon-canvas" aria-hidden="true"></canvas>
+  <header class="site-header" data-reveal>
+    <a class="brand" href="#top" aria-label="B4U home">
+      <img class="brand-logo" src="icon.svg" alt="">
+      <span class="brand-name">B4U</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="b4u-vs-p4v.html">B4U vs P4V</a>
+      <a href="#tools">Tools</a>
+      <a href="#teams">Teams</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <p class="page-disclaimer">The author used no AI for any of the words on this page. They are also very colorblind.</p>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="logo-title">
+          <span class="text">B4U</span>
+          <img class="hero-logo" src="icon.svg" alt="B4U">
+          <span class="text">Submit</span>
+      </div>
+      <p class="eyebrow">A Perforce client for people who can't escape Perforce.</p>
+      <div class="hero-image" role="img" aria-label="P4V transforming into B4U on a desktop monitor.">
+        <img class="hero-image-layer hero-image-p4v" src="media/main/monitor-p4v.png" alt="">
+        <img class="hero-image-layer hero-image-b4u" src="media/main/monitor-b4u.png" alt="">
+      </div>
+      <h1 id="hero-title">
+          The future is finally here,
+          <br>
+          <strong class="hero-subtitle">and it's almost too late.</strong>
+      </h1>
+      <div class="hero-shade"></div>
+      <div class="hero-copy" data-reveal>        
+        <p class="hero-lede">B4U Submit is a <span class="super-neat">super neat</span>, cross-platform desktop client for P4, built around dockable tools, workflows, fast diffs, and all the stuff you have to do B4U can finally submit <span class="emoji-preserve">😏</span>. </p>
+        <p class="hero-lede">Actually it does stuff after submit as well.</p>
+        <p class="hero-lede">It's basically P4V.</p>
+        <div class="hero-actions" aria-label="Primary actions">
+          <a class="button primary" href="#b4u-butter">B4U butter</a>
+          <a class="button secondary" href="#tools">See the tools</a>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#intro" aria-label="Skip to product overview">
+        <span></span>
+      </a>
+    </section>
+
+    <section class="intro section" id="intro" data-reveal>
+       <div class="section-heading" data-reveal>
+          <div class="section-kicker">Why would someone do this?</div>
+          <div class="intro-grid">
+            <h2>Unlimited power</h2>
+            <p><span style="color:white">"A better question is, why didn't someone do this before? Over the course of 20 years, no one wanted a better Perforce client?!"</span> the author shouted unnecessarily.</p>
+            <p>And that is why B4U was made. A highly (possibly overlly) customizeable Perforce client to suite your own workflows. Do all the P4 stuff and more: browse depot and workspace trees, review pending work, inspect history, resolve files, submit changes, and behold with perfect clarity the very commands that were wrought beneath the surface.</p>
+            <p>It may not be clever, it may not be performant, but you'll definitely know why "it" happened.</p>
+          </div>
+       </div>
+    </section>
+
+    <section id="b4u-butter" class="section section--wide feature-spotlight" id="p4v" aria-labelledby="p4v-title" data-showcase>
+      <div class="section-heading" data-reveal>
+        <div class="section-kicker">Is that it?</div>
+        <h2 id="p4v-title">Not even a little bit</h2>
+        <p class="section-intro">Take a gander at some of the highlights B4U offers to speed up your jam.</p>
+      </div>
+      <div class="feature-spotlight-carousel" data-reveal>
+        <div class="feature-spotlight-marquee" data-feature-carousel>
+          <div class="feature-spotlight-track" data-feature-carousel-track>
+            <button type="button" class="feature-card" data-showcase-item="code-editor">
+              <p class="feature-card__eyebrow">Code-Editor</p>
+              <h3>Finally, right?!</h3>
+            </button>
+            <button type="button" class="feature-card" data-showcase-item="review">
+              <p class="feature-card__eyebrow">Code-Review</p>
+              <h3>Lives in-client</h3>
+            </button>
+            <button type="button" class="feature-card is-active" data-showcase-item="revert">
+              <p class="feature-card__eyebrow">Revert</p>
+              <h3>Lines, not files</h3>
+            </button>
+            <button type="button" class="feature-card" data-showcase-item="dock">
+              <p class="feature-card__eyebrow">Docking</p>
+              <h3>Not that kind...</h3>
+            </button>
+            <button type="button" class="feature-card" data-showcase-item="customization">
+              <p class="feature-card__eyebrow">Customize</p>
+              <h3>Your world</h3>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="feature-spotlight-content" data-reveal>
+        <div class="feature-spotlight-media">
+          <figure class="feature-preview" data-showcase-panel="code-editor">
+            <video class="feature-preview__shot feature-preview__video" src="media/main/code-editor.mp4" autoplay muted loop playsinline preload="auto" aria-label="Looped demo of diff editor."></video>
+            <figcaption>An actual <span class="syntax-highlighted">SYNTAX HIGHLIGHTED</span> editor surface for all tools display source.</figcaption>
+          </figure>
+          <figure class="feature-preview is-active" data-showcase-panel="revert">
+            <video class="feature-preview__shot feature-preview__video" src="media/main/chunk-revert.mp4" autoplay muted loop playsinline preload="auto" aria-label="Looped source revert demo in a diff workspace."></video>
+            <figcaption>Opened-file diffs can revert selected lines and hunks back to the base revision without leaving the client.</figcaption>
+          </figure>
+          <figure class="feature-preview" data-showcase-panel="review">
+            <video class="feature-preview__shot feature-preview__video" src="media/main/code-review.mp4"></video>
+            <figcaption>Swarm reviews, votes, comments, and file discussion stay in the same workspace.</figcaption>
+          </figure>
+          <figure class="feature-preview" data-showcase-panel="dock">
+            <video class="feature-preview__shot feature-preview__video" src="media/main/docking-nav.mp4" alt="B4U layouts screenshot showing saved layouts and docked tools."></video>
+            <figcaption>Every tool is dockable and quickly reachable.</figcaption>
+          </figure>
+          <figure class="feature-preview" data-showcase-panel="customization">
+            <img class="feature-preview__shot" src="media/main/themes.png" alt="B4U themes screenshot showing theme choices.">
+            <figcaption>Theme choices, layout colors, icon overrides, and tool settings all update in realtime.</figcaption>
+          </figure>
+          <figure class="feature-preview" data-showcase-panel="external-tools">
+            <div class="feature-preview__shot placeholder-feature placeholder-feature--external-tools"></div>
+            <figcaption>Custom tools can appear in menus, context menus, and the launcher bar, and they can even override core actions like Submit.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools" class="section section--wide screenshot-wall" aria-labelledby="gallery-title" data-carousel>
+      <div class="section-heading" data-reveal>
+        <div class="section-kicker">You made a tool with tools?</div>
+        <h2 id="gallery-title">Everything is a tool when you think about it</h2>
+        <p class="section-intro">Although not true at all, there is a wide array of tools available to assist with nearly every workflow. So cast your eyes upon our humble assemblage of instruments, and consider well how each may lend its virtues.</p>
+        <div class="screenshot-controls" role="group" aria-label="Screenshot carousel controls">
+          <button type="button" class="carousel-button" data-carousel-prev aria-label="Previous screenshot">
+            <span aria-hidden="true">&larr;</span>
+          </button>
+          <button type="button" class="carousel-button" data-carousel-next aria-label="Next screenshot">
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+      </div>
+      <div class="screenshot-marquee" data-reveal>
+        <div class="screenshot-track" data-carousel-track>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open pending screenshot" data-screenshot-key="pending" data-screenshot-src="media/main/pending.png" data-screenshot-alt="B4U pending changes screenshot.">
+            <div class="screenshot-card__media">
+              <svg class="screenshot-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8,12H16V14H8V12M10,20H6V4H13V9H18V12.1L20,10.1V8L14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H10V20M8,18H12.1L13,17.1V16H8V18M20.2,13C20.3,13 20.5,13.1 20.6,13.2L21.9,14.5C22.1,14.7 22.1,15.1 21.9,15.3L20.9,16.3L18.8,14.2L19.8,13.2C19.9,13.1 20,13 20.2,13M20.2,16.9L14.1,23H12V20.9L18.1,14.8L20.2,16.9Z" /></svg>
+            </div>
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Pending</p>
+              <p class="screenshot-card__description">Customizeable CL groups, section view toggling, file list pagination with real-time filtering...you're welcome.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open resolve screenshot" data-screenshot-key="resolve" data-screenshot-src="media/main/resolve.png" data-screenshot-alt="B4U resolve screenshot.">
+            <div class="screenshot-card__media">
+              <svg class="screenshot-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7,3A3,3 0 0,1 10,6C10,7.29 9.19,8.39 8.04,8.81C8.58,13.81 13.08,14.77 15.19,14.96C15.61,13.81 16.71,13 18,13A3,3 0 0,1 21,16A3,3 0 0,1 18,19C16.69,19 15.57,18.16 15.16,17C10.91,16.8 9.44,15.19 8,13.39V15.17C9.17,15.58 10,16.69 10,18A3,3 0 0,1 7,21A3,3 0 0,1 4,18C4,16.69 4.83,15.58 6,15.17V8.83C4.83,8.42 4,7.31 4,6A3,3 0 0,1 7,3M7,5A1,1 0 0,0 6,6A1,1 0 0,0 7,7A1,1 0 0,0 8,6A1,1 0 0,0 7,5M7,17A1,1 0 0,0 6,18A1,1 0 0,0 7,19A1,1 0 0,0 8,18A1,1 0 0,0 7,17M18,15A1,1 0 0,0 17,16A1,1 0 0,0 18,17A1,1 0 0,0 19,16A1,1 0 0,0 18,15Z" /></svg>
+            </div>
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Resolve</p>
+              <p class="screenshot-card__description">A dedicated resolve surface for sorting out file conflicts and integration work.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open blame screenshot" data-screenshot-key="blame" data-screenshot-src="media/main/blame.png" data-screenshot-alt="B4U blame screenshot.">
+            <div class="screenshot-card__media">
+              <svg class="screenshot-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z" /></svg>
+            </div>
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Blame</p>
+              <p class="screenshot-card__description">I didn't do you. You did it.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open history screenshot" data-screenshot-key="history" data-screenshot-src="media/main/history.png" data-screenshot-alt="B4U history screenshot.">
+            <div class="screenshot-card__media">
+              <svg class="screenshot-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3" /></svg>
+            </div>
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">History</p>
+              <p class="screenshot-card__description">History and revision context for folders and files.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open revision graph screenshot" data-screenshot-key="revision" data-screenshot-src="media/main/revision.png" data-screenshot-alt="B4U revision graph screenshot.">
+            <div class="screenshot-card__media">
+              <svg class="screenshot-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 17C19.36 17 19.24 17 19.11 17.04L17.5 13.8C17.95 13.35 18.25 12.71 18.25 12C18.25 10.62 17.13 9.5 15.75 9.5C15.61 9.5 15.5 9.5 15.35 9.54L13.74 6.3C14.21 5.84 14.5 5.21 14.5 4.5C14.5 3.12 13.38 2 12 2S9.5 3.12 9.5 4.5C9.5 5.2 9.79 5.84 10.26 6.29L8.65 9.54C8.5 9.5 8.39 9.5 8.25 9.5C6.87 9.5 5.75 10.62 5.75 12C5.75 12.71 6.04 13.34 6.5 13.79L4.89 17.04C4.76 17 4.64 17 4.5 17C3.12 17 2 18.12 2 19.5C2 20.88 3.12 22 4.5 22S7 20.88 7 19.5C7 18.8 6.71 18.16 6.24 17.71L7.86 14.46C8 14.5 8.12 14.5 8.25 14.5C8.38 14.5 8.5 14.5 8.63 14.46L10.26 17.71C9.79 18.16 9.5 18.8 9.5 19.5C9.5 20.88 10.62 22 12 22S14.5 20.88 14.5 19.5C14.5 18.12 13.38 17 12 17C11.87 17 11.74 17 11.61 17.04L10 13.8C10.45 13.35 10.75 12.71 10.75 12C10.75 11.3 10.46 10.67 10 10.21L11.61 6.96C11.74 7 11.87 7 12 7C12.13 7 12.26 7 12.39 6.96L14 10.21C13.54 10.66 13.25 11.3 13.25 12C13.25 13.38 14.37 14.5 15.75 14.5C15.88 14.5 16 14.5 16.13 14.46L17.76 17.71C17.29 18.16 17 18.8 17 19.5C17 20.88 18.12 22 19.5 22S22 20.88 22 19.5C22 18.12 20.88 17 19.5 17M4.5 20.5C3.95 20.5 3.5 20.05 3.5 19.5S3.95 18.5 4.5 18.5 5.5 18.95 5.5 19.5 5.05 20.5 4.5 20.5M13 19.5C13 20.05 12.55 20.5 12 20.5S11 20.05 11 19.5 11.45 18.5 12 18.5 13 18.95 13 19.5M7.25 12C7.25 11.45 7.7 11 8.25 11S9.25 11.45 9.25 12 8.8 13 8.25 13 7.25 12.55 7.25 12M11 4.5C11 3.95 11.45 3.5 12 3.5S13 3.95 13 4.5 12.55 5.5 12 5.5 11 5.05 11 4.5M14.75 12C14.75 11.45 15.2 11 15.75 11S16.75 11.45 16.75 12 16.3 13 15.75 13 14.75 12.55 14.75 12M19.5 20.5C18.95 20.5 18.5 20.05 18.5 19.5S18.95 18.5 19.5 18.5 20.5 18.95 20.5 19.5 20.05 20.5 19.5 20.5Z" /></svg>
+            </div>
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Revision Graph</p>
+              <p class="screenshot-card__description">Did he just remake the revision graph? Sure did!</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open streams screenshot" data-screenshot-key="streams" data-screenshot-src="media/main/streams.png" data-screenshot-alt="B4U streams tool screenshot.">
+            <div class="screenshot-card__media">
+              <svg class="screenshot-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6C9.33 6 7.67 7.33 7 10C8 8.67 9.17 8.17 10.5 8.5C11.26 8.69 11.81 9.24 12.41 9.85C13.39 10.85 14.5 12 17 12C19.67 12 21.33 10.67 22 8C21 9.33 19.83 9.83 18.5 9.5C17.74 9.31 17.2 8.76 16.59 8.15C15.61 7.15 14.5 6 12 6M7 12C4.33 12 2.67 13.33 2 16C3 14.67 4.17 14.17 5.5 14.5C6.26 14.69 6.8 15.24 7.41 15.85C8.39 16.85 9.5 18 12 18C14.67 18 16.33 16.67 17 14C16 15.33 14.83 15.83 13.5 15.5C12.74 15.31 12.2 14.76 11.59 14.15C10.61 13.15 9.5 12 7 12Z" /></svg>
+            </div>
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Streams</p>
+              <p class="screenshot-card__description">View and interact with streams and their relationships as a flat list, a tree, or a canvas style metrograph.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open time-lapse screenshot" data-screenshot-key="time-lapse" data-screenshot-src="media/main/time-lapse.png" data-screenshot-alt="B4U time-lapse style revision view screenshot.">
+            <div class="screenshot-card__media">
+              <svg class="screenshot-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 2V8H2V2H4M2 22V16H4V22H2M5 12C5 13.11 4.11 14 3 14C1.9 14 1 13.11 1 12C1 10.9 1.9 10 3 10C4.11 10 5 10.9 5 12M16 4C20.42 4 24 7.58 24 12C24 16.42 20.42 20 16 20C12.4 20 9.36 17.62 8.35 14.35L6 12L8.35 9.65C9.36 6.38 12.4 4 16 4M16 6C12.69 6 10 8.69 10 12C10 15.31 12.69 18 16 18C19.31 18 22 15.31 22 12C22 8.69 19.31 6 16 6M15 13V8H16.5V12.2L19.5 14L18.68 15.26L15 13Z" /></svg>
+            </div>
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Time-lapse</p>
+              <p class="screenshot-card__description">Inspect file evolution and revision context and look good while doing it.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open review screenshot" data-screenshot-key="review" data-screenshot-src="media/main/code-review.png" data-screenshot-alt="B4U code-review screenshot.">
+            <div class="screenshot-card__media">
+              <svg class="screenshot-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4V16H21V4H3M3 2H21C22.1 2 23 2.89 23 4V16C23 16.53 22.79 17.04 22.41 17.41C22.04 17.79 21.53 18 21 18H14V20H16V22H8V20H10V18H3C2.47 18 1.96 17.79 1.59 17.41C1.21 17.04 1 16.53 1 16V4C1 2.89 1.89 2 3 2M10.84 8.93C11.15 8.63 11.57 8.45 12 8.45C12.43 8.46 12.85 8.63 13.16 8.94C13.46 9.24 13.64 9.66 13.64 10.09C13.64 10.53 13.46 10.94 13.16 11.25C12.85 11.56 12.43 11.73 12 11.73C11.57 11.73 11.15 11.55 10.84 11.25C10.54 10.94 10.36 10.53 10.36 10.09C10.36 9.66 10.54 9.24 10.84 8.93M10.07 12C10.58 12.53 11.28 12.82 12 12.82C12.72 12.82 13.42 12.53 13.93 12C14.44 11.5 14.73 10.81 14.73 10.09C14.73 9.37 14.44 8.67 13.93 8.16C13.42 7.65 12.72 7.36 12 7.36C11.28 7.36 10.58 7.65 10.07 8.16C9.56 8.67 9.27 9.37 9.27 10.09C9.27 10.81 9.56 11.5 10.07 12M6 10.09C6.94 7.7 9.27 6 12 6C14.73 6 17.06 7.7 18 10.09C17.06 12.5 14.73 14.18 12 14.18C9.27 14.18 6.94 12.5 6 10.09Z" /></svg>
+            </div>
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Code Review</p>
+              <p class="screenshot-card__description">Yep. Review, comment, react, reject/approve, and more, all within the app.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open nav screenshot" data-screenshot-key="nav" data-screenshot-src="media/main/monitor-b4u.png" data-screenshot-alt="B4U navigation screenshot.">
+            <div class="screenshot-card__media">
+              <svg class="screenshot-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3,3H9V7H3V3M15,10H21V14H15V10M15,17H21V21H15V17M13,13H7V18H13V20H7L5,20V9H7V11H13V13Z" /></svg>
+            </div>
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Nav</p>
+              <p class="screenshot-card__description">The same Nav you're used to, but with a more modern look.</p>
+            </div>
+          </article>
+          <article class="screenshot-card" tabindex="0" role="button" aria-label="Open command log screenshot" data-screenshot-key="command-log" data-screenshot-src="media/main/command-log.png" data-screenshot-alt="B4U command log screenshot.">
+            <div class="screenshot-card__media">
+              <svg class="screenshot-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13,19V16H21V19H13M8.5,13L2.47,7H6.71L11.67,11.95C12.25,12.54 12.25,13.5 11.67,14.07L6.74,19H2.5L8.5,13Z" /></svg>
+            </div>
+            <div class="screenshot-card__body">
+              <p class="screenshot-card__eyebrow">Command log</p>
+              <p class="screenshot-card__description">No Perforce or Swarm commands are hidden. Every API call is <span class="danger">cancellable</span>, reflected, searchable, and copyable.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section founder" aria-labelledby="behind-title">
+      <div class="section-heading" data-reveal>
+        <div class="section-kicker">Who's behind B4U</div>
+        <h2 id="behind-title">Built by someone who requires continuous validation (CV) in order to function properly.</h2>
+      </div>
+      <div class="founder-note" data-reveal>
+        <div class="founder-head">
+          <img class="founder-avatar" src="media/main/face.png" width="72" height="72" alt="B4U logo">
+          <div>
+            <strong>Travis Abeyti</strong>
+            <span>The metal will live on.</span>
+          </div>
+        </div>
+        <p>
+           By golly, I love creating desktop tools, and that's the honest truth! Like, a lot. I don't know why. I'm not even great at it. But I tell you what, there's nothing like making a super-useful AND sikk-looking desktop client for those that live in desktop land.
+        </p>
+        <p>
+          Oh, it wants me to write more? Sure. 
+        </p>
+        <p>
+          The main goal for this project was to see if I could actually do it. Could I architect *hack* piggyback on *cough* such an expansive and sprawling desktop client, one in which the original has had literal <b>decades</b> to mature, and somehow make that tool actually useful to people and possibly, just maybe, a little bit better?
+        </p>
+        <p>I also wanted it to look <span class="author-retro">dope</span>.</p>
+      </div>
+    </section>
+
+    <div class="screenshot-modal" data-screenshot-modal hidden aria-hidden="true">
+      <div class="screenshot-modal__backdrop" data-screenshot-modal-close></div>
+      <div class="screenshot-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="screenshot-modal-title" aria-describedby="screenshot-modal-description">
+        <button type="button" class="screenshot-modal__close" data-screenshot-modal-close aria-label="Close screenshot">
+          <span aria-hidden="true">&times;</span>
+        </button>
+        <div class="screenshot-modal__media-row">
+          <button type="button" class="screenshot-modal__nav screenshot-modal__nav--prev" data-screenshot-modal-prev aria-label="Previous screenshot">
+            <span aria-hidden="true">&larr;</span>
+          </button>
+          <div class="screenshot-modal__media" data-screenshot-modal-media></div>
+          <button type="button" class="screenshot-modal__nav screenshot-modal__nav--next" data-screenshot-modal-next aria-label="Next screenshot">
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+        <div class="screenshot-modal__body">
+          <p class="screenshot-modal__eyebrow" id="screenshot-modal-eyebrow"></p>
+          <h3 id="screenshot-modal-title"></h3>
+          <p class="screenshot-modal__description" id="screenshot-modal-description"></p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>B4U is currently in active development.</p>
+    <a href="#top">Back to top</a>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
