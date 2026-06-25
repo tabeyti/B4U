@@ -50,7 +50,7 @@ public sealed class RevisionGraphProjectionTests
         Assert.Equal("//depot/main/src", node.DirectoryPath);
         Assert.Equal("5", node.GraphNodeLabel);
         Assert.Equal("#5 in CL 12345", node.RevisionListTitle);
-        Assert.Equal("integrate by tester  2026-06-15 10:30", node.RevisionListMeta);
+        Assert.Equal($"integrate by tester  {model.SubmittedAt.LocalDateTime:yyyy-MM-dd HH:mm}", node.RevisionListMeta);
         Assert.Equal("Merged release fix", node.DescriptionFirstLine);
     }
 

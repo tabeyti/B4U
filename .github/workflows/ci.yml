@@ -35,6 +35,39 @@ jobs:
         shell: pwsh
         run: dotnet --info
 
+      - name: Restore native runtime dependencies
+        shell: pwsh
+        run: |
+          $requiredDlls = @(
+            "libcrypto-1_1-x64.dll",
+            "libssl-1_1-x64.dll"
+          )
+
+          $missingDlls = @(
+            $requiredDlls | Where-Object { -not (Test-Path -LiteralPath (Join-Path "native" $_)) }
+          )
+
+          if ($missingDlls.Count -gt 0) {
+            $opensslRoot = ".scratch\openssl-1.1.1"
+            .\native\fetch-openssl.ps1 -Destination $opensslRoot -Force
+
+            foreach ($dll in $missingDlls) {
+              $source = Get-ChildItem -Path $opensslRoot -Recurse -File -Filter $dll | Select-Object -First 1
+              if ($null -eq $source) {
+                throw "OpenSSL runtime DLL not found after restore: $dll"
+              }
+
+              Copy-Item -LiteralPath $source.FullName -Destination (Join-Path "native" $dll) -Force
+            }
+          }
+
+          foreach ($dll in $requiredDlls) {
+            $path = Join-Path "native" $dll
+            if (-not (Test-Path -LiteralPath $path)) {
+              throw "Required native runtime dependency missing: $path"
+            }
+          }
+
       - name: Build
         shell: pwsh
         run: dotnet build B4U.slnx -nologo -m:1 --disable-build-servers -p:UsedAvaloniaProducts= -v minimal
@@ -63,3 +96,38 @@ jobs:
           -p:UsedAvaloniaProducts=
           --filter "Category!=Functional"
           -v minimal
+
+  deploy-site:
+    name: Deploy site
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

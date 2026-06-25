@@ -176,8 +176,6 @@ native/p4api/
 B4U.Seeding/seedsettings.json
 
 # TEMP
-
-native/perforce_native.dll
 native/perforce_native.pdb
 
 B4U.Seeding/.b4u-seeding/
