@@ -16,6 +16,11 @@ bld/
 [Ll]ogs/
 artifacts/
 
+# Product site build artifacts
+site/.astro/
+site/dist/
+site/node_modules/
+
 # Visual Studio
 .vs/
 *.suo

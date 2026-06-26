@@ -1,0 +1,36 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  tool: {
+    key: string;
+    title: string;
+    description: string;
+    image: string;
+    icon: string;
+    alt?: string;
+  };
+}
+
+const { tool } = Astro.props;
+const alt = tool.alt ?? `B4U ${tool.title.toLowerCase()} screenshot.`;
+---
+
+<article
+  class="screenshot-card"
+  tabindex="0"
+  role="button"
+  aria-label={`Open ${tool.title} screenshot`}
+  data-screenshot-key={tool.key}
+  data-screenshot-src={tool.image}
+  data-screenshot-alt={alt}
+>
+  <div class="screenshot-card__media">
+    <img class="screenshot-card__preview" src={tool.image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+    <Icon name={tool.icon} class="screenshot-card__icon" />
+  </div>
+  <div class="screenshot-card__body">
+    <p class="screenshot-card__eyebrow">{tool.title}</p>
+    <p class="screenshot-card__description" set:html={tool.description} />
+  </div>
+</article>

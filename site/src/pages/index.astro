@@ -1,0 +1,24 @@
+---
+import FeatureSpotlight from '../components/FeatureSpotlight.astro';
+import Founder from '../components/Founder.astro';
+import Hero from '../components/Hero.astro';
+import Intro from '../components/Intro.astro';
+import ScreenshotModal from '../components/ScreenshotModal.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import ToolsCarousel from '../components/ToolsCarousel.astro';
+---
+
+<SiteLayout
+  title="B4U Submit"
+  description="B4U is desktop client for Perforce and P4 workflows, with native review, selective revert, layouts, customization, and overrideable tools."
+>
+  <main id="top">
+    <p class="page-disclaimer">The author used no AI for any of the words on this page. They are also very colorblind.</p>
+    <Hero />
+    <Intro />
+    <FeatureSpotlight />
+    <ToolsCarousel />
+    <Founder />
+    <ScreenshotModal />
+  </main>
+</SiteLayout>

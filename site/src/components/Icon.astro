@@ -1,0 +1,18 @@
+---
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+interface Props {
+  name: string;
+  class?: string;
+}
+
+const { name, class: className = '' } = Astro.props;
+const iconPath = resolve(process.cwd(), 'public', 'media', 'icons', `${name}.svg`);
+const svg = readFileSync(iconPath, 'utf8').replace(
+  '<svg ',
+  `<svg class="${className}" aria-hidden="true" focusable="false" `
+);
+---
+
+<Fragment set:html={svg} />
