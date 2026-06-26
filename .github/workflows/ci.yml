@@ -4,14 +4,25 @@ on:
   push:
     branches:
       - main
-      - m0-bootstrap
-      - m1-core-perforce-foundation
+    paths-ignore:
+      - 'docs/**'
+      - '_docs/**'
+      - 'build-docs.ps1'
+      - 'serve-docs.ps1'
+      - 'scripts/encode-screen-recording.ps1'
+      - '.github/workflows/site.yml'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '_docs/**'
+      - 'build-docs.ps1'
+      - 'serve-docs.ps1'
+      - 'scripts/encode-screen-recording.ps1'
+      - '.github/workflows/site.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
-
 env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
@@ -96,59 +107,3 @@ jobs:
           -p:UsedAvaloniaProducts=
           --filter "Category!=Functional"
           -v minimal
-
-  deploy-site:
-    name: Deploy site
-    needs: build-and-test
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure Astro for GitHub Pages
-        shell: bash
-        run: |
-          echo "ASTRO_SITE=https://${{ github.repository_owner }}.github.io" >> "$GITHUB_ENV"
-          if [ "${{ github.event.repository.name }}" != "${{ github.repository_owner }}.github.io" ]; then
-            echo "ASTRO_BASE=/${{ github.event.repository.name }}" >> "$GITHUB_ENV"
-          fi
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-
-      - name: Build site
-        working-directory: site
-        run: |
-          npm ci
-          npm run build
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload site artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site/dist
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4

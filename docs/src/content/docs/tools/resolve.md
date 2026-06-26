@@ -1,0 +1,31 @@
+# Resolve Tool
+
+Use Resolve to inspect and act on files that need conflict or integration resolution.
+
+## What You See
+
+- A docked resolve queue grouped by source/context.
+- Empty states that distinguish no unresolved files from an all-resolved queue.
+- Safe/auto, accept yours, accept theirs, and merge actions where applicable.
+- Batch selection and per-item actions.
+- Compare actions that route to Diff or external merge tooling.
+- Output and diagnostics for unexpected resolve behavior.
+
+## Common Tasks
+
+- Open Resolve from Pending, Nav, sync/integrate workflows, or file context menus.
+- Resolve a small set of selected files.
+- Run a batch safe/auto resolve.
+- Compare before accepting a decision.
+- Continue to Diff or external merge tooling for complex conflicts.
+
+## B4U vs P4V
+
+P4V and P4 Merge remain the safer fallback for complex interactive merge editing. B4U covers the common docked queue, batch decision, diagnostics, and handoff workflow.
+
+## Related Help
+
+- [Resolving Conflicts Workflow](../workflows/resolve-conflicts.md)
+- [Diff Tool](diff.md)
+- [Pending Tool](pending.md)
+

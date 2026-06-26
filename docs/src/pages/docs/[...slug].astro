@@ -1,0 +1,55 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { docsNavigation } from '../../data/docsNavigation';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('docs');
+  return entries.map((entry) => {
+    let slug = entry.id.replace(/\.md$/, '');
+    slug = /^README$/i.test(slug) ? '' : slug.replace(/\/README$/i, '');
+    return {
+      params: { slug: slug === '' ? undefined : slug },
+      props: { entry, slug },
+    };
+  });
+}
+
+const { entry, slug } = Astro.props;
+const { Content } = await render(entry);
+const navItemTitle = docsNavigation
+  .flatMap((section) => section.items)
+  .find((item) => item.slug === slug)?.title;
+const title = entry.data.title ?? navItemTitle ?? 'B4U Docs';
+const description = entry.data.description ?? 'B4U documentation.';
+const base = import.meta.env.BASE_URL;
+
+function docsHref(itemSlug: string): string {
+  return `${base}/docs/${itemSlug ? `${itemSlug}/` : ''}`;
+}
+---
+
+<SiteLayout title={`${title} | B4U Docs`} description={description}>
+  <main class="docs-shell" id="top">
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <a class="docs-home-link" href={docsHref('')}>Documentation</a>
+      {docsNavigation.map((section) => (
+        <section class="docs-nav-section">
+          <h2>{section.title}</h2>
+          <ul>
+            {section.items.map((item) => (
+              <li>
+                <a href={docsHref(item.slug)} class:list={{ 'is-active': item.slug === slug }}>
+                  {item.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </aside>
+    <article class="docs-content">
+      <Content />
+    </article>
+  </main>
+</SiteLayout>

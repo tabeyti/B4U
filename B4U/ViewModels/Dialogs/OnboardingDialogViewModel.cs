@@ -261,10 +261,10 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     }
 
     [ReactiveCommand]
-    private Task OpenB4UVsP4VGuide() => _documentationService.OpenAsync("docfx/articles/b4u-vs-p4v.html");
+    private Task OpenB4UVsP4VGuide() => _documentationService.OpenAsync("docs/b4u-vs-p4v.html");
 
     [ReactiveCommand]
-    private Task OpenB4UDocs() => _documentationService.OpenAsync("docfx/index.html");
+    private Task OpenB4UDocs() => _documentationService.OpenAsync("docs/index.html");
 
 
     [ReactiveCommand]
@@ -327,19 +327,19 @@ public partial class OnboardingDialogViewModel : DialogViewModelBase
     [ReactiveCommand]
     private async Task OpenToolsGuide()
     {
-        await _documentationService.OpenAsync("docfx/articles/tools/README.html");
+        await _documentationService.OpenAsync("docs/tools/README.html");
     }
 
     [ReactiveCommand]
     private async Task OpenFeaturesGuide()
     {
-        await _documentationService.OpenAsync("docfx/articles/features/README.html");
+        await _documentationService.OpenAsync("docs/features/README.html");
     }
 
     [ReactiveCommand]
     private async Task OpenCommandLogGuide()
     {
-        await _documentationService.OpenAsync("docfx/articles/tools/command-log.html");
+        await _documentationService.OpenAsync("docs/tools/command-log.html");
     }
 
     [ReactiveCommand]

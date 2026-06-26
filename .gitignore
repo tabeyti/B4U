@@ -16,11 +16,6 @@ bld/
 [Ll]ogs/
 artifacts/
 
-# Product site build artifacts
-site/.astro/
-site/dist/
-site/node_modules/
-
 # Visual Studio
 .vs/
 *.suo
@@ -31,6 +26,11 @@ site/node_modules/
 
 # Rider
 .idea/
+
+# Product site build artifacts
+docs/.astro/
+docs/dist/
+docs/node_modules/
 
 # VS Code
 # Keep .vscode for shared settings, but ignore local files
@@ -157,7 +157,7 @@ temp/
 images/
 
 # Conversation / personal notes / love letters
-docs/
+_docs/
 
 # .NET template engine cache
 .templateengine/
@@ -165,11 +165,6 @@ docs/
 # Crash dumps
 *.dmp
 crashdumps/
-
-# DocFX output
-_site/
-docfx/api/*.yml
-docfx/api/*.manifest
 
 # TODO: REMOVE ONCE WE KNOW HOW WE WILL DISTRIBUTE THIS
 native/p4api/

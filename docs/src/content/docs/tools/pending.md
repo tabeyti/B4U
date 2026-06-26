@@ -1,0 +1,42 @@
+# Pending Tool
+
+Use Pending to manage pending changelists, opened files, shelved files, and local change groups from one docked surface.
+
+## What You See
+
+- A changelist browser with optional local change groups.
+- Split, changelists-only, and details-only layout modes.
+- Current-user and other-user pending views.
+- Current-workspace filtering for your own pending work.
+- Description filtering and alphabetical/date sort modes.
+- Selected changelist details with opened files and shelves.
+- Swarm review status badges when Swarm is configured.
+
+## Common Tasks
+
+- Create a changelist, optionally inside a selected change group.
+- Edit changelist descriptions from the details panel.
+- Group and ungroup changelists locally without changing server state.
+- Shelve, unshelve, delete shelved files, revert, move/reopen, and resolve selected files.
+- Submit a pending changelist or route submit through a configured external submit override.
+- Create or open a Swarm review for a changelist.
+- Diff opened or shelved files, or open related file history.
+
+## Behavior Notes
+
+Change groups are local organization only. B4U prunes stale group membership after pending data is loaded, but it avoids pruning during initial empty loads so saved groups are not wiped by a temporary refresh gap.
+
+Other-user view disables local grouping and workspace filtering because those concepts are specific to the current user/workspace.
+
+## B4U vs P4V
+
+P4V remains the official baseline for pending changes, shelves, submit, and review indicators. B4U adds docked layout modes, local changelist groups, integrated Swarm status, and cross-tool routing into Diff, Resolve, Code Review, Command Log, and Change Details.
+
+## Related Help
+
+- [Change Groups](../features/change-groups.md)
+- [Submit](../features/submit.md)
+- [Code Review](code-review.md)
+- [Diff](diff.md)
+- [Resolve](resolve.md)
+

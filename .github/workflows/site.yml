@@ -1,10 +1,13 @@
-name: Deploy product site
+name: Deploy docs
 
 on:
   push:
     branches: [ main ]
     paths:
-      - 'site/**'
+      - 'docs/**'
+      - 'build-docs.ps1'
+      - 'serve-docs.ps1'
+      - 'scripts/encode-screen-recording.ps1'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 
@@ -37,10 +40,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: docs/package-lock.json
 
-      - name: Build site
-        working-directory: site
+      - name: Build docs
+        working-directory: docs
         run: |
           npm ci
           npm run build
@@ -48,10 +51,10 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload site artifact
+      - name: Upload docs artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site/dist
+          path: docs/dist
 
   deploy:
     needs: build

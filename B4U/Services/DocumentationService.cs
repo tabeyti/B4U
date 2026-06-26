@@ -18,6 +18,8 @@ namespace B4U.Services;
 /// </summary>
 public sealed class DocumentationService : IDocumentationService
 {
+    private const string PublicDocumentationBaseUrl = "https://tabeyti.github.io/B4U/";
+
     private readonly ILogger _logger;
     private readonly INotificationService _notificationService;
 
@@ -110,14 +112,9 @@ public sealed class DocumentationService : IDocumentationService
             return target;
         }
 
-        if (TryResolveDocSiteTarget(target, out string? docSiteTarget))
+        if (TryResolveLocalSiteTarget(target, out string? localSiteTarget))
         {
-            return docSiteTarget ?? string.Empty;
-        }
-
-        if (TryResolveBundledDocTarget(target, out string? bundledTarget))
-        {
-            return bundledTarget ?? string.Empty;
+            return localSiteTarget ?? string.Empty;
         }
 
         string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
@@ -130,6 +127,11 @@ public sealed class DocumentationService : IDocumentationService
         if (TryResolveSourceMarkdownFallback(target, repoRoot, out string? markdownFallback))
         {
             return markdownFallback ?? string.Empty;
+        }
+
+        if (TryCreatePublicDocumentationUrl(target, out string? publicDocumentationUrl))
+        {
+            return publicDocumentationUrl ?? string.Empty;
         }
 
         return repoTargetPath;
@@ -189,7 +191,7 @@ public sealed class DocumentationService : IDocumentationService
         return string.IsNullOrWhiteSpace(fileName) ? "Documentation" : $"Documentation: {fileName}";
     }
 
-    private static bool TryResolveDocSiteTarget(string target, out string? resolvedTarget)
+    private static bool TryResolveLocalSiteTarget(string target, out string? resolvedTarget)
     {
         resolvedTarget = null;
 
@@ -197,29 +199,17 @@ public sealed class DocumentationService : IDocumentationService
 
         string[] docSiteRoots =
         [
-            Path.Combine(AppContext.BaseDirectory, "docs"),
-            Path.Combine(repoRoot, "_site")
+            Path.Combine(repoRoot, "docs", "dist")
         ];
 
-        string normalizedTarget = target.Replace('\\', '/');
-        if (normalizedTarget.StartsWith("docfx/", StringComparison.OrdinalIgnoreCase))
+        if (!TryNormalizeDocumentationRoute(target, out string? route))
         {
-            normalizedTarget = normalizedTarget.Substring("docfx/".Length);
+            return false;
         }
 
-        if (normalizedTarget.StartsWith("/", StringComparison.Ordinal))
-        {
-            normalizedTarget = normalizedTarget.Substring(1);
-        }
-
-        if (normalizedTarget.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
-        {
-            normalizedTarget = Path.ChangeExtension(normalizedTarget, ".html").Replace('\\', '/');
-        }
-        else if (string.IsNullOrEmpty(Path.GetExtension(normalizedTarget)))
-        {
-            normalizedTarget += ".html";
-        }
+        string normalizedTarget = string.IsNullOrWhiteSpace(route)
+            ? "docs/index.html"
+            : $"docs/{route.Replace('/', Path.DirectorySeparatorChar)}/index.html";
 
         foreach (string docSiteRoot in docSiteRoots)
         {
@@ -228,28 +218,89 @@ public sealed class DocumentationService : IDocumentationService
                 continue;
             }
 
-            string candidate = Path.Combine(docSiteRoot, normalizedTarget.Replace('/', Path.DirectorySeparatorChar));
+            string candidate = Path.Combine(docSiteRoot, normalizedTarget);
             if (File.Exists(candidate))
             {
                 resolvedTarget = candidate;
                 return true;
             }
-
-            if (normalizedTarget.EndsWith("README.html", StringComparison.OrdinalIgnoreCase))
-            {
-                string indexCandidate = Path.Combine(
-                    docSiteRoot,
-                    normalizedTarget.Replace("README.html", "index.html", StringComparison.OrdinalIgnoreCase)
-                        .Replace('/', Path.DirectorySeparatorChar));
-                if (File.Exists(indexCandidate))
-                {
-                    resolvedTarget = indexCandidate;
-                    return true;
-                }
-            }
         }
 
         return false;
+    }
+
+    private static bool TryCreatePublicDocumentationUrl(string target, out string? resolvedTarget)
+    {
+        resolvedTarget = null;
+
+        if (!TryNormalizeDocumentationRoute(target, out string? route))
+        {
+            return false;
+        }
+
+        string relativePath = string.IsNullOrWhiteSpace(route) ? "docs/" : $"docs/{route.Trim('/')}/";
+        resolvedTarget = new Uri(new Uri(PublicDocumentationBaseUrl), relativePath).AbsoluteUri;
+        return true;
+    }
+
+    private static bool TryNormalizeDocumentationRoute(string target, out string? route)
+    {
+        route = null;
+        string normalizedTarget = target.Replace('\\', '/').Trim();
+        if (string.IsNullOrWhiteSpace(normalizedTarget))
+        {
+            return false;
+        }
+
+        if (normalizedTarget.StartsWith("/", StringComparison.Ordinal))
+        {
+            normalizedTarget = normalizedTarget.Substring(1);
+        }
+
+        if (normalizedTarget.StartsWith("docfx/", StringComparison.OrdinalIgnoreCase))
+        {
+            normalizedTarget = normalizedTarget.Substring("docfx/".Length);
+        }
+
+        if (normalizedTarget.Equals("index.html", StringComparison.OrdinalIgnoreCase)
+            || normalizedTarget.Equals("index.md", StringComparison.OrdinalIgnoreCase)
+            || normalizedTarget.Length == 0)
+        {
+            route = string.Empty;
+            return true;
+        }
+
+        if (normalizedTarget.StartsWith("articles/", StringComparison.OrdinalIgnoreCase))
+        {
+            normalizedTarget = normalizedTarget.Substring("articles/".Length);
+        }
+
+        if (normalizedTarget.StartsWith("docs/", StringComparison.OrdinalIgnoreCase))
+        {
+            normalizedTarget = normalizedTarget.Substring("docs/".Length);
+        }
+
+        normalizedTarget = normalizedTarget.Trim('/');
+        if (normalizedTarget.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+            || normalizedTarget.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+        {
+            int extensionStart = normalizedTarget.LastIndexOf('.');
+            normalizedTarget = normalizedTarget[..extensionStart];
+        }
+
+        if (normalizedTarget.Equals("README", StringComparison.OrdinalIgnoreCase))
+        {
+            route = string.Empty;
+            return true;
+        }
+
+        if (normalizedTarget.EndsWith("/README", StringComparison.OrdinalIgnoreCase))
+        {
+            normalizedTarget = normalizedTarget[..^"/README".Length];
+        }
+
+        route = normalizedTarget;
+        return true;
     }
 
     private static bool TryResolveSourceMarkdownFallback(string target, string repoRoot, out string? resolvedTarget)
@@ -257,7 +308,8 @@ public sealed class DocumentationService : IDocumentationService
         resolvedTarget = null;
 
         string normalizedTarget = target.Replace('\\', '/');
-        if (!normalizedTarget.StartsWith("docfx/", StringComparison.OrdinalIgnoreCase))
+        if (!normalizedTarget.StartsWith("docfx/", StringComparison.OrdinalIgnoreCase)
+            && !normalizedTarget.StartsWith("docs/", StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -271,57 +323,24 @@ public sealed class DocumentationService : IDocumentationService
         string candidatePath = Path.GetFullPath(Path.Combine(repoRoot, markdownTarget));
         if (!File.Exists(candidatePath))
         {
+            string migratedTarget = normalizedTarget.StartsWith("docfx/", StringComparison.OrdinalIgnoreCase)
+                ? normalizedTarget.Substring("docfx/".Length)
+                : normalizedTarget.Substring("docs/".Length);
+            if (migratedTarget.StartsWith("articles/", StringComparison.OrdinalIgnoreCase))
+            {
+                migratedTarget = migratedTarget.Substring("articles/".Length);
+            }
+
+            string migratedMarkdownTarget = Path.ChangeExtension(migratedTarget, ".md")!;
+            candidatePath = Path.GetFullPath(Path.Combine(repoRoot, "docs", "src", "content", "docs", migratedMarkdownTarget));
+        }
+
+        if (!File.Exists(candidatePath))
+        {
             return false;
         }
 
         resolvedTarget = candidatePath;
         return true;
-    }
-
-    private static bool TryResolveBundledDocTarget(string target, out string? resolvedTarget)
-    {
-        resolvedTarget = null;
-
-        string bundledDocsRoot = Path.Combine(AppContext.BaseDirectory, "docs");
-        if (!Directory.Exists(bundledDocsRoot))
-        {
-            return false;
-        }
-
-        string normalizedTarget = target.Replace('\\', '/');
-        if (normalizedTarget.StartsWith("docfx/", StringComparison.OrdinalIgnoreCase))
-        {
-            normalizedTarget = normalizedTarget.Substring("docfx/".Length);
-        }
-
-        string candidateRelativePath = normalizedTarget;
-        if (candidateRelativePath.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
-        {
-            candidateRelativePath = Path.ChangeExtension(candidateRelativePath, ".html");
-        }
-
-        string candidatePath = Path.Combine(
-            bundledDocsRoot,
-            candidateRelativePath.Replace('/', Path.DirectorySeparatorChar));
-        if (File.Exists(candidatePath))
-        {
-            resolvedTarget = candidatePath;
-            return true;
-        }
-
-        if (candidateRelativePath.EndsWith("README.html", StringComparison.OrdinalIgnoreCase))
-        {
-            string indexCandidate = Path.Combine(
-                bundledDocsRoot,
-                candidateRelativePath.Replace("README.html", "index.html", StringComparison.OrdinalIgnoreCase)
-                    .Replace('/', Path.DirectorySeparatorChar));
-            if (File.Exists(indexCandidate))
-            {
-                resolvedTarget = indexCandidate;
-                return true;
-            }
-        }
-
-        return false;
     }
 }

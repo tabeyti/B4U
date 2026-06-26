@@ -278,7 +278,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task OpenDocumentation()
     {
-        await _documentationService.OpenAsync("docfx/index.html");
+        await _documentationService.OpenAsync("docs/index.html");
     }
 
     [ReactiveCommand]

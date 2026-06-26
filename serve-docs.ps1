@@ -1,19 +1,21 @@
-# Build and serve B4U documentation locally
+# Serve the B4U Astro documentation site locally.
 # Usage: .\serve-docs.ps1
 
 $ErrorActionPreference = "Stop"
 
-Write-Host "Building and serving B4U documentation..." -ForegroundColor Cyan
+Push-Location (Join-Path $PSScriptRoot "docs")
+try {
+    if (-not (Test-Path "node_modules")) {
+        Write-Host "Installing docs dependencies..." -ForegroundColor Cyan
+        npm ci
+        if ($LASTEXITCODE -ne 0) {
+            throw "npm ci failed with exit code $LASTEXITCODE."
+        }
+    }
 
-# Restore dotnet tools (includes docfx)
-dotnet tool restore
-
-# Build the solution first (required for API docs generation)
-Write-Host "Building solution..." -ForegroundColor Yellow
-dotnet build -c Release
-
-# Run DocFX with serve
-Write-Host "Running DocFX with local server..." -ForegroundColor Yellow
-dotnet docfx docfx/docfx.json --serve
-
-# Server will be available at http://localhost:8080
+    Write-Host "Starting Astro dev server..." -ForegroundColor Cyan
+    npm run dev
+}
+finally {
+    Pop-Location
+}
