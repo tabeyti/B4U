@@ -7,6 +7,7 @@ namespace B4U.Perforce.Execution;
 internal sealed class PerforceCommandTextFormatter
 {
     private const int TelemetryOutputPreviewChars = 24_000;
+    private const int CommandPreviewMaxArgs = 24;
 
     public string BuildConnectionKey(PerforceConnectionSettings connection) =>
         $"{connection.Port}|{connection.User}|{connection.Client}";
@@ -18,9 +19,10 @@ internal sealed class PerforceCommandTextFormatter
             return $"p4 {command}";
         }
 
-        var sanitized = new string[args.Count];
+        int includedArgs = Math.Min(args.Count, CommandPreviewMaxArgs);
+        var sanitized = new string[includedArgs + (args.Count > includedArgs ? 1 : 0)];
         bool redactNext = false;
-        for (int i = 0; i < args.Count; i++)
+        for (int i = 0; i < includedArgs; i++)
         {
             string arg = args[i] ?? string.Empty;
             if (redactNext)
@@ -47,6 +49,11 @@ internal sealed class PerforceCommandTextFormatter
             sanitized[i] = arg;
         }
 
+        if (args.Count > includedArgs)
+        {
+            sanitized[^1] = $"... [{args.Count - includedArgs} more args]";
+        }
+
         return $"p4 {command} {string.Join(" ", sanitized)}";
     }
 
@@ -69,7 +76,17 @@ internal sealed class PerforceCommandTextFormatter
         }
 
         commandParts.Add(request.Command);
-        commandParts.AddRange(request.Args);
+        int includedArgs = Math.Min(request.Args.Count, CommandPreviewMaxArgs);
+        for (int i = 0; i < includedArgs; i++)
+        {
+            commandParts.Add(request.Args[i]);
+        }
+
+        if (request.Args.Count > includedArgs)
+        {
+            commandParts.Add($"... [{request.Args.Count - includedArgs} more args]");
+        }
+
         return string.Join(' ', commandParts.Select(QuoteCliPreviewArgument));
     }
 

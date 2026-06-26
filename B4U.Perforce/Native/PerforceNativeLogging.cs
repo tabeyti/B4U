@@ -28,6 +28,7 @@ public sealed class PerforceNativeLoggingOptions
 
 internal sealed class PerforceNativeCommandLogger
 {
+    private const int CommandPreviewMaxArgs = 24;
     private readonly ILogger _logger;
     private readonly PerforceNativeLoggingOptions _options;
     private readonly Guid _commandId;
@@ -204,7 +205,19 @@ internal sealed class PerforceNativeCommandLogger
             return command;
         }
 
-        return $"{command} {string.Join(" ", args.Select(QuoteIfNeeded))}";
+        int includedArgs = Math.Min(args.Length, CommandPreviewMaxArgs);
+        var previewArgs = new string[includedArgs + (args.Length > includedArgs ? 1 : 0)];
+        for (int i = 0; i < includedArgs; i++)
+        {
+            previewArgs[i] = QuoteIfNeeded(args[i]);
+        }
+
+        if (args.Length > includedArgs)
+        {
+            previewArgs[^1] = QuoteIfNeeded($"... [{args.Length - includedArgs} more args]");
+        }
+
+        return $"{command} {string.Join(" ", previewArgs)}";
     }
 
     private static string QuoteIfNeeded(string value) =>

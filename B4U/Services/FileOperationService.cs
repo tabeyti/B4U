@@ -289,7 +289,10 @@ public class FileOperationService : IFileOperationService
         }
     }
 
-    public async Task<CommandResult> ReopenFilesToChangeAsync(IReadOnlyList<string> depotFiles, string targetChangeId)
+    public async Task<CommandResult> ReopenFilesToChangeAsync(
+        IReadOnlyList<string> depotFiles,
+        string targetChangeId,
+        string? sourceChangeId = null)
     {
         if (depotFiles == null || depotFiles.Count == 0)
             return new CommandResult { Success = false, Message = "No files provided" };
@@ -300,16 +303,35 @@ public class FileOperationService : IFileOperationService
 
         try
         {
-            var result = await _perforceService.ReopenAsync(targetChangeId, depotFiles);
-            var src = GetSelectedPendingChangeId();
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            int movedCount = await _perforceService.ReopenCountAsync(targetChangeId, depotFiles);
+            stopwatch.Stop();
+            _logger.Information(
+                "[Perf] ReopenFilesToChangeAsync reopen completed in {ElapsedMs}ms. TargetChange={TargetChangeId} RequestedFiles={RequestedFiles} MovedFiles={MovedFiles}",
+                stopwatch.ElapsedMilliseconds,
+                targetChangeId,
+                depotFiles.Count,
+                movedCount);
+
+            string? selectedChangeId = GetSelectedPendingChangeId();
+            string? src = string.IsNullOrWhiteSpace(sourceChangeId) ? selectedChangeId : sourceChangeId;
             var plan = new RefreshPlan().AddOpened(targetChangeId).AddPendingList(targetChangeId);
-            if (!string.IsNullOrWhiteSpace(src) && src != targetChangeId) plan.AddOpened(src).AddPendingList(src);
-            var msg = result.Count == 0 ? "No files moved (check file states)." : $"Moved {result.Count} file(s) to CL {targetChangeId}";
+            if (!string.IsNullOrWhiteSpace(src) && !string.Equals(src, targetChangeId, StringComparison.OrdinalIgnoreCase))
+            {
+                plan.AddOpened(src).AddPendingList(src);
+            }
+
+            if (!string.IsNullOrWhiteSpace(selectedChangeId))
+            {
+                plan.AddOpened(selectedChangeId).AddPendingList(selectedChangeId);
+            }
+
+            var msg = movedCount == 0 ? "No files moved (check file states)." : $"Moved {movedCount} file(s) to CL {targetChangeId}";
             return new CommandResult
             {
-                Success = result.Count > 0,
+                Success = movedCount > 0,
                 Message = msg,
-                AffectedCount = result.Count,
+                AffectedCount = movedCount,
                 SourceChangeId = src,
                 TargetChangeId = targetChangeId,
                 Refresh = plan

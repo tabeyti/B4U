@@ -263,6 +263,7 @@ public sealed class PerforceConnection : IDisposable
        private readonly Action<Exception> _signalError;
        private readonly Action<PerforceProgressUpdate>? _signalProgress;
        private readonly Action<JsonElement>? _signalOutput;
+       private readonly bool _collectOutput;
        private readonly PerforceNativeCommandLogger? _nativeLogger;
 
        public CallbackState(
@@ -271,6 +272,7 @@ public sealed class PerforceConnection : IDisposable
            Action<Exception> signalError,
            Action<PerforceProgressUpdate>? signalProgress = null,
            Action<JsonElement>? signalOutput = null,
+           bool collectOutput = true,
            PerforceNativeCommandLogger? nativeLogger = null)
        {
            Sink = sink;
@@ -278,6 +280,7 @@ public sealed class PerforceConnection : IDisposable
            _signalError = signalError;
            _signalProgress = signalProgress;
            _signalOutput = signalOutput;
+           _collectOutput = collectOutput;
            _nativeLogger = nativeLogger;
        }
 
@@ -301,7 +304,11 @@ public sealed class PerforceConnection : IDisposable
        public void Output(JsonElement output)
        {
            JsonElement cloned = output.Clone();
-           Sink.Add(cloned);
+           if (_collectOutput)
+           {
+               Sink.Add(cloned);
+           }
+
            _signalOutput?.Invoke(cloned);
        }
 
@@ -587,6 +594,7 @@ public class PerforceConnectionPool : IDisposable
         string[] args,
         Action<PerforceProgressUpdate>? progressHandler,
         Action<JsonElement>? outputHandler,
+        bool collectOutput,
         Func<NativeArgumentArray, NativeCallbackRegistration, ulong, int> invokeNative,
         Func<Exception, bool>? ignoreCapturedException = null,
         Func<Exception, IReadOnlyList<string>, PerforceCommandResult>? mapCapturedException = null,
@@ -602,7 +610,7 @@ public class PerforceConnectionPool : IDisposable
             PerforceNativeCommandLogger.BuildCommandText(cmd, args),
             PerforceNativeCommandLogger.BuildConnectionKey(port, user, client));
         using var nativeArgs = new NativeArgumentArray(args);
-        using var callback = new NativeCallbackRegistration(progressHandler, outputHandler, nativeCommandLogger);
+        using var callback = new NativeCallbackRegistration(progressHandler, outputHandler, collectOutput, nativeCommandLogger);
         using var requestRegistration = new NativeRequestRegistration(_activeNativeRequests, commandId);
 
         nativeCommandLogger.LogStart();
@@ -680,6 +688,7 @@ public class PerforceConnectionPool : IDisposable
         public NativeCallbackRegistration(
             Action<PerforceProgressUpdate>? progressHandler = null,
             Action<JsonElement>? outputHandler = null,
+            bool collectOutput = true,
             PerforceNativeCommandLogger? nativeLogger = null)
         {
             _nativeLogger = nativeLogger;
@@ -689,6 +698,7 @@ public class PerforceConnectionPool : IDisposable
                 ex => _capturedException = ex,
                 progressHandler,
                 outputHandler,
+                collectOutput,
                 nativeLogger);
             _handle = GCHandle.Alloc(state);
         }
@@ -930,6 +940,7 @@ public class PerforceConnectionPool : IDisposable
             args: args,
             progressHandler: null,
             outputHandler: null,
+            collectOutput: true,
             invokeNative: (nativeArgs, callback, nativeRequestId) => PerforceConnection.Native.p4_pool_run_async_ex(
                 _poolHandle,
                 port,
@@ -958,7 +969,17 @@ public class PerforceConnectionPool : IDisposable
         Guid commandId,
         Action<PerforceProgressUpdate>? progressHandler,
         params string[] args)
-        => RunWithProgressDetailed(port, user, client, password, cmd, commandId, progressHandler, outputHandler: null, args).Records;
+        => RunWithProgressDetailed(
+            port,
+            user,
+            client,
+            password,
+            cmd,
+            commandId,
+            progressHandler,
+            outputHandler: null,
+            collectOutput: true,
+            args: args).Records;
 
     public PerforceCommandResult RunWithProgressDetailed(
         string port,
@@ -969,6 +990,7 @@ public class PerforceConnectionPool : IDisposable
         Guid commandId,
         Action<PerforceProgressUpdate>? progressHandler,
         Action<JsonElement>? outputHandler = null,
+        bool collectOutput = true,
         params string[] args)
     {
         return InvokePooledCommand(
@@ -981,6 +1003,7 @@ public class PerforceConnectionPool : IDisposable
             args: args,
             progressHandler: progressHandler,
             outputHandler: outputHandler,
+            collectOutput: collectOutput,
             invokeNative: (nativeArgs, callback, nativeRequestId) => PerforceConnection.Native.p4_pool_run_async_with_progress_ex(
                 _poolHandle,
                 port,
@@ -1055,8 +1078,19 @@ public class PerforceConnectionPool : IDisposable
         Guid commandId,
         Action<PerforceProgressUpdate>? progressHandler,
         Action<JsonElement>? outputHandler = null,
+        bool collectOutput = true,
         params string[] args) =>
-        Task.Run(() => RunWithProgressDetailed(port, user, client, password, cmd, commandId, progressHandler, outputHandler, args));
+        Task.Run(() => RunWithProgressDetailed(
+            port,
+            user,
+            client,
+            password,
+            cmd,
+            commandId,
+            progressHandler,
+            outputHandler,
+            collectOutput,
+            args));
 
     /// <summary>
     /// Convenience method for commands that don't require authentication.
@@ -1132,6 +1166,7 @@ public class PerforceConnectionPool : IDisposable
             args: args,
             progressHandler: null,
             outputHandler: null,
+            collectOutput: true,
             invokeNative: (nativeArgs, callback, nativeRequestId) => PerforceConnection.Native.p4_pool_run_raw_async_ex(
                 _poolHandle,
                 port,
@@ -1245,6 +1280,7 @@ public class PerforceConnectionPool : IDisposable
             args: args,
             progressHandler: null,
             outputHandler: null,
+            collectOutput: true,
             invokeNative: (nativeArgs, callback, _) =>
             {
                 var inputCallback = callback.CreateInputCallback(inputProvider);

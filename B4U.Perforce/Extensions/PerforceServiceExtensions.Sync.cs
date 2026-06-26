@@ -757,7 +757,7 @@ public static partial class PerforceServiceExtensions
             args.ToArray(),
             progressCallback: null,
             outputCallback: PublishPreviewRecord,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
         if (previewRecords.Count == 0)
         {

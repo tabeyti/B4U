@@ -39,6 +39,7 @@ internal sealed record PerforceCommandRequest
     public Action<System.Text.Json.JsonElement>? DirectOutputCallback { get; init; }
     public Func<string>? InputProvider { get; init; }
     public bool IsCancellable { get; init; }
+    public bool CollectOutput { get; init; } = true;
     public bool UseJsonElementsPreview { get; init; }
     public int MaxAuthRetries { get; init; }
     public Func<Task<bool>>? AuthenticateAsync { get; init; }

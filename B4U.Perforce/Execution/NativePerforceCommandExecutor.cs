@@ -107,6 +107,7 @@ internal sealed class NativePerforceCommandExecutor : IPerforceCommandExecutor
                             request.CommandId,
                             progressHandler,
                             request.DirectOutputCallback,
+                            request.CollectOutput,
                             [.. request.Args])
                         .ConfigureAwait(false);
                 }

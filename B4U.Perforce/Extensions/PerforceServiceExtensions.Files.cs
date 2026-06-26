@@ -99,6 +99,54 @@ public static partial class PerforceServiceExtensions
     }
 
     /// <summary>
+    /// Reopens files in a changelist and returns the number of per-file records reported by Perforce.
+    /// </summary>
+    public static async Task<int> ReopenCountAsync(
+        this PerforceService svc,
+        string changeId,
+        IReadOnlyList<string> paths,
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(ReopenCountAsync));
+        if (paths == null || paths.Count == 0)
+        {
+            return 0;
+        }
+
+        var args = new List<string>(paths.Count + 2) { "-c", changeId };
+        args.AddRange(paths);
+
+        int recordCount = 0;
+        string? output = await svc.RunNativeWithProgressCallbackAsync(
+                "reopen",
+                args.ToArray(),
+                progressCallback: null,
+                outputCallback: _ => System.Threading.Interlocked.Increment(ref recordCount),
+                collectOutput: false,
+                cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+
+        if (output != null)
+        {
+            svc.Logger.Information(
+                "ReopenCountAsync completed through native count-only path. TargetChange={ChangeId} RequestedFiles={RequestedFiles} ResultRecords={ResultRecords}",
+                changeId,
+                paths.Count,
+                recordCount);
+            return recordCount;
+        }
+
+        output = await svc.RunAsync("reopen", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<ReopenRecord> results = PerforceJsonRecordParser.ParseRecords<ReopenRecord>(
+                output,
+                svc.SerializerOptions,
+                svc.Logger,
+                nameof(ReopenCountAsync))
+            .ToList();
+        return results.Count;
+    }
+
+    /// <summary>
     /// Reopens files in a changelist with an explicit Perforce file type.
     /// </summary>
     public static async Task<IReadOnlyList<ReopenRecord>> ReopenAsTypeAsync(
