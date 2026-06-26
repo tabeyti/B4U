@@ -3,11 +3,13 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:B4U.ViewModels"
+             xmlns:toolvm="using:B4U.ViewModels.Tools"
              xmlns:view="using:B4U.Views"
              xmlns:behav="using:B4U.Behaviors"
              xmlns:common="using:B4U.Common"
              xmlns:conv="using:B4U.Converters"
              xmlns:ctrls="using:B4U.Controls"
+             xmlns:records="using:B4U.Perforce.Records"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
@@ -16,8 +18,112 @@
              x:DataType="vm:Tools.UsersToolViewModel"
              x:Class="B4U.Views.Tools.UsersToolView">
 
+    <UserControl.Resources>
+        <DataTemplate x:Key="SelectedUserDetailsTemplate" x:DataType="records:UserRecord">
+            <Grid RowDefinitions="Auto,Auto,*"
+                  Background="{DynamicResource AppBrush.Surface.Primary}">
+                <Border Grid.Row="0"
+                        Padding="{DynamicResource AppVar.Thickness.BaseLoose}"
+                        Background="{DynamicResource AppBrush.Surface.Secondary}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                        BorderThickness="0,0,0,1">
+                    <StackPanel Spacing="{DynamicResource AppVar.Spacing.BaseTight}">
+                        <ctrls:UserLinkControl Username="{Binding User}"
+                                               Email="{Binding Email}"
+                                               AvatarSize="48"
+                                               Spacing="{DynamicResource AppVar.Spacing.Base}"
+                                               FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                               FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding FullName}"
+                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+
+                <Grid Grid.Row="1"
+                      ColumnDefinitions="Auto,*"
+                      RowDefinitions="Auto,Auto,Auto,Auto"
+                      Margin="{DynamicResource AppVar.Thickness.BaseLoose}"
+                      RowSpacing="{DynamicResource AppVar.Spacing.BaseTight}"
+                      ColumnSpacing="{DynamicResource AppVar.Spacing.Base}">
+                    <TextBlock Grid.Row="0" Grid.Column="0"
+                               Text="User"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <SelectableTextBlock Grid.Row="0" Grid.Column="1"
+                                         Text="{Binding User}"
+                                         TextTrimming="CharacterEllipsis"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0"
+                               Text="Email"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <SelectableTextBlock Grid.Row="1" Grid.Column="1"
+                                         Text="{Binding Email}"
+                                         TextTrimming="CharacterEllipsis"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0"
+                               Text="Type"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <Label Grid.Row="2" Grid.Column="1"
+                           Theme="{StaticResource TagLabel}"
+                           Classes="Ghost"
+                           Content="{Binding Type}"
+                           HorizontalAlignment="Left"/>
+
+                    <TextBlock Grid.Row="3" Grid.Column="0"
+                               Text="Last seen"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <StackPanel Grid.Row="3" Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                        <i:Icon Value="{DynamicResource AppIcon.Entity.Calendar}"
+                                FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                Foreground="{DynamicResource AppBrush.Entity.Time}"
+                                VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding AccessDateTime}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Grid.Row="2"
+                            Margin="{DynamicResource AppVar.Thickness.BaseLoose}"
+                            VerticalAlignment="Bottom"
+                            Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <Button Classes="Small"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Command="{Binding $parent[UserControl].((toolvm:UsersToolViewModel)DataContext).ShowInHistoryCommand}"
+                            CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <i:Icon Value="{DynamicResource AppIcon.Action.ShowInHistory}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                    VerticalAlignment="Center"/>
+                            <TextBlock Text="Show In: History"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Small"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Command="{Binding $parent[UserControl].((toolvm:UsersToolViewModel)DataContext).ShowInWorkspacesCommand}"
+                            CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Workspace}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                    VerticalAlignment="Center"/>
+                            <TextBlock Text="Show In: Workspaces"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <Expander Grid.Row="0" Header="Filter" Padding="5">
+        <Expander Grid.Row="0" Header="Filter" Padding="{DynamicResource AppVar.Thickness.Tight}">
             <StackPanel Orientation="Vertical">
                 <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                     <TextBox Classes="Bordered Small ClearButton"
@@ -32,7 +138,10 @@
                                       Icon="{DynamicResource AppIcon.Refresh}"
                                       Command="{Binding RefreshCommand}"/>
                 </u:ToolBar>
-                <TextBlock Text="{Binding ResultTotals}" FontSize="{DynamicResource AppVar.FontSize.Small}" Margin="2"/>
+                <TextBlock Text="{Binding ResultTotals}"
+                           FontSize="{DynamicResource AppVar.FontSize.Small}"
+                           Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                           Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
             </StackPanel>
         </Expander>
 
@@ -44,40 +153,65 @@
                          HorizontalAlignment="Stretch"/>
         </Border>
 
-        <TreeDataGrid Grid.Row="2"
-                      x:Name="UsersTreeDataGrid"
-                      Source="{Binding UsersSource}"
-                      CanUserSortColumns="True">
-            <TreeDataGrid.ContextMenu>
-                <ContextMenu>
-                    <MenuItem Header="Show In: History"
-                              Command="{Binding ShowInHistoryCommand}"
-                              CommandParameter="{Binding SelectedUser}">
-                        <MenuItem.Icon>
-                            <i:Icon Value="{DynamicResource AppIcon.Action.ShowInHistory}"/>
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="Show In: Workspaces"
-                              Command="{Binding ShowInWorkspacesCommand}"
-                              CommandParameter="{Binding SelectedUser}">
-                        <MenuItem.Icon>
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Copy}"/>
-                        </MenuItem.Icon>
-                    </MenuItem>
-                </ContextMenu>
-            </TreeDataGrid.ContextMenu>
-            <TreeDataGrid.Styles>
-                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
-                </Style>
-                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                </Style>
-            </TreeDataGrid.Styles>
-        </TreeDataGrid>
+        <Grid Grid.Row="2" ColumnDefinitions="*,320">
+            <TreeDataGrid Grid.Column="0"
+                          x:Name="UsersTreeDataGrid"
+                          Source="{Binding UsersSource}"
+                          CanUserSortColumns="True"
+                          BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                          BorderThickness="0,0,1,0">
+                <TreeDataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Show In: History"
+                                  Command="{Binding ShowInHistoryCommand}"
+                                  CommandParameter="{Binding SelectedUser}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="{DynamicResource AppIcon.Action.ShowInHistory}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Show In: Workspaces"
+                                  Command="{Binding ShowInWorkspacesCommand}"
+                                  CommandParameter="{Binding SelectedUser}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.Workspace}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </TreeDataGrid.ContextMenu>
+                <TreeDataGrid.Styles>
+                    <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                    </Style>
+                    <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
+                    </Style>
+                </TreeDataGrid.Styles>
+            </TreeDataGrid>
+
+            <Border Grid.Column="1"
+                    Background="{DynamicResource AppBrush.Surface.Primary}">
+                <Grid>
+                    <StackPanel Margin="{DynamicResource AppVar.Thickness.BaseLoose}"
+                                Spacing="{DynamicResource AppVar.Spacing.Tight}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+                        <i:Icon Value="{DynamicResource AppIcon.Tool.Users}"
+                                FontSize="{DynamicResource AppVar.FontSize.H2}"
+                                Foreground="{DynamicResource AppBrush.Text.Disabled}"
+                                HorizontalAlignment="Center"/>
+                        <TextBlock Text="Select a user"
+                                   FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+                    <ContentControl Content="{Binding SelectedUser}"
+                                    ContentTemplate="{StaticResource SelectedUserDetailsTemplate}"/>
+                </Grid>
+            </Border>
+        </Grid>
 
         <u:Pagination Grid.Row="3"
-                     Margin="4"
+                     Margin="{DynamicResource AppVar.Thickness.Tight}"
                      HorizontalAlignment="Right"
                      PageSize="{Binding PageSize}"
                      PageSizeOptions="25, 50, 100, 250"
