@@ -702,12 +702,19 @@ public class PerforceConnectionPool : IDisposable
                     _nativeLogger?.LogInputRequested();
                     string input = inputProvider();
                     byte[] bytes = System.Text.Encoding.UTF8.GetBytes(input);
+                    if (bytes.Length >= maxLen)
+                    {
+                        throw new InvalidOperationException(
+                            $"Native Perforce input is too large for the allocated input buffer. Input bytes={bytes.Length}, buffer bytes={maxLen}.");
+                    }
+
                     int copyLen = Math.Min(bytes.Length, maxLen - 1);
                     Marshal.Copy(bytes, 0, buffer, copyLen);
                     Marshal.WriteByte(buffer, copyLen, 0);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _capturedException = ex;
                     Marshal.WriteByte(buffer, 0, 0);
                 }
             };

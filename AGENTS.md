@@ -82,6 +82,7 @@ This is the always-loaded agent guide for the B4U project. Keep this file small.
 - Prefer explicit types where clarity improves. Avoid `var` in public APIs.
 - All public APIs must be documented.
 - Avoid magic numbers. Give non-obvious numeric values named constants, resource tokens, or documented configuration.
+- Do not remove fields or sections from Perforce specs as a workaround. Preserve server-emitted spec structure unless the user explicitly requests field removal or the Perforce command contract requires it.
 - Commit messages must use `area: concise imperative description`, such as `pending: add changelist actions`.
 - When adding new implementations, preserve the old thing if possible to make rollback easier.
 - If unsure of something, ask for input.

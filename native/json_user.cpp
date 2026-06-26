@@ -6,6 +6,8 @@
 
 namespace
 {
+constexpr int MaxInputBytes = 64 * 1024 * 1024;
+
 bool ContainsOrdinalIgnoreCase(const std::string& text, const char* value)
 {
     std::string loweredText = text;
@@ -522,12 +524,10 @@ void JsonUser::Prompt(const StrPtr& msg, StrBuf& response, int noEcho, Error* e)
 {
     if (_sink->HasInput())
     {
-        const int maxInputLen = 4096;
-        char inputBuffer[maxInputLen];
-        std::memset(inputBuffer, 0, maxInputLen);
+        std::vector<char> inputBuffer(MaxInputBytes);
 
-        _sink->InvokeInput(inputBuffer, maxInputLen);
-        response.Set(inputBuffer);
+        _sink->InvokeInput(inputBuffer.data(), static_cast<int>(inputBuffer.size()));
+        response.Set(inputBuffer.data());
         return;
     }
 
@@ -545,12 +545,10 @@ void JsonUser::InputData(StrBuf* response, Error* e)
 {
     if (_sink->HasInput() && response)
     {
-        const int maxInputLen = 4096;
-        char inputBuffer[maxInputLen];
-        std::memset(inputBuffer, 0, maxInputLen);
+        std::vector<char> inputBuffer(MaxInputBytes);
 
-        _sink->InvokeInput(inputBuffer, maxInputLen);
-        response->Set(inputBuffer);
+        _sink->InvokeInput(inputBuffer.data(), static_cast<int>(inputBuffer.size()));
+        response->Set(inputBuffer.data());
     }
     else
     {

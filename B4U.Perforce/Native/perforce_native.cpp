@@ -26,11 +26,14 @@
 #include <condition_variable>
 #include <future>
 #include <atomic>
+#include <vector>
 
 /* ------------------------------------------------------------------ */
 /* Put the callback typedefs up here so JsonUser can see them         */
 typedef void (*P4OutputCb)(const char* utf8Json, void* userData);
 typedef void (*P4InputCb)(char* buffer, int maxLen, void* userData);
+
+static constexpr int MaxInputBytes = 64 * 1024 * 1024;
 
 /* ------------------------------------------------------------------ */
 /* Helper: escape to JSON                                             */
@@ -299,14 +302,12 @@ public:
         // If we have an input callback, use it to supply the response directly (e.g., for p4 login)
         if (_inputCb)
         {
-            const int maxInputLen = 4096;
-            char inputBuffer[maxInputLen];
-            std::memset(inputBuffer, 0, maxInputLen);
+            std::vector<char> inputBuffer(MaxInputBytes);
 
-            _inputCb(inputBuffer, maxInputLen, _ud);
+            _inputCb(inputBuffer.data(), static_cast<int>(inputBuffer.size()), _ud);
 
             // Provide the input to Perforce
-            response.Set(inputBuffer);
+            response.Set(inputBuffer.data());
             return;
         }
 
@@ -327,16 +328,13 @@ public:
         // If we have an input callback, use it to get data from C# layer
         if (_inputCb && response)
         {
-            // Allocate a buffer for the input
-            const int maxInputLen = 4096;
-            char inputBuffer[maxInputLen];
-            std::memset(inputBuffer, 0, maxInputLen);
+            std::vector<char> inputBuffer(MaxInputBytes);
 
             // Call C# to provide input (e.g., password for p4 login)
-            _inputCb(inputBuffer, maxInputLen, _ud);
+            _inputCb(inputBuffer.data(), static_cast<int>(inputBuffer.size()), _ud);
 
             // Set the response buffer
-            response->Set(inputBuffer);
+            response->Set(inputBuffer.data());
         }
         else
         {
