@@ -137,6 +137,11 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     public ICommand ActionFilterCommand => OnlyFilterCommand;
 
     /// <summary>
+    /// Gets the type filter command exposed through the shared control contract.
+    /// </summary>
+    public ICommand TypeFilterCommand => ApplyTypeFilterCommand;
+
+    /// <summary>
     /// Gets an optional command that selects every item matching the active filters.
     /// </summary>
     public virtual ICommand? SelectAllFilteredItemsCommand => null;
@@ -259,6 +264,17 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     public void OnlyFilter(string action)
     {
         ActionFilter = action;
+        Refresh();
+    }
+
+    /// <summary>
+    /// Applies a file type filter and refreshes the grid.
+    /// </summary>
+    /// <param name="type">The type filter to apply.</param>
+    [ReactiveCommand]
+    public void ApplyTypeFilter(string type)
+    {
+        TypeFilter = type;
         Refresh();
     }
 

@@ -148,6 +148,11 @@ public interface IFlatFileGridViewModel
     string TypeFilter { get; set; }
 
     /// <summary>
+    /// Gets or sets the current file action filter.
+    /// </summary>
+    string ActionFilter { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether path cells should show only the filename.
     /// </summary>
     bool ShowFileNameOnly { get; set; }
@@ -195,6 +200,11 @@ public interface IFlatFileGridViewModel
     /// Gets the command used by the action filter bar.
     /// </summary>
     ICommand ActionFilterCommand { get; }
+
+    /// <summary>
+    /// Gets the command used by the file type filter list.
+    /// </summary>
+    ICommand TypeFilterCommand { get; }
 
     /// <summary>
     /// Gets an optional command that selects every item matching the active filters.

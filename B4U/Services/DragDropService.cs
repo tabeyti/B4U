@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -9,6 +10,7 @@ using B4U.Common;
 using B4U.Models;
 using B4U.Services.Base;
 using B4U.ViewModels.Tools.Pending;
+using Serilog;
 
 namespace B4U.Services;
 
@@ -20,6 +22,7 @@ public class DragDropService : IDragDropService
     private readonly IFileOperationService _fileOperationService;
     private readonly IChangeGroupService _changeGroupService;
     private readonly IRefreshCoordinator _refreshCoordinator;
+    private readonly ILogger _logger;
     private readonly Dictionary<string, DropTargetInfo> _dropTargets = new();
 
     public event EventHandler<DragStartedEventArgs>? DragStarted;
@@ -28,11 +31,13 @@ public class DragDropService : IDragDropService
     public DragDropService(
         IFileOperationService fileOperationService,
         IChangeGroupService changeGroupService,
-        IRefreshCoordinator refreshCoordinator)
+        IRefreshCoordinator refreshCoordinator,
+        ILogger logger)
     {
         _fileOperationService = fileOperationService;
         _changeGroupService = changeGroupService;
         _refreshCoordinator = refreshCoordinator;
+        _logger = logger;
     }
 
     public async Task<DragDropResult> ExecuteOperationAsync(DragDropOperation operation)
@@ -128,8 +133,12 @@ public class DragDropService : IDragDropService
         {
             if (sourceVm is OpenedFilesGridViewModel)
             {
-                var res = await _fileOperationService.ReopenFilesToChangeAsync(files, targetChange.Changelist.Change);
-                await _refreshCoordinator.ApplyRefreshPlanAsync(res.Refresh);
+                string? sourceChangeId = ResolveCommonChangeId(operation.DraggedItems);
+                var res = await _fileOperationService.ReopenFilesToChangeAsync(
+                    files,
+                    targetChange.Changelist.Change,
+                    sourceChangeId);
+                await ApplyRefreshPlanTimedAsync(res.Refresh, "reopen-files-to-change");
                 return res.Success ? DragDropResult.Successful(res.Message) : DragDropResult.Failed(res.Message ?? "Reopen failed");
             }
 
@@ -143,6 +152,17 @@ public class DragDropService : IDragDropService
         }
 
         return DragDropResult.Failed($"No workflow for {sourceVm?.GetType().Name} -> {targetVm?.GetType().Name}");
+    }
+
+    private async Task ApplyRefreshPlanTimedAsync(RefreshPlan? plan, string operationName)
+    {
+        Stopwatch stopwatch = Stopwatch.StartNew();
+        await _refreshCoordinator.ApplyRefreshPlanAsync(plan);
+        stopwatch.Stop();
+        _logger.Information(
+            "[Perf] Drag/drop refresh completed in {ElapsedMs}ms for {OperationName}",
+            stopwatch.ElapsedMilliseconds,
+            operationName);
     }
 
     private static IReadOnlyList<string> ExtractDepotFiles(object[] dragged)

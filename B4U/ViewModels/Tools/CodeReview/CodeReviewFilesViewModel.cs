@@ -287,6 +287,7 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
     public IReadOnlyList<string> AvailableTypeOptions => TypeOptions;
     ICommand IFlatFileGridViewModel.LoadPageCommand => LoadPageCommand;
     ICommand IFlatFileGridViewModel.ActionFilterCommand => ApplyActionFilterCommand;
+    ICommand IFlatFileGridViewModel.TypeFilterCommand => ApplyTypeFilterCommand;
     ICommand IFlatFileGridViewModel.ToggleContentVisibilityCommand => ToggleContentVisibilityCommand;
     ICommand? IFlatFileGridViewModel.RowAltClickCommand => ToggleFileReadCommand;
     ICommand? IFlatFileGridViewModel.RowDoubleTapCommand => null;
@@ -302,6 +303,13 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
     private void ApplyActionFilter(string action)
     {
         ActionFilter = action;
+        RefreshGrid();
+    }
+
+    [ReactiveCommand]
+    private void ApplyTypeFilter(string type)
+    {
+        TypeFilter = type;
         RefreshGrid();
     }
 

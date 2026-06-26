@@ -39,6 +39,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
     private readonly PerforceService _perforceService;
     private readonly IFileOperationService _fileOperationService;
     private readonly IPendingChangelistPicker _pendingChangelistPicker;
+    private readonly IRefreshCoordinator _refreshCoordinator;
     private readonly IContextMenuComposer _contextMenuComposer;
 
     public ChangelistContextMenuService(
@@ -57,6 +58,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         PerforceService perforceService,
         IFileOperationService fileOperationService,
         IPendingChangelistPicker pendingChangelistPicker,
+        IRefreshCoordinator refreshCoordinator,
         IContextMenuComposer contextMenuComposer)
     {
         _clipboardService = clipboardService;
@@ -74,6 +76,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         _perforceService = perforceService;
         _fileOperationService = fileOperationService;
         _pendingChangelistPicker = pendingChangelistPicker;
+        _refreshCoordinator = refreshCoordinator;
         _contextMenuComposer = contextMenuComposer;
     }
 
@@ -351,14 +354,17 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             return;
         }
 
-        CommandResult result = await _fileOperationService.ReopenFilesToChangeAsync(depotFiles, targetChangeId);
+        CommandResult result = await _fileOperationService.ReopenFilesToChangeAsync(
+            depotFiles,
+            targetChangeId,
+            sourceChangeId);
         if (!result.Success)
         {
             await _notificationService.NotifyWarning(result.Message ?? "Move failed.", "Move Files");
             return;
         }
 
-        await pendingViewModel.RefreshPendingListPassiveAsync([sourceChangeId, targetChangeId]);
+        await _refreshCoordinator.ApplyRefreshPlanAsync(result.Refresh);
     }
 
     internal static bool CanSubmitPendingChange(PendingChangeViewModel change)

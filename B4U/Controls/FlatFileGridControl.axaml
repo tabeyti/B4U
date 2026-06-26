@@ -54,14 +54,64 @@
                                     HorizontalAlignment="Stretch"
                                     VerticalAlignment="Center"
                                     PlaceholderText="{Binding TextFilterWatermark}"/>
-                        <ComboBox Classes="Small"
-                                    Width="160"
-                                    Margin="5,0,0,0"
-                                    ItemsSource="{Binding AvailableTypeOptions}"
-                                    SelectedItem="{Binding TypeFilter}"
-                                    HorizontalAlignment="Left"
-                                    VerticalAlignment="Center"
-                                    IsVisible="{Binding ShowTypeFilter}"/>
+                        <Button Classes="Small"
+                                Margin="8,0,0,0"
+                                Padding="6,2"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Filter by file type"
+                                IsVisible="{Binding ShowTypeFilter}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.FileOutline}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="Type:" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding TypeFilter}"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"/>
+                                <i:Icon Value="{DynamicResource AppIcon.ChevronDown}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <Border Padding="{DynamicResource AppVar.Thickness.Tight}"
+                                            MinWidth="170">
+                                        <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                            <TextBlock Text="File type"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                                       Margin="{DynamicResource AppVar.Thickness.ExtraTight}"/>
+                                            <ItemsControl ItemsSource="{Binding AvailableTypeOptions}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Vertical" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <RadioButton Theme="{DynamicResource ButtonRadioButton}"
+                                                                     HorizontalAlignment="Stretch"
+                                                                     HorizontalContentAlignment="Left"
+                                                                     ToolTip.Tip="{Binding .}"
+                                                                     Command="{Binding $parent[UserControl].DataContext.TypeFilterCommand, FallbackValue={x:Null}}"
+                                                                     CommandParameter="{Binding .}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                                                                <i:Icon Value="{DynamicResource AppIcon.Entity.FileOutline}"
+                                                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                                        Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                                                        VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding .}"
+                                                                           VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </RadioButton>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
                         <CheckBox IsChecked="{Binding ShowFileNameOnly}"
                                     ToolTip.Tip="Show only filename instead of full path"
                                     Margin="8,0,0,0"
@@ -114,34 +164,67 @@
                                 <TextBlock Text="Clear" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Border HorizontalAlignment="Left"
-                                Theme="{StaticResource RadioButtonGroupBorder}"
-                                Margin="5,0"
-                                Background="Transparent"
+                        <Button Classes="Small"
+                                Margin="8,0,0,0"
+                                Padding="6,2"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Filter by file action"
                                 IsVisible="{Binding ShowActionFilter}">
-                            <ItemsControl ItemsSource="{Binding Source={x:Static pcs:Types.ActionNames}}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal" Spacing="0"/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="x:String">
-                                        <RadioButton Theme="{DynamicResource ButtonRadioButton}"
-                                                        ToolTip.Tip="{Binding .}"
-                                                        GroupName="{Binding $parent[UserControl].DataContext.ActionFilterGroupName}"
-                                                        Command="{Binding $parent[UserControl].DataContext.ActionFilterCommand, FallbackValue={x:Null}}"
-                                                        CommandParameter="{Binding .}">
-                                            <i:Icon x:DataType="conv:FileActionIconStyleInfo"
-                                                    DataContext="{Binding ., Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
-                                                    Value="{Binding Icon}"
-                                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                                    Foreground="{Binding Brush}"/>
-                                        </RadioButton>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Filter}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="Action:" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding ActionFilter}"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"/>
+                                <i:Icon Value="{DynamicResource AppIcon.ChevronDown}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <Border Padding="{DynamicResource AppVar.Thickness.Tight}"
+                                            MinWidth="170">
+                                        <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                            <TextBlock Text="File action"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                                       Margin="{DynamicResource AppVar.Thickness.ExtraTight}"/>
+                                            <ItemsControl ItemsSource="{Binding Source={x:Static pcs:Types.ActionNames}}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Vertical" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <RadioButton Theme="{DynamicResource ButtonRadioButton}"
+                                                                     HorizontalAlignment="Stretch"
+                                                                     HorizontalContentAlignment="Left"
+                                                                     ToolTip.Tip="{Binding .}"
+                                                                     GroupName="{Binding $parent[UserControl].DataContext.ActionFilterGroupName}"
+                                                                     Command="{Binding $parent[UserControl].DataContext.ActionFilterCommand, FallbackValue={x:Null}}"
+                                                                     CommandParameter="{Binding .}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                                                                <i:Icon x:DataType="conv:FileActionIconStyleInfo"
+                                                                        DataContext="{Binding ., Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
+                                                                        Value="{Binding Icon}"
+                                                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                                        Foreground="{Binding Brush}"
+                                                                        VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding .}"
+                                                                           VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </RadioButton>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
                     </u:ToolBar>
                 </StackPanel>
             </Expander>

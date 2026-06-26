@@ -172,6 +172,7 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
     public IReadOnlyList<string> AvailableTypeOptions => TypeOptions;
     public ICommand LoadPageCommand { get; }
     public ICommand ActionFilterCommand { get; }
+    public ICommand TypeFilterCommand { get; }
     public ICommand? RowDoubleTapCommand => null;
     public int FilteredOpenedFilesCount => TotalCount;
     public string FileFilter
@@ -282,6 +283,12 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
         ActionFilterCommand = ReactiveCommand.Create<string>(action =>
         {
             ActionFilter = action;
+            RefreshOpenedFiles();
+        });
+
+        TypeFilterCommand = ReactiveCommand.Create<string>(type =>
+        {
+            TypeFilter = type;
             RefreshOpenedFiles();
         });
 

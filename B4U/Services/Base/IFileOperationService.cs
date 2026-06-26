@@ -42,7 +42,10 @@ public interface IFileOperationService
     /// <summary>
     /// Move opened files to a specific pending changelist via reopen.
     /// </summary>
-    Task<CommandResult> ReopenFilesToChangeAsync(IReadOnlyList<string> depotFiles, string targetChangeId);
+    Task<CommandResult> ReopenFilesToChangeAsync(
+        IReadOnlyList<string> depotFiles,
+        string targetChangeId,
+        string? sourceChangeId = null);
 
     /// <summary>
     /// Shelve all opened files in the specified changelist.

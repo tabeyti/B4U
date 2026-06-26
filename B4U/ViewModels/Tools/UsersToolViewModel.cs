@@ -1,8 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
+using Avalonia.Controls.Templates;
 using DynamicData;
 using B4U.Common;
+using B4U.Controls;
 using B4U.Configuration;
 using B4U.Perforce;
 using B4U.Perforce.Records;
@@ -65,12 +67,76 @@ public partial class UsersToolViewModel : ToolViewModelBase
         {
             Columns =
             {
-                new TextColumn<UserRecord, string>("User", x => x.User, width: new GridLength(160)),
-                new TextColumn<UserRecord, string>("Full Name", x => x.FullName, width: new GridLength(2, GridUnitType.Star)),
-                new TextColumn<UserRecord, string>("Email", x => x.Email, width: new GridLength(2, GridUnitType.Star)),
-                new TextColumn<UserRecord, string>("Type", x => x.Type, width: new GridLength(110)),
-                new TextColumn<UserRecord, DateTime>("Last Access", x => x.AccessDateTime, width: new GridLength(180)),
-                new TextColumn<UserRecord, DateTime>("Last Update", x => x.UpdateDateTime, width: new GridLength(180)),
+                new TemplateColumn<UserRecord>(
+                    "User",
+                    new FuncDataTemplate<UserRecord>((record, _) =>
+                    {
+                        if (record is null)
+                        {
+                            return null;
+                        }
+
+                        return new UserLinkControl
+                        {
+                            Username = record.User,
+                            Email = record.Email,
+                            AvatarSize = 22,
+                            Spacing = 8,
+                            FontSize = ThemeResourceResolver.ResolveDouble(AppVarKeys.FontSizeRegular, 12),
+                            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                        };
+                    }),
+                    width: new GridLength(190),
+                    options: new TemplateColumnOptions<UserRecord>
+                    {
+                        CompareAscending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(x?.User, y?.User),
+                        CompareDescending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(y?.User, x?.User)
+                    }),
+                new TextColumn<UserRecord, string>(
+                    "Full Name",
+                    x => x.FullName,
+                    width: new GridLength(2, GridUnitType.Star),
+                    options: new TextColumnOptions<UserRecord>
+                    {
+                        CompareAscending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(x?.FullName, y?.FullName),
+                        CompareDescending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(y?.FullName, x?.FullName)
+                    }),
+                new TextColumn<UserRecord, string>(
+                    "Email",
+                    x => x.Email,
+                    width: new GridLength(2, GridUnitType.Star),
+                    options: new TextColumnOptions<UserRecord>
+                    {
+                        CompareAscending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(x?.Email, y?.Email),
+                        CompareDescending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(y?.Email, x?.Email)
+                    }),
+                new TextColumn<UserRecord, string>(
+                    "Type",
+                    x => x.Type,
+                    width: new GridLength(110),
+                    options: new TextColumnOptions<UserRecord>
+                    {
+                        CompareAscending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(x?.Type, y?.Type),
+                        CompareDescending = (x, y) => StringComparer.OrdinalIgnoreCase.Compare(y?.Type, x?.Type)
+                    }),
+                new TextColumn<UserRecord, DateTime>(
+                    "Last Access",
+                    x => x.AccessDateTime,
+                    width: new GridLength(180),
+                    options: new TextColumnOptions<UserRecord>
+                    {
+                        CompareAscending = (x, y) => (x?.AccessDateTime ?? DateTime.MinValue).CompareTo(y?.AccessDateTime ?? DateTime.MinValue),
+                        CompareDescending = (x, y) => (y?.AccessDateTime ?? DateTime.MinValue).CompareTo(x?.AccessDateTime ?? DateTime.MinValue)
+                    }),
+                new TextColumn<UserRecord, DateTime>(
+                    "Last Update",
+                    x => x.UpdateDateTime,
+                    width: new GridLength(180),
+                    options: new TextColumnOptions<UserRecord>
+                    {
+                        CompareAscending = (x, y) => (x?.UpdateDateTime ?? DateTime.MinValue).CompareTo(y?.UpdateDateTime ?? DateTime.MinValue),
+                        CompareDescending = (x, y) => (y?.UpdateDateTime ?? DateTime.MinValue).CompareTo(x?.UpdateDateTime ?? DateTime.MinValue)
+                    }),
             }
         };
 

@@ -1,0 +1,50 @@
+name: Deploy product site
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'site-src/**'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Configure Astro for GitHub Pages
+        shell: bash
+        run: |
+          echo "ASTRO_SITE=https://${{ github.repository_owner }}.github.io" >> "$GITHUB_ENV"
+          if [ "${{ github.event.repository.name }}" != "${{ github.repository_owner }}.github.io" ]; then
+            echo "ASTRO_BASE=/${{ github.event.repository.name }}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install, build, and upload site
+        uses: withastro/action@v6
+        with:
+          path: site-src
+          node-version: 24
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

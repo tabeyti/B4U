@@ -142,7 +142,10 @@ public sealed class PendingFileWorkflowServiceTests
         public Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) =>
             Task.FromResult(new CommandResult { Success = true, Message = "Deleted shelved" });
 
-        public Task<CommandResult> ReopenFilesToChangeAsync(IReadOnlyList<string> depotFiles, string targetChangeId) =>
+        public Task<CommandResult> ReopenFilesToChangeAsync(
+            IReadOnlyList<string> depotFiles,
+            string targetChangeId,
+            string? sourceChangeId = null) =>
             Task.FromResult(new CommandResult { Success = true, Message = "Reopened" });
 
         public Task<CommandResult> ShelveAllFilesInChangeAsync(string changeId) =>

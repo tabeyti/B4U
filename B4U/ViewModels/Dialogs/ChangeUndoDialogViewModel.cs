@@ -283,6 +283,9 @@ public partial class ChangeUndoDialogViewModel : DialogViewModelBase, IFlatFileG
     public ICommand ActionFilterCommand => OnlyFilterCommand;
 
     /// <inheritdoc/>
+    public ICommand TypeFilterCommand => ApplyTypeFilterCommand;
+
+    /// <inheritdoc/>
     public ICommand LoadPageCommand => ChangePageCommand;
 
     /// <inheritdoc/>
@@ -395,6 +398,17 @@ public partial class ChangeUndoDialogViewModel : DialogViewModelBase, IFlatFileG
     public void OnlyFilter(string action)
     {
         ActionFilter = action;
+        RefreshVisibleItems();
+    }
+
+    /// <summary>
+    /// Applies a file type filter and refreshes the visible preview rows.
+    /// </summary>
+    /// <param name="type">The type filter to apply.</param>
+    [ReactiveCommand]
+    public void ApplyTypeFilter(string type)
+    {
+        TypeFilter = type;
         RefreshVisibleItems();
     }
 
