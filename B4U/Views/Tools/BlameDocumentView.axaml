@@ -14,7 +14,8 @@
              d:DesignHeight="560"
              x:DataType="vm:Tools.BlameDocumentViewModel"
              x:Class="B4U.Views.Tools.BlameDocumentView">
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,*"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
         <controls:CodeEditorToolBar x:Name="BlameToolbar"
                                     Grid.Row="0"
                                     EditorFontSize="{Binding FontSize, Mode=TwoWay}"

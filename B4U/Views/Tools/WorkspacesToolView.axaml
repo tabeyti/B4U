@@ -15,10 +15,12 @@
                      mc:Ignorable="d"
                      d:DesignWidth="1100"
                      d:DesignHeight="700">
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
         <u:ToolBar Grid.Row="0"
                    HorizontalAlignment="Stretch"
-                   Orientation="Horizontal">
+                   Orientation="Horizontal"
+                   Background="{DynamicResource AppBrush.Surface.Raised}">
             <ctrls:IconButton Classes="Small"
                               Theme="{DynamicResource BorderlessButton}"
                               Icon="{DynamicResource AppIcon.Refresh}"
@@ -33,7 +35,8 @@
                               ToolTip.Tip="Create Workspace"/>
         </u:ToolBar>
 
-        <Expander Grid.Row="1" Header="Filter" Padding="5">
+        <Expander Grid.Row="1" Header="Filter" Padding="5"
+                  Background="{DynamicResource AppBrush.Surface.Primary}">
             <StackPanel Orientation="Vertical">
                 <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                     <AutoCompleteBox Width="260"
@@ -65,7 +68,7 @@
             </Interaction.Behaviors>
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>

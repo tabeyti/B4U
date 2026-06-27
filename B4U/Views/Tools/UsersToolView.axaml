@@ -24,8 +24,8 @@
                   Background="{DynamicResource AppBrush.Surface.Primary}">
                 <Border Grid.Row="0"
                         Padding="{DynamicResource AppVar.Thickness.BaseLoose}"
-                        Background="{DynamicResource AppBrush.Surface.Secondary}"
-                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                        Background="{DynamicResource AppBrush.Surface.Raised}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                         BorderThickness="0,0,0,1">
                     <StackPanel Spacing="{DynamicResource AppVar.Spacing.BaseTight}">
                         <ctrls:UserLinkControl Username="{Binding User}"
@@ -122,8 +122,10 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <Expander Grid.Row="0" Header="Filter" Padding="{DynamicResource AppVar.Thickness.Tight}">
+    <Grid RowDefinitions="Auto,Auto,*,Auto"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
+        <Expander Grid.Row="0" Header="Filter" Padding="{DynamicResource AppVar.Thickness.Tight}"
+                  Background="{DynamicResource AppBrush.Surface.Primary}">
             <StackPanel Orientation="Vertical">
                 <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                     <TextBox Classes="Bordered Small ClearButton"
@@ -153,12 +155,13 @@
                          HorizontalAlignment="Stretch"/>
         </Border>
 
-        <Grid Grid.Row="2" ColumnDefinitions="*,320">
+        <Grid Grid.Row="2" ColumnDefinitions="*,320"
+              Background="{DynamicResource AppBrush.Surface.Primary}">
             <TreeDataGrid Grid.Column="0"
                           x:Name="UsersTreeDataGrid"
                           Source="{Binding UsersSource}"
                           CanUserSortColumns="True"
-                          BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                          BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                           BorderThickness="0,0,1,0">
                 <TreeDataGrid.ContextMenu>
                     <ContextMenu>
@@ -180,7 +183,7 @@
                 </TreeDataGrid.ContextMenu>
                 <TreeDataGrid.Styles>
                     <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
                     </Style>
                     <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
@@ -189,7 +192,7 @@
             </TreeDataGrid>
 
             <Border Grid.Column="1"
-                    Background="{DynamicResource AppBrush.Surface.Primary}">
+                    Background="{DynamicResource AppBrush.Surface.Sunken}">
                 <Grid>
                     <StackPanel Margin="{DynamicResource AppVar.Thickness.BaseLoose}"
                                 Spacing="{DynamicResource AppVar.Spacing.Tight}"

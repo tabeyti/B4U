@@ -34,10 +34,11 @@
                     ItemsSource="{Binding LayoutModeOptions}"
                     SelectedItem="{Binding SelectedLayoutModeOption}">
                     <u:SelectionList.Indicator>
-                        <Border BorderBrush="{DynamicResource SystemAccentColor}"                                
-                                MaxHeight="25" BorderThickness="1"
-                                CornerRadius="3"/>
-                    </u:SelectionList.Indicator>      
+                        <Border BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                                BorderThickness=".5"
+                                CornerRadius="3"
+                                HorizontalAlignment="Stretch"/>
+                    </u:SelectionList.Indicator>
                     <u:SelectionList.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" />
@@ -489,4 +490,3 @@
         </Grid>
     </Grid>
 </UserControl>
-

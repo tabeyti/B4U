@@ -27,7 +27,8 @@
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch"
                         VerticalContentAlignment="Stretch">
-        <Grid x:Name="DetailsRoot">
+        <Grid x:Name="DetailsRoot"
+              Background="{DynamicResource AppBrush.Surface.Primary}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -35,8 +36,8 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <Border Grid.Row="0"
-                    Background="{DynamicResource AppBrush.Surface.Subtle}"
-                    BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                    Background="{DynamicResource AppBrush.Surface.Raised}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
                     IsVisible="{Binding HasLoadedChange}">
                 <Grid ColumnDefinitions="*,Auto">
@@ -68,7 +69,7 @@
             <Border Grid.Row="1"
                     Background="{DynamicResource AppBrush.Surface.Primary}"
                     Padding="12"
-                    BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
                     IsVisible="{Binding IsDetailsPanelVisible}"
                     VerticalAlignment="Stretch">
@@ -149,7 +150,7 @@
                     </Grid>
 
                     <Border Grid.Row="1"
-                            Background="{DynamicResource AppBrush.Surface.Base}"
+                            Background="{DynamicResource AppBrush.Surface.Sunken}"
                             Padding="8"
                             Margin="0,8,0,0"
                             VerticalAlignment="Stretch">
@@ -165,7 +166,8 @@
 
             <GridSplitter Grid.Row="2"
                           ResizeDirection="Rows"
-                          Background="Transparent"
+                          Background="{DynamicResource AppBrush.Border.Subtle}"
+                          Opacity="0.45"
                           ShowsPreview="True"
                           Height="8"
                           IsVisible="{Binding ShowDetailsFilesSplitter}"/>

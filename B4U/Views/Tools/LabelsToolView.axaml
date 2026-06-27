@@ -20,12 +20,13 @@
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch"
                         VerticalContentAlignment="Stretch">
-        <Grid RowDefinitions="Auto,*,Auto">
+        <Grid RowDefinitions="Auto,*,Auto"
+              Background="{DynamicResource AppBrush.Surface.Primary}">
             <Border Grid.Row="0"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
-                    Background="{DynamicResource AppBrush.Surface.Subtle}">
+                    Background="{DynamicResource AppBrush.Surface.Raised}">
                 <Grid ColumnDefinitions="2*,1.2*,1.5*,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBox Grid.Column="0"
@@ -90,25 +91,29 @@
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1" ColumnDefinitions="2.5*,Auto,1.4*">
+            <Grid Grid.Row="1" ColumnDefinitions="2.5*,Auto,1.4*"
+                  Background="{DynamicResource AppBrush.Surface.Primary}">
                 <TreeDataGrid Grid.Column="0"
                               x:Name="LabelsTreeDataGrid"
                               Source="{Binding LabelsSource}"
                               CanUserSortColumns="True">
                     <TreeDataGrid.Styles>
                         <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                            <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                            <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
                         </Style>
                         <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                             <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
                         </Style>
                     </TreeDataGrid.Styles>
                 </TreeDataGrid>
-                <GridSplitter Grid.Column="1"/>
+                <GridSplitter Grid.Column="1"
+                              Background="{DynamicResource AppBrush.Border.Subtle}"
+                              Opacity="0.45"/>
                 <Border Grid.Column="2"
                         BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                         BorderThickness="1,0,0,0"
-                        Padding="{DynamicResource AppVar.Thickness.Tight}">
+                        Padding="{DynamicResource AppVar.Thickness.Tight}"
+                        Background="{DynamicResource AppBrush.Surface.Sunken}">
                     <TabControl SelectedIndex="{Binding SelectedTabIndex}">
                         <TabItem Header="Overview">
                             <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">

@@ -17,6 +17,22 @@ Reference: https://github.com/AvaloniaUI/Avalonia
 - Override Semi.Avalonia through typed `ControlTheme` keys loaded after Semi resources.
 - Create per-control override files under `B4U/Styles/Controls/`.
 
+## Tool visual language
+
+- Tool roots should use `AppBrush.Surface.Primary` for the main body background.
+- Toolbars, filter bars, section headers, rails, footers, and calm cards should use `AppBrush.Surface.Raised` with a one-sided `AppBrush.Border.Subtle` separator when separation is needed.
+- Passive content wells such as preview bodies, details sidebars, command output, comment drawers, editor/composer containers, and alternate rows should use `AppBrush.Surface.Sunken`.
+- Avoid full box outlines around normal layout panels. Prefer one-sided separators: header bottoms use `BorderThickness="0,0,0,1"` and side panels use `BorderThickness="1,0,0,0"`.
+- Reserve `AppBrush.Border.Strong` for editable, focused, or composer-style containers. Do not use it for ordinary cards or passive panels.
+- Use `AppBrush.Accent.Primary` or `AppBrush.Accent.Secondary` only for selected/active indicators and intentional emphasis, not for whole tool headers or splitters.
+- Do not use `SystemAccentColor`, raw hex colors, or raw `Semi*` resources in feature XAML. Use app-owned `AppBrush.*`, `AppVar.*`, and `AppIcon.*` keys.
+- Preserve semantic status colors for review state, warnings, danger, success, Perforce file state, task state, diff inserted/deleted regions, graph node/lane colors, and blame annotations.
+- Splitters inside tools should use `Background="{DynamicResource AppBrush.Border.Subtle}"` and `Opacity="0.45"` unless Dock styling owns the splitter.
+- List and grid rows should use `Surface.Primary` as the base, `Surface.Sunken` for alternate rows, `Fill.Subtle` for hover, and a small accent indicator or raised selected surface for selection. Do not add a full 1px border around every row.
+- Compact `u:SelectionList` mode switchers should use muted inactive text and a small `AppBrush.Accent.Primary` indicator. Avoid filled selection blocks unless the control is a wizard/sidebar stepper.
+- Prefer `FlatFileGridControl` for file-list sections. Parent sections should usually use `Surface.Primary`; the shared control supplies its own header, grid, and totals surfaces.
+- Be conservative in diff, blame, merge, and revision graph views. Apply the surface hierarchy to chrome, headers, sidebars, and splitters, but do not alter editor theme colors, diff colors, graph readability colors, or blame annotation colors without checking readability.
+
 ## UI resource abstraction: strict
 
 B4U uses an app-owned semantic resource layer that decouples feature code from Semi.Avalonia internals. All feature code must use app-owned keys exclusively. This applies to Views, ViewModels, Converters, Services, Controls, and Behaviors.

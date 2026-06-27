@@ -20,7 +20,8 @@
              d:DesignHeight="700"
              x:DataType="cr:CodeReviewDocumentViewModel"
              x:Class="B4U.Views.Tools.CodeReview.CodeReviewDocumentView">
-    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
 
         <!-- Loading bar -->
         <ProgressBar Grid.Row="0"
@@ -51,8 +52,8 @@
         <Border Grid.Row="1"
                 IsVisible="{Binding ReviewDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Padding="12,8"
-                BorderBrush="{DynamicResource AppBrush.Border.Default}"
-                Background="{DynamicResource AppBrush.Surface.AI.Header}"
+                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                Background="{DynamicResource AppBrush.Surface.Raised}"
                 BorderThickness="0,0,0,1">
             <StackPanel Spacing="0">
                 <Grid ColumnDefinitions="*,Auto">
@@ -91,7 +92,7 @@
                 <!-- Action error inline banner -->
                 <TextBlock Text="{Binding ActionErrorMessage}"
                            IsVisible="{Binding ActionErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                           Foreground="#E57373" FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                           Foreground="{DynamicResource AppBrush.Danger}" FontSize="{DynamicResource AppVar.FontSize.Regular}"
                            Margin="0,4,0,0" />
             </StackPanel>
         </Border>
@@ -99,7 +100,8 @@
         <!-- Main content: Tabs + Sidebar -->
         <Grid Grid.Row="2"
               IsVisible="{Binding ReviewDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
-              ColumnDefinitions="*,Auto">
+              ColumnDefinitions="*,Auto"
+              Background="{DynamicResource AppBrush.Surface.Primary}">
 
             <!-- Left: TabbedPage with Overview / Activity / Files Changed -->
             <TabbedPage Grid.Column="0"
@@ -110,20 +112,20 @@
                 <TabbedPage.Styles>
                     <Style Selector="TabItem">
                         <Setter Property="MinHeight" Value="{DynamicResource AppVar.ControlHeight.Small}" />
-                        <Setter Property="Padding" Value="4" />
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                        <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.ExtraTight}" />
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}" />
                         <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
                         <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
                     </Style>
                     <Style Selector="TabItem:selected">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}" />
-                        <Setter Property="Padding" Value="4" />
-                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Emphasis}" />
+                        <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.ExtraTight}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
                     </Style>
                     <Style Selector="TabItem:not(:selected)">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
-                        <Setter Property="Padding" Value="4" />
-                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Default}" />
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}" />
+                        <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.ExtraTight}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
                     </Style>
                 </TabbedPage.Styles>
 
@@ -145,7 +147,8 @@
 
             <!-- Right: Sidebar -->
             <Border Grid.Column="1" MinWidth="240"
-                    BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="1,0,0,0">
+                    Background="{DynamicResource AppBrush.Surface.Sunken}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="1,0,0,0">
                 <ScrollViewer Padding="12,10">
                     <StackPanel Spacing="16">
 
@@ -189,7 +192,7 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Default}" />
+                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Subtle}" />
 
                         <!-- Tasks progress section (sidebar) -->
                         <StackPanel Spacing="6"
@@ -201,26 +204,26 @@
                                 <ProgressBar Minimum="0" Maximum="1"
                                              Value="{Binding ReviewDetail.Tasks.Progress}"
                                              Height="4" CornerRadius="2"
-                                             Foreground="#388E3C" />
+                                             Foreground="{DynamicResource AppBrush.Success}" />
                                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
                                     <StackPanel Orientation="Horizontal" Spacing="3"
                                                 IsVisible="{Binding ReviewDetail.Tasks.Open}">
                                         <Border Width="6" Height="6" CornerRadius="3"
-                                                Background="#F57C00" VerticalAlignment="Center" />
+                                                Background="{DynamicResource AppBrush.Warning}" VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding ReviewDetail.Tasks.Open, StringFormat='{}{0} open'}"
                                                    FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="3"
                                                 IsVisible="{Binding ReviewDetail.Tasks.Addressed}">
                                         <Border Width="6" Height="6" CornerRadius="3"
-                                                Background="#1976D2" VerticalAlignment="Center" />
+                                                Background="{DynamicResource AppBrush.Info}" VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding ReviewDetail.Tasks.Addressed, StringFormat='{}{0} addr'}"
                                                    FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="3"
                                                 IsVisible="{Binding ReviewDetail.Tasks.Verified}">
                                         <Border Width="6" Height="6" CornerRadius="3"
-                                                Background="#388E3C" VerticalAlignment="Center" />
+                                                Background="{DynamicResource AppBrush.Success}" VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding ReviewDetail.Tasks.Verified, StringFormat='{}{0} done'}"
                                                    FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.7" />
                                     </StackPanel>
@@ -228,7 +231,7 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Default}"
+                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Subtle}"
                                    IsVisible="{Binding ReviewDetail.Tasks.HasTasks}" />
 
                         <!-- Versions section -->
@@ -262,7 +265,7 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Default}" />
+                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Subtle}" />
 
                         <!-- Transitions / Actions section -->
                         <StackPanel Spacing="6">
@@ -346,7 +349,7 @@
                                          Margin="0,4,0,0" />
                         </StackPanel>
 
-                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Default}" />
+                        <Rectangle Height="1" Fill="{DynamicResource AppBrush.Border.Subtle}" />
 
                         <!-- Projects/Groups section -->
                         <StackPanel Spacing="6"

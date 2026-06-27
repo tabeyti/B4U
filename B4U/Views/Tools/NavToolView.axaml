@@ -16,9 +16,11 @@
         <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter"/>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,1,*">
+    <Grid RowDefinitions="Auto,Auto,1,*"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
         <!-- Navigation Mode Selector -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{DynamicResource AppVar.Thickness.Tight}">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{DynamicResource AppVar.Thickness.Tight}"
+              Background="{DynamicResource AppBrush.Surface.Raised}">
             <u:SelectionList Grid.Column="0"
                              ItemsSource="{Binding NavModes}"
                              SelectedItem="{Binding SelectedNavMode}">
@@ -28,7 +30,7 @@
                     </ItemsPanelTemplate>
                 </u:SelectionList.ItemsPanel>
 			     <u:SelectionList.Indicator>
-				     <Border Background="{DynamicResource SystemAccentColor}" MaxHeight="25" CornerRadius="3"/>
+				     <Border Background="{DynamicResource AppBrush.Accent.Primary}" MaxHeight="25" CornerRadius="3"/>
 			     </u:SelectionList.Indicator>
                 <u:SelectionList.ItemTemplate>
                     <DataTemplate x:DataType="vm:Tools.NavViewMode">
@@ -161,14 +163,14 @@
                     <StackPanel Orientation="Horizontal">
                         <i:Icon Value="{DynamicResource AppIcon.Status.CheckedOut}"
                                 IsVisible="{Binding IsCheckedOut}"
-                                Foreground="#4CAF50"
+                                Foreground="{DynamicResource AppBrush.Nav.Status.CheckedOut}"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Center"
                                 FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                 ToolTip.Tip="Checked out"/>
                         <i:Icon Value="{DynamicResource AppIcon.Status.OutOfDate}"
                                 IsVisible="{Binding IsOutOfDate}"
-                                Foreground="#FF9800"
+                                Foreground="{DynamicResource AppBrush.Nav.Status.OutOfDate}"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Center"
                                 FontSize="{DynamicResource AppVar.FontSize.Regular}"
@@ -178,7 +180,7 @@
             </TreeDataGrid.Resources>
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
@@ -226,21 +228,21 @@
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <i:Icon Value="{DynamicResource AppIcon.Status.CheckedOut}"
                                 IsVisible="{Binding IsCheckedOut}"
-                                Foreground="#4CAF50"
+                                Foreground="{DynamicResource AppBrush.Nav.Status.CheckedOut}"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Center"
                                 FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                 ToolTip.Tip="Checked out"/>
                         <i:Icon Value="{DynamicResource AppIcon.Status.NeedsResolve}"
                                 IsVisible="{Binding IsNeedsResolve}"
-                                Foreground="#F44336"
+                                Foreground="{DynamicResource AppBrush.Nav.Status.NeedsResolve}"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Center"
                                 FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                 ToolTip.Tip="Needs resolve"/>
                         <i:Icon Value="{DynamicResource AppIcon.Status.OutOfDate}"
                                 IsVisible="{Binding IsOutOfDate}"
-                                Foreground="#FF9800"
+                                Foreground="{DynamicResource AppBrush.Nav.Status.OutOfDate}"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Center"
                                 FontSize="{DynamicResource AppVar.FontSize.Regular}"
@@ -250,7 +252,7 @@
             </TreeDataGrid.Resources>
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>

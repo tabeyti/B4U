@@ -31,19 +31,18 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,1,*">
+    <Grid RowDefinitions="Auto,1,*"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
         <Border Grid.Row="0"
                 Padding="{DynamicResource AppVar.Thickness.Tight}"
-                Background="{DynamicResource AppBrush.Surface.Subtle}"
+                Background="{DynamicResource AppBrush.Surface.Raised}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="2*,Auto,360"
                   ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                 <Border Grid.Column="0"
                         Padding="{DynamicResource AppVar.Thickness.Tight}"
-                        Background="{DynamicResource AppBrush.Surface.Base}"
-                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-                        BorderThickness="1">
+                        Background="{DynamicResource AppBrush.Surface.Raised}">
                     <Grid RowDefinitions="Auto,Auto,Auto,Auto"
                           RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                         <Grid Grid.Row="0"
@@ -198,9 +197,7 @@
 
                 <Border Grid.Column="2"
                         Padding="{DynamicResource AppVar.Thickness.Tight}"
-                        Background="{DynamicResource AppBrush.Surface.Base}"
-                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-                        BorderThickness="1">
+                        Background="{DynamicResource AppBrush.Surface.Raised}">
                     <Grid RowDefinitions="Auto,Auto,*,Auto"
                           RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                         <Grid Grid.Row="0"
@@ -260,7 +257,8 @@
                      HorizontalAlignment="Stretch"/>
 
         <Grid Grid.Row="2"
-              RowDefinitions="*,Auto">
+              RowDefinitions="*,Auto"
+              Background="{DynamicResource AppBrush.Surface.Primary}">
             <Grid Grid.Row="0"
                   ColumnDefinitions="3*,1,340">
                 <TreeDataGrid Grid.Column="0"
@@ -310,13 +308,15 @@
                 </TreeDataGrid>
 
                 <GridSplitter Grid.Column="1"
-                              ShowsPreview="True"/>
+                              ShowsPreview="True"
+                              Background="{DynamicResource AppBrush.Border.Subtle}"
+                              Opacity="0.45"/>
 
                 <Border Grid.Column="2"
                         Padding="{DynamicResource AppVar.Thickness.Tight}"
                         BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                         BorderThickness="1,0,0,0"
-                        Background="{DynamicResource AppBrush.Surface.Base}">
+                        Background="{DynamicResource AppBrush.Surface.Sunken}">
                     <Grid RowDefinitions="Auto,Auto,Auto,Auto,*"
                           RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                         <Grid Grid.Row="0"
@@ -397,7 +397,8 @@
             <Border Grid.Row="1"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-                    BorderThickness="0,1,0,0">
+                    BorderThickness="0,1,0,0"
+                    Background="{DynamicResource AppBrush.Surface.Raised}">
                 <TextBlock Text="{Binding StatusMessage}"
                            Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
             </Border>

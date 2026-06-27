@@ -16,7 +16,8 @@
              x:DataType="vm:Tools.BookmarkToolViewModel"
              x:Class="B4U.Views.Tools.BookmarkToolView">
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,*"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
         <Expander Grid.Row="0"
                   Header="Options"
                   Padding="5">
@@ -95,7 +96,7 @@
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
                     <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                            Value="{DynamicResource AppBrush.Surface.Sunken}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background"

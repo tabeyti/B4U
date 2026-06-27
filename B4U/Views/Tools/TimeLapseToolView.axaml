@@ -15,10 +15,11 @@
              x:DataType="vmt:TimeLapseToolViewModel"
              x:Class="B4U.Views.Tools.TimeLapseToolView">
     <Grid RowDefinitions="Auto,1,Auto,*"
-          RowSpacing="0">
+          RowSpacing="0"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
         <Border Grid.Row="0"
                 Padding="{DynamicResource AppVar.Thickness.Tight}"
-                Background="{DynamicResource AppBrush.Surface.Subtle}"
+                Background="{DynamicResource AppBrush.Surface.Raised}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
             <Grid RowDefinitions="Auto,Auto"
@@ -137,7 +138,7 @@
 
         <Border Grid.Row="2"
                 Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
-                Background="{DynamicResource AppBrush.Surface.Base}"
+                Background="{DynamicResource AppBrush.Surface.Raised}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
             <controls:TimeLapseRevisionRailControl Revisions="{Binding VisibleRevisions}"
@@ -152,7 +153,7 @@
         <Grid Grid.Row="3"
               ColumnDefinitions="*,1,360">
             <Border Grid.Column="0"
-                    Background="{DynamicResource AppBrush.Surface.Base}">
+                    Background="{DynamicResource AppBrush.Surface.Sunken}">
                 <code:CodeEditorSurface x:Name="TimeLapseEditorSurface"
                                         FontSize="{Binding FontSize, Mode=TwoWay}"
                                         WordWrap="{Binding WordWrapEnabled}"
@@ -161,11 +162,13 @@
             </Border>
 
             <GridSplitter Grid.Column="1"
-                          ShowsPreview="True" />
+                          ShowsPreview="True"
+                          Background="{DynamicResource AppBrush.Border.Subtle}"
+                          Opacity="0.45" />
 
             <Border Grid.Column="2"
                     Padding="{DynamicResource AppVar.Thickness.BaseTight}"
-                    Background="{DynamicResource AppBrush.Surface.Subtle}"
+                    Background="{DynamicResource AppBrush.Surface.Sunken}"
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="1,0,0,0">
                 <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto"

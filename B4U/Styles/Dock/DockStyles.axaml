@@ -528,27 +528,18 @@
     <Style Selector="dock|HostWindow /template/ Panel">
         <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Base}"/>
     </Style>
+    <!-- Make their borders...OUR BORDERS! -->
 	<Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl /template/ Border#PART_Border">
         <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
         <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}"/>
     </Style>
-
-    <Style Selector="dock|DocumentTabStripItem:active /template/ Border#PART_TabBody">
-        <Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.DocumentTabStripItem.TopCornerRadius}"/>
+    <Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:active /template/ ContentPresenter#PART_ContentPresenter">
+		<Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.ToolChrome.ContentCornerRadius}"/>
     </Style>
-	<Style Selector="dock|ToolTabStripItem /template/ Border">
-        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}"/>
+    <Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:active /template/ Border#PART_Border">
         <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.None}"/>
-		<Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.ToolTabStripItem.BottomCornerRadius}"/>
-	</Style>
-    <Style Selector="dock|ToolTabStripItem:active /template/ Border">
-        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.ToolTabStripItem.ActiveBorderThickness}"/>
-    </Style>
-
-    <!-- Border overrides for dock/tool that aren't a part of a templated control rewrite -->
+        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}"/>
+    </Style>   
     <Style Selector="dock|ToolDockControl /template/ dock|ToolControl /template/ Border#PART_Border">
 		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
     </Style>
@@ -561,9 +552,23 @@
     <Style Selector="dock|ToolTabStripItem:selected">
 		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
     </Style>
-
-    <Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:active /template/ ContentPresenter#PART_ContentPresenter">
-		<Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.ToolChrome.ContentCornerRadius}"/>
+	<Style Selector="dock|ToolTabStripItem /template/ Border">
+        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.None}"/>
+		<Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.ToolTabStripItem.BottomCornerRadius}"/>
+	</Style>
+    <Style Selector="dock|ToolTabStripItem:active /template/ Border">
+        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.ToolTabStripItem.ActiveBorderThickness}"/>
+    </Style>
+    <Style Selector="dock|DocumentDockControl /template/ dock|DocumentControl:active /template/ Border#PART_Border">
+         <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}"/>
+    </Style>
+    <Style Selector="dock|DocumentTabStripItem:active /template/ Border#PART_TabBody">
+        <Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.DocumentTabStripItem.TopCornerRadius}"/>
     </Style>
        
     <!-- Don't know why the margin is odd for dock: 0 6 6 0 -->
@@ -578,7 +583,6 @@
 	<Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:maximized:active /template/ Border#PART_Border">
 		<Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.ToolChrome.BottomBorderThickness}"/>
 	</Style>
 
     <Style Selector="dock|DockControl GridSplitter">

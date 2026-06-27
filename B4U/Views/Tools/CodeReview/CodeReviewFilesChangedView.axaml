@@ -12,7 +12,8 @@
     <UserControl.Resources>
         <DataTemplate x:Key="InlineReplyComposerTemplate" x:DataType="cr:CodeReviewThreadsViewModel">
             <Border Padding="10" Margin="0,4" CornerRadius="4"
-                    BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                    Background="{DynamicResource AppBrush.Surface.Sunken}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Strong}"
                     BorderThickness="1">
                 <StackPanel Spacing="6">
                     <TextBox Text="{Binding ComposerBody}" AcceptsReturn="True" Padding="10"
@@ -28,8 +29,9 @@
             </Border>
         </DataTemplate>
     </UserControl.Resources>
-    <Grid RowDefinitions="Auto,Auto,Auto,*">
-        <Border Grid.Row="0" Padding="12,8" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="0,0,0,1">
+    <Grid RowDefinitions="Auto,Auto,Auto,*"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
+        <Border Grid.Row="0" Padding="12,8" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1">
             <StackPanel Orientation="Horizontal" Spacing="8" DataContext="{Binding FilesVm}" x:DataType="cr:CodeReviewFilesViewModel">
                 <TextBlock Text="From:" VerticalAlignment="Center" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.7" />
                 <ComboBox ItemsSource="{Binding FromVersionOptions}" SelectedItem="{Binding SelectedFromOption}" MinWidth="160" FontSize="{DynamicResource AppVar.FontSize.Regular}" />
@@ -40,8 +42,8 @@
                 <TextBlock Text="{Binding FilesVm.Files.Count, StringFormat='{}{0} files'}" VerticalAlignment="Center" FontSize="{DynamicResource AppVar.FontSize.Regular}" Opacity="0.45" Margin="8,0,0,0" DataContext="{Binding $parent[Grid].DataContext}" x:DataType="cr:CodeReviewDocumentViewModel" />
             </StackPanel>
         </Border>
-        <Border Grid.Row="1" Padding="10,6" Background="#FFF3CD" IsVisible="{Binding FilesVm.IsLimited}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><i:Icon Value="{DynamicResource AppIcon.Status.Alert}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="#856404" /><TextBlock Text="File list is truncated by the server. Some files may not be shown." FontSize="{DynamicResource AppVar.FontSize.Regular}" Foreground="#856404" /></StackPanel>
+        <Border Grid.Row="1" Padding="10,6" Background="{DynamicResource AppBrush.Warning.Subtle}" IsVisible="{Binding FilesVm.IsLimited}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><i:Icon Value="{DynamicResource AppIcon.Status.Alert}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="{DynamicResource AppBrush.Warning}" /><TextBlock Text="File list is truncated by the server. Some files may not be shown." FontSize="{DynamicResource AppVar.FontSize.Regular}" Foreground="{DynamicResource AppBrush.Warning}" /></StackPanel>
         </Border>
         <Grid Grid.Row="3" RowDefinitions="*">
             <ctl:FlatFileGridControl Grid.Row="0" DataContext="{Binding FilesVm}" x:DataType="cr:CodeReviewFilesViewModel">
@@ -49,8 +51,8 @@
                     <DataTemplate x:Key="ActionsCell" x:DataType="crm:CodeReviewFileChange"><StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Center"><Button Command="{Binding $parent[ctl:FlatFileGridControl].((cr:CodeReviewFilesViewModel)DataContext).ToggleFileReadCommand}" CommandParameter="{Binding}" IsEnabled="{Binding !IsReadToggleBusy}" ToolTip.Tip="Mark read or unread" Padding="4" Theme="{DynamicResource BorderlessButton}"><Grid><i:Icon Value="{DynamicResource AppIcon.Action.MarkRead}" IsVisible="{Binding !IsRead}" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.72" /><i:Icon Value="{DynamicResource AppIcon.Action.MarkReadDone}" IsVisible="{Binding IsRead}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="{DynamicResource AppBrush.Success}" /></Grid></Button></StackPanel></DataTemplate>
                     <DataTemplate x:Key="ActionCell" x:DataType="crm:CodeReviewFileChange"><Border CornerRadius="4" Padding="4,1" Margin="0,0,8,0" VerticalAlignment="Center" Background="{DynamicResource AppBrush.Surface.Raised}"><TextBlock Text="{Binding Action}" FontSize="{DynamicResource AppVar.FontSize.Small}" FontWeight="SemiBold" Opacity="0.7" VerticalAlignment="Center" HorizontalAlignment="Center" /></Border></DataTemplate>
                     <DataTemplate x:Key="PathCell" x:DataType="crm:CodeReviewFileChange"><TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DepotPath}"><TextBlock.Text><MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}"><Binding Path="DepotPath" /><Binding Path="DisplayFileNameOnly" RelativeSource="{RelativeSource AncestorType=ctl:FlatFileGridControl}" /></MultiBinding></TextBlock.Text></TextBlock></DataTemplate>
-                    <DataTemplate x:Key="CommentsCell" x:DataType="crm:CodeReviewFileChange"><Border CornerRadius="8" Padding="5,1" Margin="6,0" Background="{DynamicResource AppBrush.Surface.AI.General}" IsVisible="{Binding CommentCount}" VerticalAlignment="Center" HorizontalAlignment="Center"><StackPanel Orientation="Horizontal" Spacing="3"><i:Icon Value="{DynamicResource AppIcon.Entity.CommentOutline}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="White" VerticalAlignment="Center" /><TextBlock Text="{Binding CommentCount}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" /></StackPanel></Border></DataTemplate>
-                    <DataTemplate x:Key="TypeCell" x:DataType="crm:CodeReviewFileChange"><StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"><Border CornerRadius="4" Padding="4,1" Background="#E57373" IsVisible="{Binding IsBinary}"><TextBlock Text="binary" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="White" FontWeight="SemiBold" /></Border><TextBlock Text="{Binding FileType}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center" /></StackPanel></DataTemplate>
+                    <DataTemplate x:Key="CommentsCell" x:DataType="crm:CodeReviewFileChange"><Border CornerRadius="8" Padding="5,1" Margin="6,0" Background="{DynamicResource AppBrush.Accent.Secondary}" IsVisible="{Binding CommentCount}" VerticalAlignment="Center" HorizontalAlignment="Center"><StackPanel Orientation="Horizontal" Spacing="3"><i:Icon Value="{DynamicResource AppIcon.Entity.CommentOutline}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="{DynamicResource AppBrush.Text.Inverse}" VerticalAlignment="Center" /><TextBlock Text="{Binding CommentCount}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="{DynamicResource AppBrush.Text.Inverse}" FontWeight="SemiBold" VerticalAlignment="Center" /></StackPanel></Border></DataTemplate>
+                    <DataTemplate x:Key="TypeCell" x:DataType="crm:CodeReviewFileChange"><StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"><Border CornerRadius="4" Padding="4,1" Background="{DynamicResource AppBrush.Danger}" IsVisible="{Binding IsBinary}"><TextBlock Text="binary" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="{DynamicResource AppBrush.Text.Inverse}" FontWeight="SemiBold" /></Border><TextBlock Text="{Binding FileType}" FontSize="{DynamicResource AppVar.FontSize.Small}" Opacity="0.5" VerticalAlignment="Center" /></StackPanel></DataTemplate>
                 </ctl:FlatFileGridControl.Resources>
             </ctl:FlatFileGridControl>
 
@@ -64,8 +66,8 @@
                     MinHeight="180"
                     MaxHeight="620"
                     ClipToBounds="True"
-                    Background="{DynamicResource AppBrush.Surface.Base}"
-                    BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                    Background="{DynamicResource AppBrush.Surface.Sunken}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,1,0,0">
                 <Border.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.Or}">
@@ -77,7 +79,7 @@
                     <Border Grid.Row="0"
                             Height="10"
                             Background="{DynamicResource AppBrush.Surface.Raised}"
-                            BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                            BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                             BorderThickness="0,0,0,1"
                             Cursor="SizeNorthSouth"
                             PointerPressed="OnDrawerResizeHandlePressed"
@@ -92,7 +94,7 @@
                     </Border>
                     <Border Grid.Row="1"
                             Padding="10,6"
-                            BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                            BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                             BorderThickness="0,0,0,1">
                         <TextBlock Text="File Comments"
                                    FontWeight="SemiBold"
@@ -128,7 +130,8 @@
                                     Padding="10"
                                     Margin="0,4"
                                     CornerRadius="4"
-                                    BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                                    Background="{DynamicResource AppBrush.Surface.Sunken}"
+                                    BorderBrush="{DynamicResource AppBrush.Border.Strong}"
                                     BorderThickness="1">
                                 <StackPanel Spacing="6">
                                     <TextBox Text="{Binding ComposerBody}"

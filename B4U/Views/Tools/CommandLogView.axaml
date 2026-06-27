@@ -22,13 +22,14 @@
         <conv:CommandStatusBrushConverter x:Key="CommandStatusBrushConverter"/>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,*,Auto"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
 
         <!-- Mode toggle -->
-        <Border Grid.Row="0" Background="{DynamicResource AppBrush.Surface.AI.Header}">
+        <Border Grid.Row="0" Background="{DynamicResource AppBrush.Surface.Raised}">
             <Border Grid.Row="0" Padding="0 0 0 0"
                     HorizontalAlignment="Right"
-                    BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="0,0,0,1">
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1">
                 <u:SelectionList Classes="Compact"
                                  SelectedItem="{Binding SelectedModeOption}"
                                  ItemsSource="{Binding ModeOptions}">
@@ -37,9 +38,12 @@
                             <StackPanel Orientation="Horizontal" />
                         </ItemsPanelTemplate>
                     </u:SelectionList.ItemsPanel>
-                    <u:SelectionList.Indicator>
-                        <Border Background="{DynamicResource SystemAccentColor}" MaxHeight="25" />
-                    </u:SelectionList.Indicator>                
+                     <u:SelectionList.Indicator>
+                        <Border BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                                BorderThickness=".5"
+                                CornerRadius="3"
+                                HorizontalAlignment="Stretch"/>
+                    </u:SelectionList.Indicator>
                 </u:SelectionList>
             </Border>
         </Border>
@@ -146,7 +150,7 @@
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
                     <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                            Value="{DynamicResource AppBrush.Surface.Sunken}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background"
@@ -238,7 +242,7 @@
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
                     <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                            Value="{DynamicResource AppBrush.Surface.Sunken}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background"
@@ -310,7 +314,7 @@
             <TreeDataGrid.Styles>
                 <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
                     <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                            Value="{DynamicResource AppBrush.Surface.Sunken}" />
                 </Style>
                 <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                     <Setter Property="Background"
@@ -325,8 +329,9 @@
                   IsExpanded="{Binding IsDetailsPanelExpanded}"
                   Padding="0">
             <Border Padding="2"
+                    Background="{DynamicResource AppBrush.Surface.Sunken}"
                     BorderThickness="1"
-                    BorderBrush="{DynamicResource AppBrush.Border.Default}">
+                    BorderBrush="{DynamicResource AppBrush.Border.Strong}">
                 <TextBox IsReadOnly="True"
                          Height="220"
                          TextWrapping="NoWrap"

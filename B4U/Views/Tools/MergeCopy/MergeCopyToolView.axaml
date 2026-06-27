@@ -23,13 +23,16 @@
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Stretch"
                         VerticalContentAlignment="Stretch">
-        <Grid ColumnDefinitions="350,Auto,*">
+        <Grid ColumnDefinitions="350,Auto,*"
+              Background="{DynamicResource AppBrush.Surface.Primary}">
 
             <!-- Left Panel: Branch List -->
-            <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
+            <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto"
+                  Background="{DynamicResource AppBrush.Surface.Primary}">
 
                 <!-- Filter Bar -->
-                <StackPanel Grid.Row="0" Margin="4">
+                <StackPanel Grid.Row="0" Margin="4"
+                            Background="{DynamicResource AppBrush.Surface.Raised}">
                     <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                         <TextBox Classes="Bordered Small ClearButton"
                                  Width="200"
@@ -78,10 +81,13 @@
             <!-- Splitter -->
             <GridSplitter Grid.Column="1"
                           Width="4"
-                          ResizeDirection="Columns"/>
+                          ResizeDirection="Columns"
+                          Background="{DynamicResource AppBrush.Border.Subtle}"
+                          Opacity="0.45"/>
 
             <!-- Right Panel: Detail / Branch Diff -->
-            <Grid Grid.Column="2">
+            <Grid Grid.Column="2"
+                  Background="{DynamicResource AppBrush.Surface.Sunken}">
 
                 <!-- Empty State -->
                 <StackPanel IsVisible="{Binding !$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).HasDetailSpec}"
@@ -109,7 +115,8 @@
                 <!-- Branch Diff Panel -->
                 <Grid IsVisible="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowingBranchDiff}"
                       RowDefinitions="Auto,*">
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4" Spacing="4">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4" Spacing="4"
+                                Background="{DynamicResource AppBrush.Surface.Raised}">
                         <Button Content="← Back to Spec"
                                 Command="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).CloseBranchDiffCommand}"
                                 Classes="Small"/>

@@ -55,7 +55,7 @@
                         <!-- Full connection info box (normal mode) -->
                         <Border x:Name="ConnectionInfoBox"
                                 BorderBrush="{DynamicResource AppBrush.Border.Emphasis}"
-                                BorderThickness="1"
+                                BorderThickness=".5"
                                 CornerRadius="5"
                                 HorizontalAlignment="Left"
                                 Padding="5">

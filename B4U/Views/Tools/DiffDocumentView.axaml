@@ -21,7 +21,8 @@
     <UserControl.Resources>
         <DataTemplate x:Key="InlineReplyComposerTemplate" x:DataType="cr:DiffCommentOverlayViewModel">
             <Border Padding="10" Margin="0,4" CornerRadius="4"
-                    BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                    Background="{DynamicResource AppBrush.Surface.Sunken}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Strong}"
                     BorderThickness="1">
                 <StackPanel Spacing="6">
                     <TextBox Text="{Binding ComposerBody}"
@@ -41,7 +42,8 @@
         </DataTemplate>
     </UserControl.Resources>
     <ContentPage Header="{Binding DiffDisplayLabel}">
-    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
         <Border Grid.Row="0"
                 Padding="{DynamicResource AppVar.Thickness.Tight}"
                 Background="{DynamicResource AppBrush.Surface.Raised}"
@@ -119,8 +121,8 @@
                 ZIndex="10"
                 Height="{Binding PanelHeight, Mode=TwoWay}"
                 MinHeight="{x:Static cr:DiffCommentOverlayViewModel.MinPanelHeight}"
-                Background="{DynamicResource AppBrush.Surface.Base}"
-                BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                Background="{DynamicResource AppBrush.Surface.Sunken}"
+                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,1,0,0"
                 MaxHeight="{x:Static cr:DiffCommentOverlayViewModel.MaxPanelHeight}">
             <Border.Transitions>
@@ -132,7 +134,7 @@
                 <Border Grid.Row="0"
                         Height="10"
                         Background="{DynamicResource AppBrush.Surface.Raised}"
-                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                         BorderThickness="0,0,0,1"
                         Cursor="SizeNorthSouth"
                         PointerPressed="OnCommentPanelResizeHandlePressed"
@@ -147,7 +149,7 @@
                 </Border>
                 <!-- Header -->
                 <Border Grid.Row="1" Padding="10,6"
-                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                         BorderThickness="0,0,0,1">
                     <Grid ColumnDefinitions="Auto,*,Auto">
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -208,7 +210,8 @@
                         VerticalAlignment="Stretch"
                         Padding="12,8"
                         
-                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                        Background="{DynamicResource AppBrush.Surface.Sunken}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Strong}"
                         BorderThickness="0,1,0,0">
                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">

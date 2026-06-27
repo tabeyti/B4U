@@ -15,10 +15,11 @@
              x:DataType="vmt:RevisionGraphToolViewModel"
              x:Class="B4U.Views.Tools.RevisionGraphToolView">
     <Grid RowDefinitions="Auto,1,*"
-          RowSpacing="0">
+          RowSpacing="0"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
         <Border Grid.Row="0"
                 Padding="{DynamicResource AppVar.Thickness.Tight}"
-                Background="{DynamicResource AppBrush.Surface.Subtle}"
+                Background="{DynamicResource AppBrush.Surface.Raised}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
             <Grid RowDefinitions="Auto,Auto,Auto"
@@ -155,7 +156,8 @@
 
         <Grid x:Name="MainLayoutGrid"
               Grid.Row="2"
-              RowDefinitions="*,Auto">
+              RowDefinitions="*,Auto"
+              Background="{DynamicResource AppBrush.Surface.Primary}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="320" />
                 <ColumnDefinition Width="1" />
@@ -167,7 +169,7 @@
                     Grid.Column="0"
                     IsVisible="{Binding ShowRevisionListPanel}"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
-                    Background="{DynamicResource AppBrush.Surface.Base}">
+                    Background="{DynamicResource AppBrush.Surface.Sunken}">
                 <Grid RowDefinitions="Auto,*"
                       RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBlock Text="Revisions"
@@ -218,12 +220,14 @@
             <GridSplitter Grid.Row="0"
                           Grid.Column="1"
                           IsVisible="{Binding ShowRevisionListPanel}"
-                          ShowsPreview="True" />
+                          ShowsPreview="True"
+                          Background="{DynamicResource AppBrush.Border.Subtle}"
+                          Opacity="0.45" />
 
             <Border Grid.Row="0"
                     Grid.Column="2"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
-                    Background="{DynamicResource AppBrush.Surface.Subtle}">
+                    Background="{DynamicResource AppBrush.Surface.Primary}">
                 <ctrls:RevisionLaneGraphControl x:Name="RevisionLaneGraph"
                                                 Model="{Binding LaneGraphModel}"
                                                 ColumnAxis="{Binding LaneGraphModel.ColumnAxis}"
@@ -240,9 +244,9 @@
                                                 LaneHeight="34"
                                                 NodeHeight="24"
                                                 LaneGutterWidth="240"
-                                                BackgroundBrush="{DynamicResource AppBrush.Surface.Subtle}"
+                                                BackgroundBrush="{DynamicResource AppBrush.Surface.Primary}"
                                                 EdgeBrush="{DynamicResource AppBrush.Accent.PrimaryActive}"
-                                                LaneGutterBackground="{DynamicResource AppBrush.Surface.Base}"
+                                                LaneGutterBackground="{DynamicResource AppBrush.Surface.Sunken}"
                                                 LaneAlternateBrush="{DynamicResource AppBrush.Fill.Subtle}"
                                                 GridLineBrush="{DynamicResource AppBrush.Border.Subtle}"
                                                 TextBrush="{DynamicResource AppBrush.Text.Primary}"
@@ -258,13 +262,15 @@
             <GridSplitter Grid.Row="0"
                           Grid.Column="3"
                           IsVisible="{Binding ShowRevisionDetailsPanel}"
-                          ShowsPreview="True" />
+                          ShowsPreview="True"
+                          Background="{DynamicResource AppBrush.Border.Subtle}"
+                          Opacity="0.45" />
 
             <Border Grid.Row="0"
                     Grid.Column="4"
                     IsVisible="{Binding ShowRevisionDetailsPanel}"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
-                    Background="{DynamicResource AppBrush.Surface.Base}">
+                    Background="{DynamicResource AppBrush.Surface.Sunken}">
                 <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
                     <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}"
                                 IsVisible="{Binding SelectedNode, Converter={x:Static conv:CommonStaticConverters.IsNotNull}}">
@@ -320,7 +326,8 @@
                     Grid.ColumnSpan="5"
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,1,0,0"
-                    Padding="{DynamicResource AppVar.Thickness.Tight}">
+                    Padding="{DynamicResource AppVar.Thickness.Tight}"
+                    Background="{DynamicResource AppBrush.Surface.Raised}">
                 <TextBlock Text="{Binding StatusText}"
                            Foreground="{DynamicResource AppBrush.Text.Secondary}" />
             </Border>

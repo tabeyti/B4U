@@ -12,12 +12,13 @@
              d:DesignHeight="650"
              x:DataType="vm:Tools.Streams.StreamsToolViewModel"
              x:Class="B4U.Views.Tools.Streams.StreamsToolView">
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,*,Auto"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
             <Border Grid.Row="0"
                     Padding="{DynamicResource AppVar.Thickness.Tight}"
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
-                    Background="{DynamicResource AppBrush.Surface.Subtle}">
+                    Background="{DynamicResource AppBrush.Surface.Raised}">
                 <Grid ColumnDefinitions="1.2*,1.1*,1*,1.6*,2*,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBox Grid.Column="0"
@@ -72,7 +73,7 @@
                                     CornerRadius="10"
                                     Opacity=".5"
                                     HorizontalAlignment="Stretch"
-                                    Background="{DynamicResource SystemAccentColor}"/>
+                                    Background="{DynamicResource AppBrush.Accent.Primary}"/>
                         </u:SelectionList.Indicator>
                         <u:SelectionList.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -115,7 +116,7 @@
                 </Interaction.Behaviors>
                 <TreeDataGrid.Styles>
                     <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
                     </Style>
                     <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
@@ -135,7 +136,7 @@
                                             LaneHeight="92"
                                             RouteThickness="6"
                                             ArrowScale="1.5"
-                                            BackgroundBrush="{DynamicResource AppBrush.Surface.Base}"
+                                            BackgroundBrush="{DynamicResource AppBrush.Surface.Primary}"
                                             BandBrush="{DynamicResource AppBrush.Fill.Subtle}"
                                             BandTextBrush="{DynamicResource AppBrush.Text.Secondary}"
                                             NodeTextBrush="{DynamicResource AppBrush.Text.Inverse}"
@@ -148,7 +149,7 @@
                             VerticalAlignment="Top"
                             Margin="{DynamicResource AppVar.Thickness.Tight}"
                             Padding="{DynamicResource AppVar.Thickness.Tight}"
-                            Background="{DynamicResource AppBrush.Surface.Subtle}"
+                            Background="{DynamicResource AppBrush.Surface.Raised}"
                             BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                             BorderThickness="1">
                         <StackPanel Orientation="Horizontal"
@@ -186,11 +187,14 @@
                         </StackPanel>
                     </Border>
 
-                    <GridSplitter Grid.Column="1" ShowsPreview="True" />
+                    <GridSplitter Grid.Column="1"
+                                  ShowsPreview="True"
+                                  Background="{DynamicResource AppBrush.Border.Subtle}"
+                                  Opacity="0.45" />
 
                     <Border Grid.Column="2"
                             Padding="{DynamicResource AppVar.Thickness.Tight}"
-                            Background="{DynamicResource AppBrush.Surface.Base}"
+                            Background="{DynamicResource AppBrush.Surface.Sunken}"
                             BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                             BorderThickness="1,0,0,0">
                         <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto"
