@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:u="https://irihi.tech/ursa"
+        xmlns:conv="using:B4U.Converters"
         xmlns:vm="using:B4U.ViewModels"
         xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia">
 
@@ -10,21 +11,24 @@
                 <DataTemplate x:DataType="vm:SelectionListOption">
                     <Border Height="25"
                             MinWidth="105"
-                            BorderBrush="{DynamicResource SystemAccentColor}"
-                            BorderThickness="0 0 0 1">
+                            Background="Transparent"
+                            BorderBrush="Transparent"
+                            BorderThickness="0 0 0 2">
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     Spacing="6">
-                            <i:Icon Value="{Binding IconKey}"
+                            <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
                                     FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                     IsVisible="{Binding HasIcon}" />
                             <TextBlock Text="{Binding Text}"
+                                       Foreground="{DynamicResource AppBrush.Text.Secondary}"
                                        VerticalAlignment="Center"
                                        Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}">
                                 <TextBlock.Styles>
                                     <Style Selector="TextBlock.Active">
                                         <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Primary}" />
                                     </Style>
                                 </TextBlock.Styles>
                             </TextBlock>
@@ -37,8 +41,9 @@
         <Setter Property="Indicator">
             <Setter.Value>
                 <Template>
-                    <Border Background="{DynamicResource SystemAccentColor}"
-                            MaxHeight="25"
+                    <Border Background="{DynamicResource AppBrush.Accent.Secondary}"
+                            MaxHeight="2"
+                            VerticalAlignment="Bottom"
                             Padding="0" />
                 </Template>
             </Setter.Value>

@@ -19,7 +19,7 @@
 		<StaticResource x:Key="ExpanderHeaderFontWeight" ResourceKey="SemiFontWeightRegular" />
 
       <ControlTheme x:Key="B4UExpanderStyle" TargetType="Expander">
-		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="BorderThickness" Value="0" />
         <Setter Property="BorderBrush" Value="{DynamicResource ExpanderSeparatorBorderBrush}" />
         <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />

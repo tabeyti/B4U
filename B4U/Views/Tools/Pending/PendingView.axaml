@@ -23,13 +23,21 @@
         <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter" />
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,*">
-        <Border Grid.Row="0" Background="{DynamicResource AppBrush.Surface.AI.Header}">
+    <Grid RowDefinitions="Auto,*" Background="{DynamicResource AppBrush.Surface.Primary}">
+        <Border Grid.Row="0"
+                Background="{DynamicResource AppBrush.Surface.Raised}"
+                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                BorderThickness="0,0,0,1">
             <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                 <u:SelectionList Grid.Column="1"
                     Classes="Compact"
                     ItemsSource="{Binding LayoutModeOptions}"
                     SelectedItem="{Binding SelectedLayoutModeOption}">
+                    <u:SelectionList.Indicator>
+                        <Border BorderBrush="{DynamicResource SystemAccentColor}"                                
+                                MaxHeight="25" BorderThickness="1"
+                                CornerRadius="3"/>
+                    </u:SelectionList.Indicator>      
                     <u:SelectionList.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" />
@@ -38,7 +46,7 @@
                 </u:SelectionList>
             </Grid>
         </Border>
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="1" Background="{DynamicResource AppBrush.Surface.Primary}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="0.36*" MinWidth="480" />
                 <ColumnDefinition Width="Auto" />
@@ -50,17 +58,15 @@
               IsVisible="{Binding ShowChangelistPane}">
             
             <Border Grid.Row="0"
-                    BorderThickness="1"
-                    CornerRadius="5"
-                    Margin="5">
-                <Border.BorderBrush>
-                    <SolidColorBrush Color="{DynamicResource SemiViolet4Color}" Opacity=".5" />
-                </Border.BorderBrush>
+                    Background="{DynamicResource AppBrush.Surface.Raised}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                    BorderThickness="0,0,0,1"
+                    Margin="0">
 
                 <StackPanel Orientation="Vertical"
                             Spacing="8"
                             VerticalAlignment="Center"
-                            Margin="6">
+                            Margin="8">
                     <Grid ColumnDefinitions="Auto,Auto,Auto,*"
                                 ColumnSpacing="6"
                                 IsVisible="{Binding !IsViewingOtherUser}">
@@ -149,7 +155,8 @@
 
             <Expander Header="Options"
                       Grid.Row="1"
-                      Margin="5,0,5,5">
+                      Background="{DynamicResource AppBrush.Surface.Primary}"
+                      Margin="0,4,0,6">
                 <Grid RowDefinitions="Auto">
                     <Border Grid.Row="0"
                             Padding="8"
@@ -219,6 +226,7 @@
             <!-- Unified List showing Groups + Changes -->
             <ListBox ItemsSource="{Binding UnifiedPendingList}"
                         Grid.Row="3"
+                        Background="{DynamicResource AppBrush.Surface.Primary}"
                         SelectionMode="Multiple"
                         SelectedItem="{Binding SelectedListItem}">
                 <Interaction.Behaviors>
@@ -230,50 +238,43 @@
                 </Interaction.Behaviors>
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem">
-                        <Setter Property="Padding"
-                                Value="0" />
-                        <Setter Property="CornerRadius"
-                                Value="{DynamicResource RadiusCardCornerRadius}" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="CornerRadius" Value="0" />
                     </Style>
                     <Style Selector="Border.PendingChangeRow.Default">
-                        <Setter Property="Background"
-                                Value="{DynamicResource AppBrush.Surface.AppPrimary}" />
-                        <Setter Property="BorderBrush"
-                                Value="{DynamicResource AppBrush.Border.Subtle}" />
-                        <Setter Property="BorderThickness"
-                                Value="2" />
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
+                        <Setter Property="BorderBrush" Value="Transparent" />
+                        <Setter Property="BorderThickness" Value="0" />
                     </Style>
                     <Style Selector="Border.PendingChangeRow.NonDefault">
-                        <Setter Property="Background"
-                                Value="{DynamicResource AppBrush.Surface.Primary}" />
-                        <Setter Property="BorderBrush"
-                                Value="Transparent" />
-                        <Setter Property="BorderThickness"
-                                Value="1" />
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}" />
+                        <Setter Property="BorderBrush" Value="Transparent" />
+                        <Setter Property="BorderThickness" Value="0" />
                     </Style>
                     <Style Selector="TextBox.PendingChangeRow.Default">
-                        <Setter Property="Foreground"
-                                Value="{DynamicResource AppBrush.Interaction.Secondary}" />
+                        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Interaction.Secondary}" />
                     </Style>
                     <Style Selector="ListBoxItem:selected">
-                        <Setter Property="Background"
-                                Value="Transparent" />
-                        <Setter Property="CornerRadius"
-                                Value="0" />
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="CornerRadius" Value="0" />
                     </Style>
                     <Style Selector="ListBoxItem:selected /template/ Border#HoverOverlay">
-                        <Setter Property="Background"
-                                Value="Transparent" />
+                        <Setter Property="Background" Value="Transparent" />
                     </Style>
                     <Style Selector="ListBoxItem:selected Border.PendingChangeRow">
-                        <Setter Property="BorderBrush"
-                                Value="{DynamicResource AppBrush.Accent.Primary}" />
-                        <Setter Property="BorderThickness"
-                                Value="2" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
+                        <Setter Property="BorderThickness" Value="0,0,0,0" />
+                    </Style>
+                    <Style Selector="ListBoxItem:selected Border.PendingChangeRow.NonDefault">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Secondary}" />
+                    </Style>
+                    <Style Selector="ListBoxItem:selected Border.PendingChangeRow.Default">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Secondary}" />
                     </Style>
                     <Style Selector="ListBoxItem:pointerover">
-                        <Setter Property="CornerRadius"
-                                Value="0" />
+                        <Setter Property="CornerRadius" Value="0" />
                     </Style>
                     <Style Selector="ListBoxItem:not(:dragging)">
                         <Setter Property="Transitions">
@@ -287,7 +288,7 @@
                     </Style>
                     <Style Selector="Border.PendingGroupHeader">
                         <Setter Property="BorderThickness"
-                                Value="1" />
+                                Value="0" />
                         <Setter Property="BorderBrush"
                                 Value="Transparent" />
                         <Setter Property="Transitions">
@@ -302,12 +303,10 @@
                         </Setter>
                     </Style>
                     <Style Selector="Border.PendingGroupHeader:pointerover">
-                        <Setter Property="BorderBrush"
-                                Value="{DynamicResource AppBrush.Text.Inverse}" />
+                        <Setter Property="Opacity"
+                                Value="0.92" />
                     </Style>
                     <Style Selector="Border.PendingGroupHeader:pressed">
-                        <Setter Property="BorderBrush"
-                                Value="{DynamicResource AppBrush.Text.Inverse}" />
                         <Setter Property="RenderTransform"
                                 Value="scale(0.995)" />
                     </Style>
@@ -404,10 +403,10 @@
                                 Classes.Default="{Binding ., Converter={x:Static conv:PendingChangeClassConverters.IsDefault}}"
                                 Classes.NonDefault="{Binding ., Converter={x:Static conv:PendingChangeClassConverters.IsNonDefault}}"
                                 Theme="{StaticResource CardBorder}"
-                                CornerRadius="0"
+                                CornerRadius="3"
                                 Margin="{Binding IsGrouped, Converter={x:Static conv:BoolToMarginConverter.Instance}}"
                                 HorizontalAlignment="Stretch"
-                                Padding="5 0 5 0">
+                                Padding="6 2 6 2">
                             <Interaction.Behaviors>
                                 <behav:PendingChangelistContextMenuBehavior/>
                                 <behav:DropTargetBehavior AcceptedTypes="PendingFileViewModel"
@@ -416,8 +415,7 @@
                                                             DropZoneBorderBrush="{DynamicResource AppBrush.Interaction.Secondary}"
                                                             DropZoneOpacity="0.45" />
                             </Interaction.Behaviors>
-                            <Grid ColumnDefinitions="75,*,Auto"
-                                    HorizontalAlignment="Stretch">
+                            <Grid ColumnDefinitions="75,*,Auto" HorizontalAlignment="Stretch">
                                 <StackPanel Grid.Column="0"
                                             Orientation="Horizontal"
                                             Spacing="6"

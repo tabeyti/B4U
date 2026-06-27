@@ -15,6 +15,7 @@ public static class AppBrushKeys
     public const string SurfaceSecondary = "AppBrush.Surface.Secondary";
     public const string SurfaceTertiary = "AppBrush.Surface.Tertiary";
     public const string SurfaceRaised = "AppBrush.Surface.Raised";
+    public const string SurfaceSunken = "AppBrush.Surface.Sunken";
     public const string SurfaceSubtle = "AppBrush.Surface.Subtle";
     public const string SurfaceOverlay = "AppBrush.Surface.Overlay";
     public const string SurfaceAiHeader = "AppBrush.Surface.AI.Header";
@@ -30,6 +31,7 @@ public static class AppBrushKeys
     public const string BorderDefault = "AppBrush.Border.Default";
     public const string BorderSubtle = "AppBrush.Border.Subtle";
     public const string BorderSubtleExtra = "AppBrush.Border.SubtleExtra";
+    public const string BorderStrong = "AppBrush.Border.Strong";
     public const string BorderEmphasis = "AppBrush.Border.Emphasis";
     public const string BorderEmphasisSubtle = "AppBrush.Border.Emphasis.Subtle";
 
@@ -40,6 +42,9 @@ public static class AppBrushKeys
     public const string AccentForeground = "AppBrush.Accent.Foreground";
     public const string AccentInteractive = "AppBrush.Accent.Interactive";
     public const string AccentSubtle = "AppBrush.Accent.Subtle";
+    public const string AccentSecondary = "AppBrush.Accent.Secondary";
+    public const string AccentSecondaryLight = "AppBrush.Accent.SecondaryLight";
+    public const string AccentSecondaryActive = "AppBrush.Accent.SecondaryActive";
 
     // ── Text ─────────────────────────────────────────────────────────
     public const string TextPrimary = "AppBrush.Text.Primary";

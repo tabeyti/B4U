@@ -83,4 +83,26 @@ public static class AppVarKeys
     public const string ControlHeightSmall = "AppVar.ControlHeight.Small";
     public const string ControlHeightDefault = "AppVar.ControlHeight.Default";
     public const string ControlHeightLarge = "AppVar.ControlHeight.Large";
+    // Dock chrome layout
+    public const string DockToolTabSpacing = "AppVar.Dock.ToolTabSpacing";
+    public const string DockPinnedToolTabPadding = "AppVar.Dock.PinnedToolTabPadding";
+    public const string DockToolChromeHeaderMargin = "AppVar.Dock.ToolChrome.HeaderMargin";
+    public const string DockToolChromeIconMargin = "AppVar.Dock.ToolChrome.IconMargin";
+    public const string DockToolChromeMenuIconMargin = "AppVar.Dock.ToolChrome.MenuIconMargin";
+    public const string DockToolChromeTitleMargin = "AppVar.Dock.ToolChrome.TitleMargin";
+    public const string DockToolChromeDividerThickness = "AppVar.Dock.ToolChrome.DividerThickness";
+    public const string DockToolChromeBottomBorderThickness = "AppVar.Dock.ToolChrome.BottomBorderThickness";
+    public const string DockToolChromeGripHeight = "AppVar.Dock.ToolChrome.GripHeight";
+    public const string DockToolChromeGripMargin = "AppVar.Dock.ToolChrome.GripMargin";
+    public const string DockToolChromeButtonMargin = "AppVar.Dock.ToolChrome.ButtonMargin";
+    public const string DockToolChromeButtonPadding = "AppVar.Dock.ToolChrome.ButtonPadding";
+    public const string DockToolChromeButtonSize = "AppVar.Dock.ToolChrome.ButtonSize";
+    public const string DockToolChromeMaxHeight = "AppVar.Dock.ToolChrome.MaxHeight";
+    public const string DockToolChromePinButtonMaxWidth = "AppVar.Dock.ToolChrome.PinButtonMaxWidth";
+    public const string DockToolChromeTopCornerRadius = "AppVar.Dock.ToolChrome.TopCornerRadius";
+    public const string DockToolChromeSquareCornerRadius = "AppVar.Dock.ToolChrome.SquareCornerRadius";
+    public const string DockToolChromeContentCornerRadius = "AppVar.Dock.ToolChrome.ContentCornerRadius";
+    public const string DockToolTabStripItemBottomCornerRadius = "AppVar.Dock.ToolTabStripItem.BottomCornerRadius";
+    public const string DockToolTabStripItemActiveBorderThickness = "AppVar.Dock.ToolTabStripItem.ActiveBorderThickness";
+    public const string DockDocumentTabStripItemTopCornerRadius = "AppVar.Dock.DocumentTabStripItem.TopCornerRadius";
 }

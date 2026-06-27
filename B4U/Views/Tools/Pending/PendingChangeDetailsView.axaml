@@ -18,7 +18,9 @@
     <UserControl.Resources>
         <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter" />
     </UserControl.Resources>
-    <Grid x:Name="DetailsRoot" ColumnDefinitions="*">
+    <Grid x:Name="DetailsRoot"
+          ColumnDefinitions="*"
+          Background="{DynamicResource AppBrush.Surface.Primary}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -26,7 +28,9 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Border Grid.Row="0"
-                Background="{DynamicResource AppBrush.Surface.Subtle}"
+                Background="{DynamicResource AppBrush.Surface.Raised}"
+                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                BorderThickness="0,0,0,1"
                 IsVisible="{Binding ShowDescriptionPanel}">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Grid.Column="0"
@@ -55,7 +59,7 @@
         </Border>
         <!-- Description Editor Section -->
         <Border Grid.Row="1"
-                Background="{DynamicResource AppBrush.Border.Default}"
+                Background="{DynamicResource AppBrush.Surface.Primary}"
                 Padding="8"
                 MinHeight="{Binding DetailsSectionMinHeight}"
                 VerticalAlignment="Stretch">
@@ -216,7 +220,7 @@
                 <!-- Display mode: rendered markdown -->
                 <Border Grid.Row="1"
                         CornerRadius="4"
-                        Background="{DynamicResource AppBrush.Surface.Base}"
+                        Background="{DynamicResource AppBrush.Surface.Sunken}"
                         Padding="8"
                         VerticalAlignment="Stretch"
                         IsVisible="{Binding !IsDescriptionEditMode}">
@@ -228,7 +232,7 @@
                 </Border>
                 <!-- Edit mode: AvaloniaEdit (raw text) -->
                 <Border Grid.Row="1"
-                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Strong}"
                         BorderThickness="1"
                         CornerRadius="4">
                     <Border.IsVisible>
@@ -244,16 +248,16 @@
                                    Padding="8"
                                    WordWrap="True"
                                    IsReadOnly="{Binding IsSavingDescription}"
-                                   Background="{DynamicResource AppBrush.Surface.Base}"
+                                   Background="{DynamicResource AppBrush.Surface.Sunken}"
                                    HorizontalScrollBarVisibility="Disabled"
                                    VerticalScrollBarVisibility="Auto" />
                 </Border>
                 <!-- Edit mode: Markdown preview -->
                 <Border Grid.Row="1"
-                        BorderBrush="{DynamicResource AppBrush.Border.Default}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Strong}"
                         BorderThickness="1"
                         CornerRadius="4"
-                        Background="{DynamicResource AppBrush.Surface.Base}"
+                        Background="{DynamicResource AppBrush.Surface.Sunken}"
                         Padding="8">
                     <Border.IsVisible>
                         <MultiBinding Converter="{x:Static BoolConverters.And}">

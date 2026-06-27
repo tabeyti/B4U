@@ -14,8 +14,10 @@
              x:DataType="vm:IFlatFileGridViewModel"
              x:Class="B4U.Controls.FlatFileGridControl">
 
-    <Grid RowDefinitions="Auto,*">
-        <Border Background="{DynamicResource AppBrush.Surface.Subtle}">
+    <Grid RowDefinitions="Auto,*" Background="{DynamicResource AppBrush.Surface.Primary}">
+        <Border Background="{DynamicResource AppBrush.Surface.Raised}"
+                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Grid.Column="0"
                            Text="{Binding HeaderText}"
@@ -45,7 +47,10 @@
 
 
         <Grid RowDefinitions="Auto,*,Auto" Grid.Row="1" IsVisible="{Binding IsContentVisible}">
-            <Expander Grid.Row="0" Header="Filter" Padding="5">
+            <Expander Grid.Row="0"
+                      Header="Filter"
+                      Background="{DynamicResource AppBrush.Surface.Primary}"
+                      Padding="5">
                 <StackPanel Orientation="Vertical">
                     <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                         <TextBox Classes="Bordered Small ClearButton"
@@ -112,58 +117,6 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
-                        <CheckBox IsChecked="{Binding ShowFileNameOnly}"
-                                    ToolTip.Tip="Show only filename instead of full path"
-                                    Margin="8,0,0,0"
-                                    VerticalAlignment="Center"
-                                    IsVisible="{Binding ShowNameOnlyToggle}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <i:Icon Value="{DynamicResource AppIcon.Entity.FileOutline}"
-                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                        VerticalAlignment="Center"/>
-                                <TextBlock Text="Name Only" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </CheckBox>
-                        <CheckBox IsChecked="{Binding HideReadFiles}"
-                                    ToolTip.Tip="Hide files marked as read"
-                                    Margin="8,0,0,0"
-                                    VerticalAlignment="Center"
-                                    IsVisible="{Binding ShowReadFilter}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <i:Icon Value="{DynamicResource AppIcon.Action.MarkReadDone}"
-                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                        VerticalAlignment="Center"/>
-                                <TextBlock Text="Unread" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </CheckBox>
-                        <Button Classes="Small"
-                                Margin="8,0,0,0"
-                                Padding="6,2"
-                                VerticalAlignment="Center"
-                                ToolTip.Tip="Select every item matching the current filters"
-                                Command="{Binding SelectAllFilteredItemsCommand}"
-                                IsVisible="{Binding ShowSelectionActions}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <i:Icon Value="{DynamicResource AppIcon.Action.SelectAll}"
-                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                        VerticalAlignment="Center"/>
-                                <TextBlock Text="Select All" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="Small"
-                                Margin="4,0,0,0"
-                                Padding="6,2"
-                                VerticalAlignment="Center"
-                                ToolTip.Tip="Clear selected items"
-                                Command="{Binding ClearSelectionCommand}"
-                                IsVisible="{Binding ShowSelectionActions}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <i:Icon Value="{DynamicResource AppIcon.Action.Clear}"
-                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                        VerticalAlignment="Center"/>
-                                <TextBlock Text="Clear" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
                         <Button Classes="Small"
                                 Margin="8,0,0,0"
                                 Padding="6,2"
@@ -225,17 +178,70 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
+                        <CheckBox IsChecked="{Binding ShowFileNameOnly}"
+                                    ToolTip.Tip="Show only filename instead of full path"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding ShowNameOnlyToggle}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.FileOutline}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="Name Only" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding HideReadFiles}"
+                                    ToolTip.Tip="Hide files marked as read"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding ShowReadFilter}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.MarkReadDone}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="Unread" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <Button Classes="Small"
+                                Margin="8,0,0,0"
+                                Padding="6,2"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Select every item matching the current filters"
+                                Command="{Binding SelectAllFilteredItemsCommand}"
+                                IsVisible="{Binding ShowSelectionActions}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.SelectAll}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="Select All" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Small"
+                                Margin="4,0,0,0"
+                                Padding="6,2"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Clear selected items"
+                                Command="{Binding ClearSelectionCommand}"
+                                IsVisible="{Binding ShowSelectionActions}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Clear}"
+                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                        VerticalAlignment="Center"/>
+                                <TextBlock Text="Clear" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </u:ToolBar>
                 </StackPanel>
             </Expander>
 
             <TreeDataGrid Grid.Row="1"
                             x:Name="TreeDataGrid"
+                            Background="{DynamicResource AppBrush.Surface.Primary}"
                             CanUserSortColumns="{Binding CanUserSortColumns}"
                             Source="{Binding GridSource}">
                 <TreeDataGrid.Styles>
                     <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Subtle}" />
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
                     </Style>
                     <Style Selector="TreeDataGrid TreeDataGridRow.review-file-read">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Review.FileRead}" />
@@ -254,8 +260,10 @@
                         VerticalAlignment="Center"
                         Spacing="{DynamicResource AppVar.Spacing.Tight}"
                         Margin="{DynamicResource AppVar.Thickness.ExtraTight}">
-                <Border BorderBrush="{DynamicResource AppBrush.Border.Default}" BorderThickness="1"
-                        CornerRadius="5"
+                <Border Background="{DynamicResource AppBrush.Surface.Raised}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                        BorderThickness="1"
+                        CornerRadius="4"
                         Padding="5 0 5 0">
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
                         <TextBlock Text="Total files:"

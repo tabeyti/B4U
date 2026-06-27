@@ -7,11 +7,11 @@
     <!-- ================================================================ -->
     
     <!-- Custom darker background colors -->
-    <Color x:Key="SemiBackground0Color">#16161A</Color>
-    <Color x:Key="SemiBackground1Color">#232429</Color>
-    <Color x:Key="SemiBackground2Color">#35363C</Color>
-    <Color x:Key="SemiBackground3Color">#43444A</Color>
-    <Color x:Key="SemiBackground4Color">#4F5159</Color>
+    <Color x:Key="SemiBackground0Color">#0E0F17</Color>
+    <Color x:Key="SemiBackground1Color">#151720</Color>
+    <Color x:Key="SemiBackground2Color">#1B1E29</Color>
+    <Color x:Key="SemiBackground3Color">#252A38</Color>
+    <Color x:Key="SemiBackground4Color">#30364A</Color>
 
     <!-- Background brushes using the custom colors -->
     <SolidColorBrush x:Key="SemiColorBackground0" Color="{StaticResource SemiBackground0Color}" />
@@ -21,7 +21,7 @@
     <SolidColorBrush x:Key="SemiColorBackground4" Color="{StaticResource SemiBackground4Color}" />
 
     <!-- Custom border with violet tint -->
-    <SolidColorBrush x:Key="SemiColorBorder" Opacity=".1" Color="#F1EEFA" />
+    <SolidColorBrush x:Key="SemiColorBorder" Color="#252A38" />
 
     <!-- Nav and overlay backgrounds using custom colors -->
     <SolidColorBrush x:Key="SemiColorNavBackground" Color="{StaticResource SemiBackground1Color}" />
@@ -31,7 +31,7 @@
     <BoxShadows x:Key="SemiShadowElevated">inset 0 0 0 1 #1AFFFFFF, 0 4 14 #40000000</BoxShadows>
 
     <!-- Dock.Avalonia theme integration -->
-    <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="{StaticResource SemiBackground2Color}" />
+    <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#1B2030" />
 
     <!-- App primary/ribbon brushes -->
     <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary" Color="#0c0a2b" />
@@ -59,8 +59,9 @@
     <StaticResource x:Key="AppBrush.Surface.Primary" ResourceKey="SemiColorBackground1" />
     <StaticResource x:Key="AppBrush.Surface.Secondary" ResourceKey="SemiColorBackground2" />
     <StaticResource x:Key="AppBrush.Surface.Tertiary" ResourceKey="SemiColorBackground4" />
-    <StaticResource x:Key="AppBrush.Surface.Raised" ResourceKey="SemiGrey1" />
-    <StaticResource x:Key="AppBrush.Surface.Subtle" ResourceKey="SemiGrey0" />
+    <StaticResource x:Key="AppBrush.Surface.Raised" ResourceKey="SemiColorBackground2" />
+    <SolidColorBrush x:Key="AppBrush.Surface.Sunken" Color="#101218" />
+    <SolidColorBrush x:Key="AppBrush.Surface.Subtle" Color="#171A24" />
     <StaticResource x:Key="AppBrush.Surface.Overlay" ResourceKey="SemiColorOverlayBackground" />
     <StaticResource x:Key="AppBrush.Surface.AI.Header" ResourceKey="SemiColorAIBackgroundTop" />
     <StaticResource x:Key="AppBrush.Surface.AI.General" ResourceKey="SemiColorAIGeneral" />
@@ -68,8 +69,9 @@
 
     <!-- Border brushes -->
     <StaticResource x:Key="AppBrush.Border.Default" ResourceKey="SemiColorBorder" />
-    <StaticResource x:Key="AppBrush.Border.Subtle" ResourceKey="SemiColorDisabledBorder" />
+    <SolidColorBrush x:Key="AppBrush.Border.Subtle" Color="#252A38" />
     <StaticResource x:Key="AppBrush.Border.SubtleExtra" ResourceKey="SemiColorNavBackground" />
+    <SolidColorBrush x:Key="AppBrush.Border.Strong" Color="#3A4054" />
     <StaticResource x:Key="AppBrush.Border.Emphasis" ResourceKey="SemiViolet5Color" />
     <StaticResource x:Key="AppBrush.Border.Emphasis.Subtle" ResourceKey="SemiViolet2Color" />
 
