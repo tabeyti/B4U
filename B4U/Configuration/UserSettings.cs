@@ -127,6 +127,11 @@ namespace B4U.Configuration
         public NativeLoggingSettings NativeLogging { get; set; } = new();
 
         /// <summary>
+        /// Local access-key state for lightweight offline release gating.
+        /// </summary>
+        public AccessKeySettings AccessKey { get; set; } = new();
+
+        /// <summary>
         /// Settings for visibility and ordering of context menu commands.
         /// </summary>
         public ContextMenuSettings ContextMenus { get; set; } = new();
@@ -239,6 +244,7 @@ namespace B4U.Configuration
             Onboarding = userSettings.Onboarding?.Clone() ?? new OnboardingSettings();
             StreamWorkspaces = userSettings.StreamWorkspaces ?? new StreamWorkspaceSettings();
             NativeLogging = userSettings.NativeLogging?.Clone() ?? new NativeLoggingSettings();
+            AccessKey = userSettings.AccessKey?.Clone() ?? new AccessKeySettings();
             ContextMenus = userSettings.ContextMenus?.Clone() ?? new ContextMenuSettings();
             ToolPreferences = new Dictionary<string, ToolPreferenceSet>(StringComparer.Ordinal);
             foreach ((string key, ToolPreferenceSet value) in userSettings.ToolPreferences ?? new Dictionary<string, ToolPreferenceSet>())

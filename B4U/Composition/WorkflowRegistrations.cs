@@ -66,6 +66,7 @@ public static class WorkflowRegistrations
         SplatRegistrations.RegisterLazySingleton<IResolveWorkflowService, ResolveWorkflowService>();
         SplatRegistrations.RegisterLazySingleton<IStreamWorkspaceService, StreamWorkspaceService>();
         SplatRegistrations.RegisterLazySingleton<IOnboardingService, OnboardingService>();
+        SplatRegistrations.RegisterLazySingleton<IAccessKeyService, AccessKeyService>();
         SplatRegistrations.RegisterLazySingleton<IApplicationStartupService, ApplicationStartupService>();
         SplatRegistrations.RegisterLazySingleton<IConnectionSessionCoordinator, ConnectionSessionCoordinator>();
         SplatRegistrations.RegisterLazySingleton<ISyncWorkflowService, SyncWorkflowService>();

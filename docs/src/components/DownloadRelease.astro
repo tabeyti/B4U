@@ -1,0 +1,116 @@
+---
+const releaseVersion = '0.0.0';
+const releaseTag = `v${releaseVersion}`;
+const releaseAsset = `B4U-${releaseTag}-win-x64-singlefile.zip`;
+const releaseBaseUrl = `https://github.com/tabeyti/B4U/releases/download/${releaseTag}`;
+const downloadUrl = `${releaseBaseUrl}/${releaseAsset}`;
+const checksumUrl = `${downloadUrl}.sha256`;
+const releaseUrl = `https://github.com/tabeyti/B4U/releases/tag/${releaseTag}`;
+const mediaBaseUrl = `${import.meta.env.BASE_URL}media/icons`;
+
+const platforms = [
+  {
+    name: 'Windows',
+    icon: `${mediaBaseUrl}/os-windows.svg`,
+    options: [
+      {
+        label: 'Download for 64-bit',
+        note: 'Windows 10+',
+        href: downloadUrl,
+      },
+      {
+        label: 'Download for ARM64',
+        note: 'Windows 10+',
+        disabled: true,
+      },
+    ],
+  },
+  {
+    name: 'macOS',
+    icon: `${mediaBaseUrl}/os-mac.svg`,
+    disabled: true,
+    options: [
+      {
+        label: 'Apple Silicon',
+        note: 'macOS build TBD',
+        disabled: true,
+      },
+      {
+        label: 'Intel',
+        note: 'macOS build TBD',
+        disabled: true,
+      },
+    ],
+  },
+  {
+    name: 'Linux',
+    icon: `${mediaBaseUrl}/os-linux.svg`,
+    disabled: true,
+    options: [
+      {
+        label: 'Download for .deb',
+        note: 'Linux build TBD',
+        disabled: true,
+      },
+      {
+        label: 'Download for .tar.gz',
+        note: 'Linux build TBD',
+        disabled: true,
+      },
+    ],
+  },
+];
+---
+
+<section id="download" class="section section--wide download-release" aria-labelledby="download-title">
+  <div class="section-heading" data-reveal>
+    <div class="section-kicker">Get the build</div>
+    <h2 id="download-title">Download B4U</h2>
+    <p class="section-intro">Start with the self-contained Windows build. First launch asks for a signed access key, so have it handy.</p>
+  </div>
+
+  <div class="download-panel" data-reveal>
+    <div class="download-panel__header">
+      <div>
+        <p class="download-copy__eyebrow">Latest release</p>
+        <h3>{releaseTag}</h3>
+      </div>
+      <div class="download-header-actions" aria-label="Release actions">
+        <a class="button secondary" href={releaseUrl}>Release notes</a>
+        <a class="download-checksum" href={checksumUrl}>SHA-256</a>
+      </div>
+    </div>
+
+    <div class="download-platforms" aria-label="Platform downloads">
+      {platforms.map((platform) => (
+        <article class:list={['download-platform', { 'is-disabled': platform.disabled }]} aria-label={`${platform.name} downloads`}>
+          <div class="download-platform__title">
+            <span class="download-platform__mark" aria-hidden="true">
+              <img src={platform.icon} alt="" loading="lazy" />
+            </span>
+            <h3>{platform.name}</h3>
+            {platform.disabled && <span class="download-platform__status">TBD</span>}
+          </div>
+
+          <div class="download-platform__options">
+            {platform.options.map((option) => (
+              <div class:list={['download-option', { 'is-disabled': option.disabled }]}>
+                {option.href ? (
+                  <a class="download-option__button" href={option.href}>{option.label}</a>
+                ) : (
+                  <span class="download-option__button" aria-disabled="true">{option.label}</span>
+                )}
+                <p>{option.note}</p>
+              </div>
+            ))}
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="download-panel__foot">
+      <strong>{releaseAsset}</strong>
+      <span>Self-contained, single-file package. Access key required.</span>
+    </div>
+  </div>
+</section>

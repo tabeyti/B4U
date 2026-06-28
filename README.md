@@ -137,6 +137,18 @@ On Windows, the script installs GitHub CLI with `winget` or Chocolatey if `gh` i
 
 The release workflow builds and tests on Windows, publishes a self-contained single-file `win-x64` archive, adds a SHA-256 checksum, creates tag `v<version>`, and creates a GitHub Release.
 
+### Access Keys
+
+Release builds require a signed offline access key on first launch. The app embeds only the public verification key.
+
+Generate a key locally:
+
+```powershell
+.\scripts\new-access-key.ps1 -Subject "user@example.com"
+```
+
+The signing private key is generated under `.scratch/access-keys/b4u-access-private.pem` during setup work and is not committed. Move it to secure storage before issuing real keys.
+
 ## Project Structure
 
 ```text
