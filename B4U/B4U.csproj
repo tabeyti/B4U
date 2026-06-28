@@ -29,10 +29,10 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.3" />
     <PackageReference Include="AvaloniaEdit.TextMate" Version="12.0.0" />
     <PackageReference Include="HotAvalonia" Version="[3.1.0-av12]" />
-    <PackageReference Include="Dock.Avalonia" Version="12.0.0.2" />
-    <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.0.0.2" />
-    <PackageReference Include="Dock.Model.ReactiveUI" Version="12.0.0.2" />
-    <PackageReference Include="Dock.Serializer.Newtonsoft" Version="12.0.0.2" />
+    <PackageReference Include="Dock.Avalonia" Version="12.0.0.3-b4u.1" />
+    <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.0.0.3-b4u.1" />
+    <PackageReference Include="Dock.Model.ReactiveUI" Version="12.0.0.3-b4u.1" />
+    <PackageReference Include="Dock.Serializer.Newtonsoft" Version="12.0.0.3-b4u.1" />
     <PackageReference Include="Optris.Icons.Avalonia.FontAwesome" Version="12.0.6" />
     <PackageReference Include="ProDiagnostics" Version="12.0.0" />
     <PackageReference Include="TheLGF.Xaml.Behaviors.Interactions.Animated" Version="12.0.0.1" />
