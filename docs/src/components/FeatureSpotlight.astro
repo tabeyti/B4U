@@ -26,6 +26,24 @@ import { features } from '../data/features';
         <figure class:list={['feature-preview', { 'is-active': feature.active }]} data-showcase-panel={feature.key}>
           {feature.mediaType === 'video' ? (
             <video class="feature-preview__shot feature-preview__video" src={feature.src} autoplay muted loop playsinline preload="auto"></video>
+          ) : feature.mediaType === 'themeReveal' ? (
+            <div class="theme-reveal" aria-label="B4U theme screenshots cycling through available color schemes">
+              {feature.themes?.map((theme, index) => (
+                <img
+                  class:list={['theme-reveal__shot', { 'theme-reveal__shot--base': index === 0 }]}
+                  src={theme.src}
+                  alt={index === 0 ? 'B4U application shown with cycling color themes.' : ''}
+                  style={`--theme-index: ${index}; --theme-tint: ${theme.tint};`}
+                />
+              ))}
+              <div class="theme-reveal__chips" aria-hidden="true">
+                {feature.themes?.map((theme, index) => (
+                  <span class="theme-reveal__chip" style={`--theme-index: ${index}; --theme-tint: ${theme.tint};`}>
+                    {theme.name}
+                  </span>
+                ))}
+              </div>
+            </div>
           ) : (
             <img class="feature-preview__shot" src={feature.src} alt={feature.alt ?? ''} />
           )}

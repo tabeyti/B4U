@@ -9,14 +9,46 @@
         <ResourceInclude Source="avares://B4U/Styles/Tokens/HighContrastOverrides.axaml" />
     </ResourceDictionary.MergedDictionaries>
 
+    <!-- Calm Dusk chrome while preserving Semi/AppBrush resource semantics. -->
+    <Color x:Key="SemiBackground0Color">#07070D</Color>
+    <Color x:Key="SemiBackground1Color">#0B0B13</Color>
+    <Color x:Key="SemiBackground2Color">#11111B</Color>
+    <Color x:Key="SemiBackground3Color">#171522</Color>
+    <Color x:Key="SemiBackground4Color">#201B2E</Color>
+
+    <SolidColorBrush x:Key="SemiColorBackground0" Color="{StaticResource SemiBackground0Color}" />
+    <SolidColorBrush x:Key="SemiColorBackground1" Color="{StaticResource SemiBackground1Color}" />
+    <SolidColorBrush x:Key="SemiColorBackground2" Color="{StaticResource SemiBackground2Color}" />
+    <SolidColorBrush x:Key="SemiColorBackground3" Color="{StaticResource SemiBackground3Color}" />
+    <SolidColorBrush x:Key="SemiColorBackground4" Color="{StaticResource SemiBackground4Color}" />
+    <SolidColorBrush x:Key="SemiColorNavBackground" Color="{StaticResource SemiBackground2Color}" />
+    <SolidColorBrush x:Key="SemiColorOverlayBackground" Opacity="0.68" Color="{StaticResource SemiBackground0Color}" />
+    <SolidColorBrush x:Key="SemiColorBorder" Color="#242134" />
+    <SolidColorBrush x:Key="SemiColorDisabledBorder" Color="#1A1726" />
+    <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#242134" />
+
+    <StaticResource x:Key="AppBrush.Surface.Base" ResourceKey="SemiColorBackground0" />
+    <StaticResource x:Key="AppBrush.Surface.Primary" ResourceKey="SemiColorBackground1" />
+    <StaticResource x:Key="AppBrush.Surface.Secondary" ResourceKey="SemiColorBackground2" />
+    <StaticResource x:Key="AppBrush.Surface.Tertiary" ResourceKey="SemiColorBackground4" />
+    <StaticResource x:Key="AppBrush.Surface.Raised" ResourceKey="SemiColorBackground2" />
+    <StaticResource x:Key="AppBrush.Surface.Sunken" ResourceKey="SemiColorBackground0" />
+    <StaticResource x:Key="AppBrush.Surface.Subtle" ResourceKey="SemiColorBackground3" />
+    <StaticResource x:Key="AppBrush.Surface.Overlay" ResourceKey="SemiColorOverlayBackground" />
+
+    <StaticResource x:Key="AppBrush.Border.Default" ResourceKey="SemiColorBorder" />
+    <StaticResource x:Key="AppBrush.Border.Subtle" ResourceKey="SemiColorDisabledBorder" />
+    <SolidColorBrush x:Key="AppBrush.Border.Strong" Color="#363047" />
+    <SolidColorBrush x:Key="AppBrush.Dock.ActiveBorderHighlight" Color="#807DD7FF" />
+
     <!-- App primary/ribbon brushes (Dusk) -->
-    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary" Color="#473e59" />
-    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette0" Color="#5A3C74" />
-    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette1" Color="#704992" />
-    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette2" Color="#8656AF" />
-    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette3" Color="#9B67C4" />
-    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette4" Color="#B27AD8" />
-    <SolidColorBrush x:Key="AppBrush.Surface.ConnectionPanel" Color="#40322645" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary" Color="#292239" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette0" Color="#4A3261" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette1" Color="#5E3C7B" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette2" Color="#724995" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette3" Color="#875BAD" />
+    <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette4" Color="#A06FC5" />
+    <SolidColorBrush x:Key="AppBrush.Surface.ConnectionPanel" Color="#4D1B1628" />
 
     <!-- Backward compatibility aliases -->
     <StaticResource x:Key="RibbonBackgroundColor" ResourceKey="AppBrush.Surface.AppPrimary" />

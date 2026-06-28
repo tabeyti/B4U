@@ -123,6 +123,34 @@
             </MenuItem>
         </MenuFlyout>
 
+        <ControlTheme x:Key="{x:Type dock:ToolDockControl}" TargetType="dock:ToolDockControl" x:DataType="dockm:IToolDock">
+            <Setter Property="(AutomationProperties.AutomationId)" Value="{Binding Id}" />
+            <Setter Property="(AutomationProperties.Name)" Value="{Binding Title}" />
+            <Setter Property="(dockset:DockProperties.IsDragEnabled)" Value="{Binding CanDrag}" />
+            <Setter Property="(dockset:DockProperties.IsDropEnabled)" Value="{Binding CanDrop}" />
+            <Setter Property="(dockset:DockProperties.DockGroup)" Value="{Binding DockGroup}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="MinWidth" Value="{Binding MinWidth}" />
+            <Setter Property="MaxWidth" Value="{Binding MaxWidth}" />
+            <Setter Property="MinHeight" Value="{Binding MinHeight}" />
+            <Setter Property="MaxHeight" Value="{Binding MaxHeight}" />
+
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <dock:DockableControl x:Name="PART_DockableControl"
+                                          TrackingMode="Visible"
+                                          Background="{TemplateBinding Background}"
+                                          dockset:DockProperties.IsDropArea="True"
+                                          dockset:DockProperties.IsDockTarget="True">
+                        <dock:ToolChromeControl IsActive="{Binding IsActive}"
+                                                IsVisible="{Binding !!VisibleDockables.Count}">
+                            <dock:ToolControl Classes.active="{Binding IsActive}" />
+                        </dock:ToolChromeControl>
+                    </dock:DockableControl>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
         <!-- Custom ControlTheme for ToolChromeControl with icon support -->
         <ControlTheme x:Key="{x:Type dock:ToolChromeControl}" TargetType="dock:ToolChromeControl" x:DataType="dockm:IToolDock">
             <Setter Property="(dockset:DockProperties.IsDragEnabled)">
@@ -176,11 +204,12 @@
                         <Border x:Name="PART_Border"
                                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                                 CornerRadius="{DynamicResource AppVar.Dock.ToolChrome.TopCornerRadius}"
-                                BorderThickness="{DynamicResource AppVar.BorderThickness.Control}"
+                                BorderThickness="{DynamicResource AppVar.Dock.ToolChrome.Border}"
                                 MaxHeight="{DynamicResource AppVar.Dock.ToolChrome.MaxHeight}"
                                 VerticalAlignment="Top"
                                 ContextFlyout="{TemplateBinding ToolFlyout}"
                                 Grid.Row="{Binding GripMode, Converter={x:Static GripModeConverters.GridRowAutoHideConverter}}">
+            
                             <Grid x:Name="PART_Grip">
                                 <DockPanel LastChildFill="True" Margin="{DynamicResource AppVar.Dock.ToolChrome.HeaderMargin}">
                                     <!-- Icon + Title panel -->
@@ -193,13 +222,13 @@
                                                 Opacity="0.78"
                                                 VerticalAlignment="Center" />
                                         <TextBlock x:Name="PART_Title"
-                                                   HorizontalAlignment="Left"
-                                                   TextAlignment="Left"
-												   VerticalAlignment="Center"
-                                                   Margin="{DynamicResource AppVar.Thickness.None}"
-                                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                                   FontWeight="SemiBold"
-                                                   Text="{Binding ActiveDockable.Title, FallbackValue=TITLE}" />
+                                                    HorizontalAlignment="Left"
+                                                    TextAlignment="Left"
+												    VerticalAlignment="Center"
+                                                    Margin="{DynamicResource AppVar.Thickness.None}"
+                                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                                    FontWeight="SemiBold"
+                                                    Text="{Binding ActiveDockable.Title, FallbackValue=TITLE}" />
                                     </StackPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                         <Button x:Name="PART_MenuButton"
@@ -531,26 +560,39 @@
     <!-- Make their borders...OUR BORDERS! -->
 	<Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl /template/ Border#PART_Border">
         <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.ToolChrome.Border}"/>
     </Style>
     <Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:active /template/ ContentPresenter#PART_ContentPresenter">
-		<Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.ToolChrome.ContentCornerRadius}"/>
+		<Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.ToolChrome.TopCornerRadius}"/>
     </Style>
     <Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:active /template/ Border#PART_Border">
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.ToolChrome.Border}"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.ToolChrome.TopCornerRadius}"/>
     </Style>   
     <Style Selector="dock|ToolDockControl /template/ dock|ToolControl /template/ Border#PART_Border">
 		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
     </Style>
+    <Style Selector="dock|ToolDockControl /template/ dock|ToolControl.active /template/ Border#PART_Border">
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
+    </Style>
     <Style Selector="dock|ToolTabStrip#PART_TabStrip /template/ Border#PART_BorderLeftFill">
 		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
+    </Style>
+    <Style Selector="dock|ToolControl.active /template/ dock|ToolTabStrip#PART_TabStrip /template/ Border#PART_BorderLeftFill">
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
     </Style>
     <Style Selector="dock|ToolTabStrip#PART_TabStrip /template/ Border#PART_BorderRightFill">
 		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
     </Style>
+    <Style Selector="dock|ToolControl.active /template/ dock|ToolTabStrip#PART_TabStrip /template/ Border#PART_BorderRightFill">
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
+    </Style>
     <Style Selector="dock|ToolTabStripItem:selected">
 		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
+    </Style>
+    <Style Selector="dock|ToolControl.active dock|ToolTabStripItem:selected">
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
     </Style>
 	<Style Selector="dock|ToolTabStripItem /template/ Border">
         <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}"/>
@@ -560,7 +602,7 @@
 	</Style>
     <Style Selector="dock|ToolTabStripItem:active /template/ Border">
         <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
         <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.ToolTabStripItem.ActiveBorderThickness}"/>
     </Style>
     <Style Selector="dock|DocumentDockControl /template/ dock|DocumentControl:active /template/ Border#PART_Border">
@@ -582,7 +624,7 @@
 	</Style>
 	<Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:maximized:active /template/ Border#PART_Border">
 		<Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
 	</Style>
 
     <Style Selector="dock|DockControl GridSplitter">

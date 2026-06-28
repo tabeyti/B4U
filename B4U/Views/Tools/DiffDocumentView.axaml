@@ -84,9 +84,7 @@
                             VerticalAlignment="Stretch"
                             VerticalContentAlignment="Stretch"
                             HorizontalContentAlignment="Stretch">
-            <Border Padding="3"
-                    BorderBrush="{DynamicResource AppBrush.Border.Emphasis.Subtle}"
-                    BorderThickness=".5">
+            <Border Padding="3">
                 <Grid ColumnDefinitions="*,1,32">
                     <controls:CodeEditorSurface x:Name="DiffEditorSurface"
                                                 FontSize="{Binding FontSize, Mode=TwoWay}"
@@ -208,8 +206,7 @@
                 <!-- Line comment composer -->
                 <Border Grid.Row="2" IsVisible="{Binding IsBottomComposerOpen}"
                         VerticalAlignment="Stretch"
-                        Padding="12,8"
-                        
+                        Padding="12,8"                        
                         Background="{DynamicResource AppBrush.Surface.Sunken}"
                         BorderBrush="{DynamicResource AppBrush.Border.Strong}"
                         BorderThickness="0,1,0,0">

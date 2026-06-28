@@ -9,6 +9,37 @@
         <ResourceInclude Source="avares://B4U/Styles/Tokens/HighContrastOverrides.axaml" />
     </ResourceDictionary.MergedDictionaries>
 
+    <!-- Darken NightSky chrome while preserving Semi/AppBrush resource semantics. -->
+    <Color x:Key="SemiBackground0Color">#000000</Color>
+    <Color x:Key="SemiBackground1Color">#000000</Color>
+    <Color x:Key="SemiBackground2Color">#070A0E</Color>
+    <Color x:Key="SemiBackground3Color">#0D1118</Color>
+    <Color x:Key="SemiBackground4Color">#151B24</Color>
+
+    <SolidColorBrush x:Key="SemiColorBackground0" Color="{StaticResource SemiBackground0Color}" />
+    <SolidColorBrush x:Key="SemiColorBackground1" Color="{StaticResource SemiBackground1Color}" />
+    <SolidColorBrush x:Key="SemiColorBackground2" Color="{StaticResource SemiBackground2Color}" />
+    <SolidColorBrush x:Key="SemiColorBackground3" Color="{StaticResource SemiBackground3Color}" />
+    <SolidColorBrush x:Key="SemiColorBackground4" Color="{StaticResource SemiBackground4Color}" />
+    <SolidColorBrush x:Key="SemiColorNavBackground" Color="{StaticResource SemiBackground2Color}" />
+    <SolidColorBrush x:Key="SemiColorOverlayBackground" Opacity="0.72" Color="{StaticResource SemiBackground0Color}" />
+    <SolidColorBrush x:Key="SemiColorBorder" Color="#141B24" />
+    <SolidColorBrush x:Key="SemiColorDisabledBorder" Color="#0E141C" />
+
+    <StaticResource x:Key="AppBrush.Surface.Base" ResourceKey="SemiColorBackground0" />
+    <StaticResource x:Key="AppBrush.Surface.Primary" ResourceKey="SemiColorBackground1" />
+    <StaticResource x:Key="AppBrush.Surface.Secondary" ResourceKey="SemiColorBackground2" />
+    <StaticResource x:Key="AppBrush.Surface.Tertiary" ResourceKey="SemiColorBackground4" />
+    <StaticResource x:Key="AppBrush.Surface.Raised" ResourceKey="SemiColorBackground2" />
+    <StaticResource x:Key="AppBrush.Surface.Sunken" ResourceKey="SemiColorBackground0" />
+    <StaticResource x:Key="AppBrush.Surface.Subtle" ResourceKey="SemiColorBackground3" />
+    <StaticResource x:Key="AppBrush.Surface.Overlay" ResourceKey="SemiColorOverlayBackground" />
+
+    <StaticResource x:Key="AppBrush.Border.Default" ResourceKey="SemiColorBorder" />
+    <StaticResource x:Key="AppBrush.Border.Subtle" ResourceKey="SemiColorDisabledBorder" />
+    <SolidColorBrush x:Key="AppBrush.Border.Strong" Color="#222D3B" />
+    <SolidColorBrush x:Key="AppBrush.Dock.ActiveBorderHighlight" Color="#8000B7FF" />
+
     <!-- App primary/ribbon brushes (NightSky) -->
     <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary" Color="#000000" />
     <SolidColorBrush x:Key="AppBrush.Surface.AppPrimary.Palette0" Color="#243C66" />

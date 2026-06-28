@@ -34,11 +34,36 @@ export const features = [
   },
   {
     key: 'customization',
-    eyebrow: 'Customize',
-    title: 'Your life',
-    mediaType: 'image',
-    src: 'media/main/themes.png',
-    alt: 'B4U themes screenshot showing theme choices.',
-    caption: 'Theme choices, layout colors, icon overrides, and tool settings all update in realtime.',
+    eyebrow: 'Themes',
+    title: 'Pick a mood',
+    mediaType: 'themeReveal',
+    caption: 'Light, Dark, Aquatic, Dusk, and NightSky themes reshape the whole client without leaving your workspace.',
+    themes: [
+      {
+        name: 'Light',
+        src: 'media/main/themes-light.png',
+        tint: '#7aaeff',
+      },
+      {
+        name: 'Dark',
+        src: 'media/main/themes-dark.png',
+        tint: '#7b5cff',
+      },
+      {
+        name: 'Aquatic',
+        src: 'media/main/themes-aquatic.png',
+        tint: '#4fb3d1',
+      },
+      {
+        name: 'Dusk',
+        src: 'media/main/themes-dusk.png',
+        tint: '#a06fc5',
+      },
+      {
+        name: 'NightSky',
+        src: 'media/main/themes-night.png',
+        tint: '#4f7ccc',
+      },
+    ],
   },
 ];

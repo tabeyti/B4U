@@ -34,6 +34,7 @@ public static class AppBrushKeys
     public const string BorderStrong = "AppBrush.Border.Strong";
     public const string BorderEmphasis = "AppBrush.Border.Emphasis";
     public const string BorderEmphasisSubtle = "AppBrush.Border.Emphasis.Subtle";
+    public const string BorderDockActiveHighlight = "AppBrush.Dock.ActiveBorderHighlight";
 
     // ── Accent ───────────────────────────────────────────────────────
     public const string AccentPrimary = "AppBrush.Accent.Primary";
