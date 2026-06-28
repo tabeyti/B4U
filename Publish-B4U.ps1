@@ -2,6 +2,9 @@ param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release",
     [string]$RuntimeIdentifier = "win-x64",
+    [string]$ReleaseVersion = "",
+    [string]$OutputRoot = "",
+    [string]$OutputName = "",
     [switch]$SingleFile,
     [switch]$Zip,
     [switch]$NoBuild,
@@ -49,8 +52,19 @@ if (-not (Test-Path $projectPath)) {
 
 $publishMode = if ($SingleFile) { "singlefile" } else { "multifile" }
 $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
-$releaseRoot = Join-Path $repoRoot "artifacts\releases"
-$outputDir = Join-Path $releaseRoot "B4U-$RuntimeIdentifier-$Configuration-$publishMode-$stamp"
+$releaseRoot = if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
+    Join-Path $repoRoot "artifacts\releases"
+}
+else {
+    if ([System.IO.Path]::IsPathRooted($OutputRoot)) { $OutputRoot } else { Join-Path $repoRoot $OutputRoot }
+}
+$artifactName = if ([string]::IsNullOrWhiteSpace($OutputName)) {
+    "B4U-$RuntimeIdentifier-$Configuration-$publishMode-$stamp"
+}
+else {
+    $OutputName
+}
+$outputDir = Join-Path $releaseRoot $artifactName
 $nativePublishDir = Join-Path $outputDir "Native"
 $requiredNativeFiles = Get-RequiredNativeFiles -Rid $RuntimeIdentifier
 
@@ -133,6 +147,15 @@ $publishArgs = @(
     "-p:PublishTrimmed=false",
     "-o", $outputDir
 )
+
+if (-not [string]::IsNullOrWhiteSpace($ReleaseVersion)) {
+    $publishArgs += @(
+        "-p:Version=$ReleaseVersion",
+        "-p:FileVersion=$ReleaseVersion",
+        "-p:AssemblyVersion=$ReleaseVersion",
+        "-p:InformationalVersion=$ReleaseVersion"
+    )
+}
 
 if ($NoBuild) {
     $publishArgs += "--no-build"

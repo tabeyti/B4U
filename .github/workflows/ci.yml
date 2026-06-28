@@ -4,21 +4,37 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - 'docs/**'
-      - '_docs/**'
-      - 'build-docs.ps1'
-      - 'serve-docs.ps1'
-      - 'scripts/encode-screen-recording.ps1'
-      - '.github/workflows/site.yml'
+    paths:
+      - 'B4U/**'
+      - 'B4U.Core/**'
+      - 'B4U.ExternalToolsProbe/**'
+      - 'B4U.Perforce/**'
+      - 'B4U.Seeding/**'
+      - 'B4U.Tests/**'
+      - 'native/**'
+      - 'packages/**'
+      - 'scripts/b4u.ps1'
+      - 'B4U.slnx'
+      - 'Directory.Build.props'
+      - 'global.json'
+      - 'nuget.config'
+      - '.github/workflows/ci.yml'
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '_docs/**'
-      - 'build-docs.ps1'
-      - 'serve-docs.ps1'
-      - 'scripts/encode-screen-recording.ps1'
-      - '.github/workflows/site.yml'
+    paths:
+      - 'B4U/**'
+      - 'B4U.Core/**'
+      - 'B4U.ExternalToolsProbe/**'
+      - 'B4U.Perforce/**'
+      - 'B4U.Seeding/**'
+      - 'B4U.Tests/**'
+      - 'native/**'
+      - 'packages/**'
+      - 'scripts/b4u.ps1'
+      - 'B4U.slnx'
+      - 'Directory.Build.props'
+      - 'global.json'
+      - 'nuget.config'
+      - '.github/workflows/ci.yml'
   workflow_dispatch:
 
 permissions:

@@ -721,7 +721,8 @@ select {
 }
 
 .screenshot-card__preview,
-.screenshot-card__icon {
+.screenshot-card__icon,
+.screenshot-card__icon-cluster {
   display: block;
   inset: 0;
   position: absolute;
@@ -749,6 +750,36 @@ select {
   transition: opacity 180ms ease, transform 180ms ease;
   width: auto;
   z-index: 1;
+}
+
+.screenshot-card__icon-cluster {
+  z-index: 1;
+}
+
+.screenshot-card__icon--cluster {
+  background: rgba(5, 7, 11, 0.46);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  height: 31%;
+  max-height: 4.4rem;
+  max-width: 31%;
+  padding: 0.7rem;
+  width: auto;
+}
+
+.screenshot-card__icon--1 {
+  left: 50%;
+  top: 21%;
+}
+
+.screenshot-card__icon--2 {
+  left: 34%;
+  top: 67%;
+}
+
+.screenshot-card__icon--3 {
+  left: 66%;
+  top: 67%;
 }
 
 .screenshot-card:hover .screenshot-card__preview,

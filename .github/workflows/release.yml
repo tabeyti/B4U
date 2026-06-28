@@ -1,0 +1,211 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, without a leading v. Example: 1.0.0"
+        required: true
+        type: string
+      runtime_identifier:
+        description: "Runtime identifier to publish"
+        required: true
+        default: "win-x64"
+        type: choice
+        options:
+          - win-x64
+      draft:
+        description: "Create the GitHub release as a draft"
+        required: true
+        default: true
+        type: boolean
+      prerelease:
+        description: "Mark the GitHub release as a prerelease"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "true"
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: windows-2025
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Validate release inputs
+        id: release_inputs
+        shell: pwsh
+        env:
+          RELEASE_VERSION_INPUT: ${{ inputs.version }}
+          RELEASE_RID: ${{ inputs.runtime_identifier }}
+        run: |
+          $version = $env:RELEASE_VERSION_INPUT.Trim()
+          if ($version.StartsWith("v", [System.StringComparison]::OrdinalIgnoreCase)) {
+            $version = $version.Substring(1)
+          }
+
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Version must be numeric SemVer without prerelease labels, such as 1.0.0."
+          }
+
+          $tag = "v$version"
+          git fetch --tags --force
+          $existingTag = git tag --list $tag
+          if (-not [string]::IsNullOrWhiteSpace($existingTag)) {
+            throw "Tag '$tag' already exists. Choose a new version."
+          }
+
+          $artifactName = "B4U-$tag-$($env:RELEASE_RID)-singlefile"
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "artifact_name=$artifactName" >> $env:GITHUB_OUTPUT
+
+      - name: Restore native runtime dependencies
+        shell: pwsh
+        run: |
+          $requiredDlls = @(
+            "libcrypto-1_1-x64.dll",
+            "libssl-1_1-x64.dll"
+          )
+
+          $missingDlls = @(
+            $requiredDlls | Where-Object { -not (Test-Path -LiteralPath (Join-Path "native" $_)) }
+          )
+
+          if ($missingDlls.Count -gt 0) {
+            $opensslRoot = ".scratch\openssl-1.1.1"
+            .\native\fetch-openssl.ps1 -Destination $opensslRoot -Force
+
+            foreach ($dll in $missingDlls) {
+              $source = Get-ChildItem -Path $opensslRoot -Recurse -File -Filter $dll | Select-Object -First 1
+              if ($null -eq $source) {
+                throw "OpenSSL runtime DLL not found after restore: $dll"
+              }
+
+              Copy-Item -LiteralPath $source.FullName -Destination (Join-Path "native" $dll) -Force
+            }
+          }
+
+          foreach ($dll in $requiredDlls) {
+            $path = Join-Path "native" $dll
+            if (-not (Test-Path -LiteralPath $path)) {
+              throw "Required native runtime dependency missing: $path"
+            }
+          }
+
+      - name: Build
+        shell: pwsh
+        run: dotnet build B4U.slnx -nologo -c Release -m:1 --disable-build-servers -p:UsedAvaloniaProducts= -v minimal
+
+      - name: Stage native bridge for tests
+        shell: pwsh
+        run: |
+          $testOutputDir = "B4U.Tests\bin\Release\net10.0\Native"
+          New-Item -ItemType Directory -Force -Path $testOutputDir | Out-Null
+
+          Copy-Item -LiteralPath "native\perforce_native.dll" -Destination (Join-Path $testOutputDir "perforce_native.dll") -Force
+          Copy-Item -LiteralPath "native\libcrypto-1_1-x64.dll" -Destination (Join-Path $testOutputDir "libcrypto-1_1-x64.dll") -Force
+          Copy-Item -LiteralPath "native\libssl-1_1-x64.dll" -Destination (Join-Path $testOutputDir "libssl-1_1-x64.dll") -Force
+
+      - name: Test
+        shell: pwsh
+        run: >
+          dotnet test B4U.Tests\B4U.Tests.csproj
+          -nologo
+          -c Release
+          --no-restore
+          --no-build
+          -m:1
+          --disable-build-servers
+          -p:UsedAvaloniaProducts=
+          --filter "Category!=Functional"
+          -v minimal
+
+      - name: Publish application
+        id: publish
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.release_inputs.outputs.version }}
+          RELEASE_RID: ${{ inputs.runtime_identifier }}
+          RELEASE_ARTIFACT_NAME: ${{ steps.release_inputs.outputs.artifact_name }}
+        run: |
+          $publishArgs = @{
+            Configuration = "Release"
+            RuntimeIdentifier = $env:RELEASE_RID
+            ReleaseVersion = $env:RELEASE_VERSION
+            OutputRoot = ".scratch\release"
+            OutputName = $env:RELEASE_ARTIFACT_NAME
+            Zip = $true
+            SingleFile = $true
+          }
+
+          .\Publish-B4U.ps1 @publishArgs
+
+          $zipPath = Join-Path ".scratch\release" "$($env:RELEASE_ARTIFACT_NAME).zip"
+          if (-not (Test-Path -LiteralPath $zipPath)) {
+            throw "Expected release archive was not created: $zipPath"
+          }
+
+          $checksum = Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath
+          $checksumLine = "$($checksum.Hash.ToLowerInvariant())  $(Split-Path -Leaf $zipPath)"
+          $checksumPath = "$zipPath.sha256"
+          Set-Content -LiteralPath $checksumPath -Value $checksumLine -NoNewline
+
+          "zip_path=$zipPath" >> $env:GITHUB_OUTPUT
+          "checksum_path=$checksumPath" >> $env:GITHUB_OUTPUT
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.release_inputs.outputs.artifact_name }}
+          path: |
+            ${{ steps.publish.outputs.zip_path }}
+            ${{ steps.publish.outputs.checksum_path }}
+          if-no-files-found: error
+
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release_inputs.outputs.tag }}
+          RELEASE_DRAFT: ${{ inputs.draft }}
+          RELEASE_PRERELEASE: ${{ inputs.prerelease }}
+          RELEASE_ZIP: ${{ steps.publish.outputs.zip_path }}
+          RELEASE_CHECKSUM: ${{ steps.publish.outputs.checksum_path }}
+        run: |
+          $args = @(
+            "release", "create", $env:RELEASE_TAG,
+            $env:RELEASE_ZIP,
+            $env:RELEASE_CHECKSUM,
+            "--title", "B4U $($env:RELEASE_TAG)",
+            "--target", $env:GITHUB_SHA,
+            "--generate-notes"
+          )
+
+          if ($env:RELEASE_DRAFT -eq "true") {
+            $args += "--draft"
+          }
+
+          if ($env:RELEASE_PRERELEASE -eq "true") {
+            $args += "--prerelease"
+          }
+
+          gh @args

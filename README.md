@@ -121,6 +121,22 @@ For app release builds:
 
 This produces a self-contained publish under `artifacts/releases/` and validates native Perforce runtime dependencies in `Native/`.
 
+### Releases
+
+Releases are manual only. There is no tag or push-triggered CD path.
+
+Use GitHub Actions **Release** workflow from the Actions tab, enter a version such as `1.0.0`, and leave **Draft** enabled for a reviewable release before publishing.
+
+From a local checkout with GitHub CLI authenticated:
+
+```powershell
+.\scripts\release.ps1 -Version 1.0.0
+```
+
+On Windows, the script installs GitHub CLI with `winget` or Chocolatey if `gh` is not already available. You may still need to run `gh auth login` once before queueing a release.
+
+The release workflow builds and tests on Windows, publishes a self-contained single-file `win-x64` archive, adds a SHA-256 checksum, creates tag `v<version>`, and creates a GitHub Release.
+
 ## Project Structure
 
 ```text

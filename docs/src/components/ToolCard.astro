@@ -8,12 +8,14 @@ interface Props {
     description: string;
     image: string;
     icon: string;
+    icons?: string[];
     alt?: string;
   };
 }
 
 const { tool } = Astro.props;
 const alt = tool.alt ?? `B4U ${tool.title.toLowerCase()} screenshot.`;
+const icons = tool.icons ?? [tool.icon];
 ---
 
 <article
@@ -27,7 +29,15 @@ const alt = tool.alt ?? `B4U ${tool.title.toLowerCase()} screenshot.`;
 >
   <div class="screenshot-card__media">
     <img class="screenshot-card__preview" src={tool.image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-    <Icon name={tool.icon} class="screenshot-card__icon" />
+    {icons.length > 1 ? (
+      <div class="screenshot-card__icon-cluster" aria-hidden="true">
+        {icons.map((icon, index) => (
+          <Icon name={icon} class={`screenshot-card__icon screenshot-card__icon--cluster screenshot-card__icon--${index + 1}`} />
+        ))}
+      </div>
+    ) : (
+      <Icon name={tool.icon} class="screenshot-card__icon" />
+    )}
   </div>
   <div class="screenshot-card__body">
     <p class="screenshot-card__eyebrow">{tool.title}</p>
