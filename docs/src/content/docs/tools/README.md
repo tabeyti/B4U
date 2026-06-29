@@ -33,3 +33,7 @@ Tools are the dockable work surfaces in B4U. Every registered tool can be opened
 - [B4U vs P4V](../b4u-vs-p4v.md)
 - [Troubleshooting](../troubleshooting/README.md)
 
+## TODO
+
+- Keep this index synchronized with `ToolCatalogService` whenever a dockable tool is added, removed, or renamed.
+- Add current screenshots for the default primary and secondary tool docks.

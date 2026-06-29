@@ -33,3 +33,8 @@ P4V integrates with P4 Code Review for request/update workflows, review indicato
 - [Diff Tool](diff.md)
 - [Command Log](command-log.md)
 
+## TODO
+
+- Document supported Swarm server/API-version differences as functional coverage expands.
+- Add screenshots for review list, review document, files changed, activity, comments, and voting.
+- Keep browser fallback guidance current for actions that still work better in the web UI.

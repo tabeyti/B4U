@@ -19,3 +19,7 @@ This is not a full P4V Time-lapse View replacement. It does not attempt to match
 - [History Tool](history.md)
 - [Change Details Tool](change-details.md)
 
+## TODO
+
+- Add examples that distinguish Blame from Time-lapse and explain when each should be used.
+- Document any future timeline, line-aging, or image-history work if it becomes planned.

@@ -40,3 +40,8 @@ P4V remains the official baseline for pending changes, shelves, submit, and revi
 - [Diff](diff.md)
 - [Resolve](resolve.md)
 
+## TODO
+
+- Document the full opened-file and shelved-file context-menu action matrix.
+- Add current screenshots for split, changelists-only, and details-only modes.
+- Capture any remaining gaps between current-user and other-user pending behavior.

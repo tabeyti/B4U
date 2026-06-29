@@ -27,3 +27,7 @@ P4V has mature filtering across submitted changes and specs. B4U emphasizes expl
 - [Change Details Tool](change-details.md)
 - [Troubleshooting Commands](../workflows/troubleshooting.md)
 
+## TODO
+
+- Add concrete query examples for ID, range, path, user, client, status, and description searches.
+- Document query planner warning thresholds once the user-facing language is final.

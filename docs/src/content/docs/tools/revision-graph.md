@@ -29,3 +29,8 @@ B4U's graph is useful for docked revision investigation and handoff. It is not a
 - [Change Details Tool](change-details.md)
 - [Merge & Copy Tool](merge-copy.md)
 
+## TODO
+
+- Add graph legend documentation for node and edge types.
+- Document lane filtering, sizing preferences, and performance logging fields.
+- Keep the known limitations aligned with the P4V comparison page as graph depth improves.

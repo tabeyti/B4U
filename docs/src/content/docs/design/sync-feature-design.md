@@ -1,84 +1,80 @@
-# Sync Feature Design Document
+# Sync Feature Design
 
-## Overview
+This design note records the current sync architecture. For user-facing behavior, see [Syncing](../features/syncing.md).
 
-This document outlines the implementation plan for syncing functionality in B4U:
+## Current Scope
 
-- **Get Latest**: Quick sync to head revision
-- **Get Revision Dialog**: Advanced sync with revision specifiers
-- **Progress Tracking**: Real-time progress feedback
-- **Status Updates**: Automatic refresh of file statuses after sync
+B4U sync supports:
 
----
+- Get Latest from supported file/path contexts.
+- Get Revision dialog for targeted revision and changelist syncs.
+- Preview-first planning before UI-triggered live sync operations.
+- Progress queue integration with scanning, deleting, and transferring phases.
+- Native Perforce progress callbacks through the managed/native bridge.
+- Cancellation for active native sync requests.
+- Post-sync refresh plans for affected tools.
 
-## Planned Features
+Date/time revision selection, generic label revision selection, and queued scheduled syncs remain future enhancements.
 
-### Get Latest
-- Context menu action in Nav, Pending (opened files)
-- Syncs selected files/folders to `#head`
-- Updates out-of-date indicators after completion
+## Design Principles
 
-### Get Revision Dialog
-- Changelist specifier
-- Revision number specifier
-- DateTime specifier (later)
-- Label specifier (later)
-- Force option
-- Safe update option
-- Preview mode
+- UI sync flows should use one orchestration path through `SyncWorkflowService`.
+- Preview and live sync must use the same effective paths, revision, and options.
+- Preview-derived totals are authoritative for operation-level file and byte counts.
+- Native progress callbacks drive activity and phase changes, but do not replace preview totals.
+- ViewModels should route sync actions through workflow services instead of calling `PerforceService` directly.
+- Refresh behavior should be expressed as a `RefreshPlan` rather than hard-coded tool fan-out.
 
----
+## Flow
 
-## Context Menu Integration
+1. A context menu, dialog, or tool action requests a sync.
+2. `SyncWorkflowService` creates a progress item in scanning mode.
+3. The Perforce layer runs a preview and returns `SyncPreviewSummary`.
+4. If the summary is empty, B4U reports that the workspace is already current and skips the live sync.
+5. The workflow seeds `SyncProgressAccumulator` with preview totals.
+6. The live sync runs through `PerforceServiceExtensions.Sync`.
+7. Native callbacks update the accumulator from worker threads.
+8. The workflow samples progress and posts UI updates.
+9. On completion or failure, the workflow refreshes affected tools and records diagnostics.
 
-| Tool | Actions |
-|------|---------|
-| Nav | Get Latest, Get Revision... |
-| History | Get Revision... (with CL pre-filled) |
-| Change Details | Get This Revision |
-| Pending (Opened Files) | Get Latest, Get Revision... |
+## Components
 
----
+| Component | Responsibility |
+|-----------|----------------|
+| `SyncWorkflowService` | UI-facing sync orchestration, progress queue updates, cancellation, notifications, and refresh. |
+| `PerforceServiceExtensions.Sync` | Perforce preview/live sync command construction, action classification, parsing, and native progress mapping. |
+| `SyncRecord` | Per-file sync result. |
+| `SyncPreviewSummary` | Preview-derived file totals, transfer totals, delete totals, bytes, and records. |
+| `SyncProgress` | Immutable progress snapshot consumed by UI code. |
+| `SyncProgressAccumulator` | Thread-safe progress state updated by native callbacks and sampled by UI orchestration. |
+| `NativeTransferProgressMapper` | Native callback mapping into managed progress updates. |
+| `GetRevisionDialogViewModel` | Dialog options and preview UI for targeted syncs. |
+| `RefreshCoordinator` | Refresh plan execution after sync. |
 
-## Progress Tracking
+## Entry Points
 
-P4V-style progress behavior:
-1. **Scanning**: Indeterminate progress while calculating changes
-2. **Deleting**: Removing files to be replaced
-3. **Transferring**: "Copying X of Y files" with determinate progress
+| Tool/Feature | Sync Actions |
+|--------------|--------------|
+| Nav | Get Latest, Get Revision, remove from workspace. |
+| History | Sync to a selected revision or changelist context. |
+| Change Details | Sync submitted files to selected changelist revisions. |
+| Pending opened files | Get Latest or Get Revision where file state allows it. |
+| Labels | Sync workspace content to a selected label. |
 
-Uses P4 API ClientProgress callbacks for native progress support.
+## Progress Semantics
 
----
+Progress phases are intentionally user-facing and stable:
 
-## Architecture
+- scanning: preview and request setup;
+- deleting: local removals discovered by preview/native progress;
+- transferring: content transfer callbacks;
+- complete, failed, or cancelled: terminal states.
 
-### Components
-- `ISyncService` / `SyncService` - Sync operation interface
-- `GetRevisionDialogViewModel` - Dialog VM
-- `SyncRecord` - Per-file sync result
-- `SyncProgress` - Progress tracking
+Delete and transfer counts are tracked separately so deletion-heavy operations do not collapse into misleading transfer progress. Zero-progress snapshots are valid during phase boundaries.
 
-### Post-Sync Updates
-- Update out-of-date indicators in Nav
-- Update file statuses in Pending
-- Refresh affected tool views
+## TODO
 
----
-
-## Implementation Status
-
-**Status**: Planned - Not yet implemented
-
-### MVP Tasks
-1. Create `SyncRecord` type
-2. Add `SyncAsync` to PerforceServiceExtensions
-3. Add `SyncWorkflowService` sync methods
-4. Context menu integration
-5. GetRevisionDialog (basic)
-6. Status refresh after sync
-
-### Later Date
-- Native ClientProgress support
-- DateTime/Label specifiers
-- Enhanced progress UI
+- Replace the Get Revision preview list with the shared flat-file grid pattern.
+- Add date/time and generic label revision selectors.
+- Add generated context-menu documentation for sync actions.
+- Consider reusing existing dialog preview results when correctness can be preserved without stale plans.

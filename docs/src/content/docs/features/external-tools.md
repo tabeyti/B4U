@@ -1,207 +1,97 @@
-# External Tools Feature
+# External Tools
 
-**Status**: Planned
+External tools let users register command-line programs or scripts and launch them from B4U with Perforce selection and connection context. The feature is modeled after P4V custom tools, with B4U-specific integration for context menus, the tools launcher, hot reload, P4V import, and submit override.
 
-## Overview
+## Current Capabilities
 
-External Tools allows users to register and invoke external CLI programs/scripts that integrate with B4U, similar to P4V's "Custom Tools" feature but with enhanced flexibility.
+- Create, edit, delete, enable, disable, and sort external tool definitions through settings.
+- Launch enabled tools from the Tools menu/launcher when `AddToToolsMenu` is set.
+- Add enabled tools to file and changelist context menus when `AddToContextMenu` and placement flags match the current context.
+- Substitute selection variables and active connection variables before process launch.
+- Quote selected paths that contain spaces when joining multi-file variables.
+- Reload tool definitions when the settings file changes on disk.
+- Import P4V custom tools from `.p4qt/customtools.xml`, with warnings for unsupported P4V variables.
+- Configure one enabled external tool as the submit override.
 
----
+## Tool Definition
 
-## Goals
+External tool settings are stored in `ExternalToolSettings` and each tool is represented by `ExternalToolDefinition`.
 
-1. **Feature parity with P4V Custom Tools**: Support all definition fields P4V provides
-2. **Single management dialog**: Unified UI for creating, editing, and deleting tools
-3. **Hot-reload**: Tool definitions reload at runtime without app restart
-4. **Flexible visibility**: Tools can appear in menus, context menus, or the right-hand launcher bar
-5. **User-provided icons**: Support custom icons for tools
-6. **Consistent configuration**: Use same settings location/style as other B4Uconfigs
+Important fields:
 
----
-
-## Data Model
-
-### ExternalToolDefinition
-
-```csharp
-public class ExternalToolDefinition
-{
-    public string Id { get; set; }              // Unique identifier
-    public string Name { get; set; }            // User-visible name
-    public string Description { get; set; }     // Optional description
-    public string Application { get; set; }     // Path to executable/script
-    public string Arguments { get; set; }       // Command-line args (with variables)
-    public string InitialDirectory { get; set; } // Working directory
-    public bool AddToToolsMenu { get; set; }    // Show in Tools menu
-    public bool AddToContextMenu { get; set; }  // Show in context menus
-    public ExternalToolContext ContextMenuPlacement { get; set; }
-    public bool RefreshAfterExecution { get; set; }
-    public bool RunInBackground { get; set; }
-    public bool PromptBeforeRun { get; set; }
-    public bool CloseOnCompletion { get; set; }
-    public string? IconPath { get; set; }       // Custom icon path
-    public string IconKey { get; set; }         // MDI icon fallback
-    public int SortOrder { get; set; }
-    public bool IsEnabled { get; set; }
-}
-```
-
----
+| Field | Purpose |
+|-------|---------|
+| `Id` | Stable tool identifier. |
+| `Name` | User-visible tool name. |
+| `Description` | Optional description. |
+| `Application` | Executable or script path. Variables are substituted before launch. |
+| `Arguments` | Command-line arguments. Variables are substituted before launch. |
+| `InitialDirectory` | Optional working directory. Variables are substituted before launch. |
+| `AddToToolsMenu` | Shows the tool in the Tools menu and launcher surface. |
+| `AddToContextMenu` | Allows the tool to appear in supported context menus. |
+| `ContextMenuPlacement` | Placement flags for file/changelist contexts. |
+| `RunInBackground` | Controls process window creation. |
+| `IconPath` / `IconKey` | Custom icon path or fallback icon key. |
+| `SortOrder` | Ordering within menus. |
+| `IsEnabled` | Disabled tools remain configured but are not offered or launched. |
 
 ## Variable Substitution
 
+Selection variables use P4V-compatible `%` syntax:
+
 | Variable | Description |
 |----------|-------------|
-| `%f` | Selected file(s) - depot path(s), space-separated |
-| `%F` | Selected file(s) - local path(s), space-separated |
-| `%d` | Selected directory (depot path) |
-| `%D` | Selected directory (local path) |
-| `%c` | Selected changelist number |
-| `%u` | Current Perforce user |
-| `%p` | Current Perforce port |
-| `%w` | Current workspace/client name |
-| `%r` | Selected file revision |
-| `%n` | Number of selected items |
+| `%d` / `%D` | Selected depot files or folders. |
+| `%f` / `%F` | Selected local/workspace files. |
+| `%c` / `%C` | Selected changelist. |
+| `%p` / `%P` | Selected pending changelist. |
+| `%s` / `%S` | Selected submitted changelist. |
+| `%u` | Selected user. |
+| `%r` | Selected revision. B4U extension. |
+| `%n` | Selected depot-file count. B4U extension. |
+| `%%` | Literal `%`. |
 
----
+Current context variables use `$` syntax:
 
-## Architecture
+| Variable | Description |
+|----------|-------------|
+| `$c` | Current client/workspace. |
+| `$p` | Current Perforce port. |
+| `$u` | Current Perforce user. |
+| `$r` | Current client workspace root. |
+| `$%` | Literal `%`. |
+| `$$` | Literal `$`. |
 
-### Components
-
-| Component | Purpose |
-|-----------|---------|
-| `IExternalToolService` | Service interface |
-| `ExternalToolService` | Implementation |
-| `ExternalToolSettings` | Configuration model |
-| `ExternalToolsDialogViewModel` | Management dialog VM |
-| `ExternalToolsDialogView` | Management dialog View |
-
-### Integration Points
-
-- **Tools Menu**: Top-level menu items
-- **Right-Hand Tool Bar**: Sidebar launcher entries for tools with `AddToToolsMenu` enabled
-- **FileContextMenuService**: Context menu items
-- **IExternalToolService**: Execution coordination
-
-### Sidebar Launcher Behavior
-
-External tool definitions with `AddToToolsMenu = true` are also shown in the right-hand tool sidebar beneath the built-in dockable tools.
-
-- they keep their assigned icon, using `IconPath` when a custom icon loads successfully and `IconKey` otherwise
-- they launch as external processes only; they do not become dockable tools
-- they do not appear in the MRU tool switcher overlay
-
----
-
-## TODO / Planning
-
-### Implementation Tasks
-
-1. Create `ExternalToolDefinition` model
-2. Create `ExternalToolSettings` configuration
-3. Implement `IExternalToolService` and `ExternalToolService`
-4. Create management dialog (CRUD for tools)
-5. Integrate with Tools menu
-6. Integrate with context menus
-7. Implement variable substitution
-8. Add refresh-after-execution support
-
-### Future Enhancements
-- ~~New Submit action override~~ **Implemented**
-  - See [Submit Override](#submit-override) section below.
-- New locations for external tools:
-  - Changelist details header panel in the Pending tool
-- Import/export our tool definitions
-
-### Nice to haves
-- Tool categories/groups
-- Conditional visibility
-- Output capture and display
-
----
+Unsupported P4V variables are preserved during import but reported as warnings so users can revise those tools manually.
 
 ## Submit Override
 
-**Status**: Implemented
+Submit override replaces B4U's native submit flow for numbered changelists with a configured external tool. This is useful for teams that require validators, ticket checks, build gates, or custom submission wrappers.
 
-The Submit Override feature allows users to replace B4U's native submit workflow with an external tool. This is useful for gating submissions behind validation tools, custom pre-submit checks, or alternative submission pipelines.
+When an override is configured:
 
-### How It Works
+1. The user submits a numbered pending changelist.
+2. B4U skips the native submit confirmation and runs the configured external tool.
+3. The tool receives changelist and connection context through normal variable substitution.
+4. The tool is responsible for performing the real `p4 submit` if submission should happen.
+5. B4U refreshes pending state after the tool completes.
 
-When a submit override tool is configured:
+The override is stored as `ExternalToolSettings.SubmitOverrideToolId` and must point to an enabled tool.
 
-1. User triggers submit on a changelist (via button, context menu, or keyboard shortcut)
-2. B4U validates the changelist is numbered (not default)
-3. Instead of showing the native submit confirmation dialog and running `p4 submit`, B4U invokes the configured external tool
-4. The external tool receives the changelist number and connection context via variable substitution
-5. The external tool is **fully responsible** for performing the actual submission
-6. B4U refreshes the pending view after the tool completes
+## Architecture
 
-### Configuration
+| Component | Responsibility |
+|-----------|----------------|
+| `ExternalToolSettings` | Persistent tool list and submit override ID. |
+| `ExternalToolDefinition` | Per-tool configuration model. |
+| `IExternalToolService` / `ExternalToolService` | Tool filtering, launch, substitution, P4V import, reload, and submit override execution. |
+| `ExternalToolsDialogViewModel` | Tool management UI. |
+| `FileContextMenuService` and changelist menu builders | Offer context-aware external tool actions. |
+| `SubmitWorkflowService` | Checks and invokes submit override before native submit. |
 
-The submit override is configured via `ExternalToolSettings.SubmitOverrideToolId`, which references an existing external tool definition by ID.
+## TODO
 
-```json
-{
-  "Tools": [
-    {
-      "Id": "my-submit-validator",
-      "Name": "Submit with Validation",
-      "Application": "C:\\tools\\validate-and-submit.exe",
-      "Arguments": "--changelist %c --port $p --client $c --user $u",
-      "IsEnabled": true
-    }
-  ],
-  "SubmitOverrideToolId": "my-submit-validator"
-}
-```
-
-### Available Variables
-
-The submit override tool can use standard external tool variables:
-
-| Variable | Description |
-|----------|-------------|
-| `%c` | Changelist number being submitted |
-| `$p` | Current Perforce port |
-| `$c` | Current workspace/client name |
-| `$u` | Current Perforce user |
-
-### Tool Requirements
-
-The external tool should:
-
-- Accept the changelist number and perform any validation/submission logic
-- Return exit code 0 on success, non-zero on failure
-- Handle the actual `p4 submit` command if submission is desired
-- Output any errors to stderr for display in B4U notifications
-
-### API
-
-```csharp
-// Check if override is configured
-bool hasOverride = externalToolService.HasSubmitOverride;
-
-// Get the configured tool
-ExternalToolDefinition? tool = externalToolService.GetSubmitOverrideTool();
-
-// Set or clear the override
-externalToolService.SetSubmitOverrideTool("tool-id");  // Set
-externalToolService.SetSubmitOverrideTool(null);       // Clear
-
-// Execute (called internally by SubmitWorkflowService)
-ExternalToolResult result = await externalToolService.ExecuteSubmitOverrideAsync(
-    changelistNumber, context);
-```
-
-### Architecture
-
-| Component | Role |
-|-----------|------|
-| `ExternalToolSettings.SubmitOverrideToolId` | Stores the ID of the override tool |
-| `IExternalToolService.HasSubmitOverride` | Checks if an enabled override is configured |
-| `IExternalToolService.GetSubmitOverrideTool()` | Returns the override tool definition |
-| `IExternalToolService.SetSubmitOverrideTool()` | Sets or clears the override |
-| `IExternalToolService.ExecuteSubmitOverrideAsync()` | Executes the override tool |
-| `SubmitWorkflowService.SubmitPendingChangeAsync()` | Checks for override before native submit |
+- Add import/export for B4U-native tool definitions.
+- Add better documentation for each `ExternalToolContext` placement flag.
+- Consider output capture UI beyond notifications and Command Log entries.
+- Revisit unsupported P4V variables when B4U adds first-class jobs, branch, label, and stream context variables.

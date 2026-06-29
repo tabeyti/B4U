@@ -1257,11 +1257,11 @@ Reviewed on April 23, 2026:
 
 Additional note:
 
-- newer Perforce docs I found for 2026.1 show comment read/unread/archive endpoints under the same `/api/v11/comments/...` path family. Do not rely on those in phase 1 unless the target server version is confirmed to support them.
+- newer Perforce docs show comment read/unread/archive endpoints under the same `/api/v11/comments/...` path family. Do not rely on those unless the target server version is confirmed to support them.
 
 ## Execution Rules For The Agent Implementing This
 
-1. Finish the shared editor extraction milestones first through the point where a review diff surface can reuse them (shared editor extraction milestones 1–5, all marked completed).
+1. Finish the shared editor extraction milestones first through the point where a review diff surface can reuse them (shared editor extraction milestones 1-5, all marked completed).
 2. Build the Swarm review foundation service layer before any major UI (milestone 1).
 3. Land the tool shell with review listing and navigation (milestone 2).
 4. Land overview tab and sidebar (milestone 3).

@@ -48,12 +48,30 @@ Dockable tools follow a consistent path:
 
 1. Create a `ToolViewModelBase` implementation under `B4U/ViewModels/Tools/`.
 2. Create a matching `ReactiveUserControl<TViewModel>` under `B4U/Views/Tools/`.
-3. Register the ViewModel in the composition root.
+3. Register the ViewModel in the composition root, normally through `ToolRegistrations`.
 4. Add the ViewModel-to-View mapping in `ViewLocator`.
-5. Add the tool to `DockFactory` or the relevant document/tool creation flow.
+5. Add the tool to `ToolCatalogService` when it is a registered dockable sidebar/default-layout tool.
 6. Add cross-tool actions through workflow services or tool navigation services.
 
 This convention makes it easier to add tools and makes repeated AI-assisted changes less expensive because the expected file locations and wiring steps are explicit.
+
+The current dockable catalog is centralized in `ToolCatalogService`. It defines sidebar visibility, default dock membership, and docking capabilities for the registered tools. `DockFactory` consumes that catalog to create the default two-dock layout:
+
+- primary dock: workflow and browsing tools such as Nav, Pending, Streams, Labels, Workspaces, Search, History, Resolve, Command Log, Revision Graph, Time-lapse, and Merge & Copy;
+- secondary dock: document-oriented investigation tools such as Diff, Blame, Change Details, and Code Review.
+
+Floating dock windows are intentionally disabled. Saved layouts are restored inside the main shell, and `DockFactory` replaces deserialized document-tool shells with DI-created instances for tools that need live services.
+
+## Layouts And Tool Preferences
+
+Layouts are user-owned shell arrangements managed by `LayoutService`, `LayoutSettings`, `LayoutSidebarViewModel`, and `DockFactory`.
+
+- Layout metadata stores name, description, icon, color, default state, and the associated dock-layout file.
+- Each saved layout has its own dock JSON so tools can be arranged independently per workflow.
+- Layout switching saves the current arrangement and restores the selected layout.
+- The sidebar exposes layout create, edit, save, switch, and delete operations.
+
+Tool preferences are narrower than layouts. They persist tool-local state such as filters, page sizes, view modes, graph sizing, and layout modes through `ToolPreferenceService` when a tool opts in.
 
 ## Workflow Services
 
@@ -69,6 +87,8 @@ Important examples:
 - `FileContextMenuCommandRelay` adapts menu requests to workflow services.
 
 `RefreshCoordinator` centralizes refresh plans so file operations can refresh the right tools without each command knowing every affected screen.
+
+Context menus are composed by context-specific services and builders, then routed into workflow services rather than directly into ViewModels. This keeps file operations, changelist operations, external tools, sync, reconcile, submit, resolve, Swarm, and navigation behavior consistent across Nav, Pending, History, Change Details, Labels, and related surfaces.
 
 ## Perforce Integration
 
@@ -104,6 +124,33 @@ B4U uses Splat for dependency registration. The composition root is `App.axaml.c
 
 The preferred dependency flow is constructor injection. Runtime service location should be limited to framework boundaries, startup paths, or places where the Avalonia/Dock lifecycle makes direct construction impractical.
 
+Registration is split into small composition classes:
+
+- `InfrastructureRegistrations` for platform, command, clipboard, logging-adjacent, and low-level services.
+- `SettingsRegistrations` for app, user, layout, external tool, context-menu, animation, native notification, and related settings.
+- `DialogRegistrations` for dialog facades and coordinators.
+- `ContextMenuRegistrations` for menu composers, registries, and command relays.
+- `WorkflowRegistrations` for cross-tool workflow services.
+- `ToolRegistrations` for tool ViewModels, tool services, the tool catalog, and `DockFactory`.
+
+The split keeps the app startup path readable while still leaving Splat as the single runtime container.
+
+## Configuration And Diagnostics
+
+Settings are split by responsibility:
+
+- `AppSettings` contains application-level configuration.
+- `UserSettings` aggregates durable user preferences.
+- `LayoutSettings` stores named layout metadata and per-layout dock layout files.
+- Feature settings such as external tools, context menus, auto-refresh, history, search, top-bar animation, native logging, native notifications, onboarding, and stream workspaces live under `B4U/Configuration`.
+
+Diagnostics are exposed through several layers:
+
+- Serilog-backed file logs for application troubleshooting.
+- `CommandLogService` for Perforce command entries and grouped workflow entries.
+- `SwarmCommandLogService` for Swarm HTTP/API diagnostics.
+- Perforce executor telemetry around command text, timing, output, warnings, errors, and authentication retry.
+
 ## Validation Architecture
 
 Validation is intentionally layered:
@@ -127,4 +174,3 @@ The architecture is deliberately layered, but some high-velocity areas still nee
 - Larger code-behind files should be kept clearly view-only or moved into behaviors/services.
 
 These are active cleanup targets, not signs that the architecture is absent. The current structure already provides the seams needed to keep extracting responsibilities safely.
-

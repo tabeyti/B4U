@@ -18,3 +18,7 @@ P4V remains the fallback for full classic branch-spec administration and edge-ca
 - [Resolve Tool](resolve.md)
 - [Working Across Branches](../workflows/branching.md)
 
+## TODO
+
+- Keep this page as a compatibility redirect unless a standalone Branches dockable tool is added.
+- Expand classic branch-spec limitations as Merge & Copy grows.

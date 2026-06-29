@@ -25,3 +25,7 @@ Tool preferences persist view state such as filters, page sizes, layout modes, g
 - [Layouts](../features/layouts.md)
 - [Tools Reference](README.md)
 
+## TODO
+
+- Add a generated or easily auditable tool catalog table so this page stays in sync with `ToolCatalogService`.
+- Document restored-tool behavior for older saved layouts in more detail.

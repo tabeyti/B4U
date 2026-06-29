@@ -1,10 +1,10 @@
-# Swarm Integration Feature
+# Swarm Integration
 
 **Status**: Implemented
 
 ## Overview
 
-B4Uintegrates with Helix Swarm for code review functionality. Users can view review status, open reviews in browser, and create new reviews from pending changelists.
+B4U integrates with Helix Swarm for review status, review creation, native Code Review tool workflows, browser handoff, comments, reactions, tasks, votes, transitions, files, activity, and diagnostics.
 
 ---
 
@@ -19,7 +19,7 @@ Pending changelists show Swarm review status:
 
 ### Show Code Review
 
-Opens the associated Swarm review in the default browser.
+Opens the associated review in B4U's Code Review tool when possible and keeps browser handoff available for workflows that are still better handled in the Swarm web UI.
 
 ### Create Review
 
@@ -53,6 +53,7 @@ Two-step wizard for creating new Swarm reviews:
 | `SwarmReviewCommentService` | Comment, reply, edit, delete, and reaction operations |
 | `SwarmReviewFileService` | Review files and per-file read state |
 | `SwarmUserDirectoryService` | Projects, groups, and user profile lookups |
+| `SwarmCommandLogService` | Swarm HTTP/API diagnostics for Command Log |
 | `CreateReviewDialogViewModel` | Review creation dialog |
 | `SwarmReviewStatus` | Review status model |
 
@@ -98,17 +99,15 @@ public interface ISwarmService
 | Action | Condition | Description |
 |--------|-----------|-------------|
 | Create Review | No existing review | Opens create review wizard |
-| Show Code Review | Has review | Opens review in browser |
+| Show Code Review | Has review | Opens review in Code Review or browser fallback |
 
 ---
 
 ## TODO / Planning
 
 ### Incomplete Features
-1. **Create Review icon**: Use different icon for files with shelved versions that will be replaced (currently uses out-of-date icon which is confusing). Use `mdi-exclamation` instead.
+- Create Review should use a clearer warning icon for files with shelved versions that will be replaced.
 
 ### Future Enhancements
-- Review update/edit support
-- Review comments display
-- Inline review status in diff view
-- Review approval workflow
+- Keep API-version compatibility notes current as more Swarm instances are tested.
+- Expand browser fallback guidance for unsupported or awkward web-only workflows.

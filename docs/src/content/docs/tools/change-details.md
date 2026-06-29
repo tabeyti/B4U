@@ -26,3 +26,7 @@ P4V has mature submitted changelist dialogs and tabs. B4U keeps submitted-change
 - [Diff Tool](diff.md)
 - [Blame Tool](blame.md)
 
+## TODO
+
+- Document section layout preferences and saved state in more detail.
+- Add examples for submitted-file actions, including diff, history, blame, and sync-to-revision.

@@ -28,3 +28,7 @@ P4V has mature workspace management and client-spec editing. B4U covers the dail
 - [Streams Tool](streams.md)
 - [Perforce Connection Issues](../troubleshooting/perforce-connection.md)
 
+## TODO
+
+- Document which workspace spec edits are intentionally supported in B4U versus left to P4V.
+- Add details for stream workspace switching once the settings page is finalized.

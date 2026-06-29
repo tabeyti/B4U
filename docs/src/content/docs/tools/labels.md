@@ -29,3 +29,7 @@ P4V has mature label management. B4U covers common label operations and keeps la
 - [Syncing](../features/syncing.md)
 - [Nav Tool](nav.md)
 
+## TODO
+
+- Document label file grid columns, filters, and pagination behavior after the next UI pass.
+- Add examples for clone, tag, untag, and sync-to-label flows.

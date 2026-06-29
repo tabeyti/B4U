@@ -28,3 +28,8 @@ P4V has mature stream and classic branch/integrate/copy workflows. B4U keeps bra
 - [Resolve Tool](resolve.md)
 - [Working Across Branches](../workflows/branching.md)
 
+## TODO
+
+- Document branch diff/preflight output and operation safety checks.
+- Add examples for merge versus copy operation choices.
+- Keep advanced branch-spec gaps aligned with the P4V comparison page.

@@ -26,3 +26,7 @@ P4V has mature logging and activity monitor surfaces. B4U's difference is the co
 - [Troubleshooting Commands](../workflows/troubleshooting.md)
 - [Swarm Integration](../features/swarm.md)
 
+## TODO
+
+- Document which command transports support cancellation and which only record completion.
+- Add examples of grouped workflow entries for sync, submit, reconcile, resolve, and Swarm review flows.

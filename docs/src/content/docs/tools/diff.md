@@ -30,3 +30,8 @@ P4V supports mature diff workflows, P4 Merge, and external diff tools. B4U's Dif
 - [Resolve Tool](resolve.md)
 - [Revert Selected Lines Design](../design/revert-selected-lines-design.md)
 
+## TODO
+
+- Document which diff contexts support selected-line revert and which are read-only.
+- Add screenshots for live preview, pinned documents, hunk navigation, and review comment context.
+- Capture external diff fallback behavior once settings docs are tightened.

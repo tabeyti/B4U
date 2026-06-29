@@ -26,3 +26,7 @@ P4V has annotate and Time-lapse workflows. B4U's Blame tool is a focused docked 
 - [Change Details Tool](change-details.md)
 - [History Tool](history.md)
 
+## TODO
+
+- Document annotate options and limitations for binary or very large files.
+- Add examples for moving from a blamed line to the submitted change and related diff.

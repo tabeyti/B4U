@@ -22,8 +22,24 @@
     href: tools/nav.md
   - name: Pending Changes
     href: tools/pending.md
+  - name: Users
+    href: tools/users.md
+  - name: Streams
+    href: tools/streams.md
+  - name: Labels
+    href: tools/labels.md
+  - name: Workspaces
+    href: tools/workspaces.md
+  - name: Search
+    href: tools/search.md
   - name: History
     href: tools/history.md
+  - name: Resolve
+    href: tools/resolve.md
+  - name: Command Log
+    href: tools/command-log.md
+  - name: Revision Graph
+    href: tools/revision-graph.md
   - name: Time-lapse
     href: tools/time-lapse.md
   - name: Diff
@@ -32,26 +48,14 @@
     href: tools/blame.md
   - name: Change Details
     href: tools/change-details.md
-  - name: Command Log
-    href: tools/command-log.md
-  - name: Search
-    href: tools/search.md
-  - name: Workspaces
-    href: tools/workspaces.md
-  - name: Users
-    href: tools/users.md
-  - name: Labels
-    href: tools/labels.md
+  - name: Code Review
+    href: tools/code-review.md
   - name: Bookmarks
     href: tools/bookmarks.md
-  - name: Resolve
-    href: tools/resolve.md
   - name: Merge and Copy
     href: tools/merge-copy.md
   - name: Branches
     href: tools/branches.md
-  - name: Revision Graph
-    href: tools/revision-graph.md
 - name: Workflows
   items:
   - name: Overview
@@ -84,10 +88,16 @@
     href: features/layouts.md
   - name: Onboarding
     href: features/onboarding.md
+  - name: Refresh
+    href: features/refresh.md
   - name: Reconcile Offline Work
     href: features/reconcile.md
+  - name: Scheduled Sync
+    href: features/scheduled-sync.md
   - name: External Tools
     href: features/external-tools.md
+  - name: Submit
+    href: features/submit.md
   - name: Swarm Integration
     href: features/swarm.md
   - name: Syncing
@@ -96,6 +106,10 @@
     href: features/tool-settings.md
   - name: Top-Bar Animation
     href: features/top-bar-animation.md
+  - name: User Icons
+    href: features/user-icons.md
+  - name: Workspace Browser
+    href: features/workspace-browser.md
 - name: Troubleshooting
   items:
   - name: Overview

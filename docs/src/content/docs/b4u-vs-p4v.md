@@ -1,6 +1,6 @@
 # B4U vs P4V
 
-B4U and P4V both work with Helix Core/P4 Server. This page is a capability map, not a replacement claim.
+B4U and P4V both work with Helix Core/P4 Server. This page is a capability map, not a replacement claim. The P4V baseline was checked against Perforce's current P4V documentation, which is published as 2026.2.
 
 Use P4V as the official baseline and fallback for long-tail Perforce administration. Use B4U when the day-to-day developer loop benefits from a docked, connected workspace with integrated review, diagnostics, and customization.
 
@@ -61,9 +61,9 @@ Use P4V as the official baseline and fallback for long-tail Perforce administrat
 Relevant P4V baseline areas include current P4V documentation, P4V release notes, Time-lapse View, Jobs, Streams, Stream Graph, Revision Graph, custom tools, and P4 Code Review integration.
 
 - [P4V documentation](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/Home-p4v.html)
-- [What's new in P4V 2026.1](https://help.perforce.com/helix-core/server-apps/p4v/2026.1/Content/P4V/whats-new-2026-1.html)
-- [Manage jobs](https://help.perforce.com/helix-core/server-apps/p4v/2026.1/Content/P4V/branches.jobs.html)
-- [Time-lapse View](https://help.perforce.com/helix-core/server-apps/p4v/2026.1/Content/P4V/advanced_files.timelapse.html)
+- [What's new in P4V](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/about.whatsnew.html)
+- [Manage jobs](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/branches.jobs.html)
+- [Time-lapse View](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/advanced_files.timelapse.html)
 - [About streams](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/streams.about.html)
 - [Stream Graph](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/streams.graph.html)
 - [Revision Graph](https://help.perforce.com/helix-core/server-apps/p4v/current/Content/P4V/advanced_files.revgraph.html)
@@ -78,4 +78,3 @@ Relevant P4V baseline areas include current P4V documentation, P4V release notes
 - [Features and Settings](features/README.md)
 - [Daily Perforce Workflow](workflows/daily-perforce.md)
 - [Troubleshooting](troubleshooting/README.md)
-
