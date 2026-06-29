@@ -19,6 +19,8 @@ B4U follows a layered MVVM architecture for a desktop Perforce client. The codeb
 | --- | --- |
 | `B4U/` | Main Avalonia application. |
 | `B4U.Core/` | Shared core types and utilities. |
+| `B4U.NativeNotifications.Abstractions/` | Cross-platform native notification request models and service contracts. |
+| `B4U.Platform.Windows/` | Optional Windows native notification backend. |
 | `B4U.Perforce/` | Perforce integration library and native bridge integration. |
 | `B4U.Seeding/` | Repeatable Perforce fixture setup and verification. |
 | `B4U.Tests/` | Unit, parser, workflow, headless UI, and functional tests. |
@@ -135,6 +137,8 @@ Registration is split into small composition classes:
 
 The split keeps the app startup path readable while still leaving Splat as the single runtime container.
 
+Optional platform implementations are loaded through app-owned abstractions instead of making the main app platform-specific. Native notifications follow this pattern: `B4U` depends on `B4U.NativeNotifications.Abstractions`, while `B4U.Platform.Windows` is built into the app output on Windows and loaded dynamically by `NativeNotificationServiceLoader`. Unsupported platforms receive a no-op `INativeNotificationService`.
+
 ## Configuration And Diagnostics
 
 Settings are split by responsibility:
@@ -143,6 +147,7 @@ Settings are split by responsibility:
 - `UserSettings` aggregates durable user preferences.
 - `LayoutSettings` stores named layout metadata and per-layout dock layout files.
 - Feature settings such as external tools, context menus, auto-refresh, history, search, top-bar animation, native logging, native notifications, onboarding, and stream workspaces live under `B4U/Configuration`.
+- Native notification preferences live in `NativeNotificationSettings` under `UserSettings.NativeNotifications` and are surfaced from Settings > Notifications.
 
 Diagnostics are exposed through several layers:
 
@@ -150,6 +155,7 @@ Diagnostics are exposed through several layers:
 - `CommandLogService` for Perforce command entries and grouped workflow entries.
 - `SwarmCommandLogService` for Swarm HTTP/API diagnostics.
 - Perforce executor telemetry around command text, timing, output, warnings, errors, and authentication retry.
+- Native notification diagnostics for optional backend loading, platform availability, dependency resolution, and toast failures.
 
 ## Validation Architecture
 

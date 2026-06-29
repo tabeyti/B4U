@@ -130,6 +130,7 @@
                                         <settingsViews:DiffSettingsPageView IsVisible="{Binding IsDiffPageSelected}"/>
                                         <settingsViews:MergeSettingsPageView IsVisible="{Binding IsMergePageSelected}"/>
                                         <settingsViews:SystemTraySettingsPageView IsVisible="{Binding IsSystemTrayPageSelected}"/>
+                                        <settingsViews:NotificationsSettingsPageView IsVisible="{Binding IsNotificationsPageSelected}"/>
                                         <settingsViews:ContextMenuSettingsPageView IsVisible="{Binding IsContextMenusPageSelected}"/>
                                         <settingsViews:ToolsSettingsPageView IsVisible="{Binding IsToolsPageSelected}"/>
                                     </Grid>

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
 using B4U.Configuration;
+using B4U.Models.Notifications;
 using B4U.Models.ContextMenus;
 using B4U.Perforce;
 using B4U.Services.Base;
@@ -57,6 +58,57 @@ public sealed class SettingsDialogViewModelTests
             Assert.Contains("\"NativeLogging\"", json, StringComparison.Ordinal);
             Assert.Contains("\"IsEnabled\": true", json, StringComparison.Ordinal);
             Assert.Contains("\"IncludeRawPayloads\": true", json, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task SavingSettings_PersistsNativeNotificationSettings()
+    {
+        string tempFile = Path.Combine(Path.GetTempPath(), $"b4u-settings-{Guid.NewGuid():N}.json");
+
+        try
+        {
+            var userSettings = new UserSettings(tempFile);
+            var perforceService = new PerforceService(new LoggerConfiguration().CreateLogger());
+            var viewModel = new SettingsDialogViewModel(
+                userSettings,
+                new StubAutoRefreshService(),
+                perforceService,
+                new EmptyContextMenuRegistry(),
+                new ContextMenuSettingsService(userSettings),
+                null,
+                new StubNotificationService(),
+                new LoggerConfiguration().CreateLogger());
+
+            viewModel.NativeNotificationsEnabled = true;
+            viewModel.SelectedNativeNotificationDeliveryMode = NativeNotificationDeliveryMode.Always;
+            viewModel.MinimumOperationDurationSeconds = 15;
+            viewModel.RepeatedFailureThrottleSeconds = 90;
+            viewModel.NativeNotificationShowActionButtons = false;
+            viewModel.NotifyConnectionStatus = true;
+            viewModel.NotifyReviewUpdates = true;
+
+            bool result = await InvokeOnOkAsync(viewModel);
+
+            Assert.True(result);
+            Assert.True(userSettings.NativeNotifications.IsEnabled);
+            Assert.Equal(NativeNotificationDeliveryMode.Always, userSettings.NativeNotifications.DeliveryMode);
+            Assert.Equal(15, userSettings.NativeNotifications.MinimumOperationDurationSeconds);
+            Assert.Equal(90, userSettings.NativeNotifications.RepeatedFailureThrottleSeconds);
+            Assert.False(userSettings.NativeNotifications.ShowActionButtons);
+            Assert.True(userSettings.NativeNotifications.Categories.ConnectionStatus);
+            Assert.True(userSettings.NativeNotifications.Categories.ReviewUpdates);
+
+            string json = File.ReadAllText(tempFile);
+            Assert.Contains("\"NativeNotifications\"", json, StringComparison.Ordinal);
+            Assert.Contains("\"DeliveryMode\": 1", json, StringComparison.Ordinal);
         }
         finally
         {
@@ -126,6 +178,7 @@ public sealed class SettingsDialogViewModelTests
         public Interaction<Notification, bool> NotifyInteraction { get; } = new();
 
         public Task NotifySuccess(string message, string? title = null) => Task.CompletedTask;
+        public Task NotifyAsync(AppNotificationRequest request) => Task.CompletedTask;
         public Task NotifyInfo(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyWarning(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(string message, string? title = null) => Task.CompletedTask;

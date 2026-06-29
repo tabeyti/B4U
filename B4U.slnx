@@ -20,6 +20,8 @@
   </Folder>
   <Project Path="B4U.Core/B4U.Core.csproj" />
   <Project Path="B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj" />
+  <Project Path="B4U.NativeNotifications.Abstractions/B4U.NativeNotifications.Abstractions.csproj" />
+  <Project Path="B4U.Platform.Windows/B4U.Platform.Windows.csproj" />
   <Project Path="B4U.Perforce/B4U.Perforce.csproj" />
   <Project Path="B4U.Seeding/B4U.Seeding.csproj" />
   <Project Path="B4U.Tests/B4U.Tests.csproj" />

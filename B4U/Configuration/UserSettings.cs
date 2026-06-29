@@ -127,6 +127,11 @@ namespace B4U.Configuration
         public NativeLoggingSettings NativeLogging { get; set; } = new();
 
         /// <summary>
+        /// Settings for native operating-system notifications.
+        /// </summary>
+        public NativeNotificationSettings NativeNotifications { get; set; } = new();
+
+        /// <summary>
         /// Local access-key state for lightweight offline release gating.
         /// </summary>
         public AccessKeySettings AccessKey { get; set; } = new();
@@ -244,6 +249,7 @@ namespace B4U.Configuration
             Onboarding = userSettings.Onboarding?.Clone() ?? new OnboardingSettings();
             StreamWorkspaces = userSettings.StreamWorkspaces ?? new StreamWorkspaceSettings();
             NativeLogging = userSettings.NativeLogging?.Clone() ?? new NativeLoggingSettings();
+            NativeNotifications = userSettings.NativeNotifications?.Clone() ?? new NativeNotificationSettings();
             AccessKey = userSettings.AccessKey?.Clone() ?? new AccessKeySettings();
             ContextMenus = userSettings.ContextMenus?.Clone() ?? new ContextMenuSettings();
             ToolPreferences = new Dictionary<string, ToolPreferenceSet>(StringComparer.Ordinal);

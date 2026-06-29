@@ -18,6 +18,7 @@
     <x:String x:Key="AppIcon.SettingsPage.Diff">mdi-file-compare</x:String>
     <x:String x:Key="AppIcon.SettingsPage.Merge">mdi-source-merge</x:String>
     <x:String x:Key="AppIcon.SettingsPage.SystemTray">mdi-tray-full</x:String>
+    <x:String x:Key="AppIcon.SettingsPage.Notifications">mdi-bell-outline</x:String>
     <x:String x:Key="AppIcon.SettingsPage.ContextMenus">mdi-menu-open</x:String>
     <x:String x:Key="AppIcon.SettingsPage.Tools">mdi-tools</x:String>
     <x:String x:Key="AppIcon.Tool.Nav">mdi-file-tree</x:String>

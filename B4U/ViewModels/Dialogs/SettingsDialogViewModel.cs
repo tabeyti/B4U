@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -10,6 +11,7 @@ using B4U;
 using B4U.Common;
 using B4U.Configuration;
 using B4U.Models;
+using B4U.Models.Notifications;
 using B4U.Perforce;
 using B4U.Models.ContextMenus;
 using B4U.Services.Base;
@@ -34,6 +36,7 @@ public enum SettingsPageId
     Diff,
     Merge,
     SystemTray,
+    Notifications,
     ContextMenus,
     Tools
 }
@@ -204,6 +207,17 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private TrayMinimizeBehavior _originalTrayMinimizeBehavior;
     private bool _originalNativeLoggingEnabled;
     private bool _originalIncludeRawNativePayloads;
+    private bool _originalNativeNotificationsEnabled;
+    private NativeNotificationDeliveryMode _originalNativeNotificationDeliveryMode;
+    private int _originalNativeNotificationMinimumOperationDurationSeconds;
+    private int _originalNativeNotificationRepeatedFailureThrottleSeconds;
+    private bool _originalNativeNotificationShowActionButtons;
+    private bool _originalNotifySyncCompleted;
+    private bool _originalNotifyLongRunningOperationCompleted;
+    private bool _originalNotifyOperationFailed;
+    private bool _originalNotifyAuthenticationRequired;
+    private bool _originalNotifyConnectionStatus;
+    private bool _originalNotifyReviewUpdates;
     private ContextMenuSettings _workingContextMenuSettings = new();
     private string _originalContextMenuSettingsJson = "{}";
 
@@ -219,6 +233,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         new SettingsPageOption(SettingsPageId.Diff, "Diff", "External diff application settings", AppIconKeys.SettingsPageDiff),
         new SettingsPageOption(SettingsPageId.Merge, "Merge", "External merge application settings", AppIconKeys.SettingsPageMerge),
         new SettingsPageOption(SettingsPageId.SystemTray, "System Tray", "Background behavior and tray controls", AppIconKeys.SettingsPageSystemTray),
+        new SettingsPageOption(SettingsPageId.Notifications, "Notifications", "Native OS notification routing", AppIconKeys.SettingsPageNotifications),
         new SettingsPageOption(SettingsPageId.ContextMenus, "Context Menus", "Choose commands shown in right-click menus", AppIconKeys.SettingsPageContextMenus),
         new SettingsPageOption(SettingsPageId.Tools, "Tools", "Per-tool persistence and tool-specific settings", AppIconKeys.SettingsPageTools),
     ];
@@ -258,6 +273,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// </summary>
     public bool IsMergePageSelected => SelectedPage?.Id == SettingsPageId.Merge;
     public bool IsSystemTrayPageSelected => SelectedPage?.Id == SettingsPageId.SystemTray;
+    public bool IsNotificationsPageSelected => SelectedPage?.Id == SettingsPageId.Notifications;
     public bool IsContextMenusPageSelected => SelectedPage?.Id == SettingsPageId.ContextMenus;
     public bool IsToolsPageSelected => SelectedPage?.Id == SettingsPageId.Tools;
 
@@ -430,6 +446,61 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// </summary>
     [Reactive] private bool _includeRawNativePayloads;
 
+    /// <summary>
+    /// Whether native OS notifications are enabled.
+    /// </summary>
+    [Reactive] private bool _nativeNotificationsEnabled;
+
+    /// <summary>
+    /// Native notification delivery mode.
+    /// </summary>
+    [Reactive] private NativeNotificationDeliveryMode _selectedNativeNotificationDeliveryMode = NativeNotificationDeliveryMode.WhenAppInactive;
+
+    /// <summary>
+    /// Minimum operation duration required before completion notifications are shown.
+    /// </summary>
+    [Reactive] private int _minimumOperationDurationSeconds = 10;
+
+    /// <summary>
+    /// Repeated failure throttle in seconds.
+    /// </summary>
+    [Reactive] private int _repeatedFailureThrottleSeconds = 60;
+
+    /// <summary>
+    /// Whether action buttons should be included when supported.
+    /// </summary>
+    [Reactive] private bool _nativeNotificationShowActionButtons = true;
+
+    /// <summary>
+    /// Whether sync completion notifications are enabled.
+    /// </summary>
+    [Reactive] private bool _notifySyncCompleted = true;
+
+    /// <summary>
+    /// Whether long-running operation completion notifications are enabled.
+    /// </summary>
+    [Reactive] private bool _notifyLongRunningOperationCompleted = true;
+
+    /// <summary>
+    /// Whether operation failure notifications are enabled.
+    /// </summary>
+    [Reactive] private bool _notifyOperationFailed = true;
+
+    /// <summary>
+    /// Whether authentication-required notifications are enabled.
+    /// </summary>
+    [Reactive] private bool _notifyAuthenticationRequired = true;
+
+    /// <summary>
+    /// Whether connection status notifications are enabled.
+    /// </summary>
+    [Reactive] private bool _notifyConnectionStatus;
+
+    /// <summary>
+    /// Whether review update notifications are enabled.
+    /// </summary>
+    [Reactive] private bool _notifyReviewUpdates;
+
     // Original values for merge change tracking
     private bool _originalUseP4Merge;
     private string _originalExternalMergeApplication = string.Empty;
@@ -446,6 +517,22 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         TrayMinimizeBehavior.MinimizeToTaskbar,
         TrayMinimizeBehavior.MinimizeToTray
     ];
+
+    public ObservableCollection<NativeNotificationDeliveryMode> NativeNotificationDeliveryModeOptions { get; } =
+    [
+        NativeNotificationDeliveryMode.WhenAppInactive,
+        NativeNotificationDeliveryMode.Always,
+        NativeNotificationDeliveryMode.WarningsAndErrorsOnly
+    ];
+
+    public string NativeNotificationPlatformStatus
+    {
+        get
+        {
+            var nativeNotificationService = global::Splat.Locator.Current.GetService<INativeNotificationService>();
+            return nativeNotificationService?.AvailabilityStatus ?? "Native notification service is not registered.";
+        }
+    }
 
     /// <summary>
     /// Command to browse for external diff application.
@@ -533,6 +620,34 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         }
     }
 
+    [ReactiveCommand]
+    private async Task SendTestNativeNotification()
+    {
+        NativeNotificationSettings originalSettings = _userSettings.NativeNotifications?.Clone() ?? new NativeNotificationSettings();
+        _userSettings.NativeNotifications ??= new NativeNotificationSettings();
+        ApplyNativeNotificationSettings(_userSettings.NativeNotifications);
+
+        try
+        {
+            await _notificationService.NotifyAsync(new AppNotificationRequest
+            {
+                Title = "B4U Notifications",
+                Message = "Native notifications are configured correctly.",
+                Severity = AppNotificationSeverity.Info,
+                Category = AppNotificationCategory.General,
+                AllowNativeNotification = true,
+                Action = new AppNotificationAction
+                {
+                    Kind = AppNotificationActionKind.OpenB4U
+                }
+            });
+        }
+        finally
+        {
+            _userSettings.NativeNotifications = originalSettings;
+        }
+    }
+
     public SettingsDialogViewModel(
         UserSettings userSettings, 
         IAutoRefreshService autoRefreshService,
@@ -563,6 +678,19 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalTrayMinimizeBehavior = userSettings.SystemTray?.MinimizeBehavior ?? TrayMinimizeBehavior.MinimizeToTaskbar;
         _originalNativeLoggingEnabled = userSettings.NativeLogging?.IsEnabled ?? false;
         _originalIncludeRawNativePayloads = userSettings.NativeLogging?.IncludeRawPayloads ?? false;
+        NativeNotificationSettings nativeNotifications = userSettings.NativeNotifications ?? new NativeNotificationSettings();
+        NativeNotificationCategorySettings nativeCategories = nativeNotifications.Categories ?? new NativeNotificationCategorySettings();
+        _originalNativeNotificationsEnabled = nativeNotifications.IsEnabled;
+        _originalNativeNotificationDeliveryMode = nativeNotifications.DeliveryMode;
+        _originalNativeNotificationMinimumOperationDurationSeconds = nativeNotifications.MinimumOperationDurationSeconds;
+        _originalNativeNotificationRepeatedFailureThrottleSeconds = nativeNotifications.RepeatedFailureThrottleSeconds;
+        _originalNativeNotificationShowActionButtons = nativeNotifications.ShowActionButtons;
+        _originalNotifySyncCompleted = nativeCategories.SyncCompleted;
+        _originalNotifyLongRunningOperationCompleted = nativeCategories.LongRunningOperationCompleted;
+        _originalNotifyOperationFailed = nativeCategories.OperationFailed;
+        _originalNotifyAuthenticationRequired = nativeCategories.AuthenticationRequired;
+        _originalNotifyConnectionStatus = nativeCategories.ConnectionStatus;
+        _originalNotifyReviewUpdates = nativeCategories.ReviewUpdates;
         _originalUseExternalDiff = userSettings.ExternalDiff.UseExternalDiff;
         _originalExternalDiffApplication = userSettings.ExternalDiff.Application;
         _originalExternalDiffArguments = userSettings.ExternalDiff.Arguments;
@@ -588,6 +716,17 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         TrayMinimizeBehavior = userSettings.SystemTray?.MinimizeBehavior ?? TrayMinimizeBehavior.MinimizeToTaskbar;
         NativeLoggingEnabled = userSettings.NativeLogging?.IsEnabled ?? false;
         IncludeRawNativePayloads = userSettings.NativeLogging?.IncludeRawPayloads ?? false;
+        NativeNotificationsEnabled = nativeNotifications.IsEnabled;
+        SelectedNativeNotificationDeliveryMode = nativeNotifications.DeliveryMode;
+        MinimumOperationDurationSeconds = nativeNotifications.MinimumOperationDurationSeconds;
+        RepeatedFailureThrottleSeconds = nativeNotifications.RepeatedFailureThrottleSeconds;
+        NativeNotificationShowActionButtons = nativeNotifications.ShowActionButtons;
+        NotifySyncCompleted = nativeCategories.SyncCompleted;
+        NotifyLongRunningOperationCompleted = nativeCategories.LongRunningOperationCompleted;
+        NotifyOperationFailed = nativeCategories.OperationFailed;
+        NotifyAuthenticationRequired = nativeCategories.AuthenticationRequired;
+        NotifyConnectionStatus = nativeCategories.ConnectionStatus;
+        NotifyReviewUpdates = nativeCategories.ReviewUpdates;
         UseExternalDiff = userSettings.ExternalDiff.UseExternalDiff;
         ExternalDiffApplication = userSettings.ExternalDiff.Application;
         ExternalDiffArguments = userSettings.ExternalDiff.Arguments;
@@ -608,6 +747,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                 this.RaisePropertyChanged(nameof(IsDiffPageSelected));
                 this.RaisePropertyChanged(nameof(IsMergePageSelected));
                 this.RaisePropertyChanged(nameof(IsSystemTrayPageSelected));
+                this.RaisePropertyChanged(nameof(IsNotificationsPageSelected));
                 this.RaisePropertyChanged(nameof(IsContextMenusPageSelected));
                 this.RaisePropertyChanged(nameof(IsToolsPageSelected));
             });
@@ -667,6 +807,21 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
 
+        Observable.Merge(
+                this.WhenAnyValue(x => x.NativeNotificationsEnabled).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.SelectedNativeNotificationDeliveryMode).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.MinimumOperationDurationSeconds).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.RepeatedFailureThrottleSeconds).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.NativeNotificationShowActionButtons).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.NotifySyncCompleted).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.NotifyLongRunningOperationCompleted).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.NotifyOperationFailed).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.NotifyAuthenticationRequired).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.NotifyConnectionStatus).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.NotifyReviewUpdates).Select(_ => Unit.Default))
+            .Skip(1)
+            .Subscribe(_ => UpdateHasChanges());
+
         this.WhenAnyValue(x => x.SelectedContextMenuContext)
             .Subscribe(_ => ReloadContextMenuCommands());
     }
@@ -696,6 +851,17 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      (TrayMinimizeBehavior != _originalTrayMinimizeBehavior) ||
                      (NativeLoggingEnabled != _originalNativeLoggingEnabled) ||
                      (IncludeRawNativePayloads != _originalIncludeRawNativePayloads) ||
+                     (NativeNotificationsEnabled != _originalNativeNotificationsEnabled) ||
+                     (SelectedNativeNotificationDeliveryMode != _originalNativeNotificationDeliveryMode) ||
+                     (MinimumOperationDurationSeconds != _originalNativeNotificationMinimumOperationDurationSeconds) ||
+                     (RepeatedFailureThrottleSeconds != _originalNativeNotificationRepeatedFailureThrottleSeconds) ||
+                     (NativeNotificationShowActionButtons != _originalNativeNotificationShowActionButtons) ||
+                     (NotifySyncCompleted != _originalNotifySyncCompleted) ||
+                     (NotifyLongRunningOperationCompleted != _originalNotifyLongRunningOperationCompleted) ||
+                     (NotifyOperationFailed != _originalNotifyOperationFailed) ||
+                     (NotifyAuthenticationRequired != _originalNotifyAuthenticationRequired) ||
+                     (NotifyConnectionStatus != _originalNotifyConnectionStatus) ||
+                     (NotifyReviewUpdates != _originalNotifyReviewUpdates) ||
                      hasToolPreferenceChanges ||
                      !string.Equals(currentContextMenuSettingsJson, _originalContextMenuSettingsJson, StringComparison.Ordinal);
     }
@@ -806,6 +972,22 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         };
         ReloadContextMenuCommands();
         UpdateHasChanges();
+    }
+
+    private void ApplyNativeNotificationSettings(NativeNotificationSettings settings)
+    {
+        settings.Categories ??= new NativeNotificationCategorySettings();
+        settings.IsEnabled = NativeNotificationsEnabled;
+        settings.DeliveryMode = SelectedNativeNotificationDeliveryMode;
+        settings.MinimumOperationDurationSeconds = MinimumOperationDurationSeconds;
+        settings.RepeatedFailureThrottleSeconds = RepeatedFailureThrottleSeconds;
+        settings.ShowActionButtons = NativeNotificationShowActionButtons;
+        settings.Categories.SyncCompleted = NotifySyncCompleted;
+        settings.Categories.LongRunningOperationCompleted = NotifyLongRunningOperationCompleted;
+        settings.Categories.OperationFailed = NotifyOperationFailed;
+        settings.Categories.AuthenticationRequired = NotifyAuthenticationRequired;
+        settings.Categories.ConnectionStatus = NotifyConnectionStatus;
+        settings.Categories.ReviewUpdates = NotifyReviewUpdates;
     }
 
     /// <summary>
@@ -936,6 +1118,19 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalNativeLoggingEnabled = NativeLoggingEnabled;
         _originalIncludeRawNativePayloads = IncludeRawNativePayloads;
         _perforceService.ConfigureNativeLogging(NativeLoggingEnabled, IncludeRawNativePayloads);
+        _userSettings.NativeNotifications ??= new NativeNotificationSettings();
+        ApplyNativeNotificationSettings(_userSettings.NativeNotifications);
+        _originalNativeNotificationsEnabled = NativeNotificationsEnabled;
+        _originalNativeNotificationDeliveryMode = SelectedNativeNotificationDeliveryMode;
+        _originalNativeNotificationMinimumOperationDurationSeconds = MinimumOperationDurationSeconds;
+        _originalNativeNotificationRepeatedFailureThrottleSeconds = RepeatedFailureThrottleSeconds;
+        _originalNativeNotificationShowActionButtons = NativeNotificationShowActionButtons;
+        _originalNotifySyncCompleted = NotifySyncCompleted;
+        _originalNotifyLongRunningOperationCompleted = NotifyLongRunningOperationCompleted;
+        _originalNotifyOperationFailed = NotifyOperationFailed;
+        _originalNotifyAuthenticationRequired = NotifyAuthenticationRequired;
+        _originalNotifyConnectionStatus = NotifyConnectionStatus;
+        _originalNotifyReviewUpdates = NotifyReviewUpdates;
         _userSettings.ContextMenus = _workingContextMenuSettings.Clone();
         _originalContextMenuSettingsJson = System.Text.Json.JsonSerializer.Serialize(_workingContextMenuSettings);
         foreach (ToolSettingsPageOption option in ToolSettingsOptions)
@@ -945,8 +1140,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
 
         _userSettings.Save();
         HasChanges = false;
-        _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}, NativeLogging: {NativeLoggingEnabled}, RawNativePayloads: {IncludeRawNativePayloads}",
-            SelectedTheme?.Mode, AutoRefreshEnabled, AutoRefreshIntervalMinutes, DefaultPageSize, FontScale, UseExternalDiff, UseP4Merge, NativeLoggingEnabled, IncludeRawNativePayloads);
+        _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}, NativeLogging: {NativeLoggingEnabled}, RawNativePayloads: {IncludeRawNativePayloads}, NativeNotifications: {NativeNotificationsEnabled} ({NativeNotificationMode})",
+            SelectedTheme?.Mode, AutoRefreshEnabled, AutoRefreshIntervalMinutes, DefaultPageSize, FontScale, UseExternalDiff, UseP4Merge, NativeLoggingEnabled, IncludeRawNativePayloads, NativeNotificationsEnabled, SelectedNativeNotificationDeliveryMode);
         
         return base.OnOKAsync();
     }

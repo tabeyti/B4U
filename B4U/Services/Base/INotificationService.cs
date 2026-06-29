@@ -1,4 +1,5 @@
 using Avalonia.Controls.Notifications;
+using B4U.Models.Notifications;
 using ReactiveUI;
 using System;
 using System.Threading.Tasks;
@@ -10,6 +11,11 @@ namespace B4U.Services.Base
         public string Message { get; set; }
 
         public Interaction<Notification, bool> NotifyInteraction { get; }
+
+        /// <summary>
+        /// Sends a typed notification request through configured app notification surfaces.
+        /// </summary>
+        public Task NotifyAsync(AppNotificationRequest request) => Task.CompletedTask;
 
         public Task NotifySuccess(string message, string? title = null);
 

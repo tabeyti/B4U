@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels.Dialogs"
+             xmlns:view="using:B4U.Views"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:common="using:B4U.Common"
+             xmlns:conv="using:B4U.Converters"
+             xmlns:ctrls="using:B4U.Controls"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             mc:Ignorable="d"
+             x:DataType="vm:SettingsDialogViewModel"
+             x:Class="B4U.Views.Dialogs.Settings.NotificationsSettingsPageView"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Top">
+    <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
+            CornerRadius="8"
+            Padding="14"
+            IsVisible="{Binding IsNotificationsPageSelected}">
+        <StackPanel Spacing="16">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
+                    <TextBlock Text="Enable Native Notifications" Classes="Subtitle"/>
+                    <TextBlock Text="{Binding NativeNotificationPlatformStatus}"
+                               Classes="Tertiary"
+                               TextWrapping="Wrap"
+                               FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" Grid.Row="0"
+                              IsChecked="{Binding NativeNotificationsEnabled}"
+                              VerticalAlignment="Center"
+                              OnContent=""
+                              OffContent=""/>
+
+                <StackPanel Grid.Column="0"
+                            Grid.ColumnSpan="2"
+                            Grid.Row="1"
+                            Spacing="12"
+                            Margin="0,12,0,0"
+                            IsEnabled="{Binding NativeNotificationsEnabled}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Delivery Mode" Classes="Subtitle"/>
+                        <ComboBox ItemsSource="{Binding NativeNotificationDeliveryModeOptions}"
+                                  SelectedItem="{Binding SelectedNativeNotificationDeliveryMode}"/>
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <TextBlock Grid.Column="0"
+                                   Text="Minimum operation duration before completion notifications"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Column="1"
+                                       Minimum="0"
+                                       Maximum="3600"
+                                       Increment="1"
+                                       FormatString="0"
+                                       Width="90"
+                                       Value="{Binding MinimumOperationDurationSeconds}"/>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <TextBlock Grid.Column="0"
+                                   Text="Repeated failure throttle in seconds"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Column="1"
+                                       Minimum="0"
+                                       Maximum="3600"
+                                       Increment="1"
+                                       FormatString="0"
+                                       Width="90"
+                                       Value="{Binding RepeatedFailureThrottleSeconds}"/>
+                    </Grid>
+
+                    <CheckBox IsChecked="{Binding NativeNotificationShowActionButtons}"
+                              Content="Show action buttons when supported"/>
+
+                    <Separator Margin="0,4,0,4"/>
+
+                    <TextBlock Text="Notify Me About" Classes="Subtitle"/>
+                    <CheckBox IsChecked="{Binding NotifySyncCompleted}" Content="Sync completed"/>
+                    <CheckBox IsChecked="{Binding NotifyLongRunningOperationCompleted}" Content="Long-running operation completed"/>
+                    <CheckBox IsChecked="{Binding NotifyOperationFailed}" Content="Operation failed"/>
+                    <CheckBox IsChecked="{Binding NotifyAuthenticationRequired}" Content="Authentication required"/>
+                    <CheckBox IsChecked="{Binding NotifyConnectionStatus}" Content="Connection status changes"/>
+                    <CheckBox IsChecked="{Binding NotifyReviewUpdates}" Content="Review updates"/>
+
+                    <Button Content="Send Test Notification"
+                            Command="{Binding SendTestNativeNotificationCommand}"
+                            HorizontalAlignment="Left"/>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -13,6 +13,7 @@ This section documents behavior that spans multiple tools, including authenticat
 | [Drag and Drop](drag-drop.md) | Drag operations across tools |
 | [External Tools](external-tools.md) | User-defined external command launchers and submit override |
 | [Layouts](layouts.md) | Saving and restoring tool arrangements |
+| [Native Notifications](native-notifications.md) | Optional OS-level notification routing |
 | [Onboarding](onboarding.md) | First-run setup and startup display policy |
 | [Refresh](refresh.md) | Manual refresh, auto-refresh, and refresh coordination |
 | [Reconcile Offline Work](reconcile.md) | Detecting and reconciling local changes |

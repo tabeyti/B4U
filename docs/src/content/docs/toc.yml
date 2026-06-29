@@ -86,6 +86,8 @@
     href: features/drag-drop.md
   - name: Layouts
     href: features/layouts.md
+  - name: Native Notifications
+    href: features/native-notifications.md
   - name: Onboarding
     href: features/onboarding.md
   - name: Refresh

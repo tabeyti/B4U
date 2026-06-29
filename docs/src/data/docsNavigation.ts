@@ -54,6 +54,7 @@ export const docsNavigation: DocsNavSection[] = [
       { title: 'Context Menus', slug: 'features/context-menus' },
       { title: 'Dialog System', slug: 'features/dialog-system' },
       { title: 'Layouts', slug: 'features/layouts' },
+      { title: 'Native Notifications', slug: 'features/native-notifications' },
       { title: 'Onboarding', slug: 'features/onboarding' },
       { title: 'Reconcile Offline Work', slug: 'features/reconcile' },
       { title: 'External Tools', slug: 'features/external-tools' },
@@ -99,4 +100,3 @@ export const docsNavigation: DocsNavSection[] = [
     ],
   },
 ];
-

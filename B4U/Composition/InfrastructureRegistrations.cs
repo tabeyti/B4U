@@ -1,3 +1,5 @@
+using System;
+using B4U.Configuration;
 using B4U.Perforce;
 using B4U.Services;
 using B4U.Services.Base;
@@ -11,7 +13,17 @@ public static class InfrastructureRegistrations
 {
     public static void Register()
     {
-        SplatRegistrations.RegisterLazySingleton<INotificationService, NotificationService>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => OperatingSystem.IsWindows()
+            ? NativeNotificationServiceLoader.Create(
+                Locator.Current.GetService<UserSettings>()!,
+                Locator.Current.GetService<Serilog.ILogger>()!)
+            : new UnsupportedNativeNotificationService(), typeof(INativeNotificationService));
+        SplatRegistrations.RegisterLazySingleton<IWindowActivityService, WindowActivityService>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new NotificationService(
+            Locator.Current.GetService<UserSettings>()!,
+            Locator.Current.GetService<INativeNotificationService>()!,
+            Locator.Current.GetService<IWindowActivityService>()!,
+            Locator.Current.GetService<Serilog.ILogger>()!), typeof(INotificationService));
         SplatRegistrations.RegisterLazySingleton<IDocumentationService, DocumentationService>();
         SplatRegistrations.RegisterLazySingleton<ITrayIconService, TrayIconService>();
         SplatRegistrations.RegisterLazySingleton<ITrayWindowService, TrayWindowService>();
