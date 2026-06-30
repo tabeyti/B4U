@@ -32,6 +32,7 @@
 
                 <!-- Filter Bar -->
                 <StackPanel Grid.Row="0" Margin="4"
+                            Spacing="8"
                             Background="{DynamicResource AppBrush.Surface.Raised}">
                     <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                         <TextBox Classes="Bordered Small ClearButton"
@@ -43,14 +44,24 @@
                                   IsChecked="{Binding ShowMyBranchesOnly}"
                                   VerticalAlignment="Center"
                                   Margin="8,0,0,0"/>
-                        <u:IconButton Classes="Small"
-                                      i:Attached.Icon="{DynamicResource AppIcon.Refresh}"
-                                      Command="{Binding RefreshCommand}"
-                                      ToolTip.Tip="Refresh"/>
-                        <u:IconButton Classes="Small"
-                                      i:Attached.Icon="{DynamicResource AppIcon.Action.Add}"
-                                      Command="{Binding NewBranchCommand}"
-                                      ToolTip.Tip="New Branch Spec"/>
+                        <Button Classes="Small"
+                                Margin="8,0,0,0"
+                                Theme="{DynamicResource BorderlessButton}"
+                                ToolTip.Tip="Refresh"
+                                Command="{Binding RefreshCommand}">
+                            <i:Icon Value="{DynamicResource AppIcon.Refresh}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                        </Button>
+                        <Button Classes="Small" 
+                                Margin="8,0,0,0"
+                                Theme="{DynamicResource BorderlessButton}"
+                                ToolTip.Tip="New Branch Spec"
+                                Command="{Binding NewBranchCommand}">
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                        </Button>
+
+               
                     </u:ToolBar>
                 </StackPanel>
 

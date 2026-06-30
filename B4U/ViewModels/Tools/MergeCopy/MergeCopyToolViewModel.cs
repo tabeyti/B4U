@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
+using Avalonia.Threading;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -72,7 +73,7 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
             {
                 new TextColumn<BranchListItemViewModel, string>("Name", x => x.Name, width: new GridLength(250)),
                 new TextColumn<BranchListItemViewModel, string>("Owner", x => x.Owner, width: new GridLength(120)),
-                new TextColumn<BranchListItemViewModel, string>("Description", x => x.Description, width: new GridLength(3, GridUnitType.Star)),
+                new TextColumn<BranchListItemViewModel, string>("Description", x => x.Description.Trim(), width: new GridLength(3, GridUnitType.Star)),
                 new TextColumn<BranchListItemViewModel, DateTime?>("Updated", x => x.Updated, width: new GridLength(160)),
             }
         };
@@ -105,7 +106,7 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
             .Subscribe(_ =>
             {
                 if (_hasLoaded || IsLoading || _perforceService.User is null) return;
-                Task.Run(async () => await Refresh());
+                Dispatcher.UIThread.Post(async () => await Refresh());
             });
     }
 
@@ -115,22 +116,25 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         await _refreshGate.WaitAsync();
         try
         {
-            IsLoading = true;
+            await RunOnUiThreadAsync(() => IsLoading = true);
 
             string? ownerFilter = ShowMyBranchesOnly ? _perforceService.User : null;
             string? nameFilter = string.IsNullOrWhiteSpace(NameFilter) ? null : $"*{NameFilter.Trim()}*";
 
             IReadOnlyList<BranchRecord> records = await _branchService.ListBranchesAsync(
-                nameFilter, ownerFilter, maxResults: 500);
+                nameFilter, ownerFilter, maxResults: 500).ConfigureAwait(false);
 
-            Branches.Clear();
-            foreach (BranchRecord record in records)
+            await RunOnUiThreadAsync(() =>
             {
-                Branches.Add(new BranchListItemViewModel(record));
-            }
+                Branches.Clear();
+                foreach (BranchRecord record in records)
+                {
+                    Branches.Add(new BranchListItemViewModel(record));
+                }
 
-            TotalCount = Branches.Count;
-            _hasLoaded = true;
+                TotalCount = Branches.Count;
+                _hasLoaded = true;
+            });
 
         }
         catch (Exception ex)
@@ -140,7 +144,7 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         }
         finally
         {
-            IsLoading = false;
+            await RunOnUiThreadAsync(() => IsLoading = false);
             _refreshGate.Release();
         }
     }
@@ -229,4 +233,14 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         }
     }
 
+    private static Task RunOnUiThreadAsync(Action action)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            action();
+            return Task.CompletedTask;
+        }
+
+        return Dispatcher.UIThread.InvokeAsync(action).GetTask();
+    }
 }
