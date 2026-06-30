@@ -82,6 +82,7 @@
         <StyleInclude Source="avares://B4U/Styles/SemiOverrides.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/ListBox.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Expander.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/Separator.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Dock/DockStyles.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Ursa.Loading.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Ursa.Form.axaml" />

@@ -1,0 +1,12 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ControlTheme x:Key="{x:Type Separator}"
+                          TargetType="Separator"
+                          BasedOn="{StaticResource {x:Type Separator}}">
+                <Setter Property="Background" Value="{DynamicResource AppBrush.Separator}" />
+            </ControlTheme>
+        </ResourceDictionary>
+    </Styles.Resources>
+</Styles>

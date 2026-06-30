@@ -75,7 +75,8 @@
                                 IsVisible="{Binding #AgingCheckBox.IsChecked}"
                                 Spacing="{DynamicResource AppVar.Spacing.Tight}">
                         <controls:GradientColorPickerControl StartColor="{Binding AgingStartColor, Mode=TwoWay}"
-                                                             EndColor="{Binding AgingEndColor, Mode=TwoWay}"                                                         
+                                                             EndColor="{Binding AgingEndColor, Mode=TwoWay}"
+                                                             MaxHeight="20"
                                                              StartToolTip="Aging gradient start color"
                                                              EndToolTip="Aging gradient end color" />
                         <CheckBox VerticalAlignment="Center"

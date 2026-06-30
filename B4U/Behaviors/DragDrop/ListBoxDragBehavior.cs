@@ -209,23 +209,25 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
 
     private object[] GetSelectedItems()
     {
-        if (AssociatedObject?.SelectedItems is null) return Array.Empty<object>();
-        
-        var selectedItems = new List<object>();
-        foreach (var item in AssociatedObject.SelectedItems)
+        return BuildDragPayload(_selectedItems);
+    }
+
+    internal static object[] BuildDragPayload(IEnumerable<object> sourceItems)
+    {
+        var draggedItems = new List<object>();
+        foreach (object item in sourceItems)
         {
-            // Extract the underlying ViewModel from IPendingListItem wrappers
             if (item is ChangelistBrowserEntry changeItem)
             {
-                selectedItems.Add(changeItem.Changelist);
+                draggedItems.Add(changeItem.Changelist);
             }
             else if (item is not ChangeGroupItemEntry) // Don't drag group headers
             {
-                selectedItems.Add(item);
+                draggedItems.Add(item);
             }
         }
-        
-        return selectedItems.ToArray();
+
+        return draggedItems.ToArray();
     }
 
     private (Control? targetControl, string? targetId) GetDropTargetAtPosition(Point position)
@@ -436,6 +438,14 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
             {
                 _selectedItems.Add(item);
             }
+        }
+
+        // If the press started on an unselected row, drag that row instead of an old selection.
+        object? draggedItem = _draggedControl?.DataContext;
+        if (draggedItem is not null && _selectedItems.Count > 0 && !_selectedItems.Contains(draggedItem))
+        {
+            _selectedItems.Clear();
+            _selectedItems.Add(draggedItem);
         }
 
         // Find corresponding ListBoxItem controls for visual feedback

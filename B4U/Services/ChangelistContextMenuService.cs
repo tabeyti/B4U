@@ -176,8 +176,6 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             () => EditPendingChangelistAsync(pendingViewModel, selectedItems),
             commandId: "pending.changelist.edit");
 
-        AddSubmitAction(flyout, canSubmit, selectedItems);
-
         AddSeparator(flyout);
 
         AddAction(
@@ -293,6 +291,8 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             commandId: "pending.changelist.copyNumber");
 
         AddSeparator(flyout);
+
+        AddSubmitAction(flyout, canSubmit, selectedItems);
 
         AddAction(
             flyout,

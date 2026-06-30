@@ -245,6 +245,18 @@ The renderer's code-block syntax theme is selected by `B4U/Behaviors/MarkdownThe
 
 ---
 
+## Control Theme Overrides
+
+Control-specific visual fixes live under `B4U/Styles/Controls/` and are loaded from `B4U/App.axaml` after Semi resources. Overrides should keep control templates based on the active Semi/Fluent theme when possible, then set app-owned semantic resources.
+
+Current conventions:
+
+- `Separator` uses `AppBrush.Separator` through `B4U/Styles/Controls/Separator.axaml`.
+- Dark theme defines `AppBrush.Separator` as a stronger divider color so plain `<Separator />` remains visible against dark surfaces.
+- Light and high-contrast themes alias `AppBrush.Separator` to their existing visible border resources.
+
+---
+
 ## Agent Rules (Critical)
 
 These rules must be enforced in `AGENTS.md` to prevent agents from re-introducing raw Semi/mdi references:

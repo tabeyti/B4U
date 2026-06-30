@@ -51,6 +51,7 @@
     <StaticResource x:Key="AppBrush.Border.Emphasis" ResourceKey="SemiViolet2" />
     <StaticResource x:Key="AppBrush.Border.Emphasis.Subtle" ResourceKey="SemiViolet0" />
     <SolidColorBrush x:Key="AppBrush.Dock.ActiveBorderHighlight" Color="#802563EB" />
+    <StaticResource x:Key="AppBrush.Separator" ResourceKey="SemiColorDisabledBorder" />
 
     <!-- Accent brushes -->
     <StaticResource x:Key="AppBrush.Accent.Primary" ResourceKey="SemiColorPrimary" />
