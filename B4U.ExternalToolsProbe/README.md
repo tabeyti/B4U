@@ -6,8 +6,14 @@ It validates substituted arguments and exits non-zero when values are missing, i
 ## Build
 
 ```powershell
-dotnet build B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj -nologo
+dotnet build B4U.ExternalToolsProbe\B4U.ExternalToolsProbe.csproj -nologo
 ```
+
+The build output includes:
+
+- `B4U.ExternalToolsProbe.dll`: the executable target used by the sample definition.
+- `external-tool.png`: custom icon used to validate B4U external-tool icon overrides.
+- `b4u-external-tool-probe.sample.json`: ready-to-import settings snippet for a Debug build from this checkout.
 
 ## Example B4U External Tool Arguments
 
@@ -17,8 +23,8 @@ dotnet build B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj -nologo
 
 ## Ready-to-import snippet
 
-Use [b4u-external-tool-probe.sample.json](C:\dev\projects\B4U\B4U.ExternalToolsProbe\b4u-external-tool-probe.sample.json) as a template.
-Copy the `Tools[0]` object into your `externaltoolsettings.json` and adjust the `Application`/`Arguments` path if your repo location or build configuration differs.
+After building, use `bin\Debug\net10.0\b4u-external-tool-probe.sample.json` as a template.
+Copy the `Tools[0]` object into your `externaltoolsettings.json` and adjust the `Arguments` and `IconPath` values if your repo location or build configuration differs.
 
 ## Exit codes
 

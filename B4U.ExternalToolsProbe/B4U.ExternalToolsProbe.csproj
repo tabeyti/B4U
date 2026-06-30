@@ -5,4 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="external-tool.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="b4u-external-tool-probe.sample.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

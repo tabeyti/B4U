@@ -2,6 +2,7 @@ using B4U.Configuration;
 using B4U.Configurations;
 using B4U.Services;
 using B4U.Services.Base;
+using B4U.Services.ExternalTools;
 using Splat;
 
 namespace B4U.Composition;
@@ -18,6 +19,9 @@ public static class SettingsRegistrations
         SplatRegistrations.RegisterConstant(userSettings);
         SplatRegistrations.RegisterConstant(layoutSettings);
         SplatRegistrations.RegisterConstant(externalToolSettings);
+        Locator.CurrentMutable.RegisterLazySingleton(
+            ExternalToolProcessStartInfoFactories.CreateCurrent,
+            typeof(IExternalToolProcessStartInfoFactory));
         SplatRegistrations.RegisterLazySingleton<IExternalToolService, ExternalToolService>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new ToolPreferenceService(
             Locator.Current.GetService<UserSettings>()!,

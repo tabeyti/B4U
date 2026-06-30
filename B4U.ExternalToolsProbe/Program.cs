@@ -151,6 +151,12 @@ internal static class Program
 
         if (options.EmitJsonPath is not null)
         {
+            string? directory = Path.GetDirectoryName(options.EmitJsonPath);
+            if (!string.IsNullOrWhiteSpace(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
             string json = JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(options.EmitJsonPath, json);
             Console.WriteLine($"ReportJson: {options.EmitJsonPath}");

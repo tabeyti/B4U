@@ -1,6 +1,7 @@
 ﻿using B4U.Configuration;
 using B4U.Models;
 using B4U.Services.Base;
+using B4U.Services.ExternalTools;
 using ReactiveUI;
 using Serilog;
 using System;
@@ -25,6 +26,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
 {
     private readonly ILogger _logger;
     private readonly ExternalToolSettings _settings;
+    private readonly IExternalToolProcessStartInfoFactory _processStartInfoFactory;
     private readonly Subject<Unit> _toolsChangedSubject = new();
     private FileSystemWatcher? _fileWatcher;
     private bool _isDisposed;
@@ -34,10 +36,14 @@ public class ExternalToolService : IExternalToolService, IDisposable
     public bool HasSubmitOverride => !string.IsNullOrWhiteSpace(_settings.SubmitOverrideToolId)
         && _settings.Tools.Any(t => t.Id == _settings.SubmitOverrideToolId && t.IsEnabled);
 
-    public ExternalToolService(ILogger logger, ExternalToolSettings settings)
+    public ExternalToolService(
+        ILogger logger,
+        ExternalToolSettings settings,
+        IExternalToolProcessStartInfoFactory? processStartInfoFactory = null)
     {
         _logger = logger;
         _settings = settings;
+        _processStartInfoFactory = processStartInfoFactory ?? ExternalToolProcessStartInfoFactories.CreateCurrent();
         SetupFileWatcher();
     }
 
@@ -78,20 +84,11 @@ public class ExternalToolService : IExternalToolService, IDisposable
 
         try
         {
-            ProcessStartInfo startInfo = new()
-            {
-                FileName = resolvedApplication,
-                Arguments = resolvedArguments,
-                UseShellExecute = false,
-                CreateNoWindow = tool.RunInBackground,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            };
-
-            if (!string.IsNullOrWhiteSpace(resolvedDirectory) && Directory.Exists(resolvedDirectory))
-            {
-                startInfo.WorkingDirectory = resolvedDirectory;
-            }
+            ProcessStartInfo startInfo = _processStartInfoFactory.CreateStartInfo(
+                tool,
+                resolvedApplication,
+                resolvedArguments,
+                resolvedDirectory);
 
             using Process? process = Process.Start(startInfo);
             if (process == null)
@@ -99,9 +96,17 @@ public class ExternalToolService : IExternalToolService, IDisposable
                 return ExternalToolResult.Failed("Failed to start process.");
             }
 
-            string stdout = await process.StandardOutput.ReadToEndAsync();
-            string stderr = await process.StandardError.ReadToEndAsync();
+            Task<string>? stdoutTask = startInfo.RedirectStandardOutput
+                ? process.StandardOutput.ReadToEndAsync()
+                : null;
+            Task<string>? stderrTask = startInfo.RedirectStandardError
+                ? process.StandardError.ReadToEndAsync()
+                : null;
+
             await process.WaitForExitAsync();
+
+            string? stdout = stdoutTask != null ? await stdoutTask : null;
+            string? stderr = stderrTask != null ? await stderrTask : null;
 
             _logger.Debug(
                 "External tool '{ToolName}' completed with exit code {ExitCode}",

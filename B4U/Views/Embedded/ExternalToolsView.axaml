@@ -181,10 +181,16 @@
                         </u:FormItem>
 
                         <u:FormItem Label="Arguments" Margin="0,12,0,0">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBox Text="{Binding SelectedTool.Arguments}" TextWrapping="Wrap"
-                                         PlaceholderText="%f = depot files, %F = local files, %c = changelist..." />
-                            </StackPanel>
+                            <TextBox Text="{Binding SelectedTool.Arguments}"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top"
+                                     MinHeight="72"
+                                     MaxHeight="180"
+                                     HorizontalAlignment="Stretch"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     PlaceholderText="%f = depot files, %F = local files, %c = changelist..." />
                         </u:FormItem>
 
                         <u:FormItem Label="Variable Reference (P4V Compatible)" Margin="0,16,0,0">
@@ -358,6 +364,9 @@
                             <StackPanel Spacing="8">
                                 <CheckBox IsChecked="{Binding SelectedTool.RunInBackground}"
                                           Content="Run in background (no console window)" />
+                                <CheckBox IsChecked="{Binding SelectedTool.CloseOnCompletion}"
+                                          IsVisible="{Binding !SelectedTool.RunInBackground}"
+                                          Content="Close terminal window when the tool exits" />
                                 <CheckBox IsChecked="{Binding SelectedTool.PromptBeforeRun}"
                                           Content="Prompt before running" />
                                 <CheckBox IsChecked="{Binding SelectedTool.RefreshAfterExecution}"
