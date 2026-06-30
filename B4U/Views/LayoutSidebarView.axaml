@@ -23,8 +23,8 @@
             <Setter Property="Background" Value="Transparent"/>
         </Style>
         <Style Selector="Border.LayoutIconChip.Active">
-            <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}"/>
-            <Setter Property="Background" Value="{DynamicResource SystemAccentColorDark1}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}"/>
+            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.PrimaryActive}"/>
         </Style>
     </UserControl.Styles>
 

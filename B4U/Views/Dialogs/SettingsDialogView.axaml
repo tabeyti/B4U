@@ -38,7 +38,7 @@
           RowSpacing="12"
           ClipToBounds="True">
         <StackPanel Orientation="Horizontal" Spacing="8" Grid.Row="0">
-            <i:Icon Value="{DynamicResource AppIcon.Settings}" FontSize="{DynamicResource AppVar.FontSize.H3}" Foreground="{DynamicResource SystemAccentColor}"/>
+            <i:Icon Value="{DynamicResource AppIcon.Settings}" FontSize="{DynamicResource AppVar.FontSize.H3}" Foreground="{DynamicResource AppBrush.Accent.Primary}"/>
             <TextBlock Text="Settings"
                        VerticalAlignment="Center"
                        FontSize="{DynamicResource AppVar.FontSize.H5}"
@@ -66,7 +66,7 @@
 								Padding="0"
 								Opacity=".5"
 								HorizontalAlignment="Stretch"
-                                Background="{DynamicResource SystemAccentColor}"/>
+                                Background="{DynamicResource AppBrush.Accent.Primary}"/>
                     </u:SelectionList.Indicator>
                     <u:SelectionList.ItemTemplate>
                         <DataTemplate x:DataType="vm:SettingsPageOption">

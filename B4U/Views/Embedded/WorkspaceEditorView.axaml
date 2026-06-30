@@ -14,10 +14,14 @@
 
     <Grid RowDefinitions="Auto,*" RowSpacing="12">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
-            <i:Icon Value="{Binding IsEditMode, Converter={StaticResource BoolToIconConverter},
-                                ConverterParameter=mdi-pencil|mdi-plus-circle}"
+            <i:Icon Value="{DynamicResource AppIcon.Action.Edit}"
                     FontSize="{DynamicResource AppVar.FontSize.H2}"
-                    Foreground="{DynamicResource SystemAccentColor}"/>
+                    Foreground="{DynamicResource AppBrush.Accent.Primary}"
+                    IsVisible="{Binding IsEditMode}"/>
+            <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
+                    FontSize="{DynamicResource AppVar.FontSize.H2}"
+                    Foreground="{DynamicResource AppBrush.Accent.Primary}"
+                    IsVisible="{Binding !IsEditMode}"/>
             <TextBlock Text="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Edit Workspace|Create Workspace}"
                        FontSize="{DynamicResource AppVar.FontSize.H5}"
                        FontWeight="SemiBold"/>

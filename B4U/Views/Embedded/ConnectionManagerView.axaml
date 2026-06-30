@@ -21,7 +21,7 @@
                 Padding="{Binding HeaderPadding}"
                 CornerRadius="8">
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <i:Icon Value="{DynamicResource AppIcon.ConnectionManager}" FontSize="{DynamicResource AppVar.FontSize.H4}" Foreground="{DynamicResource SystemAccentColor}"/>
+                <i:Icon Value="{DynamicResource AppIcon.ConnectionManager}" FontSize="{DynamicResource AppVar.FontSize.H4}" Foreground="{DynamicResource AppBrush.Accent.Primary}"/>
                 <TextBlock Text="Connection Manager" VerticalAlignment="Center"
                            FontSize="{DynamicResource AppVar.FontSize.H5}" FontWeight="SemiBold" Classes="H1" />
             </StackPanel>

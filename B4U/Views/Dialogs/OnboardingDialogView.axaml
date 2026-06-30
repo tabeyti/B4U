@@ -78,7 +78,7 @@
                         <Border Padding="0"
                                 Opacity=".5"
                                 HorizontalAlignment="Stretch"
-                                Background="{DynamicResource SystemAccentColor}"/>
+                                Background="{DynamicResource AppBrush.Accent.Primary}"/>
                     </u:SelectionList.Indicator>
                     <u:SelectionList.ItemTemplate>
                         <DataTemplate x:DataType="dialogs:OnboardingStepViewModel">
@@ -135,7 +135,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="dialogs:OnboardingStepViewModel">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <i:Icon Value="mdi-arrow-right-thin" Opacity=".5"/>
+                                                    <i:Icon Value="{DynamicResource AppIcon.ChevronRight}" Opacity=".5"/>
                                                     <Button Content="{Binding Title}"
                                                             Margin="0 5 0 5"
                                                             Theme="{DynamicResource BorderlessButton}"
@@ -292,7 +292,7 @@
                                             <Border Padding="0"
                                                     Opacity=".5"
                                                     HorizontalAlignment="Stretch"
-                                                    Background="{DynamicResource SystemAccentColor}"/>
+                                                    Background="{DynamicResource AppBrush.Accent.Primary}"/>
                                         </u:SelectionList.Indicator>
                                         <u:SelectionList.ItemTemplate>
                                             <DataTemplate x:DataType="dialogs:SettingsPageOption">

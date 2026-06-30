@@ -14,7 +14,7 @@
     <Grid RowDefinitions="Auto,*" RowSpacing="12">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
             <i:Icon Value="{DynamicResource AppIcon.Entity.Workspace}" FontSize="{DynamicResource AppVar.FontSize.H6}"
-                    Foreground="{DynamicResource SystemAccentColor}"/>
+                    Foreground="{DynamicResource AppBrush.Accent.Primary}"/>
             <TextBlock Text="{Binding WorkspaceName}" FontSize="{DynamicResource AppVar.FontSize.H5}" FontWeight="SemiBold"/>
         </StackPanel>
 

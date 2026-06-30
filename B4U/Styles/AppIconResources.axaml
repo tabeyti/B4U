@@ -92,6 +92,7 @@
     <x:String x:Key="AppIcon.Action.Clear">mdi-delete-sweep</x:String>
     <x:String x:Key="AppIcon.Action.ViewDetails">mdi-eye-outline</x:String>
     <x:String x:Key="AppIcon.Action.TogglePreview">mdi-eye-off</x:String>
+    <x:String x:Key="AppIcon.Action.MarkdownPreview">mdi-language-markdown</x:String>
     <x:String x:Key="AppIcon.Action.CreateReview">mdi-file-document-plus-outline</x:String>
     <x:String x:Key="AppIcon.Entity.Account">mdi-account</x:String>
     <x:String x:Key="AppIcon.Entity.Workspace">mdi-laptop-account</x:String>

@@ -75,6 +75,7 @@ public static class AppIconKeys
     public const string ActionClear = "AppIcon.Action.Clear";
     public const string ActionViewDetails = "AppIcon.Action.ViewDetails";
     public const string ActionTogglePreview = "AppIcon.Action.TogglePreview";
+    public const string ActionMarkdownPreview = "AppIcon.Action.MarkdownPreview";
     public const string ActionCreateReview = "AppIcon.Action.CreateReview";
     public const string ChevronUp = "AppIcon.ChevronUp";
     public const string ChevronRight = "AppIcon.ChevronRight";

@@ -20,9 +20,9 @@
         <!-- Header -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,16">
             <i:Icon
-                Value="fa-solid fa-edit"
+                Value="{DynamicResource AppIcon.Dialog.Input}"
                 FontSize="{DynamicResource AppVar.FontSize.H6}"
-                Foreground="{DynamicResource SystemAccentColor}" />
+                Foreground="{DynamicResource AppBrush.Accent.Primary}" />
             <TextBlock
                 Text="{Binding Title}"
                 FontSize="{DynamicResource AppVar.FontSize.H5}"

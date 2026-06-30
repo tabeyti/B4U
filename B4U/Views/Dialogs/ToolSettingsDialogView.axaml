@@ -20,7 +20,7 @@
 
     <Grid RowDefinitions="Auto,*,Auto" Margin="24">
         <StackPanel Orientation="Horizontal" Spacing="8" Grid.Row="0">
-            <i:Icon Value="{DynamicResource AppIcon.Action.SettingsOutline}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="{DynamicResource SystemAccentColor}" />
+            <i:Icon Value="{DynamicResource AppIcon.Action.SettingsOutline}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="{DynamicResource AppBrush.Accent.Primary}" />
             <TextBlock Text="History Tool Settings"
                        VerticalAlignment="Center"
                        FontSize="{DynamicResource AppVar.FontSize.H5}"
