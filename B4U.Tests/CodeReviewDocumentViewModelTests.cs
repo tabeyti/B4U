@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Avalonia.Headless.XUnit;
 using B4U.Models.CodeReview;
 using B4U.Services.Base;
 using B4U.Tests.Stubs;
@@ -22,7 +23,7 @@ namespace B4U.Tests;
 /// </summary>
 public sealed class CodeReviewDocumentViewModelTests
 {
-    [Fact]
+    [AvaloniaFact]
     public void DefaultState_OverviewTabIsActive()
     {
         var vm = CreateViewModel();
@@ -30,7 +31,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.Equal(0, vm.ActiveTabIndex);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void MatchesReviewId_InitialState_MatchesZero()
     {
         var vm = CreateViewModel();
@@ -38,14 +39,14 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.False(vm.MatchesReviewId(42));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void IsLivePreview_DefaultsFalse()
     {
         var vm = CreateViewModel();
         Assert.False(vm.IsLivePreview);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void IsLivePreview_CanBeSetViaInit()
     {
         var vm = new CodeReviewDocumentViewModel(
@@ -62,7 +63,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.True(vm.IsLivePreview);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Reset_ClearsAllStateToDefaults()
     {
         var vm = CreateViewModel();
@@ -78,7 +79,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.Empty(vm.FilesVm.Files);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Reset_IsIdempotent()
     {
         var vm = CreateViewModel();
@@ -89,7 +90,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.Equal("Review", vm.Title);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void DockProperties_DefaultsCorrect()
     {
         var vm = CreateViewModel();
@@ -99,7 +100,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.True(vm.CanDockAsDocument);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ActivitiesAndFiles_InitiallyEmpty()
     {
         var vm = CreateViewModel();
@@ -108,7 +109,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.Empty(vm.FilesVm.Files);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void TaskItems_InitiallyEmpty()
     {
         var vm = CreateViewModel();
@@ -116,7 +117,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.Empty(vm.TaskItems);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Reset_ClearsTaskItems()
     {
         var vm = CreateViewModel();
@@ -148,7 +149,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.Empty(vm.TaskItems);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ReviewDetail_Tasks_DefaultsToEmpty()
     {
         var vm = CreateViewModel();
@@ -164,7 +165,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.Equal(0, vm.ReviewDetail.Tasks.Total);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ReviewDetail_Tasks_ReflectsPopulatedSummary()
     {
         var vm = CreateViewModel();
@@ -186,7 +187,7 @@ public sealed class CodeReviewDocumentViewModelTests
     // Milestone 6: Transition gating properties
     // ──────────────────────────────────────────────────────────────
 
-    [Fact]
+    [AvaloniaFact]
     public void TransitionProperties_DefaultToFalse_WhenNoDetail()
     {
         var vm = CreateViewModel();
@@ -199,7 +200,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.False(vm.CanLeave);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void CanApprove_True_WhenTransitionAllowed()
     {
         var vm = CreateViewModelWithDetail(new CodeReviewTransitions { CanApprove = true });
@@ -210,7 +211,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.False(vm.CanArchive);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void CanReject_True_WhenTransitionAllowed()
     {
         var vm = CreateViewModelWithDetail(new CodeReviewTransitions { CanReject = true });
@@ -219,7 +220,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.True(vm.CanReject);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void CanRequestRevisions_True_WhenTransitionAllowed()
     {
         var vm = CreateViewModelWithDetail(new CodeReviewTransitions { CanNeedsRevision = true });
@@ -227,7 +228,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.True(vm.CanRequestRevisions);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void CanArchive_True_WhenTransitionAllowed()
     {
         var vm = CreateViewModelWithDetail(new CodeReviewTransitions { CanArchive = true });
@@ -235,7 +236,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.True(vm.CanArchive);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void AllTransitions_Allowed_Simultaneously()
     {
         var vm = CreateViewModelWithDetail(new CodeReviewTransitions
@@ -256,7 +257,7 @@ public sealed class CodeReviewDocumentViewModelTests
     // Milestone 6: Participation checks
     // ──────────────────────────────────────────────────────────────
 
-    [Fact]
+    [AvaloniaFact]
     public void IsCurrentUserParticipant_True_WhenInList()
     {
         var vm = CreateViewModelWithDetail(
@@ -267,7 +268,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.True(vm.IsCurrentUserParticipant);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void IsCurrentUserParticipant_False_WhenNotInList()
     {
         var vm = CreateViewModelWithDetail(
@@ -278,7 +279,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.False(vm.IsCurrentUserParticipant);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void IsCurrentUserAuthor_True_WhenAuthor()
     {
         var vm = CreateViewModelWithDetail(author: "testuser");
@@ -286,7 +287,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.True(vm.IsCurrentUserAuthor);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void IsCurrentUserAuthor_False_WhenNotAuthor()
     {
         var vm = CreateViewModelWithDetail(author: "otheruser");
@@ -294,7 +295,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.False(vm.IsCurrentUserAuthor);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void CanJoin_True_WhenNotParticipant()
     {
         var vm = CreateViewModelWithDetail(
@@ -306,7 +307,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.False(vm.CanLeave);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void CanLeave_True_WhenParticipantButNotAuthor()
     {
         var vm = CreateViewModelWithDetail(
@@ -320,7 +321,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.False(vm.CanJoin);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void CanLeave_False_WhenAuthor()
     {
         var vm = CreateViewModelWithDetail(
@@ -336,21 +337,21 @@ public sealed class CodeReviewDocumentViewModelTests
     // Milestone 6: Action state
     // ──────────────────────────────────────────────────────────────
 
-    [Fact]
+    [AvaloniaFact]
     public void IsActionBusy_DefaultsFalse()
     {
         var vm = CreateViewModel();
         Assert.False(vm.IsActionBusy);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ActionErrorMessage_DefaultsNull()
     {
         var vm = CreateViewModel();
         Assert.Null(vm.ActionErrorMessage);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Reset_ClearsActionErrorMessage()
     {
         var vm = CreateViewModel();
@@ -361,7 +362,7 @@ public sealed class CodeReviewDocumentViewModelTests
         Assert.False(vm.IsActionBusy);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task NavigateToCommentLine_EnsuresDiffToolVisible()
     {
         var diffToolProvider = new TestDiffToolProvider();
