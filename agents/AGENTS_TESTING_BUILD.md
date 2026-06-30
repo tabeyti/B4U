@@ -73,6 +73,26 @@ Smoke-run the app without leaving it open:
 .\scripts\b4u.ps1 -Task Run -RunSmokeSeconds 5
 ```
 
+## Diagnostic iteration workflow
+
+When the user reports an interactive/runtime issue that is not immediately diagnosable from code or tests, prefer this flow:
+
+- Add targeted diagnostics around the suspected subsystem before attempting speculative fixes. Log enough state to reconstruct the operation sequence, object ownership, IDs, counts, selected/active items, and exception context.
+- Build after adding diagnostics so the user is never asked to reproduce against unverified code.
+- If the operation can be safely reproduced by the agent, run the app with `.\scripts\b4u.ps1 -Task Run` or a focused smoke run and exercise the scenario.
+- If the operation requires user interaction or local context the agent cannot safely perform, ask the user to reproduce the exact operation in the app once and report back after the crash or bad behavior occurs.
+- After either agent-run or user-run reproduction, inspect development logs under `%USERPROFILE%\.b4u\dev\logs`.
+- Use the logs to identify the failing state transition, then either implement the fix or add narrower diagnostics and repeat the loop.
+- Do not stop after adding diagnostics unless reproduction is impossible without user action. State exactly what operation the user should perform and that the next step is log analysis from `%USERPROFILE%\.b4u\dev\logs`.
+
+PowerShell log inspection examples:
+
+```powershell
+Get-ChildItem "$env:USERPROFILE\.b4u\dev\logs" | Sort-Object LastWriteTime -Descending | Select-Object -First 5
+Get-Content "$env:USERPROFILE\.b4u\dev\logs\<latest-log-file>" -Tail 300
+Select-String -Path "$env:USERPROFILE\.b4u\dev\logs\*.log" -Pattern "Dock|Exception|Error|Failed" | Select-Object -Last 100
+```
+
 All tests, including functional tests, require a live Perforce workspace and explicit user permission:
 
 ```powershell
