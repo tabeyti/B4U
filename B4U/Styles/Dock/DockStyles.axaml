@@ -230,7 +230,7 @@
                                                     FontWeight="SemiBold"
                                                     Text="{Binding ActiveDockable.Title, FallbackValue=TITLE}" />
                                     </StackPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
                                         <Button x:Name="PART_MenuButton"
                                                 Width="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
                                                 Height="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"

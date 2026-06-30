@@ -106,6 +106,8 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     /// <summary>
     /// Gets the command used to load a specific page.
     /// </summary>
+    ICommand? IFlatFileGridViewModel.ToggleContentVisibilityCommand => ToggleContentVisibilityCommand;
+
     /// <summary>
     /// Gets the bound TreeDataGrid source exposed to the shared control.
     /// </summary>
