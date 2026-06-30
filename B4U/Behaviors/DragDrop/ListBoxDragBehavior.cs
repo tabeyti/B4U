@@ -23,7 +23,7 @@ namespace B4U.Behaviors;
 /// Provides TreeDataGrid-like functionality including visual feedback, drop zone indicators,
 /// and robust multi-selection support for dragging items to registered drop targets.
 /// </summary>
-public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
+public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>, IDropTargetVisualBehavior
 {
     public static readonly StyledProperty<string> ControlIdProperty =
         AvaloniaProperty.Register<ListBoxDragSourceBehavior, string>(
@@ -73,6 +73,21 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
         set => SetValue(SizePreviewFromDraggedControlProperty, value);
     }
 
+    public static readonly StyledProperty<string> DropAcceptedTypesProperty =
+        AvaloniaProperty.Register<ListBoxDragSourceBehavior, string>(
+            nameof(DropAcceptedTypes),
+            string.Empty
+        );
+
+    /// <summary>
+    /// Comma-separated list of ViewModel type names this list accepts as a drop target.
+    /// </summary>
+    public string DropAcceptedTypes
+    {
+        get => GetValue(DropAcceptedTypesProperty);
+        set => SetValue(DropAcceptedTypesProperty, value);
+    }
+
     private IDragDropService? _dragDropService;
     private bool _isDragging = false;
     private bool _isDragStarted = false;
@@ -80,7 +95,11 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
     private Point _start;
     private AdornerLayer? _adornerLayer;
     private Border? _dragPreview;
+    private Border? _dropIndicator;
+    private TranslateTransform? _dropIndicatorTransform;
     private Control? _draggedControl;
+    private object? _currentDropDataContext;
+    private bool _isDropZoneVisible;
 
     // Multi-selection and visual feedback support
     private List<object> _selectedItems = new();
@@ -98,6 +117,7 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
         if (AssociatedObject is null) return;
 
         _dragDropService = Locator.Current.GetService<IDragDropService>();
+        RegisterDropTargetIfNeeded();
 
         AssociatedObject.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
         AssociatedObject.AddHandler(InputElement.PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
@@ -111,6 +131,7 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
             AssociatedObject.RemoveHandler(InputElement.PointerPressedEvent, OnPointerPressed);
             AssociatedObject.RemoveHandler(InputElement.PointerMovedEvent, OnPointerMoved);
             AssociatedObject.RemoveHandler(InputElement.PointerReleasedEvent, OnPointerReleased);
+            _dragDropService?.UnregisterDropTarget(AssociatedObject);
         }
         Cleanup();
         base.OnDetaching();
@@ -260,6 +281,84 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
         return (null, null);
     }
 
+    /// <inheritdoc />
+    public void ShowDropZone()
+    {
+        _isDropZoneVisible = true;
+        EnsureDropIndicator();
+    }
+
+    /// <inheritdoc />
+    public void HideDropZone()
+    {
+        _isDropZoneVisible = false;
+        _currentDropDataContext = null;
+        RemoveDropIndicator();
+    }
+
+    /// <inheritdoc />
+    public void HighlightDropZone()
+    {
+        if (_dropIndicator != null)
+        {
+            _dropIndicator.Opacity = 0.72;
+        }
+    }
+
+    /// <inheritdoc />
+    public void UnhighlightDropZone()
+    {
+        if (_dropIndicator != null)
+        {
+            _dropIndicator.Opacity = 0.48;
+            _dropIndicator.IsVisible = false;
+        }
+
+        _currentDropDataContext = null;
+    }
+
+    /// <inheritdoc />
+    public void UpdateDropPosition(Control sourceControl, Point sourcePosition)
+    {
+        if (!_isDropZoneVisible || AssociatedObject == null)
+        {
+            return;
+        }
+
+        EnsureDropIndicator();
+        if (_dropIndicator == null || _adornerLayer == null)
+        {
+            return;
+        }
+
+        ListBoxItem? targetItem = GetDropListBoxItem(sourceControl, sourcePosition);
+        if (targetItem?.DataContext is not ChangelistBrowserEntry)
+        {
+            _currentDropDataContext = null;
+            _dropIndicator.IsVisible = false;
+            return;
+        }
+
+        Point itemTopLeft = targetItem.TranslatePoint(new Point(0, 0), _adornerLayer) ?? new Point();
+        _currentDropDataContext = targetItem.DataContext;
+        _dropIndicator.Width = AssociatedObject.Bounds.Width;
+        _dropIndicator.Height = targetItem.Bounds.Height;
+        _dropIndicator.IsVisible = true;
+
+        if (_dropIndicatorTransform != null)
+        {
+            _dropIndicatorTransform.X = itemTopLeft.X;
+            _dropIndicatorTransform.Y = itemTopLeft.Y;
+        }
+    }
+
+    /// <inheritdoc />
+    public object? ResolveDropDataContext(Control sourceControl, Point sourcePosition)
+    {
+        UpdateDropPosition(sourceControl, sourcePosition);
+        return _currentDropDataContext ?? AssociatedObject?.DataContext;
+    }
+
     private void StartDragOperation()
     {
         if (AssociatedObject == null || _dragDropService == null) return;
@@ -381,6 +480,9 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
             _dragPreview = null;
         }
 
+        RemoveDropIndicator();
+        _isDropZoneVisible = false;
+
         // Hide drop zone indicators via centralized service
         _dragDropService?.UpdateDropZoneVisibility(ControlId, Array.Empty<object>(), false);
 
@@ -495,6 +597,123 @@ public sealed class ListBoxDragSourceBehavior : Behavior<ListBox>
             return visual.FindAncestorOfType<ListBoxItem>();
         }
         return null;
+    }
+
+    private ListBoxItem? GetDropListBoxItem(Control sourceControl, Point sourcePosition)
+    {
+        if (AssociatedObject == null)
+        {
+            return null;
+        }
+
+        Point? listPosition = sourceControl.TranslatePoint(sourcePosition, AssociatedObject);
+        if (listPosition == null || !AssociatedObject.Bounds.Contains(listPosition.Value))
+        {
+            return null;
+        }
+
+        return GetListBoxItemAtPosition(listPosition.Value);
+    }
+
+    private void RegisterDropTargetIfNeeded()
+    {
+        if (AssociatedObject == null || _dragDropService == null || string.IsNullOrWhiteSpace(DropAcceptedTypes))
+        {
+            return;
+        }
+
+        Type[] acceptedTypes = ParseAcceptedTypes(DropAcceptedTypes);
+        if (acceptedTypes.Length > 0)
+        {
+            _dragDropService.RegisterDropTarget(AssociatedObject, ControlId, acceptedTypes);
+        }
+    }
+
+    private void EnsureDropIndicator()
+    {
+        if (AssociatedObject == null)
+        {
+            return;
+        }
+
+        _adornerLayer ??= AdornerLayer.GetAdornerLayer(AssociatedObject);
+        if (_adornerLayer == null || _dropIndicator != null)
+        {
+            return;
+        }
+
+        var brushes = ResolveDropIndicatorBrushes();
+        _dropIndicatorTransform = new TranslateTransform();
+        _dropIndicator = new Border
+        {
+            IsVisible = false,
+            IsHitTestVisible = false,
+            Background = brushes.Background,
+            BorderBrush = brushes.Border,
+            BorderThickness = new Thickness(0, 0, 0, 2),
+            Opacity = 0.48,
+            RenderTransform = _dropIndicatorTransform,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+
+        _adornerLayer.Children.Add(_dropIndicator);
+    }
+
+    private void RemoveDropIndicator()
+    {
+        if (_dropIndicator != null)
+        {
+            _adornerLayer?.Children.Remove(_dropIndicator);
+            _dropIndicator = null;
+            _dropIndicatorTransform = null;
+        }
+    }
+
+    private static Type[] ParseAcceptedTypes(string acceptedTypes)
+    {
+        var typeNames = acceptedTypes.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(t => t.Trim())
+            .Where(t => !string.IsNullOrEmpty(t));
+
+        var types = new List<Type>();
+        foreach (var typeName in typeNames)
+        {
+            string[] candidateTypes =
+            [
+                $"B4U.ViewModels.Tools.Pending.{typeName}",
+                $"B4U.ViewModels.{typeName}",
+                typeName
+            ];
+
+            foreach (string candidate in candidateTypes)
+            {
+                Type? type = Type.GetType(candidate);
+                if (type != null)
+                {
+                    types.Add(type);
+                    break;
+                }
+            }
+        }
+
+        return types.ToArray();
+    }
+
+    private (IBrush Background, IBrush Border) ResolveDropIndicatorBrushes()
+    {
+        var theme = ThemeResourceResolver.ResolveThemeVariant(AssociatedObject);
+        var background = ThemeResourceResolver.ResolveBrushWithOpacity(
+            "AppBrush.Interaction.Secondary.PointerOver",
+            0.18,
+            new SolidColorBrush(Color.FromRgb(0x4A, 0x90, 0xE2), 0.18),
+            theme);
+        var border = ThemeResourceResolver.ResolveBrush(
+            "AppBrush.Accent.Primary",
+            FallbackPreviewBorder,
+            theme);
+
+        return (background, border);
     }
 
     private (IBrush Background, IBrush Border, IBrush Foreground) ResolvePreviewBrushes()

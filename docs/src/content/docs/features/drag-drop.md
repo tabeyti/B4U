@@ -4,7 +4,7 @@
 
 ## Overview
 
-B4Uprovides drag-drop functionality for moving files between changelists and assigning changelists to groups. The system uses a centralized adorner management approach for consistent visual feedback.
+B4U provides drag-drop functionality for moving files between changelists and assigning changelists to groups. The system uses centralized target registration with per-control visual behaviors for consistent feedback.
 
 ---
 
@@ -16,24 +16,10 @@ B4Uprovides drag-drop functionality for moving files between changelists and ass
 |-----------|---------|
 | `IDragDropService` | Central coordination interface |
 | `DragDropService` | Implementation with drop zone management |
-| `DropTargetBehavior` | Attached behavior for drop targets |
-| `ListBoxDragSourceBehavior` | Drag source for ListBox items |
-| `SimpleTreeDataGridDragBehavior` | Drag source for TreeDataGrid rows |
-
-### Service Interface
-
-```csharp
-public interface IDragDropService
-{
-    void RegisterDropTarget(string id, DropTargetBehavior behavior);
-    void UnregisterDropTarget(string id);
-    void UpdateDropZoneVisibility(string sourceId, object[] draggedItems, bool showDropZones);
-    void HighlightDropTarget(string targetId, bool highlight);
-    Task<bool> ExecuteDropAsync(string targetId, object[] items, string sourceId);
-}
-```
-
----
+| `IDropTargetVisualBehavior` | Visual feedback contract for registered targets |
+| `DropTargetBehavior` | Attached behavior for ordinary drop targets |
+| `ListBoxDragSourceBehavior` | Drag source and optional list-level drop target for ListBox items |
+| `TreeDataGridDragBehavior` | Drag source for TreeDataGrid rows |
 
 ## Supported Operations
 
@@ -75,10 +61,16 @@ public interface IDragDropService
 The system uses centralized drop zone control to prevent conflicts:
 
 1. **Drag starts**: `DragDropService.UpdateDropZoneVisibility(sourceId, items, true)`
-2. **Service notifies**: All registered `DropTargetBehavior` instances
+2. **Service notifies**: Registered target visual behaviors
 3. **Valid targets**: Show drop zone adorner
 4. **Hover detection**: `HighlightDropTarget(targetId, true)` enhances visual
 5. **Drag ends**: `UpdateDropZoneVisibility(sourceId, items, false)` cleans up
+
+### Pending Changelist List
+
+The Pending changelist browser registers the `ListBox` as a single drop target for file rows instead of attaching a `DropTargetBehavior` to every changelist row. During a drag from opened or shelved file grids, `TreeDataGridDragBehavior` asks the list target to resolve the row under the pointer, and that row's `ChangelistBrowserEntry` becomes the operation target.
+
+This keeps file-to-changelist drops row-specific while avoiding per-pointer scans across every materialized changelist row and avoiding large adorner churn at drag start.
 
 ---
 

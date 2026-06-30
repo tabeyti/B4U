@@ -19,7 +19,7 @@ namespace B4U.Behaviors;
 /// Can be attached to any control type (ListBox, Panel, Canvas, Button, etc.) to participate in
 /// the centralized drag/drop system via IDragDropService.
 /// </summary>
-public class DropTargetBehavior : Behavior<Control>
+public class DropTargetBehavior : Behavior<Control>, IDropTargetVisualBehavior
 {
     #region Dependency Properties
 
@@ -250,6 +250,17 @@ public class DropTargetBehavior : Behavior<Control>
     public void UnhighlightDropZone()
     {
         ApplyDropZoneStyle(isHighlighted: false);
+    }
+
+    /// <inheritdoc />
+    public void UpdateDropPosition(Control sourceControl, Point sourcePosition)
+    {
+    }
+
+    /// <inheritdoc />
+    public object? ResolveDropDataContext(Control sourceControl, Point sourcePosition)
+    {
+        return AssociatedObject?.DataContext;
     }
 
     private void HideDropZoneIndicator()

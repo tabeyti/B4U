@@ -262,7 +262,7 @@ public sealed class TreeDataGridDragBehavior : Behavior<TreeDataGrid>
                     SourceControl = AssociatedObject,
                     TargetControl = dropTarget.targetControl ?? AssociatedObject,
                     SourceDataContext = AssociatedObject.DataContext,
-                    TargetDataContext = dropTarget.targetControl?.DataContext,
+                    TargetDataContext = ResolveTargetDataContext(dropTarget.targetControl, releasePosition),
                     OperationType = DragDropOperationType.Move
                 };
 
@@ -415,6 +415,11 @@ public sealed class TreeDataGridDragBehavior : Behavior<TreeDataGrid>
             
             _currentHighlightedTarget = targetId != ControlId ? targetId : null;
         }
+
+        if (dropTarget.targetControl != null && dropTarget.targetId != ControlId)
+        {
+            UpdateTargetDropPosition(dropTarget.targetControl, currentPosition);
+        }
     }
 
 
@@ -529,6 +534,34 @@ public sealed class TreeDataGridDragBehavior : Behavior<TreeDataGrid>
             current = current.GetVisualParent();
         }
         return false;
+    }
+
+    private object? ResolveTargetDataContext(Control? targetControl, Point sourcePosition)
+    {
+        if (targetControl == null || AssociatedObject == null)
+        {
+            return targetControl?.DataContext;
+        }
+
+        IDropTargetVisualBehavior? behavior = GetDropTargetVisualBehavior(targetControl);
+        return behavior?.ResolveDropDataContext(AssociatedObject, sourcePosition)
+            ?? targetControl.DataContext;
+    }
+
+    private void UpdateTargetDropPosition(Control targetControl, Point sourcePosition)
+    {
+        if (AssociatedObject == null)
+        {
+            return;
+        }
+
+        GetDropTargetVisualBehavior(targetControl)?.UpdateDropPosition(AssociatedObject, sourcePosition);
+    }
+
+    private static IDropTargetVisualBehavior? GetDropTargetVisualBehavior(Control targetControl)
+    {
+        var behaviors = Interaction.GetBehaviors(targetControl);
+        return behaviors?.OfType<IDropTargetVisualBehavior>().FirstOrDefault();
     }
 
     /// <summary>

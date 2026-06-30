@@ -233,6 +233,7 @@
                 <Interaction.Behaviors>
                     <behav:ListBoxSmoothScrollBehavior />
                     <behav:ListBoxDragSourceBehavior ControlId="UnifiedPendingList"
+                                                     DropAcceptedTypes="PendingFileViewModel"
                                                      SizePreviewFromDraggedControl="False"
                                                      PreviewWidth="180"
                                                      PreviewHeight="30" />
@@ -255,11 +256,11 @@
                     <Style Selector="TextBox.PendingChangeRow.Default">
                         <Setter Property="Foreground" Value="{DynamicResource AppBrush.Interaction.Secondary}" />
                     </Style>
-                    <Style Selector="ListBoxItem:selected">
+                    <Style Selector="Border#ChangeSelectedIndicator">
                         <Setter Property="Background" Value="Transparent" />
-                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}"/>
-                        <Setter Property="BorderThickness" Value="1"/>
-                        <Setter Property="CornerRadius" Value="0" />
+                    </Style>
+                    <Style Selector="ListBoxItem:selected Border#ChangeSelectedIndicator">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Primary}" />
                     </Style>
                     <Style Selector="ListBoxItem:selected /template/ Border#HoverOverlay">
                         <Setter Property="Background" Value="Transparent" />
@@ -407,17 +408,16 @@
                                 CornerRadius="3"
                                 Margin="{Binding IsGrouped, Converter={x:Static conv:BoolToMarginConverter.Instance}}"
                                 HorizontalAlignment="Stretch"
-                                Padding="6 2 6 2">
+                                Padding="0 2 6 2">
                             <Interaction.Behaviors>
                                 <behav:PendingChangelistContextMenuBehavior/>
-                                <behav:DropTargetBehavior AcceptedTypes="PendingFileViewModel"
-                                                            ShowDropZoneIndicator="{Binding $parent[UserControl].((vmp:PendingViewModel)DataContext).ShowChangelistPane}"
-                                                            DropZoneBackground="{DynamicResource AppBrush.Interaction.Secondary.PointerOver}"
-                                                            DropZoneBorderBrush="{DynamicResource AppBrush.Interaction.Secondary}"
-                                                            DropZoneOpacity="0.45" />
                             </Interaction.Behaviors>
-                            <Grid ColumnDefinitions="75,*,Auto" HorizontalAlignment="Stretch">
-                                <StackPanel Grid.Column="0"
+                            <Grid ColumnDefinitions="15,75,*,Auto" HorizontalAlignment="Stretch">
+                                <Border Grid.Column="0" 
+                                        CornerRadius="3 0 0 3"
+                                        Margin="0 0 3 0"
+                                        x:Name="ChangeSelectedIndicator"/>
+                                <StackPanel Grid.Column="1"
                                             Orientation="Horizontal"
                                             Spacing="6"
                                             VerticalAlignment="Center"
@@ -431,7 +431,7 @@
                                                 VerticalAlignment="Center"
                                                 FontWeight="{DynamicResource AppVar.FontWeight.Bold}" />
                                 </StackPanel>
-                                <TextBlock Grid.Column="1"
+                                <TextBlock Grid.Column="2"
                                             Text="{Binding Changelist.Header}"
                                             FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                             TextWrapping="Wrap"
@@ -441,7 +441,7 @@
                                 <StackPanel Orientation="Horizontal"
                                             HorizontalAlignment="Right"
                                             Spacing="4"
-                                            Grid.Column="2">
+                                            Grid.Column="3">
                                     <!-- Code Review Status Indicator -->
                                     <Border Background="Transparent"
                                             ToolTip.Tip="Swarm review status"

@@ -295,17 +295,26 @@ public class DragDropService : IDragDropService
             var targetId = kvp.Key;
             var targetControl = kvp.Value.Control;
 
-            if (targetId != sourceId && IsValidDropTarget(sourceId, targetId, draggedItems))
+            if (targetId == sourceId)
             {
-                // Find the DropTargetBehavior on this control
-                var dropBehavior = GetDropTargetBehavior(targetControl);
-                if (dropBehavior is not null)
-                {
-                    if (showDropZones)
-                        dropBehavior.ShowDropZone();
-                    else
-                        dropBehavior.HideDropZone();
-                }
+                continue;
+            }
+
+            bool shouldUpdate = showDropZones
+                ? IsValidDropTarget(sourceId, targetId, draggedItems)
+                : true;
+            if (!shouldUpdate)
+            {
+                continue;
+            }
+
+            var dropBehavior = GetDropTargetVisualBehavior(targetControl);
+            if (dropBehavior is not null)
+            {
+                if (showDropZones)
+                    dropBehavior.ShowDropZone();
+                else
+                    dropBehavior.HideDropZone();
             }
         }
     }
@@ -314,7 +323,7 @@ public class DragDropService : IDragDropService
     {
         if (_dropTargets.TryGetValue(targetId, out var targetInfo))
         {
-            var dropBehavior = GetDropTargetBehavior(targetInfo.Control);
+            var dropBehavior = GetDropTargetVisualBehavior(targetInfo.Control);
             if (dropBehavior != null)
             {
                 if (highlight)
@@ -325,10 +334,10 @@ public class DragDropService : IDragDropService
         }
     }
 
-    private DropTargetBehavior? GetDropTargetBehavior(Control control)
+    private IDropTargetVisualBehavior? GetDropTargetVisualBehavior(Control control)
     {
-        // Find the DropTargetBehavior attached to this control
+        // Find the visual drop target behavior attached to this control.
         var behaviors = Interaction.GetBehaviors(control);
-        return behaviors?.OfType<DropTargetBehavior>().FirstOrDefault();
+        return behaviors?.OfType<IDropTargetVisualBehavior>().FirstOrDefault();
     }
 }
