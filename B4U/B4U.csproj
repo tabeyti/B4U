@@ -22,7 +22,6 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
-    <PackageReference Include="Avalonia.Controls.WebView" Version="12.0.1" />
     <PackageReference Include="Avalonia.Desktop" Version="12.0.3" />
     <PackageReference Include="Avalonia" Version="12.0.3" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.3" />
@@ -92,9 +91,6 @@
   <ItemGroup>
     <Compile Update="Views\Dialogs\ChangeGroupDialogView.axaml.cs">
       <DependentUpon>ChangeGroupDialogView.axaml</DependentUpon>
-    </Compile>
-    <Compile Update="Views\Dialogs\DocumentationWebViewDialogView.axaml.cs">
-      <DependentUpon>DocumentationWebViewDialogView.axaml</DependentUpon>
     </Compile>
     <Compile Update="Views\Dialogs\PasswordDialogView.axaml.cs">
       <DependentUpon>PasswordDialogView.axaml</DependentUpon>

@@ -46,14 +46,14 @@ It is designed as a faster, more connected daily workflow than P4V, with dockabl
 - Command Log
 - Code Review
 
-See the full tool docs at [docfx/articles/tools/README.md](docfx/articles/tools/README.md).
+See the full tool docs at [docs/src/content/docs/tools/README.md](docs/src/content/docs/tools/README.md).
 
 ## Documentation
 
-- [Documentation Home](docfx/index.md)
-- [Tools Guide](docfx/articles/tools/README.md)
-- [Features Guide](docfx/articles/features/README.md)
-- [Quick Start](docfx/articles/quick-start.md)
+- [Documentation Home](https://tabeyti.github.io/B4U/docs/)
+- [Tools Guide](docs/src/content/docs/tools/README.md)
+- [Features Guide](docs/src/content/docs/features/README.md)
+- [Quick Start](docs/src/content/docs/quick-start.md)
 
 ## Installation
 
