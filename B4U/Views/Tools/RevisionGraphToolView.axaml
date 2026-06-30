@@ -56,34 +56,18 @@
                                    Increment="50"
                                    Value="{Binding MaxRevisions}" />
                     <u:ToolBarSeparator />
-                    <Button Theme="{StaticResource BorderlessButton}"
-                            Classes="Small"
-                            ToolTip.Tip="Refresh"
-                            Command="{Binding RefreshCommand}">
-                        <i:Icon Value="{DynamicResource AppIcon.Refresh}"
-                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                    </Button>
-                    <Button Theme="{StaticResource BorderlessButton}"
-                            Classes="Small"
-                            Click="OnBringSelectedIntoViewClick"
-                            ToolTip.Tip="Bring selected revision into view">
-                        <i:Icon Value="{DynamicResource AppIcon.Graph.Focus}"
-                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                    </Button>
-                    <Button Theme="{StaticResource BorderlessButton}"
-                            Classes="Small"
-                            Click="OnZoomInClick"
-                            ToolTip.Tip="Zoom in">
-                        <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
-                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                    </Button>
-                    <Button Theme="{StaticResource BorderlessButton}"
-                            Classes="Small"
-                            Click="OnZoomOutClick"
-                            ToolTip.Tip="Zoom out">
-                        <i:Icon Value="{DynamicResource AppIcon.Action.Remove}"
-                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                    </Button>
+                    <ctrls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
+                                      ToolTip.Tip="Refresh"
+                                      Command="{Binding RefreshCommand}"/>
+                    <ctrls:IconButton Icon="{DynamicResource AppIcon.Graph.Focus}"
+                                      Click="OnBringSelectedIntoViewClick"
+                                      ToolTip.Tip="Bring selected revision into view"/>
+                    <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Add}"
+                                      Click="OnZoomInClick"
+                                      ToolTip.Tip="Zoom in"/>
+                    <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Remove}"
+                                      Click="OnZoomOutClick"
+                                      ToolTip.Tip="Zoom out"/>
                     <u:ToolBarSeparator />
                     <StackPanel Orientation="Horizontal">
                         <ToggleButton Classes="Small"

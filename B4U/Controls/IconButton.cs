@@ -19,6 +19,8 @@ public class IconButton : Button
 
     public IconButton()
     {
+        Classes.Add("Small");
+
         _iconElement = new Icon();
         _iconElement[!Optris.Icons.Avalonia.Icon.ValueProperty] = this[!IconProperty];
         _iconElement[!Optris.Icons.Avalonia.Icon.FontSizeProperty] = this[!IconSizeProperty];

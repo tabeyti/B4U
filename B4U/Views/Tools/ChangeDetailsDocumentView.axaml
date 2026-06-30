@@ -95,13 +95,10 @@
                                    Content="{Binding Status}"
                                    VerticalAlignment="Center"
                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
-                            <Button ToolTip.Tip="Show Change In Swarm"
-                                    Classes="Small"
-                                    Theme="{DynamicResource BorderlessButton}"
-                                    Command="{Binding ShowSwarmChangeCommand}"
-                                    VerticalAlignment="Center">
-                                <i:Icon Value="{DynamicResource AppIcon.Action.Open}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
-                            </Button>
+                            <controls:IconButton ToolTip.Tip="Show Change In Swarm"
+                                                 Icon="{DynamicResource AppIcon.Action.Open}"
+                                                 Command="{Binding ShowSwarmChangeCommand}"
+                                                 VerticalAlignment="Center"/>
                         </StackPanel>
 
                         <TextBlock Grid.Row="1" Grid.Column="0"

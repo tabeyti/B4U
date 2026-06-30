@@ -134,10 +134,7 @@
                              HorizontalAlignment="Stretch"
                              VerticalAlignment="Center"
                              PlaceholderText="Filter by user, name, email or type"/>
-                    <ctrls:IconButton Classes="Small"
-                                      Theme="{DynamicResource BorderlessButton}"
-                                      IconSize="{DynamicResource AppVar.FontSize.H6}"
-                                      Icon="{DynamicResource AppIcon.Refresh}"
+                    <ctrls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
                                       Command="{Binding RefreshCommand}"/>
                 </u:ToolBar>
                 <TextBlock Text="{Binding ResultTotals}"

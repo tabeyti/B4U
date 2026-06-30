@@ -6,6 +6,7 @@
              xmlns:view="using:B4U.Views"
              xmlns:behav="using:B4U.Behaviors"
              xmlns:common="using:B4U.Common"
+             xmlns:controls="using:B4U.Controls"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:conv="using:B4U.Converters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -55,13 +56,9 @@
 											ItemsSource="{Binding UserSuggestions}"
 											MinimumPrefixLength="0"
 											IsTextCompletionEnabled="True"/>
-                        <Button Classes="Small"
-                                Theme="{DynamicResource BorderlessButton}"
-                                Command="{Binding RefreshCommand}"
-                                ToolTip.Tip="Refresh History">
-                            <i:Icon Value="{DynamicResource AppIcon.Refresh}"
-                                    FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                        </Button>
+                        <controls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
+                                             Command="{Binding RefreshCommand}"
+                                             ToolTip.Tip="Refresh History"/>
 					</StackPanel>
 					<TextBlock Text="{Binding ResultTotals}" FontSize="{DynamicResource AppVar.FontSize.Small}" Margin="2"/>
 				</StackPanel>

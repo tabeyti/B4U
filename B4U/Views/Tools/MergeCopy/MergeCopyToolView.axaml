@@ -7,6 +7,7 @@
              xmlns:behav="using:B4U.Behaviors"
              xmlns:common="using:B4U.Common"
              xmlns:conv="using:B4U.Converters"
+             xmlns:ctl="using:B4U.Controls"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:mc2="using:B4U.ViewModels.Tools.MergeCopy"
@@ -44,22 +45,14 @@
                                   IsChecked="{Binding ShowMyBranchesOnly}"
                                   VerticalAlignment="Center"
                                   Margin="8,0,0,0"/>
-                        <Button Classes="Small"
-                                Margin="8,0,0,0"
-                                Theme="{DynamicResource BorderlessButton}"
-                                ToolTip.Tip="Refresh"
-                                Command="{Binding RefreshCommand}">
-                            <i:Icon Value="{DynamicResource AppIcon.Refresh}"
-                                    FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                        </Button>
-                        <Button Classes="Small" 
-                                Margin="8,0,0,0"
-                                Theme="{DynamicResource BorderlessButton}"
-                                ToolTip.Tip="New Branch Spec"
-                                Command="{Binding NewBranchCommand}">
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Add}"
-                                    FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                        </Button>
+                        <ctl:IconButton Margin="8,0,0,0"
+                                        Icon="{DynamicResource AppIcon.Refresh}"
+                                        ToolTip.Tip="Refresh"
+                                        Command="{Binding RefreshCommand}"/>
+                        <ctl:IconButton Margin="8,0,0,0"
+                                        Icon="{DynamicResource AppIcon.Action.Add}"
+                                        ToolTip.Tip="New Branch Spec"
+                                        Command="{Binding NewBranchCommand}"/>
 
                
                     </u:ToolBar>
@@ -128,9 +121,9 @@
                       RowDefinitions="Auto,*">
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4" Spacing="4"
                                 Background="{DynamicResource AppBrush.Surface.Raised}">
-                        <Button Content="← Back to Spec"
-                                Command="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).CloseBranchDiffCommand}"
-                                Classes="Small"/>
+                        <ctl:IconButton Icon="{DynamicResource AppIcon.Action.GoBack}"
+                                        ToolTip.Tip="Back to spec"
+                                        Command="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).CloseBranchDiffCommand}"/>
                     </StackPanel>
                     <mcv:BranchDiffDocumentView Grid.Row="1"
                                                 DataContext="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).BranchDiffPanel}"/>

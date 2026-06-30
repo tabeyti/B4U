@@ -1,0 +1,7 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:controls="using:B4U.Controls">
+    <Style Selector="controls|IconButton">
+        <Setter Property="Theme" Value="{DynamicResource BorderlessButton}" />
+        <Setter Property="IconSize" Value="{DynamicResource AppVar.FontSize.H6}" />
+    </Style>
+</Styles>

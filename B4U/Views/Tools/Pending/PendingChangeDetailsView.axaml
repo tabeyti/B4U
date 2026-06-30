@@ -96,28 +96,18 @@
                                     <SelectableTextBlock Text="{Binding SelectedChange.Change, FallbackValue=''}" Classes="Blue"/>
                                 </Label.Content>
                             </Label>
-                            <Button ToolTip.Tip="Open Swarm review"
-                                    Classes="Small"
-									Padding="0"
-                                    Command="{Binding OpenSwarmReviewCommand}"
-                                    Theme="{DynamicResource BorderlessButton}"
-                                    IsVisible="{Binding SelectedChange.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}, ConverterParameter=isVisible}">
-                                <i:Icon Value="{Binding SelectedChange.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}}"
-                                        Foreground="{Binding SelectedChange.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateForegroundConverter.Instance}}"
-                                        FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                            </Button>
-                            <Button ToolTip.Tip="Open Change in Swarm (view shelved files)"
-                                    Classes="Small"
-									Padding="0"
-                                    Command="{Binding OpenSwarmChangeCommand}"
-                                    Theme="{DynamicResource BorderlessButton}"
-                                    IsVisible="{Binding SelectedChange.HasShelved}">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <i:Icon Value="{DynamicResource AppIcon.Status.Shelved}"
-                                            FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                            Foreground="{DynamicResource AppBrush.Status.Shelved}" />
-                                </StackPanel>
-                            </Button>
+                            <ctl:IconButton ToolTip.Tip="Open Swarm review"
+                                            Padding="0"
+                                            Icon="{Binding SelectedChange.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}}"
+                                            Foreground="{Binding SelectedChange.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateForegroundConverter.Instance}}"
+                                            Command="{Binding OpenSwarmReviewCommand}"
+                                            IsVisible="{Binding SelectedChange.SwarmReviewState, Converter={x:Static conv:SwarmReviewStateIconConverter.Instance}, ConverterParameter=isVisible}"/>
+                            <ctl:IconButton ToolTip.Tip="Open Change in Swarm (view shelved files)"
+                                            Padding="0"
+                                            Icon="{DynamicResource AppIcon.Status.Shelved}"
+                                            Foreground="{DynamicResource AppBrush.Status.Shelved}"
+                                            Command="{Binding OpenSwarmChangeCommand}"
+                                            IsVisible="{Binding SelectedChange.HasShelved}"/>
                         </StackPanel>
                         <!-- Created By -->
                         <TextBlock Grid.Row="1"

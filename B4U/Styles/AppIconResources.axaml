@@ -62,6 +62,7 @@
     <x:String x:Key="AppIcon.Status.IdleOutline">mdi-circle-outline</x:String>
     <x:String x:Key="AppIcon.Status.Help">mdi-help-rhombus-outline</x:String>
     <x:String x:Key="AppIcon.Action.Open">mdi-open-in-new</x:String>
+    <x:String x:Key="AppIcon.Action.GoBack">mdi-keyboard-backspace</x:String>
     <x:String x:Key="AppIcon.Action.ShowInNavigator">mdi-file-tree</x:String>
     <x:String x:Key="AppIcon.Action.ShowInHistory">mdi-history</x:String>
     <x:String x:Key="AppIcon.Action.Diff">mdi-file-compare</x:String>

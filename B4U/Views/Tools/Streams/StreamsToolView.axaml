@@ -58,10 +58,7 @@
                                    Value="{Binding MaxResults}"
                                    ToolTip.Tip="Max results"/>
                     <ctrls:IconButton Grid.Column="8"
-                                      Classes="Small"
-                                      Theme="{DynamicResource BorderlessButton}"
                                       Icon="{DynamicResource AppIcon.Refresh}"
-                                      IconSize="{DynamicResource AppVar.FontSize.H6}"
                                       Command="{Binding RefreshCommand}"
                                       ToolTip.Tip="Refresh Streams"/>
                     <u:SelectionList Grid.Column="9"
@@ -89,10 +86,7 @@
                         </u:SelectionList.ItemTemplate>
                     </u:SelectionList>
                     <ctrls:IconButton Grid.Column="10"
-                                      Classes="Small"
-                                      Theme="{DynamicResource BorderlessButton}"
                                       Icon="{DynamicResource AppIcon.Action.Edit}"
-                                      IconSize="{DynamicResource AppVar.FontSize.H6}"
                                       Command="{Binding EditStreamSpecCommand}"
                                       CommandParameter="{Binding SelectedStream}"
                                       ToolTip.Tip="Edit Stream Spec"/>
@@ -154,28 +148,16 @@
                             BorderThickness="1">
                         <StackPanel Orientation="Horizontal"
                                     Spacing="{DynamicResource AppVar.Spacing.Tight}">
-                            <ctrls:IconButton Classes="Small"
-                                              Theme="{DynamicResource BorderlessButton}"
-                                              Icon="{DynamicResource AppIcon.Graph.Fit}"
-                                              IconSize="{DynamicResource AppVar.FontSize.H6}"
+                            <ctrls:IconButton Icon="{DynamicResource AppIcon.Graph.Fit}"
                                               Click="OnFitGraphToScreenClick"
                                               ToolTip.Tip="Fit graph" />
-                            <ctrls:IconButton Classes="Small"
-                                              Theme="{DynamicResource BorderlessButton}"
-                                              Icon="{DynamicResource AppIcon.Graph.Focus}"
-                                              IconSize="{DynamicResource AppVar.FontSize.H6}"
+                            <ctrls:IconButton Icon="{DynamicResource AppIcon.Graph.Focus}"
                                               Click="OnBringSelectedGraphNodeIntoViewClick"
                                               ToolTip.Tip="Focus selected stream" />
-                            <ctrls:IconButton Classes="Small"
-                                              Theme="{DynamicResource BorderlessButton}"
-                                              Icon="{DynamicResource AppIcon.Action.Add}"
-                                              IconSize="{DynamicResource AppVar.FontSize.H6}"
+                            <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Add}"
                                               Click="OnZoomInClick"
                                               ToolTip.Tip="Zoom in" />
-                            <ctrls:IconButton Classes="Small"
-                                              Theme="{DynamicResource BorderlessButton}"
-                                              Icon="{DynamicResource AppIcon.Action.Remove}"
-                                              IconSize="{DynamicResource AppVar.FontSize.H6}"
+                            <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Remove}"
                                               Click="OnZoomOutClick"
                                               ToolTip.Tip="Zoom out" />
                             <TextBlock Text="Width"

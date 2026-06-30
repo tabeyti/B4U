@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:u="https://irihi.tech/ursa"
-             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             xmlns:ctl="using:B4U.Controls"
              xmlns:controls="using:B4U.Controls.CodeEditor"
              mc:Ignorable="d"
              d:DesignWidth="900"
@@ -25,39 +25,29 @@
                             Value="{Binding EditorFontSize, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}, Mode=TwoWay}"
                             PlaceholderText="Font Size"/>
         <u:ToolBarSeparator />
-        <Button Classes="Small Ghost"
-                ToolTip.Tip="Open this document as a new tab"
-                Theme="{DynamicResource BorderlessButton}"
-                Command="{Binding OpenSnapshotCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
-                IsEnabled="{Binding CanOpenSnapshot, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}">
-            <i:Icon Value="{DynamicResource AppIcon.Action.OpenInNewTab}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
-        </Button>
+        <ctl:IconButton Classes="Ghost"
+                        Icon="{DynamicResource AppIcon.Action.OpenInNewTab}"
+                        ToolTip.Tip="Open this document as a new tab"
+                        Command="{Binding OpenSnapshotCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
+                        IsEnabled="{Binding CanOpenSnapshot, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"/>
         <u:ToolBarSeparator />
-        <Button Classes="Small Ghost"
-                Theme="{DynamicResource BorderlessButton}"
-                ToolTip.Tip="Go to previous logical item"
-                Command="{Binding PreviousCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}">
-            <i:Icon Value="{DynamicResource AppIcon.ChevronUp}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
-        </Button>
-        <Button Classes="Small Ghost"
-                Theme="{DynamicResource BorderlessButton}"
-                ToolTip.Tip="Go to next logical item"
-                Command="{Binding NextCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}">
-            <i:Icon Value="{DynamicResource AppIcon.ChevronDown}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
-        </Button>
+        <ctl:IconButton Classes="Ghost"
+                        Icon="{DynamicResource AppIcon.ChevronUp}"
+                        ToolTip.Tip="Go to previous logical item"
+                        Command="{Binding PreviousCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"/>
+        <ctl:IconButton Classes="Ghost"
+                        Icon="{DynamicResource AppIcon.ChevronDown}"
+                        ToolTip.Tip="Go to next logical item"
+                        Command="{Binding NextCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"/>
         <u:ToolBarSeparator />
-        <Button Classes="Small Ghost"
-                Theme="{DynamicResource BorderlessButton}"
-                ToolTip.Tip="Copy current text to clipboard"
-                Command="{Binding CopyCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}">
-            <i:Icon Value="{DynamicResource AppIcon.Action.Copy}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
-        </Button>
-        <Button Classes="Small Ghost"
-                Theme="{DynamicResource BorderlessButton}"
-                ToolTip.Tip="Refresh document"
-                Command="{Binding RefreshCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}">
-            <i:Icon Value="{DynamicResource AppIcon.Refresh}" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
-        </Button>
+        <ctl:IconButton Classes="Ghost"
+                        Icon="{DynamicResource AppIcon.Action.Copy}"
+                        ToolTip.Tip="Copy current text to clipboard"
+                        Command="{Binding CopyCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"/>
+        <ctl:IconButton Classes="Ghost"
+                        Icon="{DynamicResource AppIcon.Refresh}"
+                        ToolTip.Tip="Refresh document"
+                        Command="{Binding RefreshCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"/>
         <u:ToolBarSeparator />
         <TextBlock Text="{Binding StatusPrefix, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
                    Margin="6,0,4,0"

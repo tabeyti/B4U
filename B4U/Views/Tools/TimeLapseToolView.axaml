@@ -91,41 +91,21 @@
                                    Increment="1"
                                    Value="{Binding FontSize}" />
                     <u:ToolBarSeparator />
-                    <Button Theme="{StaticResource BorderlessButton}"
-                            Classes="Small"
-                            Command="{Binding RefreshCommand}"
-                            ToolTip.Tip="Refresh">
-                        <i:Icon Value="{DynamicResource AppIcon.Refresh}"
-                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                    </Button>
-                    <Button Theme="{StaticResource BorderlessButton}"
-                            Classes="Small"
-                            Command="{Binding OpenChangelistCommand}"
-                            ToolTip.Tip="Open changelist">
-                        <i:Icon Value="{DynamicResource AppIcon.Entity.Commit}"
-                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                    </Button>
-                    <Button Theme="{StaticResource BorderlessButton}"
-                            Classes="Small"
-                            Command="{Binding DiffPreviousCommand}"
-                            ToolTip.Tip="Diff previous revision">
-                        <i:Icon Value="{DynamicResource AppIcon.Action.Diff}"
-                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                    </Button>
-                    <Button Theme="{StaticResource BorderlessButton}"
-                            Classes="Small"
-                            Command="{Binding BlameRevisionCommand}"
-                            ToolTip.Tip="Open blame for selected revision">
-                        <i:Icon Value="{DynamicResource AppIcon.Tool.Blame}"
-                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                    </Button>
-                    <Button Theme="{StaticResource BorderlessButton}"
-                            Classes="Small"
-                            Command="{Binding CopyRevisionSpecCommand}"
-                            ToolTip.Tip="Copy revision spec">
-                        <i:Icon Value="{DynamicResource AppIcon.Action.Copy}"
-                                FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                    </Button>
+                    <controls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
+                                         Command="{Binding RefreshCommand}"
+                                         ToolTip.Tip="Refresh"/>
+                    <controls:IconButton Icon="{DynamicResource AppIcon.Entity.Commit}"
+                                         Command="{Binding OpenChangelistCommand}"
+                                         ToolTip.Tip="Open changelist"/>
+                    <controls:IconButton Icon="{DynamicResource AppIcon.Action.Diff}"
+                                         Command="{Binding DiffPreviousCommand}"
+                                         ToolTip.Tip="Diff previous revision"/>
+                    <controls:IconButton Icon="{DynamicResource AppIcon.Tool.Blame}"
+                                         Command="{Binding BlameRevisionCommand}"
+                                         ToolTip.Tip="Open blame for selected revision"/>
+                    <controls:IconButton Icon="{DynamicResource AppIcon.Action.Copy}"
+                                         Command="{Binding CopyRevisionSpecCommand}"
+                                         ToolTip.Tip="Copy revision spec"/>
                 </WrapPanel>
             </Grid>
         </Border>

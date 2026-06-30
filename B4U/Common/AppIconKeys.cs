@@ -47,6 +47,7 @@ public static class AppIconKeys
     public const string StatusNeedsResolve = "AppIcon.Status.NeedsResolve";
     public const string StatusShelved = "AppIcon.Status.Shelved";
     public const string ActionOpen = "AppIcon.Action.Open";
+    public const string ActionGoBack = "AppIcon.Action.GoBack";
     public const string ActionShowInNavigator = "AppIcon.Action.ShowInNavigator";
     public const string ActionShowInHistory = "AppIcon.Action.ShowInHistory";
     public const string ActionDiff = "AppIcon.Action.Diff";
