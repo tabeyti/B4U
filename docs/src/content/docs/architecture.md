@@ -175,7 +175,7 @@ See [Testing For Reviewers](testing-for-reviewers.md) for the safe reviewer path
 The architecture is deliberately layered, but some high-velocity areas still need decomposition:
 
 - Some large tool ViewModels should continue moving orchestration into focused services.
-- `DialogService` is a useful candidate for splitting into smaller dialog or settings coordinators.
+- Dialog handling has already been split into a small Ursa host, a stable facade, and focused coordinators under `B4U/Services/Dialogs`. The remaining dialog cleanup is narrower: split the broad Perforce workflow coordinator further only if it starts hiding feature-specific behavior.
 - Remaining service locator calls should be audited and replaced with constructor injection where practical.
 - Larger code-behind files should be kept clearly view-only or moved into behaviors/services.
 

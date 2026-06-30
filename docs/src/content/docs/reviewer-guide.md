@@ -15,11 +15,18 @@ The app is not a runtime AI product. The AI story is about engineering process: 
 3. Skim the root `AGENTS.md` to understand the AI-assisted engineering rules.
 4. Read [Testing For Reviewers](testing-for-reviewers.md) to understand safe checks versus live infrastructure checks.
 5. Inspect `B4U.Perforce/PerforceService.cs` and `B4U.Perforce/Extensions/` for the Perforce boundary.
-6. Inspect one representative tool:
-   - `B4U/ViewModels/Tools/SearchToolViewModel.cs` for query planning and result handoff.
-   - `B4U/ViewModels/Tools/Pending/PendingViewModel.cs` for core Perforce workflow orchestration.
-   - `B4U/ViewModels/Tools/CodeReview/` for Swarm review workflows.
+6. Inspect one representative slice from the list below.
 7. Inspect `B4U/Services/Workflows/` to see how cross-tool actions are being extracted from ViewModels.
+
+## Best Code Slices To Inspect
+
+These paths give a reviewer useful signal without requiring a full read of the application:
+
+- **Perforce command boundary**: `B4U.Perforce/PerforceService.cs`, `B4U.Perforce/Extensions/`, `B4U.Perforce/Records/`, and parser tests. This shows typed command modeling, parsing, telemetry, authentication retry, and native progress integration.
+- **Workflow orchestration**: `B4U/Services/Workflows/SubmitWorkflowService.cs`, `SyncWorkflowService.cs`, `ReconcileWorkflowService.cs`, `UndoWorkflowService.cs`, and `RefreshCoordinator`. This shows how cross-tool operations are moving out of large ViewModels.
+- **Dialog decomposition**: `B4U/Services/DialogService.cs`, `B4U/Services/Dialogs/DialogFacade.cs`, and the focused coordinators under `B4U/Services/Dialogs/`. This shows the current split between raw Ursa hosting, stable app-facing dialog API, and feature-specific dialog construction.
+- **Swarm/code review**: `B4U/Services/Tools/CodeReviewService.cs`, `B4U/Services/SwarmService.cs`, and `B4U/ViewModels/Tools/CodeReview/`. This shows a differentiated product area beyond standard Perforce file operations.
+- **Search to navigation handoff**: `B4U/ViewModels/Tools/SearchToolViewModel.cs` and `B4U/Services/Base/IToolNavigationService.cs`. This is a smaller slice for query state, result projection, and connected navigation.
 
 ## What To Look For
 
@@ -36,6 +43,7 @@ Known tradeoffs:
 - Some ViewModels and services are still large because the app grew quickly across many Perforce workflows.
 - Some framework lifecycle boundaries still use service location.
 - Some code-behind files contain view integration glue that should stay clearly separated from business logic.
+- `IDialogService` remains intentionally broad as a compatibility facade, even though dialog implementation now lives in smaller coordinators.
 
 ## AI-Assisted Development
 
@@ -67,4 +75,3 @@ The default test command excludes functional tests. Functional tests require a s
 - What parts of the app still need decomposition?
 - How does the project distinguish fast deterministic tests from live infrastructure validation?
 - What agent-guide rules most reduce AI-assisted development drift?
-
