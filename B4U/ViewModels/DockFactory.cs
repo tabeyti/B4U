@@ -61,6 +61,7 @@ public class DockFactory : Factory, IDiffToolProvider
 
     public override IRootDock CreateLayout()
     {
+        _logger.Debug("Creating default dock layout. AllowFloatingWindows={AllowFloatingWindows}", AllowFloatingWindows);
         _toolCatalogService.ApplyStandardDockingCapabilities(AllowFloatingWindows);
 
         IReadOnlyList<ToolViewModelBase> primaryTools =
@@ -110,22 +111,44 @@ public class DockFactory : Factory, IDiffToolProvider
 
         _rootDock = rootDock;
 
+        LogDockLayoutSnapshot("Created default dock layout", rootDock);
         return rootDock;
     }
     
     public override IDockWindow? CreateWindowFrom(IDockable dockable)
     {
+        LogDockableSnapshot("Creating floating dock window", dockable);
         if (!AllowFloatingWindows)
         {
             _logger.Warning("Floating dock windows are disabled; refusing to create window for {DockableId}", dockable.Id);
             return null;
         }
 
-        return base.CreateWindowFrom(dockable);
+        try
+        {
+            IDockWindow? window = base.CreateWindowFrom(dockable);
+            LogWindowSnapshot("Created floating dock window", window);
+            LogDockLayoutSnapshot("Dock layout after floating window creation", _rootDock);
+            return window;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                ex,
+                "Failed to create floating dock window for {DockableId}. Owner={OwnerId}, OwnerType={OwnerType}, OwnerVisibleCount={OwnerVisibleCount}, RootWindowCount={RootWindowCount}",
+                dockable.Id,
+                dockable.Owner?.Id,
+                dockable.Owner?.GetType().Name,
+                dockable.Owner is IDock ownerDock ? ownerDock.VisibleDockables?.Count : null,
+                _rootDock?.Windows?.Count);
+            LogDockLayoutSnapshot("Dock layout after floating window creation failure", _rootDock);
+            throw;
+        }
     }
 
     public override void InitLayout(IDockable layout)
     {
+        LogDockableSnapshot("Initializing dock layout", layout);
         if (layout is IRootDock rootDock)
         {
             _rootDock = rootDock;
@@ -159,6 +182,179 @@ public class DockFactory : Factory, IDiffToolProvider
         };
 
         base.InitLayout(layout);
+        LogDockLayoutSnapshot("Initialized dock layout", _rootDock);
+    }
+
+    public override void InitDockable(IDockable dockable, IDockable? owner)
+    {
+        _logger.Debug(
+            "Initializing dockable {DockableId} ({DockableType}) with owner {OwnerId} ({OwnerType})",
+            dockable.Id,
+            dockable.GetType().Name,
+            owner?.Id,
+            owner?.GetType().Name);
+        base.InitDockable(dockable, owner);
+        LogDockableSnapshot("Initialized dockable", dockable);
+    }
+
+    public override void InitDockWindow(IDockWindow window, IDockable? layout)
+    {
+        LogWindowSnapshot("Initializing dock window", window);
+        LogDockableSnapshot("Dock window layout before init", layout);
+        base.InitDockWindow(window, layout);
+        LogWindowSnapshot("Initialized dock window", window);
+    }
+
+    public override void AddWindow(IRootDock root, IDockWindow window)
+    {
+        LogWindowSnapshot("Adding dock window", window);
+        base.AddWindow(root, window);
+        LogDockLayoutSnapshot("Dock layout after adding window", root);
+    }
+
+    public override void RemoveWindow(IDockWindow window)
+    {
+        LogWindowSnapshot("Removing dock window", window);
+        base.RemoveWindow(window);
+        LogDockLayoutSnapshot("Dock layout after removing window", _rootDock);
+    }
+
+    public override void CloseWindow(IDockWindow window)
+    {
+        LogWindowSnapshot("Closing dock window", window);
+        base.CloseWindow(window);
+        LogDockLayoutSnapshot("Dock layout after closing window", _rootDock);
+    }
+
+    public override void FloatDockable(IDockable dockable)
+    {
+        LogDockableSnapshot("Floating dockable", dockable);
+        base.FloatDockable(dockable);
+        LogDockableSnapshot("Floated dockable", dockable);
+        LogDockLayoutSnapshot("Dock layout after floating dockable", _rootDock);
+    }
+
+    public override void AddDockable(IDock dock, IDockable dockable)
+    {
+        _logger.Debug(
+            "Adding dockable {DockableId} ({DockableType}) to dock {DockId} ({DockType}); existing count={VisibleCount}",
+            dockable.Id,
+            dockable.GetType().Name,
+            dock.Id,
+            dock.GetType().Name,
+            dock.VisibleDockables?.Count);
+        base.AddDockable(dock, dockable);
+        LogDockableSnapshot("Added dockable", dockable);
+    }
+
+    public override void InsertDockable(IDock dock, IDockable dockable, int index)
+    {
+        _logger.Debug(
+            "Inserting dockable {DockableId} ({DockableType}) into dock {DockId} ({DockType}) at index {Index}; existing count={VisibleCount}",
+            dockable.Id,
+            dockable.GetType().Name,
+            dock.Id,
+            dock.GetType().Name,
+            index,
+            dock.VisibleDockables?.Count);
+        base.InsertDockable(dock, dockable, index);
+        LogDockableSnapshot("Inserted dockable", dockable);
+    }
+
+    public override void RemoveDockable(IDockable dockable, bool collapse)
+    {
+        LogDockableSnapshot("Removing dockable", dockable);
+        base.RemoveDockable(dockable, collapse);
+        LogDockableSnapshot("Removed dockable", dockable);
+        LogDockLayoutSnapshot("Dock layout after removing dockable", _rootDock);
+    }
+
+    public override void CloseDockable(IDockable? dockable)
+    {
+        LogDockableSnapshot("Closing dockable", dockable);
+        if (dockable == null)
+        {
+            _logger.Warning("Dock requested CloseDockable with a null dockable; ignoring close request");
+            return;
+        }
+
+        base.CloseDockable(dockable);
+        LogDockableSnapshot("Closed dockable", dockable);
+    }
+
+    public override void OnWindowOpened(IDockWindow? window)
+    {
+        LogWindowSnapshot("Dock window opened", window);
+        base.OnWindowOpened(window);
+    }
+
+    public override bool OnWindowClosing(IDockWindow? window)
+    {
+        LogWindowSnapshot("Dock window closing", window);
+        bool cancel = base.OnWindowClosing(window);
+        _logger.Debug("Dock window closing decision: Cancel={Cancel}", cancel);
+        LogDockLayoutSnapshot("Dock layout during window closing", _rootDock);
+        return cancel;
+    }
+
+    public override void OnWindowClosed(IDockWindow? window)
+    {
+        LogWindowSnapshot("Dock window closed", window);
+        base.OnWindowClosed(window);
+        LogDockLayoutSnapshot("Dock layout after window closed event", _rootDock);
+    }
+
+    public override void OnWindowAdded(IDockWindow? window)
+    {
+        LogWindowSnapshot("Dock window added", window);
+        base.OnWindowAdded(window);
+    }
+
+    public override void OnWindowRemoved(IDockWindow? window)
+    {
+        LogWindowSnapshot("Dock window removed", window);
+        base.OnWindowRemoved(window);
+        LogDockLayoutSnapshot("Dock layout after window removed event", _rootDock);
+    }
+
+    public override void OnDockableUndocked(IDockable? dockable, DockOperation operation)
+    {
+        _logger.Debug("Dockable undocked. Operation={Operation}", operation);
+        LogDockableSnapshot("Dockable undocked", dockable);
+        base.OnDockableUndocked(dockable, operation);
+    }
+
+    public override void OnDockableDocked(IDockable? dockable, DockOperation operation)
+    {
+        _logger.Debug("Dockable docked. Operation={Operation}", operation);
+        LogDockableSnapshot("Dockable docked", dockable);
+        base.OnDockableDocked(dockable, operation);
+    }
+
+    public override bool OnDockableClosing(IDockable? dockable)
+    {
+        LogDockableSnapshot("Dockable closing", dockable);
+        bool cancel = base.OnDockableClosing(dockable);
+        _logger.Debug("Dockable closing decision for {DockableId}: Cancel={Cancel}", dockable?.Id, cancel);
+        return cancel;
+    }
+
+    public override void OnDockableClosed(IDockable? dockable)
+    {
+        LogDockableSnapshot("Dockable closed", dockable);
+        base.OnDockableClosed(dockable);
+    }
+
+    public override void OnDockableRemoved(IDockable? dockable)
+    {
+        LogDockableSnapshot("Dockable removed event", dockable);
+        base.OnDockableRemoved(dockable);
+    }
+
+    public override void OnDockableAdded(IDockable? dockable)
+    {
+        LogDockableSnapshot("Dockable added event", dockable);
+        base.OnDockableAdded(dockable);
     }
 
     #region Diff Tool Management
@@ -237,6 +433,7 @@ public class DockFactory : Factory, IDiffToolProvider
             return;
         }
 
+        LogDockableSnapshot("Showing tool", tool);
         EnsureToolVisible(tool);
         SetActiveDockable(tool);
 
@@ -246,6 +443,7 @@ public class DockFactory : Factory, IDiffToolProvider
         }
 
         ActivateWindow(tool);
+        LogDockableSnapshot("Shown tool", tool);
     }
 
     private void EnsureToolVisible(ToolViewModelBase tool)
@@ -254,8 +452,14 @@ public class DockFactory : Factory, IDiffToolProvider
         {
             if (IsDockInCurrentLayout(ownerDock))
             {
+                _logger.Debug("Tool {ToolId} is already visible in dock {DockId}", tool.Id, ownerDock.Id);
                 return;
             }
+
+            _logger.Debug(
+                "Tool {ToolId} has owner {OwnerId} but owner is not in current root layout; re-adding",
+                tool.Id,
+                ownerDock.Id);
         }
 
         IDock? targetDock = FindPreferredToolDock(tool);
@@ -266,6 +470,7 @@ public class DockFactory : Factory, IDiffToolProvider
         }
 
         AddDockable(targetDock, tool);
+        _logger.Debug("Re-added tool {ToolId} to dock {DockId}", tool.Id, targetDock.Id);
     }
 
     private IDock? FindPreferredToolDock(ToolViewModelBase tool)
@@ -277,6 +482,7 @@ public class DockFactory : Factory, IDiffToolProvider
         DockableToolDefinition? definition = _toolCatalogService.FindById(tool.Id);
         if (toolDocks.Count == 0)
         {
+            _logger.Warning("No ToolDock found in current layout while locating preferred dock for {ToolId}; creating fallback", tool.Id);
             return CreateFallbackToolDock(definition);
         }
 
@@ -286,6 +492,7 @@ public class DockFactory : Factory, IDiffToolProvider
                 dock => string.Equals(dock.Id, definition.DefaultDockId, StringComparison.Ordinal));
             if (defaultDock != null)
             {
+                _logger.Debug("Selected default dock {DockId} for tool {ToolId}", defaultDock.Id, tool.Id);
                 return defaultDock;
             }
         }
@@ -295,13 +502,16 @@ public class DockFactory : Factory, IDiffToolProvider
             : toolDocks.FirstOrDefault(
                 dock => dock.VisibleDockables != null && dock.VisibleDockables.Contains(_pendingViewModel));
 
-        return pendingDock ?? toolDocks[0];
+        IDock selectedDock = pendingDock ?? toolDocks[0];
+        _logger.Debug("Selected fallback dock {DockId} for tool {ToolId}", selectedDock.Id, tool.Id);
+        return selectedDock;
     }
 
     private IDock? CreateFallbackToolDock(DockableToolDefinition? definition)
     {
         if (_rootDock == null)
         {
+            _logger.Warning("Cannot create fallback tool dock because root dock is null");
             return null;
         }
 
@@ -325,6 +535,7 @@ public class DockFactory : Factory, IDiffToolProvider
 
         AddDockable(parentDock, toolDock);
         parentDock.ActiveDockable = toolDock;
+        _logger.Debug("Created fallback tool dock {DockId} under parent {ParentDockId}", toolDock.Id, parentDock.Id);
         return toolDock;
     }
 
@@ -336,6 +547,86 @@ public class DockFactory : Factory, IDiffToolProvider
         }
 
         return Find(_rootDock, candidate => ReferenceEquals(candidate, dock)).Any();
+    }
+
+    private void LogDockableSnapshot(string message, IDockable? dockable)
+    {
+        if (!_logger.IsEnabled(Serilog.Events.LogEventLevel.Debug))
+        {
+            return;
+        }
+
+        if (dockable == null)
+        {
+            _logger.Debug("{Message}: dockable is null", message);
+            return;
+        }
+
+        IDock? ownerDock = dockable.Owner as IDock;
+        _logger.Debug(
+            "{Message}: DockableId={DockableId}, Title={DockableTitle}, Type={DockableType}, OwnerId={OwnerId}, OwnerType={OwnerType}, OwnerVisibleCount={OwnerVisibleCount}, CanClose={CanClose}, CanFloat={CanFloat}, CanDrag={CanDrag}, DockGroup={DockGroup}",
+            message,
+            dockable.Id,
+            dockable.Title,
+            dockable.GetType().Name,
+            dockable.Owner?.Id,
+            dockable.Owner?.GetType().Name,
+            ownerDock?.VisibleDockables?.Count,
+            dockable.CanClose,
+            dockable.CanFloat,
+            dockable.CanDrag,
+            dockable.DockGroup);
+    }
+
+    private void LogWindowSnapshot(string message, IDockWindow? window)
+    {
+        if (!_logger.IsEnabled(Serilog.Events.LogEventLevel.Debug))
+        {
+            return;
+        }
+
+        if (window == null)
+        {
+            _logger.Debug("{Message}: dock window is null", message);
+            return;
+        }
+
+        _logger.Debug(
+            "{Message}: WindowId={WindowId}, Title={WindowTitle}, LayoutId={LayoutId}, LayoutType={LayoutType}, OwnerId={OwnerId}, HostWindowType={HostWindowType}",
+            message,
+            window.Id,
+            window.Title,
+            window.Layout?.Id,
+            window.Layout?.GetType().Name,
+            window.Owner?.Id,
+            window.Host?.GetType().Name);
+    }
+
+    private void LogDockLayoutSnapshot(string message, IRootDock? rootDock)
+    {
+        if (!_logger.IsEnabled(Serilog.Events.LogEventLevel.Debug))
+        {
+            return;
+        }
+
+        if (rootDock == null)
+        {
+            _logger.Debug("{Message}: root dock is null", message);
+            return;
+        }
+
+        int toolDockCount = Find(rootDock, dockable => dockable is ToolDock).Count();
+        int visibleDockableCount = Find(rootDock, _ => true).Count();
+        _logger.Debug(
+            "{Message}: RootId={RootId}, ActiveId={ActiveId}, VisibleCount={VisibleCount}, HiddenCount={HiddenCount}, WindowCount={WindowCount}, ToolDockCount={ToolDockCount}, TotalDockableCount={TotalDockableCount}",
+            message,
+            rootDock.Id,
+            rootDock.ActiveDockable?.Id,
+            rootDock.VisibleDockables?.Count,
+            rootDock.HiddenDockables?.Count,
+            rootDock.Windows?.Count,
+            toolDockCount,
+            visibleDockableCount);
     }
 
     /// <summary>
