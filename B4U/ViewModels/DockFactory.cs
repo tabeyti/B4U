@@ -3,6 +3,7 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using Dock.Model.ReactiveUI;
 using Dock.Model.ReactiveUI.Controls;
+using B4U.Configuration;
 using B4U.Models;
 using B4U.Services;
 using B4U.Services.Base;
@@ -26,13 +27,17 @@ public class DockFactory : Factory, IDiffToolProvider
     private readonly ChangeDetailsToolViewModel _changeDetailsToolViewModel;
     private readonly CodeReviewToolViewModel _codeReviewToolViewModel;
     private readonly IToolCatalogService _toolCatalogService;
+    private readonly UserSettings _userSettings;
 
     private readonly ILogger _logger;
     private readonly ToolViewModelBase? _pendingViewModel;
 
+    private bool AllowFloatingWindows => _userSettings.Docking?.AllowFloatingWindows ?? true;
+
     public DockFactory(
         ILogger logger,
         IToolCatalogService toolCatalogService,
+        UserSettings userSettings,
         DiffToolViewModel diffToolViewModel,
         BlameToolViewModel blameToolViewModel,
         ChangeDetailsToolViewModel changeDetailsToolViewModel,
@@ -41,6 +46,7 @@ public class DockFactory : Factory, IDiffToolProvider
     {
         _logger = logger;
         _toolCatalogService = toolCatalogService;
+        _userSettings = userSettings;
         _pendingViewModel = pendingViewModel;
 
         _diffToolViewModel = diffToolViewModel;
@@ -55,7 +61,7 @@ public class DockFactory : Factory, IDiffToolProvider
 
     public override IRootDock CreateLayout()
     {
-        _toolCatalogService.ApplyStandardDockingCapabilities();
+        _toolCatalogService.ApplyStandardDockingCapabilities(AllowFloatingWindows);
 
         IReadOnlyList<ToolViewModelBase> primaryTools =
             _toolCatalogService.GetDefaultLayoutTools(ToolCatalogService.PrimaryToolDockId);
@@ -109,8 +115,13 @@ public class DockFactory : Factory, IDiffToolProvider
     
     public override IDockWindow? CreateWindowFrom(IDockable dockable)
     {
-        _logger.Warning("Floating dock windows are disabled; refusing to create window for {DockableId}", dockable.Id);
-        return null;
+        if (!AllowFloatingWindows)
+        {
+            _logger.Warning("Floating dock windows are disabled; refusing to create window for {DockableId}", dockable.Id);
+            return null;
+        }
+
+        return base.CreateWindowFrom(dockable);
     }
 
     public override void InitLayout(IDockable layout)
@@ -127,6 +138,7 @@ public class DockFactory : Factory, IDiffToolProvider
         _blameToolViewModel.AttachDockFactory(this);
         _changeDetailsToolViewModel.AttachDockFactory(this);
         _codeReviewToolViewModel.AttachDockFactory(this);
+        _toolCatalogService.ApplyStandardDockingCapabilities(AllowFloatingWindows);
 
         Dictionary<string, Func<IDockable?>> dockableLocator = new()
         {

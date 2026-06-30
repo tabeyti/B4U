@@ -132,6 +132,7 @@ public static class ToolRegistrations
         Locator.CurrentMutable.RegisterLazySingleton(() => new DockFactory(
             Locator.Current.GetService<Serilog.ILogger>()!,
             Locator.Current.GetService<IToolCatalogService>()!,
+            Locator.Current.GetService<B4U.Configuration.UserSettings>()!,
             Locator.Current.GetService<DiffToolViewModel>()!,
             Locator.Current.GetService<BlameToolViewModel>()!,
             Locator.Current.GetService<ChangeDetailsToolViewModel>()!,

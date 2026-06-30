@@ -35,5 +35,6 @@ public interface IToolCatalogService
     /// <summary>
     /// Applies the standard shell docking capabilities to every native tool.
     /// </summary>
-    void ApplyStandardDockingCapabilities();
+    /// <param name="allowFloatingWindows">Whether top-level tools can float into separate windows.</param>
+    void ApplyStandardDockingCapabilities(bool allowFloatingWindows);
 }

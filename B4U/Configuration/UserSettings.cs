@@ -122,6 +122,11 @@ namespace B4U.Configuration
         public StreamWorkspaceSettings StreamWorkspaces { get; set; } = new();
 
         /// <summary>
+        /// Settings for Dock.Avalonia shell behavior.
+        /// </summary>
+        public DockingSettings Docking { get; set; } = new();
+
+        /// <summary>
         /// Diagnostics settings for native Perforce command execution.
         /// </summary>
         public NativeLoggingSettings NativeLogging { get; set; } = new();
@@ -248,6 +253,7 @@ namespace B4U.Configuration
             SystemTray = userSettings.SystemTray?.Clone() ?? new SystemTraySettings();
             Onboarding = userSettings.Onboarding?.Clone() ?? new OnboardingSettings();
             StreamWorkspaces = userSettings.StreamWorkspaces ?? new StreamWorkspaceSettings();
+            Docking = userSettings.Docking?.Clone() ?? new DockingSettings();
             NativeLogging = userSettings.NativeLogging?.Clone() ?? new NativeLoggingSettings();
             NativeNotifications = userSettings.NativeNotifications?.Clone() ?? new NativeNotificationSettings();
             AccessKey = userSettings.AccessKey?.Clone() ?? new AccessKeySettings();

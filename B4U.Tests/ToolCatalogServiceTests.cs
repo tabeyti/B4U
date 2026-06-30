@@ -84,6 +84,37 @@ public sealed class ToolCatalogServiceTests
         Assert.Equal("CodeReview", secondaryTools[3].Id);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ApplyStandardDockingCapabilities_UsesConfiguredFloatingPolicy(bool allowFloatingWindows)
+    {
+        var nav = new TestToolViewModel("Nav") { CanPin = false, CanFloat = !allowFloatingWindows };
+        var bookmarks = new TestToolViewModel("Bookmarks");
+        var pending = new TestToolViewModel("Pending");
+        var users = new TestToolViewModel("Users");
+        var streams = new TestToolViewModel("Streams");
+        var labels = new TestToolViewModel("Labels");
+        var workspaces = new TestToolViewModel("Workspaces");
+        var search = new TestToolViewModel("Search");
+        var history = new TestToolViewModel("History");
+        var resolve = new TestToolViewModel("Resolve");
+        var commandLog = new TestToolViewModel("CommandLog");
+        var diff = new TestToolViewModel("Diff");
+        var blame = new TestToolViewModel("Blame");
+        var changeDetails = new TestToolViewModel("ChangeDetails");
+
+        var catalog = CreateCatalog(nav, bookmarks, pending, users, streams, labels, workspaces, search, history, resolve, commandLog, diff, blame, changeDetails);
+
+        catalog.ApplyStandardDockingCapabilities(allowFloatingWindows);
+
+        Assert.All(catalog.DockableTools, definition =>
+        {
+            Assert.True(definition.Tool.CanPin);
+            Assert.Equal(allowFloatingWindows, definition.Tool.CanFloat);
+        });
+    }
+
     private static ToolCatalogService CreateCatalog(
         ToolViewModelBase nav,
         ToolViewModelBase bookmarks,

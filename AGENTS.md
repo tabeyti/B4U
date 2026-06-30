@@ -42,7 +42,6 @@ This is the always-loaded agent guide for the B4U project. Keep this file small.
 - Document feature updates, refactors, and system changes.
 - Tool-specific updates should go in the associated tool document when one exists.
 - System feature updates should go in the associated feature doc.
-- Do not commit or push documents directly under the root-level `docs/` folder.
 
 ## Architecture
 

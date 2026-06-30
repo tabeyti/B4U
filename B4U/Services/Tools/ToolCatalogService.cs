@@ -169,12 +169,12 @@ public sealed class ToolCatalogService : IToolCatalogService
     }
 
     /// <inheritdoc />
-    public void ApplyStandardDockingCapabilities()
+    public void ApplyStandardDockingCapabilities(bool allowFloatingWindows)
     {
         foreach (DockableToolDefinition definition in _dockableTools)
         {
             definition.Tool.CanPin = true;
-            definition.Tool.CanFloat = false;
+            definition.Tool.CanFloat = allowFloatingWindows;
         }
     }
 }
