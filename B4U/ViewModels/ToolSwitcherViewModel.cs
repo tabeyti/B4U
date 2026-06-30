@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Reactive;
 using System.Threading.Tasks;
 using Dock.Model.Controls;
 using Dock.Model.Core;
@@ -65,23 +64,10 @@ public partial class ToolSwitcherViewModel : ViewModelBase
     /// </summary>
     [Reactive] private bool _isToolsPaneFocused = true;
 
-    /// <summary>
-    /// Command to confirm selection and switch to the selected tool.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> ConfirmSelectionCommand { get; }
-    
-    /// <summary>
-    /// Command to cancel and close the switcher.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> CancelCommand { get; }
-
     public ToolSwitcherViewModel(ILayoutService layoutService, DockFactory dockFactory)
     {
         _layoutService = layoutService;
         _dockFactory = dockFactory;
-
-        ConfirmSelectionCommand = ReactiveCommand.Create(ConfirmSelection);
-        CancelCommand = ReactiveCommand.Create(Cancel);
         
         // Sync SelectedTool with SelectedIndex
         this.WhenAnyValue(x => x.SelectedIndex)
@@ -232,6 +218,7 @@ public partial class ToolSwitcherViewModel : ViewModelBase
     /// <summary>
     /// Confirms the selection and activates the selected tool.
     /// </summary>
+    [ReactiveCommand]
     private void ConfirmSelection()
     {
         if (IsToolsPaneFocused)
@@ -255,6 +242,7 @@ public partial class ToolSwitcherViewModel : ViewModelBase
     /// <summary>
     /// Cancels the switcher without changing the active tool.
     /// </summary>
+    [ReactiveCommand]
     private void Cancel()
     {
         IsOpen = false;

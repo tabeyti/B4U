@@ -30,6 +30,7 @@ public partial class DiffDocumentView : ReactiveUserControl<DiffDocumentViewMode
     {
         InitializeComponent();
 
+        // Temporary code-behind toolbar commands; tracked under the code-behind remediation audit.
         DiffToolbar.PreviousCommand = ReactiveCommand.Create(() => Jump(-1));
         DiffToolbar.NextCommand = ReactiveCommand.Create(() => Jump(+1));
 

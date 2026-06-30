@@ -1,7 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Reactive;
 using System.Threading.Tasks;
 using Avalonia;
 using B4U.Services;
@@ -59,35 +58,7 @@ public partial class ConnectionManagerViewModel : ViewModelBase
     /// </summary>
     public Thickness HeaderPadding => IsEmbeddedHost ? new Thickness(0, 6, 0, 10) : new Thickness(0, 0, 0, 4);
 
-    /// <summary>
-    /// Adds a new connection using the fields from the editor panel.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> AddConnectionCommand { get; }
-
-    /// <summary>
-    /// Updates the selected connection using the fields from the editor panel.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> UpdateConnectionCommand { get; }
-
-    /// <summary>
-    /// Tests the current editor fields against the connection manager.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> TestConnectionCommand { get; }
-
-    /// <summary>
-    /// Removes the selected connection.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> RemoveConnectionCommand { get; }
-
-    /// <summary>
-    /// Activates the selected connection.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> ActivateConnectionCommand { get; }
-
-    /// <summary>
-    /// Imports connection settings from P4V.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> ImportFromP4VCommand { get; }
+    public bool CanRunConnectionCommand => !IsWorking;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ConnectionManagerViewModel"/> class.
@@ -102,16 +73,11 @@ public partial class ConnectionManagerViewModel : ViewModelBase
         _connectionManager = connectionManager ?? throw new ArgumentNullException(nameof(connectionManager));
         _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
 
-        var canExecuteWhenIdle = this.WhenAnyValue(x => x.IsWorking, working => !working);
-        AddConnectionCommand = ReactiveCommand.CreateFromTask(AddConnectionAsync, canExecuteWhenIdle);
-        UpdateConnectionCommand = ReactiveCommand.CreateFromTask(UpdateConnectionAsync, canExecuteWhenIdle);
-        TestConnectionCommand = ReactiveCommand.CreateFromTask(TestConnectionAsync, canExecuteWhenIdle);
-        RemoveConnectionCommand = ReactiveCommand.CreateFromTask(RemoveConnectionAsync, canExecuteWhenIdle);
-        ActivateConnectionCommand = ReactiveCommand.CreateFromTask(ActivateConnectionAsync, canExecuteWhenIdle);
-        ImportFromP4VCommand = ReactiveCommand.CreateFromTask(ImportFromP4VAsync, canExecuteWhenIdle);
-
         this.WhenAnyValue(x => x.SelectedConnection)
             .Subscribe(OnSelectedConnectionChanged);
+
+        this.WhenAnyValue(x => x.IsWorking)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(CanRunConnectionCommand)));
 
         this.WhenAnyValue(x => x.IsEmbeddedHost)
             .Subscribe(_ =>
@@ -154,7 +120,8 @@ public partial class ConnectionManagerViewModel : ViewModelBase
         && !string.IsNullOrWhiteSpace(user)
         && !string.IsNullOrWhiteSpace(client);
 
-    private async Task AddConnectionAsync()
+    [ReactiveCommand(CanExecute = nameof(CanRunConnectionCommand))]
+    private async Task AddConnection()
     {
         if (!ValidateRequiredFields(ConnectionName, Port, User, Client))
         {
@@ -196,7 +163,8 @@ public partial class ConnectionManagerViewModel : ViewModelBase
         }
     }
 
-    private async Task UpdateConnectionAsync()
+    [ReactiveCommand(CanExecute = nameof(CanRunConnectionCommand))]
+    private async Task UpdateConnection()
     {
         if (SelectedConnection == null)
         {
@@ -241,7 +209,8 @@ public partial class ConnectionManagerViewModel : ViewModelBase
         }
     }
 
-    private async Task TestConnectionAsync()
+    [ReactiveCommand(CanExecute = nameof(CanRunConnectionCommand))]
+    private async Task TestConnection()
     {
         if (!ValidateRequiredFields(ConnectionName, Port, User, Client))
         {
@@ -266,7 +235,8 @@ public partial class ConnectionManagerViewModel : ViewModelBase
         }
     }
 
-    private async Task ActivateConnectionAsync()
+    [ReactiveCommand(CanExecute = nameof(CanRunConnectionCommand))]
+    private async Task ActivateConnection()
     {
         if (SelectedConnection == null)
         {
@@ -292,7 +262,8 @@ public partial class ConnectionManagerViewModel : ViewModelBase
         }
     }
 
-    private Task RemoveConnectionAsync()
+    [ReactiveCommand(CanExecute = nameof(CanRunConnectionCommand))]
+    private Task RemoveConnection()
     {
         if (SelectedConnection == null)
         {
@@ -312,7 +283,8 @@ public partial class ConnectionManagerViewModel : ViewModelBase
         return Task.CompletedTask;
     }
 
-    private async Task ImportFromP4VAsync()
+    [ReactiveCommand(CanExecute = nameof(CanRunConnectionCommand))]
+    private async Task ImportFromP4V()
     {
         string? defaultPath = _connectionManager.GetDefaultP4VConnectionsPath();
         string? selectedPath = null;

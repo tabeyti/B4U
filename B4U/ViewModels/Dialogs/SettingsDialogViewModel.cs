@@ -89,20 +89,14 @@ public class ContextMenuContextOption
     }
 }
 
-public class ContextMenuCommandOption : ViewModelBase
+public partial class ContextMenuCommandOption : ViewModelBase
 {
-    private bool _isVisible;
+    [Reactive] private bool _isVisible;
 
     public string Id { get; }
     public string Header { get; }
     public string Description { get; }
     public ContextMenuCommandImportance Importance { get; }
-
-    public bool IsVisible
-    {
-        get => _isVisible;
-        set => this.RaiseAndSetIfChanged(ref _isVisible, value);
-    }
 
     public ContextMenuCommandOption(
         string id,
@@ -122,9 +116,9 @@ public class ContextMenuCommandOption : ViewModelBase
 /// <summary>
 /// Represents persisted preference and settings options for one dockable tool.
 /// </summary>
-public class ToolSettingsPageOption : ViewModelBase
+public partial class ToolSettingsPageOption : ViewModelBase
 {
-    private bool _savePreferences;
+    [Reactive] private bool _savePreferences;
 
     /// <summary>
     /// The tool ViewModel.
@@ -154,12 +148,6 @@ public class ToolSettingsPageOption : ViewModelBase
     /// <summary>
     /// Whether the user wants this tool's registered preferences saved.
     /// </summary>
-    public bool SavePreferences
-    {
-        get => _savePreferences;
-        set => this.RaiseAndSetIfChanged(ref _savePreferences, value);
-    }
-
     /// <summary>
     /// The original save-preferences state captured when settings opened.
     /// </summary>

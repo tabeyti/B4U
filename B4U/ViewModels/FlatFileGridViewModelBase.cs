@@ -36,14 +36,6 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
                 Refresh();
             });
 
-        LoadPageCommand = ReactiveCommand.Create<int>(pageNumber =>
-        {
-            CurrentPage = pageNumber;
-            Refresh();
-        });
-
-        ToggleContentVisibilityCommand = ReactiveCommand.Create(ToggleContentVisibility);
-
         this.WhenAnyValue(vm => vm.DisplayableItems.Count, vm => vm.TotalCount,
                 (displayable, total) => $"{displayable} / {total}")
             .BindTo(this, vm => vm.ResultTotals);
@@ -114,13 +106,6 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     /// <summary>
     /// Gets the command used to load a specific page.
     /// </summary>
-    public ICommand LoadPageCommand { get; }
-
-    /// <summary>
-    /// Gets the command used to collapse or expand the filter and grid body.
-    /// </summary>
-    public ICommand ToggleContentVisibilityCommand { get; }
-
     /// <summary>
     /// Gets the bound TreeDataGrid source exposed to the shared control.
     /// </summary>
@@ -256,6 +241,8 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     /// </summary>
     public virtual ICommand? RowDoubleTapCommand => null;
 
+    ICommand IFlatFileGridViewModel.LoadPageCommand => LoadPageCommand;
+
     /// <summary>
     /// Applies an action-only filter and refreshes the grid.
     /// </summary>
@@ -279,8 +266,20 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     }
 
     /// <summary>
+    /// Loads a specific page.
+    /// </summary>
+    /// <param name="pageNumber">The page number to load.</param>
+    [ReactiveCommand]
+    public void LoadPage(int pageNumber)
+    {
+        CurrentPage = pageNumber;
+        Refresh();
+    }
+
+    /// <summary>
     /// Toggles the visibility of the filter and grid body.
     /// </summary>
+    [ReactiveCommand]
     public void ToggleContentVisibility()
     {
         IsContentVisible = !IsContentVisible;

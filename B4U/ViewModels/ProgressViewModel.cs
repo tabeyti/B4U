@@ -1,6 +1,4 @@
-using ReactiveUI;
 using System;
-using System.Reactive;
 using System.Threading;
 using ReactiveUI.SourceGenerators;
 using B4U.Core.Interfaces;
@@ -79,10 +77,7 @@ public partial class ProgressViewModel : ViewModelBase, IProgressInstance
     public ProgressViewModel()
     {
         _cancellationTokenSource = new CancellationTokenSource();
-        CancelProgressCommand = ReactiveCommand.Create(Cancel);
     }
-
-    public ReactiveCommand<Unit, Unit> CancelProgressCommand { get; }
 
     public IProgress<long> StandardProgress => new Progress<long>(value =>
     {
@@ -154,7 +149,8 @@ public partial class ProgressViewModel : ViewModelBase, IProgressInstance
     /// <summary>
     ///     If present, cancels the active cancellation source.
     /// </summary>
-    private void Cancel()
+    [ReactiveCommand]
+    private void CancelProgress()
     {
         IsCancelled = true;
         _cancellationTokenSource.Cancel();

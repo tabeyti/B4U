@@ -170,9 +170,6 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
     public bool IsLoading => IsLoadingFiles;
     public ITreeDataGridSource? GridSource => OpenedFilesSource;
     public IReadOnlyList<string> AvailableTypeOptions => TypeOptions;
-    public ICommand LoadPageCommand { get; }
-    public ICommand ActionFilterCommand { get; }
-    public ICommand TypeFilterCommand { get; }
     public ICommand? RowDoubleTapCommand => null;
     public int FilteredOpenedFilesCount => TotalCount;
     public string FileFilter
@@ -274,29 +271,38 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
                 RefreshOpenedFiles();
             });
 
-        LoadPageCommand = ReactiveCommand.Create<int>(pageNumber =>
-        {
-            CurrentPage = pageNumber;
-            RefreshOpenedFiles();
-        });
-
-        ActionFilterCommand = ReactiveCommand.Create<string>(action =>
-        {
-            ActionFilter = action;
-            RefreshOpenedFiles();
-        });
-
-        TypeFilterCommand = ReactiveCommand.Create<string>(type =>
-        {
-            TypeFilter = type;
-            RefreshOpenedFiles();
-        });
-
         // Filter users based on search text
         this.WhenAnyValue(x => x.ReviewerSearchText)
             .Throttle(TimeSpan.FromMilliseconds(200))
             .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => FilterAvailableUsers());
+    }
+
+    ICommand IFlatFileGridViewModel.LoadPageCommand => LoadPageCommand;
+
+    ICommand IFlatFileGridViewModel.ActionFilterCommand => ApplyActionFilterCommand;
+
+    ICommand IFlatFileGridViewModel.TypeFilterCommand => ApplyTypeFilterCommand;
+
+    [ReactiveCommand]
+    private void LoadPage(int pageNumber)
+    {
+        CurrentPage = pageNumber;
+        RefreshOpenedFiles();
+    }
+
+    [ReactiveCommand]
+    private void ApplyActionFilter(string action)
+    {
+        ActionFilter = action;
+        RefreshOpenedFiles();
+    }
+
+    [ReactiveCommand]
+    private void ApplyTypeFilter(string type)
+    {
+        TypeFilter = type;
+        RefreshOpenedFiles();
     }
 
     /// <summary>

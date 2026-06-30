@@ -45,7 +45,7 @@ namespace B4U.ViewModels.Dialogs.Base
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
 
-            // Create commands with async support and working state management
+            // Source-generator commands cannot express this shared base-class async canExecute pattern cleanly.
             var canExecute = this.WhenAnyValue(x => x.IsWorking, working => !working);
             
             OKCommand = ReactiveCommand.CreateFromTask(async () => { await OnOKAsync(); }, canExecute);

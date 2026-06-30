@@ -12,6 +12,7 @@ namespace B4U.ViewModels.Tools;
 /// </summary>
 public abstract class DocumentToolViewModelBase : ToolViewModelBase
 {
+    // These Dock-owned references need protected setters; keep manual setters until generator support is verified.
     private Factory? _documentFactory;
     private IRootDock? _documentLayout;
     private IDocumentDock? _documentDock;

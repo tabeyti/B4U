@@ -29,6 +29,7 @@ public sealed class RevisionGraphEdgeViewModel : ViewModelBase
     public RevisionGraphConnectorViewModel Output { get; }
     public RevisionGraphConnectorViewModel Input { get; }
 
+    // Edge render state uses private setters; keep manual setters until generator setter modifiers are adopted.
     private string _stroke = "#8D99AE";
     public string Stroke
     {

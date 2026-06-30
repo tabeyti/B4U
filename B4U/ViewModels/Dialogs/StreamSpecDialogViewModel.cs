@@ -5,7 +5,6 @@ using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 using System;
-using System.Reactive;
 using System.Threading.Tasks;
 
 namespace B4U.ViewModels.Dialogs;
@@ -39,8 +38,6 @@ public partial class StreamSpecDialogViewModel : DialogViewModelBase
         IsReadOnly = startsInReadOnly;
         IsEditable = !startsInReadOnly;
         CanEnterEditMode = startsInReadOnly;
-        EditCommand = ReactiveCommand.Create(EnterEditMode, this.WhenAnyValue(vm => vm.CanEnterEditMode));
-
         Stream = spec.Stream;
         Name = spec.Name;
         Parent = spec.Parent;
@@ -68,7 +65,6 @@ public partial class StreamSpecDialogViewModel : DialogViewModelBase
 
     public StreamSpecRecord Spec { get; }
     public StreamSpecDialogMode Mode { get; }
-    public ReactiveCommand<Unit, Unit> EditCommand { get; }
     public string PrimaryActionText { get; }
     public string Title { get; }
     [Reactive] private bool _isReadOnly;
@@ -91,7 +87,8 @@ public partial class StreamSpecDialogViewModel : DialogViewModelBase
     [Reactive] private string _rawSpecText = string.Empty;
     [Reactive] private string _validationMessage = string.Empty;
 
-    private void EnterEditMode()
+    [ReactiveCommand(CanExecute = nameof(CanEnterEditMode))]
+    private void Edit()
     {
         IsReadOnly = false;
         IsEditable = true;

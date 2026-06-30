@@ -34,6 +34,7 @@ namespace B4U.Services
         public string Message
         {
             get => _message;
+            // Setter intentionally logs every message before notifying subscribers.
             set
             {
                 Log.Logger.Information(value);

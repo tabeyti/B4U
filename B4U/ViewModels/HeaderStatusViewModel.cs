@@ -120,6 +120,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
     public ConnectionInfo? SelectedConnection
     {
         get => _selectedConnection;
+        // Setter intentionally switches the active connection when a user chooses a non-active item.
         set
         {
             if (ReferenceEquals(_selectedConnection, value))
@@ -144,6 +145,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
     public WorkspaceRecord? SelectedWorkspace
     {
         get => _selectedWorkspace;
+        // Setter intentionally routes user selection through the workspace switch command.
         set
         {
             if (!_isSyncingSelectedWorkspace && value is { IsCurrentWorkspace: false })

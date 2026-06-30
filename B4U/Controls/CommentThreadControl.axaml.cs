@@ -391,6 +391,7 @@ public partial class CommentThreadControl : UserControl
 
     public CommentThreadControl()
     {
+        // Custom control command wiring remains here until comment thread actions move out of code-behind.
         LoadReactionPickerPageCommand = ReactiveCommand.Create<int>(LoadReactionPickerPage);
         InitializeComponent();
         foreach (ReactionPickerEmoji emoji in ReactionEmojis.FallbackPickerEmojis)
@@ -629,12 +630,14 @@ public sealed class CommentNode : ReactiveObject
     public bool IsComposerVisible
     {
         get => _isComposerVisible;
+        // Custom controls do not use ReactiveUI.SourceGenerators; this state should move to a ViewModel.
         set => this.RaiseAndSetIfChanged(ref _isComposerVisible, value);
     }
 
     public bool IsCommentVisible
     {
         get => _isCommentVisible;
+        // Custom controls do not use ReactiveUI.SourceGenerators; this state should move to a ViewModel.
         set => this.RaiseAndSetIfChanged(ref _isCommentVisible, value);
     }
 }

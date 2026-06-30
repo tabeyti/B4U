@@ -28,6 +28,7 @@ public sealed class StreamGraphEdgeViewModel : ViewModelBase
     public StreamGraphConnectorViewModel Output { get; }
     public StreamGraphConnectorViewModel Input { get; }
 
+    // Edge render state uses private setters; keep manual setters until generator setter modifiers are adopted.
     private string _stroke = "#8D99AE";
     public string Stroke
     {

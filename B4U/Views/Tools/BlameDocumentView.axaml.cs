@@ -21,6 +21,7 @@ public partial class BlameDocumentView : ReactiveUserControl<BlameDocumentViewMo
     {
         InitializeComponent();
 
+        // Temporary code-behind toolbar commands; tracked under the code-behind remediation audit.
         BlameToolbar.PreviousCommand = ReactiveCommand.Create(() => JumpGroup(-1));
         BlameToolbar.NextCommand = ReactiveCommand.Create(() => JumpGroup(+1));
 
