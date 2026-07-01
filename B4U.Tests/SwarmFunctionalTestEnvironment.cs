@@ -139,8 +139,24 @@ internal sealed class SwarmFunctionalTestEnvironment
         var notificationService = new NullNotificationService();
         var userSettings = new UserSettings(Path.Combine(CaptureDirectory, $"user-settings-{Guid.NewGuid():N}.json"));
         var resolver = new SwarmConfigurationResolver(Log.Logger, appSettings, userSettings, perforceService);
-        var swarmService = new SwarmService(Log.Logger, notificationService, appSettings, resolver, swarmApiClient);
-        var codeReviewService = new CodeReviewService(Log.Logger, swarmService, perforceService);
+        var context = new SwarmRequestContext(appSettings, resolver, swarmApiClient);
+        var connection = new SwarmConnectionStateService(context);
+        var browser = new SwarmBrowserService(Log.Logger, notificationService, connection);
+        var statuses = new SwarmReviewQueryService(Log.Logger, context);
+        var files = new SwarmReviewFileService(Log.Logger, context);
+        var comments = new SwarmReviewCommentService(Log.Logger, context);
+        var mutations = new SwarmReviewMutationService(Log.Logger, notificationService, context);
+        var directory = new SwarmUserDirectoryService(Log.Logger, context);
+        var swarmService = new SwarmService(
+            connection,
+            browser,
+            statuses,
+            statuses,
+            files,
+            comments,
+            mutations,
+            directory);
+        var codeReviewService = new CodeReviewService(Log.Logger, statuses, files, comments, mutations, perforceService);
 
         string authValue = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{user}:{ticket}"));
         var probe = new SwarmApiProbe(SwarmUrl, authValue, CaptureDirectory, user);

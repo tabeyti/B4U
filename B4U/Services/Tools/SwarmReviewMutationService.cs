@@ -9,16 +9,16 @@ using B4U.Services.Base;
 
 namespace B4U.Services.Tools;
 
-internal sealed class SwarmReviewMutationService
+internal sealed class SwarmReviewMutationService : ISwarmReviewMutationService
 {
     private readonly Serilog.ILogger _logger;
     private readonly INotificationService _notificationService;
-    private readonly SwarmRequestContext _context;
+    private readonly ISwarmRequestContext _context;
 
     public SwarmReviewMutationService(
         Serilog.ILogger logger,
         INotificationService notificationService,
-        SwarmRequestContext context)
+        ISwarmRequestContext context)
     {
         _logger = logger;
         _notificationService = notificationService;

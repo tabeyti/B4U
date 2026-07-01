@@ -9,7 +9,7 @@ using B4U.Services.Base;
 
 namespace B4U.Services.Tools;
 
-internal sealed class SwarmRequestContext
+internal sealed class SwarmRequestContext : ISwarmRequestContext
 {
     private const string SwarmApiVersion = "v11";
     private readonly AppSettings _appSettings;

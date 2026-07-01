@@ -33,6 +33,12 @@ This document itself should be updated with the actual design as development con
 Relevant existing code:
 
 - `B4U/Services/Base/ISwarmService.cs`
+- `B4U/Services/Base/ISwarmConnectionState.cs`
+- `B4U/Services/Base/ISwarmReviewQueryService.cs`
+- `B4U/Services/Base/ISwarmReviewMutationService.cs`
+- `B4U/Services/Base/ISwarmReviewCommentService.cs`
+- `B4U/Services/Base/ISwarmReviewFileService.cs`
+- `B4U/Services/Base/ISwarmDirectoryService.cs`
 - `B4U/Services/Tools/SwarmService.cs`
 - `B4U/Services/Tools/SwarmReviewQueryService.cs`
 - `B4U/Services/Tools/SwarmReviewMutationService.cs`
@@ -96,7 +102,7 @@ Swarm API DTOs (raw deserialization targets, separate from domain models):
 
 ### Swarm expansion
 
-Keep `ISwarmService` as the Swarm-specific API boundary and expand it with missing raw operations. `SwarmService` is a facade; put query, mutation, comment, file-state, and user-directory behavior in the focused collaborators under `B4U/Services/Tools/`.
+Use focused Swarm service contracts as the Swarm-specific API boundary. `ISwarmService` remains only as a compatibility facade for older call sites. New code should depend on the smallest useful interface: connection state, browser navigation, review status, review query, review mutation, review comments, review files, or directory lookup. The concrete behavior lives in focused collaborators under `B4U/Services/Tools/`, sharing one `SwarmRequestContext` for auth, configuration, request logging, and status cache state.
 
 Use `ICodeReviewService` for:
 

@@ -1,66 +1,123 @@
-using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
 using System.Threading.Tasks;
-using B4U.Configuration;
 using B4U.Models.Swarm;
 using B4U.Services.Base;
 
 namespace B4U.Services.Tools;
 
 /// <summary>
-/// Facade for Helix Swarm API integration.
+/// Compatibility facade for Helix Swarm API integration.
+/// Prefer focused Swarm interfaces for new dependencies.
 /// </summary>
-public class SwarmService : ISwarmService
+public sealed class SwarmService : ISwarmService
 {
-    private readonly Serilog.ILogger _logger;
-    private readonly INotificationService _notificationService;
-    private readonly SwarmRequestContext _context;
-    private readonly SwarmReviewQueryService _queries;
-    private readonly SwarmReviewMutationService _mutations;
-    private readonly SwarmReviewCommentService _comments;
-    private readonly SwarmReviewFileService _files;
-    private readonly SwarmUserDirectoryService _directory;
+    private readonly ISwarmConnectionState _connection;
+    private readonly ISwarmBrowserService _browser;
+    private readonly ISwarmReviewStatusService _statuses;
+    private readonly ISwarmReviewQueryService _queries;
+    private readonly ISwarmReviewFileService _files;
+    private readonly ISwarmReviewCommentService _comments;
+    private readonly ISwarmReviewMutationService _mutations;
+    private readonly ISwarmDirectoryService _directory;
 
     public SwarmService(
-        Serilog.ILogger logger,
-        INotificationService notificationService,
-        AppSettings appSettings,
-        ISwarmConfigurationResolver configurationResolver,
-        ISwarmApiClient apiClient)
+        ISwarmConnectionState connection,
+        ISwarmBrowserService browser,
+        ISwarmReviewStatusService statuses,
+        ISwarmReviewQueryService queries,
+        ISwarmReviewFileService files,
+        ISwarmReviewCommentService comments,
+        ISwarmReviewMutationService mutations,
+        ISwarmDirectoryService directory)
     {
-        _logger = logger;
-        _notificationService = notificationService;
-        _context = new SwarmRequestContext(appSettings, configurationResolver, apiClient);
-        _queries = new SwarmReviewQueryService(logger, _context);
-        _mutations = new SwarmReviewMutationService(logger, notificationService, _context);
-        _comments = new SwarmReviewCommentService(logger, _context);
-        _files = new SwarmReviewFileService(logger, _context);
-        _directory = new SwarmUserDirectoryService(logger, _context);
+        _connection = connection;
+        _browser = browser;
+        _statuses = statuses;
+        _queries = queries;
+        _files = files;
+        _comments = comments;
+        _mutations = mutations;
+        _directory = directory;
     }
 
-    public bool IsConfigured => _context.IsConfigured;
+    public bool IsConfigured => _connection.IsConfigured;
 
-    public string? ServerUrl => _context.ServerUrl;
+    public string? ServerUrl => _connection.ServerUrl;
 
     public Task ResetForConnectionChangeAsync() =>
-        _context.ResetForConnectionChangeAsync();
+        _connection.ResetForConnectionChangeAsync();
 
     public Task RefreshConfigurationAsync() =>
-        _context.RefreshConfigurationAsync();
+        _connection.RefreshConfigurationAsync();
+
+    public void OpenReviewInBrowser(int reviewId) =>
+        _browser.OpenReviewInBrowser(reviewId);
+
+    public void OpenChangeInBrowser(string changeId) =>
+        _browser.OpenChangeInBrowser(changeId);
+
+    public void OpenFileInBrowser(string depotPath) =>
+        _browser.OpenFileInBrowser(depotPath);
 
     public Task<SwarmReviewStatus?> GetReviewStatusForChangeAsync(string changeId) =>
-        _queries.GetReviewStatusForChangeAsync(changeId);
+        _statuses.GetReviewStatusForChangeAsync(changeId);
 
     public Task<List<SwarmReview>> GetReviewsForChangeAsync(string changeId) =>
-        _queries.GetReviewsForChangeAsync(changeId);
+        _statuses.GetReviewsForChangeAsync(changeId);
 
     public Task<Dictionary<string, SwarmReviewStatus?>> GetReviewStatusesAsync(IEnumerable<string> changeIds) =>
-        _queries.GetReviewStatusesAsync(changeIds);
+        _statuses.GetReviewStatusesAsync(changeIds);
 
     public Task<Dictionary<string, SwarmReviewStatus?>> GetReviewStatusesForAuthorAsync(IEnumerable<string> changeIds, string? author) =>
-        _queries.GetReviewStatusesForAuthorAsync(changeIds, author);
+        _statuses.GetReviewStatusesForAuthorAsync(changeIds, author);
+
+    public Task<SwarmReviewListResult> ListReviewsAsync(SwarmReviewListQuery query) =>
+        _queries.ListReviewsAsync(query);
+
+    public Task<SwarmApiReviewDetail?> GetReviewDetailAsync(int reviewId) =>
+        _queries.GetReviewDetailAsync(reviewId);
+
+    public Task<List<SwarmApiActivity>> GetReviewActivityAsync(int reviewId) =>
+        _queries.GetReviewActivityAsync(reviewId);
+
+    public Task<List<SwarmApiTransition>> GetReviewTransitionsAsync(int reviewId) =>
+        _queries.GetReviewTransitionsAsync(reviewId);
+
+    public Task<SwarmFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) =>
+        _files.GetReviewFilesAsync(reviewId, fromVersion, toVersion);
+
+    public Task<List<string>> GetReviewFileReadByAsync(int reviewId) =>
+        _files.GetReviewFileReadByAsync(reviewId);
+
+    public Task<IReadOnlyList<SwarmFileReadState>> GetReviewFileReadStatesAsync(int reviewId) =>
+        _files.GetReviewFileReadStatesAsync(reviewId);
+
+    public Task<bool> MarkReviewFileReadAsync(int reviewId, string depotFile, int version, string digest) =>
+        _files.MarkReviewFileReadAsync(reviewId, depotFile, version, digest);
+
+    public Task<bool> MarkReviewFileUnreadAsync(int reviewId, string depotFile, int version, string digest) =>
+        _files.MarkReviewFileUnreadAsync(reviewId, depotFile, version, digest);
+
+    public Task<List<SwarmApiComment>> GetReviewCommentsAsync(int reviewId) =>
+        _comments.GetReviewCommentsAsync(reviewId);
+
+    public Task<SwarmApiComment?> PostReviewCommentAsync(int reviewId, SwarmPostCommentRequest request) =>
+        _comments.PostReviewCommentAsync(reviewId, request);
+
+    public Task<SwarmApiComment?> ReplyToCommentAsync(int reviewId, int parentCommentId, string body) =>
+        _comments.ReplyToCommentAsync(reviewId, parentCommentId, body);
+
+    public Task<bool> EditCommentAsync(int commentId, string? body, string? taskState = null) =>
+        _comments.EditCommentAsync(commentId, body, taskState);
+
+    public Task<bool> DeleteCommentAsync(int commentId) =>
+        _comments.DeleteCommentAsync(commentId);
+
+    public Task<bool> AddCommentReactionAsync(int commentId, string emoji, string username) =>
+        _comments.AddCommentReactionAsync(commentId, emoji, username);
+
+    public Task<bool> RemoveCommentReactionAsync(int commentId, string emoji, string username) =>
+        _comments.RemoveCommentReactionAsync(commentId, emoji, username);
 
     public Task<SwarmReview?> CreateReviewAsync(string changeId, string description, List<string>? reviewers = null) =>
         _mutations.CreateReviewAsync(changeId, description, reviewers);
@@ -86,99 +143,6 @@ public class SwarmService : ISwarmService
     public Task<bool> VoteOnReviewAsync(int reviewId, string vote, int? version = null) =>
         _mutations.VoteOnReviewAsync(reviewId, vote, version);
 
-    public void OpenReviewInBrowser(int reviewId)
-    {
-        if (!IsConfigured) return;
-
-        string url = $"{ServerUrl!.TrimEnd('/')}/reviews/{reviewId}";
-        OpenUrl(url);
-    }
-
-    public void OpenChangeInBrowser(string changeId)
-    {
-        if (!IsConfigured) return;
-
-        string url = $"{ServerUrl!.TrimEnd('/')}/changes/{changeId}";
-        OpenUrl(url);
-    }
-
-    public void OpenFileInBrowser(string depotPath)
-    {
-        if (!IsConfigured || string.IsNullOrWhiteSpace(depotPath))
-        {
-            return;
-        }
-
-        string normalizedDepotPath = depotPath.Trim().TrimStart('/');
-        if (string.IsNullOrWhiteSpace(normalizedDepotPath))
-        {
-            return;
-        }
-
-        string encodedPath = string.Join(
-            "/",
-            normalizedDepotPath
-                .Split('/', StringSplitOptions.RemoveEmptyEntries)
-                .Select(Uri.EscapeDataString));
-
-        string url = $"{ServerUrl!.TrimEnd('/')}/files/{encodedPath}";
-        OpenUrl(url);
-    }
-
-    public Task<List<string>> GetProjectsAsync() =>
-        _directory.GetProjectsAsync();
-
-    public Task<List<string>> GetGroupsAsync() =>
-        _directory.GetGroupsAsync();
-
-    public Task<SwarmReviewListResult> ListReviewsAsync(SwarmReviewListQuery query) =>
-        _queries.ListReviewsAsync(query);
-
-    public Task<SwarmApiReviewDetail?> GetReviewDetailAsync(int reviewId) =>
-        _queries.GetReviewDetailAsync(reviewId);
-
-    public Task<SwarmFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) =>
-        _files.GetReviewFilesAsync(reviewId, fromVersion, toVersion);
-
-    public Task<List<string>> GetReviewFileReadByAsync(int reviewId) =>
-        _files.GetReviewFileReadByAsync(reviewId);
-
-    public Task<IReadOnlyList<SwarmFileReadState>> GetReviewFileReadStatesAsync(int reviewId) =>
-        _files.GetReviewFileReadStatesAsync(reviewId);
-
-    public Task<bool> MarkReviewFileReadAsync(int reviewId, string depotFile, int version, string digest) =>
-        _files.MarkReviewFileReadAsync(reviewId, depotFile, version, digest);
-
-    public Task<bool> MarkReviewFileUnreadAsync(int reviewId, string depotFile, int version, string digest) =>
-        _files.MarkReviewFileUnreadAsync(reviewId, depotFile, version, digest);
-
-    public Task<List<SwarmApiActivity>> GetReviewActivityAsync(int reviewId) =>
-        _queries.GetReviewActivityAsync(reviewId);
-
-    public Task<List<SwarmApiComment>> GetReviewCommentsAsync(int reviewId) =>
-        _comments.GetReviewCommentsAsync(reviewId);
-
-    public Task<SwarmApiComment?> PostReviewCommentAsync(int reviewId, SwarmPostCommentRequest request) =>
-        _comments.PostReviewCommentAsync(reviewId, request);
-
-    public Task<SwarmApiComment?> ReplyToCommentAsync(int reviewId, int parentCommentId, string body) =>
-        _comments.ReplyToCommentAsync(reviewId, parentCommentId, body);
-
-    public Task<bool> EditCommentAsync(int commentId, string? body, string? taskState = null) =>
-        _comments.EditCommentAsync(commentId, body, taskState);
-
-    public Task<bool> DeleteCommentAsync(int commentId) =>
-        _comments.DeleteCommentAsync(commentId);
-
-    public Task<bool> AddCommentReactionAsync(int commentId, string emoji, string username) =>
-        _comments.AddCommentReactionAsync(commentId, emoji, username);
-
-    public Task<bool> RemoveCommentReactionAsync(int commentId, string emoji, string username) =>
-        _comments.RemoveCommentReactionAsync(commentId, emoji, username);
-
-    public Task<List<SwarmApiTransition>> GetReviewTransitionsAsync(int reviewId) =>
-        _queries.GetReviewTransitionsAsync(reviewId);
-
     public Task<bool> UpdateReviewDescriptionAsync(int reviewId, string description) =>
         _mutations.UpdateReviewDescriptionAsync(reviewId, description);
 
@@ -197,23 +161,12 @@ public class SwarmService : ISwarmService
     public Task<bool> LeaveReviewAsync(int reviewId) =>
         _mutations.LeaveReviewAsync(reviewId);
 
+    public Task<List<string>> GetProjectsAsync() =>
+        _directory.GetProjectsAsync();
+
+    public Task<List<string>> GetGroupsAsync() =>
+        _directory.GetGroupsAsync();
+
     public Task<SwarmUserInfo?> GetUserInfoAsync(string username) =>
         _directory.GetUserInfoAsync(username);
-
-    private void OpenUrl(string url)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = url,
-                UseShellExecute = true
-            });
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"Failed to open URL {url}", ex);
-            _ = _notificationService.NotifyError($"Failed to open browser: {ex.Message}");
-        }
-    }
 }

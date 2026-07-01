@@ -139,6 +139,7 @@ public static class AppIconKeys
     public const string ActionSelectAll = "AppIcon.Action.SelectAll";
     public const string ActionClose = "AppIcon.Action.Close";
     public const string ActionCommentAdd = "AppIcon.Action.CommentAdd";
+    public const string ActionStartDiagnostics = "AppIcon.Action.StartDiagnostics";
     public const string EntityComments = "AppIcon.Entity.Comments";
     public const string ActionDeleteOutline = "AppIcon.Action.DeleteOutline";
     public const string ActionMore = "AppIcon.Action.More";

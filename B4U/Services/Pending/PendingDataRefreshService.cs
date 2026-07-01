@@ -15,16 +15,19 @@ public sealed class PendingDataRefreshService : IPendingDataRefreshService
 {
     private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
-    private readonly ISwarmService _swarmService;
+    private readonly ISwarmConnectionState _swarmConnection;
+    private readonly ISwarmReviewStatusService _swarmReviewStatuses;
 
     public PendingDataRefreshService(
         ILogger logger,
         PerforceService perforceService,
-        ISwarmService swarmService)
+        ISwarmConnectionState swarmConnection,
+        ISwarmReviewStatusService swarmReviewStatuses)
     {
         _logger = logger;
         _perforceService = perforceService;
-        _swarmService = swarmService;
+        _swarmConnection = swarmConnection;
+        _swarmReviewStatuses = swarmReviewStatuses;
     }
 
     public async Task<PendingRefreshWork> FetchPendingRefreshWorkAsync(string userToLoad, bool isViewingOtherUser, string selectedUser)
@@ -76,8 +79,8 @@ public sealed class PendingDataRefreshService : IPendingDataRefreshService
         bool isSwarmConfigured = false;
         try
         {
-            await _swarmService.RefreshConfigurationAsync();
-            isSwarmConfigured = _swarmService.IsConfigured;
+            await _swarmConnection.RefreshConfigurationAsync();
+            isSwarmConfigured = _swarmConnection.IsConfigured;
         }
         catch (Exception ex)
         {
@@ -93,8 +96,8 @@ public sealed class PendingDataRefreshService : IPendingDataRefreshService
         try
         {
             return isViewingOtherUser
-                ? await _swarmService.GetReviewStatusesForAuthorAsync(changeIds, selectedUser)
-                : await _swarmService.GetReviewStatusesAsync(changeIds);
+                ? await _swarmReviewStatuses.GetReviewStatusesForAuthorAsync(changeIds, selectedUser)
+                : await _swarmReviewStatuses.GetReviewStatusesAsync(changeIds);
         }
         catch (Exception ex)
         {

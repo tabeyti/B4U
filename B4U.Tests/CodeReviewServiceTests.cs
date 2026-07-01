@@ -1131,11 +1131,17 @@ public sealed class CodeReviewServiceTests
 
     private static CodeReviewService CreateService()
     {
-        return new CodeReviewService(
-            Serilog.Log.Logger,
-            new CodeReviewStubSwarmService(),
-            new StubPerforceService());
+        return CreateService(new CodeReviewStubSwarmService(), new StubPerforceService());
     }
+
+    private static CodeReviewService CreateService(ISwarmService swarmService, StubPerforceService perforceService) =>
+        new(
+            Serilog.Log.Logger,
+            swarmService,
+            swarmService,
+            swarmService,
+            swarmService,
+            perforceService);
 
     private static StubPerforceService CreateStubPerforceService() => new();
 
@@ -1225,7 +1231,7 @@ public sealed class CodeReviewServiceTests
         var swarm = new ReadStateSwarmService();
         var perforce = CreateStubPerforceService();
         perforce.User = "testuser";
-        var service = new CodeReviewService(Serilog.Log.Logger, swarm, perforce);
+        CodeReviewService service = CreateService(swarm, perforce);
 
         CodeReviewFilesResult result = await service.GetReviewFilesAsync(42, null, 1);
 
@@ -1237,7 +1243,7 @@ public sealed class CodeReviewServiceTests
     public async Task SetReviewFileReadAsync_DelegatesReadAndUnread()
     {
         var swarm = new ReadStateSwarmService();
-        var service = new CodeReviewService(Serilog.Log.Logger, swarm, CreateStubPerforceService());
+        CodeReviewService service = CreateService(swarm, CreateStubPerforceService());
         var file = new CodeReviewFileChange
         {
             DepotPath = "//depot/main/foo.cpp",
@@ -1256,7 +1262,7 @@ public sealed class CodeReviewServiceTests
     public async Task PostFileCommentAsync_PassesFileContextToSwarm()
     {
         var capturingStub = new CapturingSwarmService();
-        var service = new CodeReviewService(Serilog.Log.Logger, capturingStub, CreateStubPerforceService());
+        CodeReviewService service = CreateService(capturingStub, CreateStubPerforceService());
 
         await service.PostFileCommentAsync(42, "Nice change", "//depot/main/foo.cpp", rightLine: 10, version: 3);
 
@@ -1274,7 +1280,7 @@ public sealed class CodeReviewServiceTests
     public async Task PostFileCommentAsync_WithLeftLine_PassesLeftContextToSwarm()
     {
         var capturingStub = new CapturingSwarmService();
-        var service = new CodeReviewService(Serilog.Log.Logger, capturingStub, CreateStubPerforceService());
+        CodeReviewService service = CreateService(capturingStub, CreateStubPerforceService());
 
         await service.PostFileCommentAsync(42, "Removed line", "//depot/main/foo.cpp", rightLine: 39, version: 3, lineSide: CodeReviewLineSide.Left);
 
@@ -1289,7 +1295,7 @@ public sealed class CodeReviewServiceTests
     public async Task PostFileCommentAsync_NoLineOrVersion_PassesNulls()
     {
         var capturingStub = new CapturingSwarmService();
-        var service = new CodeReviewService(Serilog.Log.Logger, capturingStub, CreateStubPerforceService());
+        CodeReviewService service = CreateService(capturingStub, CreateStubPerforceService());
 
         await service.PostFileCommentAsync(42, "File note", "//depot/main/bar.h");
 
@@ -1523,5 +1529,3 @@ internal class CodeReviewStubSwarmService : ISwarmService
     public virtual Task<bool> VoteOnReviewAsync(int reviewId, string vote, int? version = null) => Task.FromResult(false);
     public Task<SwarmUserInfo?> GetUserInfoAsync(string username) => Task.FromResult<SwarmUserInfo?>(null);
 }
-
-

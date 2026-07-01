@@ -14,6 +14,15 @@ namespace B4U.Tests;
 /// </summary>
 public sealed class CodeReviewMilestone9Tests
 {
+    private static CodeReviewService CreateService(ISwarmService swarmService) =>
+        new(
+            Serilog.Log.Logger,
+            swarmService,
+            swarmService,
+            swarmService,
+            swarmService,
+            new StubPerforceService());
+
     [AvaloniaFact]
     public void UserLinkControl_DefaultFontSize_UsesSafeEffectiveFontSize()
     {
@@ -84,10 +93,7 @@ public sealed class CodeReviewMilestone9Tests
     public async Task PostFileCommentAsync_WithRightLine_SetsLineMetadata()
     {
         var capturingSwarm = new CapturingSwarmService();
-        var service = new CodeReviewService(
-            Serilog.Log.Logger,
-            capturingSwarm,
-            new StubPerforceService());
+        CodeReviewService service = CreateService(capturingSwarm);
 
         await service.PostFileCommentAsync(42, "fix this", "//depot/main/foo.cs", rightLine: 10, version: 2);
 
@@ -104,10 +110,7 @@ public sealed class CodeReviewMilestone9Tests
     public async Task PostFileCommentAsync_WithoutRightLine_LeavesLineMetadataNull()
     {
         var capturingSwarm = new CapturingSwarmService();
-        var service = new CodeReviewService(
-            Serilog.Log.Logger,
-            capturingSwarm,
-            new StubPerforceService());
+        CodeReviewService service = CreateService(capturingSwarm);
 
         await service.PostFileCommentAsync(42, "general file comment", "//depot/main/bar.cs");
 
@@ -158,10 +161,7 @@ public sealed class CodeReviewMilestone9Tests
     public async Task VoteOnReviewAsync_DelegatesToSwarmService()
     {
         var capturingSwarm = new VoteCapturingSwarmService();
-        var service = new CodeReviewService(
-            Serilog.Log.Logger,
-            capturingSwarm,
-            new StubPerforceService());
+        CodeReviewService service = CreateService(capturingSwarm);
 
         await service.VoteOnReviewAsync(123, "up");
 
@@ -173,10 +173,7 @@ public sealed class CodeReviewMilestone9Tests
     public async Task VoteOnReviewAsync_Down_DelegatesToSwarmService()
     {
         var capturingSwarm = new VoteCapturingSwarmService();
-        var service = new CodeReviewService(
-            Serilog.Log.Logger,
-            capturingSwarm,
-            new StubPerforceService());
+        CodeReviewService service = CreateService(capturingSwarm);
 
         await service.VoteOnReviewAsync(456, "down");
 

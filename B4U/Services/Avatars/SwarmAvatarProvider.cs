@@ -20,7 +20,8 @@ namespace B4U.Services.Avatars;
 public class SwarmAvatarProvider : IUserAvatarProvider
 {
     private readonly ILogger _logger;
-    private readonly ISwarmService _swarmService;
+    private readonly ISwarmConnectionState _swarmConnection;
+    private readonly ISwarmDirectoryService _swarmDirectory;
     private readonly HttpClient _httpClient;
 
     /// <summary>
@@ -32,12 +33,22 @@ public class SwarmAvatarProvider : IUserAvatarProvider
     public string ProviderId => "swarm";
     public string DisplayName => "Helix Swarm";
     public int Priority => 50;
-    public bool IsEnabled => _swarmService.IsConfigured;
+    public bool IsEnabled => _swarmConnection.IsConfigured;
 
     public SwarmAvatarProvider(ILogger logger, ISwarmService swarmService, HttpClient httpClient)
+        : this(logger, swarmService, swarmService, httpClient)
+    {
+    }
+
+    public SwarmAvatarProvider(
+        ILogger logger,
+        ISwarmConnectionState swarmConnection,
+        ISwarmDirectoryService swarmDirectory,
+        HttpClient httpClient)
     {
         _logger = logger;
-        _swarmService = swarmService;
+        _swarmConnection = swarmConnection;
+        _swarmDirectory = swarmDirectory;
         _httpClient = httpClient;
     }
 
@@ -109,7 +120,7 @@ public class SwarmAvatarProvider : IUserAvatarProvider
     /// </summary>
     private async Task<string?> GetAvatarUrlAsync(string? username, int size, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(username) || !_swarmService.IsConfigured)
+        if (string.IsNullOrWhiteSpace(username) || !_swarmConnection.IsConfigured)
         {
             return null;
         }
@@ -121,13 +132,13 @@ public class SwarmAvatarProvider : IUserAvatarProvider
         }
 
         // Fetch from Swarm users API
-        SwarmUserInfo? userInfo = await _swarmService.GetUserInfoAsync(username).ConfigureAwait(false);
+        SwarmUserInfo? userInfo = await _swarmDirectory.GetUserInfoAsync(username).ConfigureAwait(false);
         string? avatarUrl = userInfo?.Avatar;
 
         // Swarm may return a relative URL — resolve against the server base
         if (!string.IsNullOrEmpty(avatarUrl) && !Uri.IsWellFormedUriString(avatarUrl, UriKind.Absolute))
         {
-            string? serverUrl = _swarmService.ServerUrl;
+            string? serverUrl = _swarmConnection.ServerUrl;
             if (!string.IsNullOrWhiteSpace(serverUrl))
             {
                 avatarUrl = serverUrl.TrimEnd('/') + "/" + avatarUrl.TrimStart('/');

@@ -24,7 +24,8 @@ public class ToolNavigationService : IToolNavigationService
     private readonly ILogger _logger;
     private readonly AppState _appState;
     private readonly PerforceService _perforceService;
-    private readonly ISwarmService _swarmService;
+    private readonly ISwarmConnectionState _swarmConnection;
+    private readonly ISwarmBrowserService _swarmBrowser;
     private readonly INotificationService _notificationService;
     private readonly Func<DockFactory> _dockFactoryFactory;
     private readonly Func<NavToolViewModel> _navToolViewModelFactory;
@@ -42,7 +43,8 @@ public class ToolNavigationService : IToolNavigationService
         ILogger logger,
         AppState appState,
         PerforceService perforceService,
-        ISwarmService swarmService,
+        ISwarmConnectionState swarmConnection,
+        ISwarmBrowserService swarmBrowser,
         INotificationService notificationService,
         Func<DockFactory> dockFactoryFactory,
         Func<NavToolViewModel> navToolViewModelFactory,
@@ -56,7 +58,8 @@ public class ToolNavigationService : IToolNavigationService
         _logger = logger;
         _appState = appState;
         _perforceService = perforceService;
-        _swarmService = swarmService;
+        _swarmConnection = swarmConnection;
+        _swarmBrowser = swarmBrowser;
         _notificationService = notificationService;
         _dockFactoryFactory = dockFactoryFactory;
         _navToolViewModelFactory = navToolViewModelFactory;
@@ -364,12 +367,12 @@ public class ToolNavigationService : IToolNavigationService
             return;
         }
 
-        if (!_swarmService.IsConfigured)
+        if (!_swarmConnection.IsConfigured)
         {
             await _notificationService.NotifyWarning("Swarm is not configured.", "Show In Swarm");
             return;
         }
 
-        _swarmService.OpenFileInBrowser(depotPath);
+        _swarmBrowser.OpenFileInBrowser(depotPath);
     }
 }

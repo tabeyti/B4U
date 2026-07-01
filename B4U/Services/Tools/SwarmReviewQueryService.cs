@@ -5,15 +5,16 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using B4U.Models.Swarm;
+using B4U.Services.Base;
 
 namespace B4U.Services.Tools;
 
-internal sealed class SwarmReviewQueryService
+internal sealed class SwarmReviewQueryService : ISwarmReviewStatusService, ISwarmReviewQueryService
 {
     private readonly Serilog.ILogger _logger;
-    private readonly SwarmRequestContext _context;
+    private readonly ISwarmRequestContext _context;
 
-    public SwarmReviewQueryService(Serilog.ILogger logger, SwarmRequestContext context)
+    public SwarmReviewQueryService(Serilog.ILogger logger, ISwarmRequestContext context)
     {
         _logger = logger;
         _context = context;

@@ -6,15 +6,16 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using B4U.Models.Swarm;
+using B4U.Services.Base;
 
 namespace B4U.Services.Tools;
 
-internal sealed class SwarmReviewCommentService
+internal sealed class SwarmReviewCommentService : ISwarmReviewCommentService
 {
     private readonly Serilog.ILogger _logger;
-    private readonly SwarmRequestContext _context;
+    private readonly ISwarmRequestContext _context;
 
-    public SwarmReviewCommentService(Serilog.ILogger logger, SwarmRequestContext context)
+    public SwarmReviewCommentService(Serilog.ILogger logger, ISwarmRequestContext context)
     {
         _logger = logger;
         _context = context;

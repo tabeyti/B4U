@@ -19,16 +19,25 @@ namespace B4U.Services;
 public sealed class CodeReviewService : ICodeReviewService
 {
     private readonly ILogger _logger;
-    private readonly ISwarmService _swarmService;
+    private readonly ISwarmReviewQueryService _swarmQueries;
+    private readonly ISwarmReviewFileService _swarmFiles;
+    private readonly ISwarmReviewCommentService _swarmComments;
+    private readonly ISwarmReviewMutationService _swarmMutations;
     private readonly PerforceService _perforceService;
 
     public CodeReviewService(
         ILogger logger,
-        ISwarmService swarmService,
+        ISwarmReviewQueryService swarmQueries,
+        ISwarmReviewFileService swarmFiles,
+        ISwarmReviewCommentService swarmComments,
+        ISwarmReviewMutationService swarmMutations,
         PerforceService perforceService)
     {
         _logger = logger;
-        _swarmService = swarmService;
+        _swarmQueries = swarmQueries;
+        _swarmFiles = swarmFiles;
+        _swarmComments = swarmComments;
+        _swarmMutations = swarmMutations;
         _perforceService = perforceService;
     }
 
@@ -68,7 +77,7 @@ public sealed class CodeReviewService : ICodeReviewService
             _ => new SwarmReviewListQuery { Max = 50, Metadata = true, Fields = ListingFields }
         };
 
-        SwarmReviewListResult result = await _swarmService.ListReviewsAsync(query).ConfigureAwait(false);
+        SwarmReviewListResult result = await _swarmQueries.ListReviewsAsync(query).ConfigureAwait(false);
         return result.Reviews.Select(MapToSummary).ToList();
     }
 
@@ -90,20 +99,20 @@ public sealed class CodeReviewService : ICodeReviewService
             Fields = ListingFields
         };
 
-        SwarmReviewListResult result = await _swarmService.ListReviewsAsync(swarmQuery).ConfigureAwait(false);
+        SwarmReviewListResult result = await _swarmQueries.ListReviewsAsync(swarmQuery).ConfigureAwait(false);
         return result.Reviews.Select(MapToSummary).ToList();
     }
 
     public async Task<CodeReviewDetail?> GetReviewDetailAsync(int reviewId)
     {
-        SwarmApiReviewDetail? detail = await _swarmService.GetReviewDetailAsync(reviewId).ConfigureAwait(false);
+        SwarmApiReviewDetail? detail = await _swarmQueries.GetReviewDetailAsync(reviewId).ConfigureAwait(false);
         if (detail == null)
         {
             return null;
         }
 
-        List<SwarmApiComment> rawComments = await _swarmService.GetReviewCommentsAsync(reviewId).ConfigureAwait(false);
-        List<SwarmApiTransition> rawTransitions = await _swarmService.GetReviewTransitionsAsync(reviewId).ConfigureAwait(false);
+        List<SwarmApiComment> rawComments = await _swarmComments.GetReviewCommentsAsync(reviewId).ConfigureAwait(false);
+        List<SwarmApiTransition> rawTransitions = await _swarmQueries.GetReviewTransitionsAsync(reviewId).ConfigureAwait(false);
 
         string? currentUser = _perforceService.User;
         List<CodeReviewThread> threads = GroupCommentsIntoThreads(rawComments, currentUser);
@@ -137,9 +146,9 @@ public sealed class CodeReviewService : ICodeReviewService
 
     public async Task<CodeReviewFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null)
     {
-        SwarmFilesResult result = await _swarmService.GetReviewFilesAsync(reviewId, fromVersion, toVersion).ConfigureAwait(false);
+        SwarmFilesResult result = await _swarmFiles.GetReviewFilesAsync(reviewId, fromVersion, toVersion).ConfigureAwait(false);
         List<CodeReviewFileChange> files = result.Files.Select(MapFileEntry).ToList();
-        IReadOnlyList<SwarmFileReadState> readStates = await _swarmService.GetReviewFileReadStatesAsync(reviewId).ConfigureAwait(false);
+        IReadOnlyList<SwarmFileReadState> readStates = await _swarmFiles.GetReviewFileReadStatesAsync(reviewId).ConfigureAwait(false);
         ApplyReadStates(files, readStates, CurrentUser, toVersion ?? 0);
 
         ComputeRelativePaths(files);
@@ -159,13 +168,13 @@ public sealed class CodeReviewService : ICodeReviewService
         }
 
         return isRead
-            ? _swarmService.MarkReviewFileReadAsync(reviewId, file.DepotPath, version, file.Digest)
-            : _swarmService.MarkReviewFileUnreadAsync(reviewId, file.DepotPath, version, file.Digest);
+            ? _swarmFiles.MarkReviewFileReadAsync(reviewId, file.DepotPath, version, file.Digest)
+            : _swarmFiles.MarkReviewFileUnreadAsync(reviewId, file.DepotPath, version, file.Digest);
     }
 
     public async Task<IReadOnlyList<CodeReviewActivity>> GetReviewActivityAsync(int reviewId)
     {
-        List<SwarmApiActivity> rawActivities = await _swarmService.GetReviewActivityAsync(reviewId).ConfigureAwait(false);
+        List<SwarmApiActivity> rawActivities = await _swarmQueries.GetReviewActivityAsync(reviewId).ConfigureAwait(false);
         return rawActivities.Select(MapActivity).ToList();
     }
 
@@ -236,7 +245,7 @@ public sealed class CodeReviewService : ICodeReviewService
             Body = NormalizeCommentBody(body)
         };
 
-        SwarmApiComment? result = await _swarmService.PostReviewCommentAsync(reviewId, request);
+        SwarmApiComment? result = await _swarmComments.PostReviewCommentAsync(reviewId, request);
         if (result == null) return null;
 
         return MapComment(result, _perforceService.User);
@@ -265,7 +274,7 @@ public sealed class CodeReviewService : ICodeReviewService
             Notify = "delayed"
         };
 
-        SwarmApiComment? result = await _swarmService.PostReviewCommentAsync(reviewId, request);
+        SwarmApiComment? result = await _swarmComments.PostReviewCommentAsync(reviewId, request);
         if (result == null) return null;
 
         return MapComment(result, _perforceService.User);
@@ -279,7 +288,7 @@ public sealed class CodeReviewService : ICodeReviewService
 
     public async Task<CodeReviewComment?> ReplyToCommentAsync(int reviewId, int parentCommentId, string body)
     {
-        SwarmApiComment? result = await _swarmService.ReplyToCommentAsync(reviewId, parentCommentId, NormalizeCommentBody(body));
+        SwarmApiComment? result = await _swarmComments.ReplyToCommentAsync(reviewId, parentCommentId, NormalizeCommentBody(body));
         if (result == null) return null;
 
         return MapComment(result, _perforceService.User);
@@ -287,12 +296,12 @@ public sealed class CodeReviewService : ICodeReviewService
 
     public async Task<bool> EditCommentAsync(int commentId, string body)
     {
-        return await _swarmService.EditCommentAsync(commentId, NormalizeCommentBody(body));
+        return await _swarmComments.EditCommentAsync(commentId, NormalizeCommentBody(body));
     }
 
     public async Task<bool> DeleteCommentAsync(int commentId)
     {
-        return await _swarmService.DeleteCommentAsync(commentId);
+        return await _swarmComments.DeleteCommentAsync(commentId);
     }
 
     public async Task<bool> UpdateTaskStateAsync(int commentId, CommentTaskState newState)
@@ -305,21 +314,21 @@ public sealed class CodeReviewService : ICodeReviewService
             _ => "comment"
         };
 
-        return await _swarmService.EditCommentAsync(commentId, body: null!, taskState: stateString);
+        return await _swarmComments.EditCommentAsync(commentId, body: null!, taskState: stateString);
     }
 
     public async Task<bool> AddReactionAsync(int commentId, string emoji)
     {
         string? user = _perforceService.User;
         if (string.IsNullOrEmpty(user)) return false;
-        return await _swarmService.AddCommentReactionAsync(commentId, emoji, user).ConfigureAwait(false);
+        return await _swarmComments.AddCommentReactionAsync(commentId, emoji, user).ConfigureAwait(false);
     }
 
     public async Task<bool> RemoveReactionAsync(int commentId, string emoji)
     {
         string? user = _perforceService.User;
         if (string.IsNullOrEmpty(user)) return false;
-        return await _swarmService.RemoveCommentReactionAsync(commentId, emoji, user).ConfigureAwait(false);
+        return await _swarmComments.RemoveCommentReactionAsync(commentId, emoji, user).ConfigureAwait(false);
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -328,27 +337,27 @@ public sealed class CodeReviewService : ICodeReviewService
 
     public async Task<bool> ApproveReviewAsync(int reviewId, string? comment = null)
     {
-        return await _swarmService.ApproveReviewAsync(reviewId, comment).ConfigureAwait(false);
+        return await _swarmMutations.ApproveReviewAsync(reviewId, comment).ConfigureAwait(false);
     }
 
     public async Task<bool> RejectReviewAsync(int reviewId)
     {
-        return await _swarmService.RejectReviewAsync(reviewId).ConfigureAwait(false);
+        return await _swarmMutations.RejectReviewAsync(reviewId).ConfigureAwait(false);
     }
 
     public async Task<bool> RequestRevisionsAsync(int reviewId, string? comment = null)
     {
-        return await _swarmService.RequestRevisionsAsync(reviewId, comment ?? string.Empty).ConfigureAwait(false);
+        return await _swarmMutations.RequestRevisionsAsync(reviewId, comment ?? string.Empty).ConfigureAwait(false);
     }
 
     public async Task<bool> ArchiveReviewAsync(int reviewId)
     {
-        return await _swarmService.ArchiveReviewAsync(reviewId).ConfigureAwait(false);
+        return await _swarmMutations.ArchiveReviewAsync(reviewId).ConfigureAwait(false);
     }
 
     public async Task<bool> VoteOnReviewAsync(int reviewId, string vote, int? version = null)
     {
-        return await _swarmService.VoteOnReviewAsync(reviewId, vote, version).ConfigureAwait(false);
+        return await _swarmMutations.VoteOnReviewAsync(reviewId, vote, version).ConfigureAwait(false);
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -357,22 +366,22 @@ public sealed class CodeReviewService : ICodeReviewService
 
     public async Task<bool> JoinReviewAsync(int reviewId)
     {
-        return await _swarmService.JoinReviewAsync(reviewId).ConfigureAwait(false);
+        return await _swarmMutations.JoinReviewAsync(reviewId).ConfigureAwait(false);
     }
 
     public async Task<bool> LeaveReviewAsync(int reviewId)
     {
-        return await _swarmService.LeaveReviewAsync(reviewId).ConfigureAwait(false);
+        return await _swarmMutations.LeaveReviewAsync(reviewId).ConfigureAwait(false);
     }
 
     public async Task<bool> AddReviewersAsync(int reviewId, List<string> users, bool required = false)
     {
-        return await _swarmService.UpdateReviewParticipantsAsync(reviewId, users, removeUsers: null, required: required).ConfigureAwait(false);
+        return await _swarmMutations.UpdateReviewParticipantsAsync(reviewId, users, removeUsers: null, required: required).ConfigureAwait(false);
     }
 
     public async Task<bool> RemoveReviewersAsync(int reviewId, List<string> users)
     {
-        return await _swarmService.UpdateReviewParticipantsAsync(reviewId, addUsers: [], removeUsers: users).ConfigureAwait(false);
+        return await _swarmMutations.UpdateReviewParticipantsAsync(reviewId, addUsers: [], removeUsers: users).ConfigureAwait(false);
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -381,17 +390,17 @@ public sealed class CodeReviewService : ICodeReviewService
 
     public async Task<bool> UpdateDescriptionAsync(int reviewId, string description)
     {
-        return await _swarmService.UpdateReviewDescriptionAsync(reviewId, description).ConfigureAwait(false);
+        return await _swarmMutations.UpdateReviewDescriptionAsync(reviewId, description).ConfigureAwait(false);
     }
 
     public async Task<bool> AppendChangeAsync(int reviewId, string changeId)
     {
-        return await _swarmService.AppendChangeToReviewAsync(reviewId, changeId).ConfigureAwait(false);
+        return await _swarmMutations.AppendChangeToReviewAsync(reviewId, changeId).ConfigureAwait(false);
     }
 
     public async Task<bool> ReplaceChangeAsync(int reviewId, string changeId)
     {
-        return await _swarmService.ReplaceReviewChangeAsync(reviewId, changeId).ConfigureAwait(false);
+        return await _swarmMutations.ReplaceReviewChangeAsync(reviewId, changeId).ConfigureAwait(false);
     }
 
     // ──────────────────────────────────────────────────────────────

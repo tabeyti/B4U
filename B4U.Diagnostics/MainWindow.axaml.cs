@@ -17,6 +17,13 @@ public sealed partial class MainWindow : Window
         _viewModel.CopyTextRequested += OnCopyTextRequested;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         Closed += OnClosed;
+        Loaded += (_, _) =>
+        {
+            if (_viewModel.SelectedLogEntry is not null)
+            {
+                LogEntriesListBox.ScrollIntoView(_viewModel.SelectedLogEntry);
+            }
+        };
     }
 
     private async void OnCopyTextRequested(object? sender, string text)

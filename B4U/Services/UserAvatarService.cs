@@ -37,7 +37,11 @@ public class UserAvatarService : IUserAvatarService
     private DateTime _userInfoCacheExpiry = DateTime.MinValue;
     private static readonly TimeSpan UserInfoCacheTtl = TimeSpan.FromMinutes(15);
 
-    public UserAvatarService(ILogger logger, PerforceService perforceService, ISwarmService swarmService)
+    public UserAvatarService(
+        ILogger logger,
+        PerforceService perforceService,
+        ISwarmConnectionState swarmConnection,
+        ISwarmDirectoryService swarmDirectory)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -47,7 +51,7 @@ public class UserAvatarService : IUserAvatarService
         // Register providers in priority order (lower number = tried first).
         // Swarm (priority 50) is preferred because it respects the server admin's avatar configuration.
         // Gravatar (priority 100) is the universal fallback for users without Swarm.
-        RegisterProvider(new SwarmAvatarProvider(logger, swarmService, _httpClient));
+        RegisterProvider(new SwarmAvatarProvider(logger, swarmConnection, swarmDirectory, _httpClient));
         RegisterProvider(new GravatarAvatarProvider(logger, _httpClient));
     }
 

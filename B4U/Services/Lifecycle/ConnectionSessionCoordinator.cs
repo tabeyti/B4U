@@ -31,7 +31,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
     private readonly LabelsToolViewModel _labelsToolViewModel;
     private readonly WorkspacesToolViewModel _workspacesToolViewModel;
     private readonly ICommandLogService _commandLogService;
-    private readonly ISwarmService _swarmService;
+    private readonly ISwarmConnectionState _swarmConnection;
     private readonly DockFactory _dockFactory;
     private readonly SemaphoreSlim _sessionRefreshGate = new(1, 1);
     private bool _started;
@@ -53,7 +53,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         LabelsToolViewModel labelsToolViewModel,
         WorkspacesToolViewModel workspacesToolViewModel,
         ICommandLogService commandLogService,
-        ISwarmService swarmService,
+        ISwarmConnectionState swarmConnection,
         DockFactory dockFactory)
     {
         _logger = logger;
@@ -69,7 +69,7 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         _labelsToolViewModel = labelsToolViewModel;
         _workspacesToolViewModel = workspacesToolViewModel;
         _commandLogService = commandLogService;
-        _swarmService = swarmService;
+        _swarmConnection = swarmConnection;
         _dockFactory = dockFactory;
     }
 
@@ -174,6 +174,6 @@ public class ConnectionSessionCoordinator : IConnectionSessionCoordinator
         _dockFactory.ResetConnectionScopedTools();
 
         _commandLogService.Clear();
-        await _swarmService.ResetForConnectionChangeAsync();
+        await _swarmConnection.ResetForConnectionChangeAsync();
     }
 }

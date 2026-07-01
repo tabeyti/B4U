@@ -31,6 +31,15 @@ public static class InfrastructureRegistrations
         SplatRegistrations.RegisterLazySingleton<ISwarmCommandLogService, SwarmCommandLogService>();
         SplatRegistrations.RegisterLazySingleton<ISwarmApiClient, SwarmApiClient>();
         SplatRegistrations.RegisterLazySingleton<ISwarmConfigurationResolver, SwarmConfigurationResolver>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmRequestContext, SwarmRequestContext>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmConnectionState, SwarmConnectionStateService>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmBrowserService, SwarmBrowserService>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmReviewStatusService, SwarmReviewQueryService>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmReviewQueryService, SwarmReviewQueryService>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmReviewFileService, SwarmReviewFileService>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmReviewCommentService, SwarmReviewCommentService>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmReviewMutationService, SwarmReviewMutationService>();
+        SplatRegistrations.RegisterLazySingleton<ISwarmDirectoryService, SwarmUserDirectoryService>();
         SplatRegistrations.RegisterLazySingleton<ISwarmService, SwarmService>();
         SplatRegistrations.RegisterLazySingleton<ICodeReviewService, CodeReviewService>();
         SplatRegistrations.RegisterLazySingleton<ICommandLogService, CommandLogService>();

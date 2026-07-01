@@ -134,6 +134,7 @@
     <x:String x:Key="AppIcon.Action.SelectAll">mdi-checkbox-multiple-marked-outline</x:String>
     <x:String x:Key="AppIcon.Action.Close">mdi-close</x:String>
     <x:String x:Key="AppIcon.Action.CommentAdd">mdi-comment-plus</x:String>
+    <x:String x:Key="AppIcon.Action.StartDiagnostics">mdi-bug-play</x:String>
     <x:String x:Key="AppIcon.Entity.Comments">mdi-comment-text-multiple</x:String>
     <x:String x:Key="AppIcon.Action.DeleteOutline">mdi-delete-outline</x:String>
     <x:String x:Key="AppIcon.Action.More">mdi-dots-horizontal</x:String>
