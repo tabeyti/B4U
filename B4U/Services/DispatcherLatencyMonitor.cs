@@ -27,6 +27,11 @@ public sealed class DispatcherLatencyMonitor : IDisposable
     private readonly Stopwatch _probeSw = new();
     private bool _disposed;
 
+    /// <summary>
+    /// Raised whenever a dispatcher probe completes.
+    /// </summary>
+    public event EventHandler<DispatcherLatencySample>? LatencySampled;
+
     public DispatcherLatencyMonitor(
         ILogger logger,
         int probeIntervalMs = DefaultProbeIntervalMs,
@@ -71,8 +76,13 @@ public sealed class DispatcherLatencyMonitor : IDisposable
     {
         _probeSw.Stop();
         long latencyMs = _probeSw.ElapsedMilliseconds;
+        bool exceededThreshold = latencyMs >= _warningThresholdMs;
 
-        if (latencyMs >= _warningThresholdMs)
+        LatencySampled?.Invoke(
+            this,
+            new DispatcherLatencySample(latencyMs, _warningThresholdMs, exceededThreshold));
+
+        if (exceededThreshold)
         {
             _logger.Warning("[Perf] UI thread dispatch latency: {LatencyMs}ms (threshold: {ThresholdMs}ms)",
                 latencyMs, _warningThresholdMs);
@@ -90,3 +100,8 @@ public sealed class DispatcherLatencyMonitor : IDisposable
         Stop();
     }
 }
+
+/// <summary>
+/// Represents one UI dispatcher latency probe result.
+/// </summary>
+public sealed record DispatcherLatencySample(long LatencyMs, long WarningThresholdMs, bool ExceededThreshold);

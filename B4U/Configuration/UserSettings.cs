@@ -137,6 +137,11 @@ namespace B4U.Configuration
         public NativeNotificationSettings NativeNotifications { get; set; } = new();
 
         /// <summary>
+        /// Settings for optional live app diagnostics export.
+        /// </summary>
+        public DiagnosticsSettings Diagnostics { get; set; } = new();
+
+        /// <summary>
         /// Local access-key state for lightweight offline release gating.
         /// </summary>
         public AccessKeySettings AccessKey { get; set; } = new();
@@ -256,6 +261,7 @@ namespace B4U.Configuration
             Docking = userSettings.Docking?.Clone() ?? new DockingSettings();
             NativeLogging = userSettings.NativeLogging?.Clone() ?? new NativeLoggingSettings();
             NativeNotifications = userSettings.NativeNotifications?.Clone() ?? new NativeNotificationSettings();
+            Diagnostics = userSettings.Diagnostics?.Clone() ?? new DiagnosticsSettings();
             AccessKey = userSettings.AccessKey?.Clone() ?? new AccessKeySettings();
             ContextMenus = userSettings.ContextMenus?.Clone() ?? new ContextMenuSettings();
             ToolPreferences = new Dictionary<string, ToolPreferenceSet>(StringComparer.Ordinal);

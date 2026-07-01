@@ -55,6 +55,23 @@
 
             <Separator Margin="0,6,0,6"/>
 
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto">
+                <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
+                    <TextBlock Text="Live diagnostics telemetry" Classes="Subtitle"/>
+                    <TextBlock Text="Publish local UDP metrics and activities to the B4U Diagnostics companion viewer. Restart B4U after changing this setting."
+                                Classes="Tertiary"
+                                TextWrapping="Wrap"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" Grid.Row="0"
+                              IsChecked="{Binding DiagnosticsUdpTelemetryEnabled}"
+                              VerticalAlignment="Center"
+                              OnContent=""
+                              OffContent=""/>
+            </Grid>
+
+            <Separator Margin="0,6,0,6"/>
+
             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                 <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
                     <TextBlock Text="Native Perforce diagnostics" Classes="Subtitle"/>

@@ -262,6 +262,14 @@
                         </Button>
                         <Button Classes="Primary"
                                 Theme="{DynamicResource BorderlessButton}"
+                                ToolTip.Tip="Open Diagnostics"
+                                Padding="3"
+                                Command="{Binding OpenDiagnosticsCommand}"
+                                HorizontalAlignment="Left">
+                            <i:Icon Value="{DynamicResource AppIcon.Tool.CommandLog}"/>
+                        </Button>
+                        <Button Classes="Primary"
+                                Theme="{DynamicResource BorderlessButton}"
                                 ToolTip.Tip="Refresh"
                                 Padding="3"
                                 Command="{Binding RefreshCommand}"

@@ -34,6 +34,17 @@ public static class InfrastructureRegistrations
         SplatRegistrations.RegisterLazySingleton<ISwarmService, SwarmService>();
         SplatRegistrations.RegisterLazySingleton<ICodeReviewService, CodeReviewService>();
         SplatRegistrations.RegisterLazySingleton<ICommandLogService, CommandLogService>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new DiagnosticsTelemetryService(
+            Locator.Current.GetService<UserSettings>()!,
+            Locator.Current.GetService<Serilog.ILogger>()!,
+            Locator.Current.GetService<ICommandLogService>()!,
+            Locator.Current.GetService<ISwarmCommandLogService>()!,
+            Locator.Current.GetService<DispatcherLatencyMonitor>()!), typeof(DiagnosticsTelemetryService));
+        Locator.CurrentMutable.RegisterLazySingleton(() => new DiagnosticsToolLauncher(
+            Locator.Current.GetService<UserSettings>()!,
+            Locator.Current.GetService<DiagnosticsTelemetryService>()!,
+            Locator.Current.GetService<INotificationService>()!,
+            Locator.Current.GetService<Serilog.ILogger>()!), typeof(IDiagnosticsToolLauncher));
         SplatRegistrations.RegisterLazySingleton<ConnectionManager>();
         SplatRegistrations.RegisterLazySingleton<PerforceService>();
         SplatRegistrations.RegisterLazySingleton<AppState>();

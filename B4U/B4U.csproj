@@ -34,6 +34,7 @@
     <PackageReference Include="Dock.Serializer.Newtonsoft" Version="12.0.0.3-b4u.1" />
     <PackageReference Include="Optris.Icons.Avalonia.FontAwesome" Version="12.0.6" />
     <PackageReference Include="ProDiagnostics" Version="12.0.0" />
+    <PackageReference Include="ProDiagnostics.Transport" Version="12.0.4" />
     <PackageReference Include="TheLGF.Xaml.Behaviors.Interactions.Animated" Version="12.0.0.1" />
     <PackageReference Include="Irihi.Ursa" Version="2.0.0" />
     <PackageReference Include="Irihi.Ursa.Themes.Semi" Version="2.0.0" />
@@ -86,6 +87,20 @@
     <MSBuild Projects="..\B4U.Platform.Windows\B4U.Platform.Windows.csproj"
              Targets="Restore;Build"
              Properties="Configuration=$(Configuration);OutputPath=$(TargetDir);BuildingWindowsPlatformNotifications=true" />
+  </Target>
+
+  <Target Name="BuildDebugDiagnosticsTool"
+          AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Debug' and '$(BuildingDebugDiagnosticsTool)' != 'true'">
+    <MSBuild Projects="..\B4U.Diagnostics\B4U.Diagnostics.csproj"
+             Targets="Restore;Build"
+             Properties="Configuration=$(Configuration);BuildingDebugDiagnosticsTool=true" />
+    <ItemGroup>
+      <DebugDiagnosticsToolOutput Include="..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DebugDiagnosticsToolOutput)"
+          DestinationFiles="@(DebugDiagnosticsToolOutput->'$(TargetDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
   </Target>
 
   <ItemGroup>

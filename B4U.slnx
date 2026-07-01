@@ -19,6 +19,8 @@
     <File Path="native/ticket_utils.h" />
   </Folder>
   <Project Path="B4U.Core/B4U.Core.csproj" />
+  <Project Path="B4U.Diagnostics.Core/B4U.Diagnostics.Core.csproj" />
+  <Project Path="B4U.Diagnostics/B4U.Diagnostics.csproj" />
   <Project Path="B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj" />
   <Project Path="B4U.NativeNotifications.Abstractions/B4U.NativeNotifications.Abstractions.csproj" />
   <Project Path="B4U.Platform.Windows/B4U.Platform.Windows.csproj" />

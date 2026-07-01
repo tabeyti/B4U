@@ -37,14 +37,29 @@
           Margin="24"
           RowSpacing="12"
           ClipToBounds="True">
-        <StackPanel Orientation="Horizontal" Spacing="8" Grid.Row="0">
-            <i:Icon Value="{DynamicResource AppIcon.Settings}" FontSize="{DynamicResource AppVar.FontSize.H3}" Foreground="{DynamicResource AppBrush.Accent.Primary}"/>
-            <TextBlock Text="Settings"
-                       VerticalAlignment="Center"
-                       FontSize="{DynamicResource AppVar.FontSize.H5}"
-                       FontWeight="SemiBold"
-                       Classes="H1" />
-        </StackPanel>
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                <i:Icon Value="{DynamicResource AppIcon.Settings}" FontSize="{DynamicResource AppVar.FontSize.H3}" Foreground="{DynamicResource AppBrush.Accent.Primary}"/>
+                <TextBlock Text="Settings"
+                           VerticalAlignment="Center"
+                           FontSize="{DynamicResource AppVar.FontSize.H5}"
+                           FontWeight="SemiBold"
+                           Classes="H1" />
+            </StackPanel>
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+                <TextBlock Text="Diagnostics telemetry"
+                           VerticalAlignment="Center"
+                           FontSize="{DynamicResource AppVar.FontSize.Small}"
+                           Classes="Tertiary"/>
+                <ToggleSwitch IsChecked="{Binding DiagnosticsUdpTelemetryEnabled}"
+                              VerticalAlignment="Center"
+                              OnContent=""
+                              OffContent=""/>
+            </StackPanel>
+        </Grid>
 
         <Grid Grid.Row="1"
               ColumnDefinitions="250,16,*"

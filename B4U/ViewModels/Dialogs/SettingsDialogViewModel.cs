@@ -195,6 +195,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private TrayMinimizeBehavior _originalTrayMinimizeBehavior;
     private bool _originalNativeLoggingEnabled;
     private bool _originalIncludeRawNativePayloads;
+    private bool _originalDiagnosticsUdpTelemetryEnabled;
     private bool _originalNativeNotificationsEnabled;
     private NativeNotificationDeliveryMode _originalNativeNotificationDeliveryMode;
     private int _originalNativeNotificationMinimumOperationDurationSeconds;
@@ -435,6 +436,11 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     [Reactive] private bool _includeRawNativePayloads;
 
     /// <summary>
+    /// Whether B4U should publish live diagnostics telemetry over UDP.
+    /// </summary>
+    [Reactive] private bool _diagnosticsUdpTelemetryEnabled;
+
+    /// <summary>
     /// Whether native OS notifications are enabled.
     /// </summary>
     [Reactive] private bool _nativeNotificationsEnabled;
@@ -666,6 +672,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalTrayMinimizeBehavior = userSettings.SystemTray?.MinimizeBehavior ?? TrayMinimizeBehavior.MinimizeToTaskbar;
         _originalNativeLoggingEnabled = userSettings.NativeLogging?.IsEnabled ?? false;
         _originalIncludeRawNativePayloads = userSettings.NativeLogging?.IncludeRawPayloads ?? false;
+        _originalDiagnosticsUdpTelemetryEnabled = userSettings.Diagnostics?.EnableUdpTelemetry ?? false;
         NativeNotificationSettings nativeNotifications = userSettings.NativeNotifications ?? new NativeNotificationSettings();
         NativeNotificationCategorySettings nativeCategories = nativeNotifications.Categories ?? new NativeNotificationCategorySettings();
         _originalNativeNotificationsEnabled = nativeNotifications.IsEnabled;
@@ -704,6 +711,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         TrayMinimizeBehavior = userSettings.SystemTray?.MinimizeBehavior ?? TrayMinimizeBehavior.MinimizeToTaskbar;
         NativeLoggingEnabled = userSettings.NativeLogging?.IsEnabled ?? false;
         IncludeRawNativePayloads = userSettings.NativeLogging?.IncludeRawPayloads ?? false;
+        DiagnosticsUdpTelemetryEnabled = userSettings.Diagnostics?.EnableUdpTelemetry ?? false;
         NativeNotificationsEnabled = nativeNotifications.IsEnabled;
         SelectedNativeNotificationDeliveryMode = nativeNotifications.DeliveryMode;
         MinimumOperationDurationSeconds = nativeNotifications.MinimumOperationDurationSeconds;
@@ -795,6 +803,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
 
+        this.WhenAnyValue(x => x.DiagnosticsUdpTelemetryEnabled)
+            .Skip(1)
+            .Subscribe(_ => UpdateHasChanges());
+
         Observable.Merge(
                 this.WhenAnyValue(x => x.NativeNotificationsEnabled).Select(_ => Unit.Default),
                 this.WhenAnyValue(x => x.SelectedNativeNotificationDeliveryMode).Select(_ => Unit.Default),
@@ -839,6 +851,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      (TrayMinimizeBehavior != _originalTrayMinimizeBehavior) ||
                      (NativeLoggingEnabled != _originalNativeLoggingEnabled) ||
                      (IncludeRawNativePayloads != _originalIncludeRawNativePayloads) ||
+                     (DiagnosticsUdpTelemetryEnabled != _originalDiagnosticsUdpTelemetryEnabled) ||
                      (NativeNotificationsEnabled != _originalNativeNotificationsEnabled) ||
                      (SelectedNativeNotificationDeliveryMode != _originalNativeNotificationDeliveryMode) ||
                      (MinimumOperationDurationSeconds != _originalNativeNotificationMinimumOperationDurationSeconds) ||
@@ -1106,6 +1119,9 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalNativeLoggingEnabled = NativeLoggingEnabled;
         _originalIncludeRawNativePayloads = IncludeRawNativePayloads;
         _perforceService.ConfigureNativeLogging(NativeLoggingEnabled, IncludeRawNativePayloads);
+        _userSettings.Diagnostics ??= new DiagnosticsSettings();
+        _userSettings.Diagnostics.EnableUdpTelemetry = DiagnosticsUdpTelemetryEnabled;
+        _originalDiagnosticsUdpTelemetryEnabled = DiagnosticsUdpTelemetryEnabled;
         _userSettings.NativeNotifications ??= new NativeNotificationSettings();
         ApplyNativeNotificationSettings(_userSettings.NativeNotifications);
         _originalNativeNotificationsEnabled = NativeNotificationsEnabled;
@@ -1128,8 +1144,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
 
         _userSettings.Save();
         HasChanges = false;
-        _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}, NativeLogging: {NativeLoggingEnabled}, RawNativePayloads: {IncludeRawNativePayloads}, NativeNotifications: {NativeNotificationsEnabled} ({NativeNotificationMode})",
-            SelectedTheme?.Mode, AutoRefreshEnabled, AutoRefreshIntervalMinutes, DefaultPageSize, FontScale, UseExternalDiff, UseP4Merge, NativeLoggingEnabled, IncludeRawNativePayloads, NativeNotificationsEnabled, SelectedNativeNotificationDeliveryMode);
+        _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}, NativeLogging: {NativeLoggingEnabled}, RawNativePayloads: {IncludeRawNativePayloads}, DiagnosticsUdpTelemetry: {DiagnosticsUdpTelemetryEnabled}, NativeNotifications: {NativeNotificationsEnabled} ({NativeNotificationMode})",
+            SelectedTheme?.Mode, AutoRefreshEnabled, AutoRefreshIntervalMinutes, DefaultPageSize, FontScale, UseExternalDiff, UseP4Merge, NativeLoggingEnabled, IncludeRawNativePayloads, DiagnosticsUdpTelemetryEnabled, NativeNotificationsEnabled, SelectedNativeNotificationDeliveryMode);
         
         return base.OnOKAsync();
     }

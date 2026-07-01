@@ -39,6 +39,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
     private readonly IRefreshCoordinator _refreshCoordinator;
     private readonly IOnboardingService _onboardingService;
     private readonly IDocumentationService _documentationService;
+    private readonly IDiagnosticsToolLauncher _diagnosticsToolLauncher;
     private ConnectionInfo? _selectedConnection;
     private WorkspaceRecord? _selectedWorkspace;
     private bool _isSyncingSelectedConnection;
@@ -55,7 +56,8 @@ public partial class HeaderStatusViewModel : ViewModelBase
         IUserAvatarService avatarService,
         IRefreshCoordinator refreshCoordinator,
         IOnboardingService onboardingService,
-        IDocumentationService documentationService)
+        IDocumentationService documentationService,
+        IDiagnosticsToolLauncher diagnosticsToolLauncher)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -66,6 +68,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
         _refreshCoordinator = refreshCoordinator;
         _onboardingService = onboardingService;
         _documentationService = documentationService;
+        _diagnosticsToolLauncher = diagnosticsToolLauncher;
         AppState = appState;
         ConnManager = connectionManager;
 
@@ -359,6 +362,12 @@ public partial class HeaderStatusViewModel : ViewModelBase
         {
             _logger.Warning(ex, "Failed to restore workspace {Workspace}", previousWorkspace);
         }
+    }
+
+    [ReactiveCommand]
+    private Task OpenDiagnostics()
+    {
+        return _diagnosticsToolLauncher.LaunchAsync();
     }
 
     [ReactiveCommand]

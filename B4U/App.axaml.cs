@@ -296,6 +296,9 @@ public partial class App : Application
                 autoRefreshService.IsEnabled, autoRefreshService.IntervalMinutes);
         }
 
+        var diagnosticsTelemetryService = Locator.Current.GetService<DiagnosticsTelemetryService>();
+        diagnosticsTelemetryService?.Start();
+
         // Start dispatcher latency monitor for animation performance diagnostics
         var latencyMonitor = Locator.Current.GetService<DispatcherLatencyMonitor>();
         latencyMonitor?.Start();

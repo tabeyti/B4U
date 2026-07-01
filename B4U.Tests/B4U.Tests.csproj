@@ -29,6 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\B4U.Diagnostics.Core\B4U.Diagnostics.Core.csproj" />
     <ProjectReference Include="..\B4U.Perforce\B4U.Perforce.csproj" />
     <ProjectReference Include="..\B4U.Seeding\B4U.Seeding.csproj" />
     <ProjectReference Include="..\B4U\B4U.csproj" />
