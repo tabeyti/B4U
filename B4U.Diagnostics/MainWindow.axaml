@@ -24,7 +24,7 @@
                             Background="#25262A"
                             BorderBrush="#33363D"
                             BorderThickness="0,0,0,1">
-                        <Grid ColumnDefinitions="Auto,Auto,Auto,*,170,96,Auto"
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,*,150,86,Auto,Auto,Auto,Auto,Auto"
                               ColumnSpacing="6">
                             <Button Grid.Column="0"
                                     Content="Latest Dev"
@@ -48,6 +48,18 @@
                                       Content="Follow"
                                       VerticalAlignment="Center"
                                       IsChecked="{Binding FollowLog}" />
+                            <Button Grid.Column="7"
+                                    Content="Warn/Error"
+                                    Command="{Binding ShowWarningsAndErrorsCommand}" />
+                            <Button Grid.Column="8"
+                                    Content="Slow"
+                                    Command="{Binding ToggleSlowOperationsCommand}" />
+                            <Button Grid.Column="9"
+                                    Content="Clear Filters"
+                                    Command="{Binding ClearLogFiltersCommand}" />
+                            <Button Grid.Column="10"
+                                    Content="Copy Visible"
+                                    Command="{Binding CopyVisibleLogsCommand}" />
                         </Grid>
                     </Border>
 
@@ -105,12 +117,25 @@
                                 BorderThickness="1,0,0,0"
                                 Padding="8">
                             <Grid RowDefinitions="Auto,*">
-                                <TextBlock Grid.Row="0"
-                                           Text="Selected Event"
-                                           FontWeight="SemiBold"
-                                           Foreground="#E7EAF0"
-                                           FontSize="13"
-                                           Margin="0,0,0,6" />
+                                <Grid Grid.Row="0"
+                                      ColumnDefinitions="*,Auto"
+                                      Margin="0,0,0,6">
+                                    <StackPanel Grid.Column="0"
+                                                Orientation="Horizontal"
+                                                Spacing="8">
+                                        <TextBlock Text="Selected Event Context"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#E7EAF0"
+                                                   FontSize="13" />
+                                        <TextBlock Text="{Binding LogFilterSummary}"
+                                                   Foreground="#7F8794"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Content="Copy"
+                                            Command="{Binding CopySelectedLogCommand}" />
+                                </Grid>
                                 <TextBox Grid.Row="1"
                                          Text="{Binding SelectedLogText}"
                                          AcceptsReturn="True"
@@ -148,7 +173,7 @@
             </TabItem>
 
             <TabItem Header="UDP Telemetry">
-                <Grid RowDefinitions="Auto,72,174,*">
+                <Grid RowDefinitions="Auto,96,4,250,4,*">
                     <Border Grid.Row="0"
                             Padding="8"
                             Background="#25262A"
@@ -214,56 +239,211 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="2"
+                    <GridSplitter Grid.Row="2"
+                                  Height="4"
+                                  HorizontalAlignment="Stretch"
+                                  Background="#33363D"
+                                  Opacity="0.75"
+                                  ResizeDirection="Rows" />
+
+                    <Border Grid.Row="3"
                             Background="#1E1F22"
                             BorderBrush="#33363D"
                             BorderThickness="0,0,0,1"
                             Padding="8">
                         <Grid RowDefinitions="Auto,*">
-                            <TextBlock Grid.Row="0"
-                                       Text="Metrics"
-                                       FontWeight="SemiBold"
-                                       Foreground="#E7EAF0"
-                                       FontSize="13"
-                                       Margin="0,0,0,6" />
-                            <ScrollViewer Grid.Row="1">
-                                <ItemsControl ItemsSource="{Binding MetricCards}">
+                            <Grid Grid.Row="0"
+                                  ColumnDefinitions="*,Auto"
+                                  Margin="0,0,0,6">
+                                <TextBlock Grid.Column="0"
+                                           Text="Metrics"
+                                           FontWeight="SemiBold"
+                                           Foreground="#E7EAF0"
+                                           FontSize="13" />
+                                <CheckBox Grid.Column="1"
+                                          Content="Wrap cards"
+                                          IsChecked="{Binding WrapMetricCards}"
+                                          VerticalAlignment="Center" />
+                            </Grid>
+                            <ScrollViewer Grid.Row="1"
+                                          x:Name="MetricsWrapScrollViewer"
+                                          IsVisible="{Binding WrapMetricCards}"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding MetricGroups}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <WrapPanel Orientation="Horizontal" />
+                                            <WrapPanel Orientation="Horizontal"
+                                                       Width="{Binding Bounds.Width, ElementName=MetricsWrapScrollViewer}" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:TelemetryMetricCardViewModel">
-                                            <Border Width="190"
-                                                    Height="118"
-                                                    Background="#25262A"
+                                        <DataTemplate x:DataType="vm:TelemetryMetricGroupViewModel">
+                                            <Border Background="#202126"
+                                                    BorderBrush="#464A53"
+                                                    BorderThickness="1"
                                                     CornerRadius="4"
-                                                    Padding="8"
-                                                    Margin="0,0,8,0">
-                                                <Grid RowDefinitions="Auto,Auto,*,Auto">
+                                                    Padding="8,7"
+                                                    Margin="0,0,10,10">
+                                                <Grid RowDefinitions="Auto,Auto">
                                                     <TextBlock Grid.Row="0"
                                                                Text="{Binding Title}"
-                                                               Foreground="#AEB4C0"
-                                                               FontSize="12"
-                                                               FontWeight="SemiBold"
-                                                               TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Grid.Row="1"
-                                                               Text="{Binding ValueText}"
                                                                Foreground="#E7EAF0"
-                                                               FontSize="18"
                                                                FontWeight="SemiBold"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               Margin="0,1,0,4" />
-                                                    <controls:RollingLineChart Grid.Row="2"
-                                                                               Values="{Binding Points}"
-                                                                               Height="38" />
-                                                    <TextBlock Grid.Row="3"
-                                                               Text="{Binding Subtitle}"
-                                                               Foreground="#7F8794"
-                                                               FontSize="11"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               Margin="0,4,0,0" />
+                                                               FontSize="12"
+                                                               Margin="0,0,0,6" />
+                                                    <ItemsControl Grid.Row="1"
+                                                                  ItemsSource="{Binding Cards}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel Orientation="Horizontal" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:TelemetryMetricCardViewModel">
+                                                                <Border Width="174"
+                                                                        Height="132"
+                                                                        Background="{Binding Severity, Converter={x:Static conv:TelemetrySeverityBrushConverter.Background}}"
+                                                                        BorderBrush="{Binding Severity, Converter={x:Static conv:TelemetrySeverityBrushConverter.Border}}"
+                                                                        BorderThickness="1"
+                                                                        BoxShadow="0 2 7 #20000000"
+                                                                        CornerRadius="4"
+                                                                        Padding="8"
+                                                                        Margin="0,0,8,0">
+                                                                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                                                                        <Grid Grid.Row="0"
+                                                                              ColumnDefinitions="*,Auto">
+                                                                            <TextBlock Grid.Column="0"
+                                                                                       Text="{Binding Title}"
+                                                                                       Foreground="#AEB4C0"
+                                                                                       FontSize="12"
+                                                                                       FontWeight="SemiBold"
+                                                                                       TextTrimming="CharacterEllipsis" />
+                                                                            <TextBlock Grid.Column="1"
+                                                                                       Text="{Binding Severity}"
+                                                                                       Foreground="#7F8794"
+                                                                                       FontSize="10"
+                                                                                       TextTrimming="CharacterEllipsis" />
+                                                                        </Grid>
+                                                                        <TextBlock Grid.Row="1"
+                                                                                   Text="{Binding ValueText}"
+                                                                                   Foreground="#E7EAF0"
+                                                                                   FontSize="18"
+                                                                                   FontWeight="SemiBold"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   Margin="0,1,0,2" />
+                                                                        <TextBlock Grid.Row="2"
+                                                                                   Text="{Binding StatsText}"
+                                                                                   Foreground="#AEB4C0"
+                                                                                   FontSize="10"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   Margin="0,0,0,4" />
+                                                                        <controls:RollingLineChart Grid.Row="3"
+                                                                                                   Values="{Binding Points}"
+                                                                                                   Height="34" />
+                                                                        <TextBlock Grid.Row="4"
+                                                                                   Text="{Binding Subtitle}"
+                                                                                   Foreground="#7F8794"
+                                                                                   FontSize="10"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   Margin="0,4,0,0" />
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <ScrollViewer Grid.Row="1"
+                                          IsVisible="{Binding WrapMetricCards, Converter={x:Static conv:BooleanNegationConverter.Instance}}"
+                                          HorizontalScrollBarVisibility="Auto"
+                                          VerticalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding MetricGroups}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:TelemetryMetricGroupViewModel">
+                                            <Border Background="#202126"
+                                                    BorderBrush="#464A53"
+                                                    BorderThickness="1"
+                                                    CornerRadius="4"
+                                                    Padding="8,7"
+                                                    Margin="0,0,10,0">
+                                                <Grid RowDefinitions="Auto,Auto">
+                                                    <TextBlock Grid.Row="0"
+                                                               Text="{Binding Title}"
+                                                               Foreground="#E7EAF0"
+                                                               FontWeight="SemiBold"
+                                                               FontSize="12"
+                                                               Margin="0,0,0,6" />
+                                                    <ItemsControl Grid.Row="1"
+                                                                  ItemsSource="{Binding Cards}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel Orientation="Horizontal" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:TelemetryMetricCardViewModel">
+                                                                <Border Width="186"
+                                                                        Height="132"
+                                                                        Background="{Binding Severity, Converter={x:Static conv:TelemetrySeverityBrushConverter.Background}}"
+                                                                        BorderBrush="{Binding Severity, Converter={x:Static conv:TelemetrySeverityBrushConverter.Border}}"
+                                                                        BorderThickness="1"
+                                                                        BoxShadow="0 2 7 #20000000"
+                                                                        CornerRadius="4"
+                                                                        Padding="8"
+                                                                        Margin="0,0,8,0">
+                                                                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                                                                        <Grid Grid.Row="0"
+                                                                              ColumnDefinitions="*,Auto">
+                                                                            <TextBlock Grid.Column="0"
+                                                                                       Text="{Binding Title}"
+                                                                                       Foreground="#AEB4C0"
+                                                                                       FontSize="12"
+                                                                                       FontWeight="SemiBold"
+                                                                                       TextTrimming="CharacterEllipsis" />
+                                                                            <TextBlock Grid.Column="1"
+                                                                                       Text="{Binding Severity}"
+                                                                                       Foreground="#7F8794"
+                                                                                       FontSize="10"
+                                                                                       TextTrimming="CharacterEllipsis" />
+                                                                        </Grid>
+                                                                        <TextBlock Grid.Row="1"
+                                                                                   Text="{Binding ValueText}"
+                                                                                   Foreground="#E7EAF0"
+                                                                                   FontSize="18"
+                                                                                   FontWeight="SemiBold"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   Margin="0,1,0,2" />
+                                                                        <TextBlock Grid.Row="2"
+                                                                                   Text="{Binding StatsText}"
+                                                                                   Foreground="#AEB4C0"
+                                                                                   FontSize="10"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   Margin="0,0,0,4" />
+                                                                        <controls:RollingLineChart Grid.Row="3"
+                                                                                                   Values="{Binding Points}"
+                                                                                                   Height="34" />
+                                                                        <TextBlock Grid.Row="4"
+                                                                                   Text="{Binding Subtitle}"
+                                                                                   Foreground="#7F8794"
+                                                                                   FontSize="10"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   Margin="0,4,0,0" />
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -273,7 +453,14 @@
                         </Grid>
                     </Border>
 
-                    <ListBox Grid.Row="3"
+                    <GridSplitter Grid.Row="4"
+                                  Height="4"
+                                  HorizontalAlignment="Stretch"
+                                  Background="#33363D"
+                                  Opacity="0.75"
+                                  ResizeDirection="Rows" />
+
+                    <ListBox Grid.Row="5"
                              ItemsSource="{Binding TelemetryRows}"
                              Background="#1E1F22"
                              BorderThickness="0">

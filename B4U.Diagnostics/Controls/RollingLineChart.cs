@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace B4U.Diagnostics.Controls;
 
@@ -107,6 +108,17 @@ public sealed class RollingLineChart : Control
     private void OnObservedCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         InvalidateVisual();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_observedCollection is not null)
+        {
+            _observedCollection.CollectionChanged -= OnObservedCollectionChanged;
+            _observedCollection = null;
+        }
+
+        base.OnDetachedFromVisualTree(e);
     }
 
     private List<double> ReadValues()

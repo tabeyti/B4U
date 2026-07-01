@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Avalonia.Threading;
 using B4U.Diagnostics.Core.Models;
 using B4U.Diagnostics.Core.Services;
@@ -15,10 +16,21 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
 {
     private const int MaxLogEntries = 25_000;
     private const int MaxTelemetryRows = 10_000;
+    private const int MaxTelemetrySessions = 64;
+    private const int MaxPendingTelemetryPackets = 5_000;
+    private const int MaxTelemetryPacketsPerDrain = 1_000;
+    private const int MaxCopiedVisibleLogEntries = 1_000;
+    private const int SelectedLogContextEvents = 20;
+    private const double SlowOperationThresholdMs = 1000;
+    private static readonly Regex DurationPattern = new(
+        @"\b(?:completed|finished)\s+in\s+(?<duration>\d+(?:\.\d+)?)\s*ms\b",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     private readonly SerilogTextLogParser _parser = new();
     private readonly DispatcherTimer _tailTimer;
     private readonly List<DiagnosticLogEntry> _allLogEntries = [];
     private readonly Dictionary<Guid, TelemetrySessionViewModel> _sessionsById = [];
+    private readonly object _pendingPacketsLock = new();
+    private readonly Queue<TelemetryPacket> _pendingPackets = [];
     private LogTailReader? _tailReader;
     private DiagnosticsUdpReceiver? _receiver;
     private string _logPath = string.Empty;
@@ -28,42 +40,66 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     private string _telemetryStatus = "UDP listener stopped.";
     private DiagnosticLogEntry? _selectedLogEntry;
     private bool _followLog = true;
+    private bool _slowOperationsOnly;
+    private bool _warningsAndErrorsOnly;
+    private bool _wrapMetricCards = true;
     private long? _preferredSelectedLogSequence;
     private bool _isListening;
     private int _udpPort = TelemetryProtocol.DefaultPort;
+    private bool _telemetryDrainScheduled;
     private bool _disposed;
     private long _selectedLogScrollRequest;
 
     public MainWindowViewModel()
+        : this(startListening: true)
+    {
+    }
+
+    // This constructor exists so tests can exercise viewer state without binding a live UDP port.
+    internal MainWindowViewModel(bool startListening)
     {
         OpenPathCommand = new RelayCommand(OpenPath);
         OpenLatestDevLogCommand = new RelayCommand(OpenLatestDevLog);
         OpenLatestUserLogCommand = new RelayCommand(OpenLatestUserLog);
         ClearLogsCommand = new RelayCommand(ClearLogs);
+        ShowWarningsAndErrorsCommand = new RelayCommand(ShowWarningsAndErrors);
+        ToggleSlowOperationsCommand = new RelayCommand(ToggleSlowOperations);
+        ClearLogFiltersCommand = new RelayCommand(ClearLogFilters);
+        CopySelectedLogCommand = new RelayCommand(RequestCopySelectedLog);
+        CopyVisibleLogsCommand = new RelayCommand(RequestCopyVisibleLogs);
         ToggleListeningCommand = new RelayCommand(ToggleListening);
         ClearTelemetryCommand = new RelayCommand(ClearTelemetry);
 
         LevelFilters = ["All", "Fatal", "Error", "Warning", "Information", "Debug", "Verbose", "Unknown"];
         MetricCards =
         [
-            new TelemetryMetricCardViewModel("b4u.ui.dispatcher.latency", "UI Latency"),
-            new TelemetryMetricCardViewModel("b4u.process.working_set", "Working Set"),
-            new TelemetryMetricCardViewModel("b4u.process.threads", "Threads"),
-            new TelemetryMetricCardViewModel("b4u.perforce.commands.active", "P4 Active"),
-            new TelemetryMetricCardViewModel("b4u.swarm.requests.active", "Swarm Active"),
-            new TelemetryMetricCardViewModel("b4u.perforce.commands.duration", "P4 Duration"),
-            new TelemetryMetricCardViewModel("b4u.swarm.requests.duration", "Swarm Duration"),
-            new TelemetryMetricCardViewModel("b4u.ui.dispatcher.latency.warnings", "UI Warnings"),
-            new TelemetryMetricCardViewModel("b4u.perforce.commands.failed", "P4 Failures"),
-            new TelemetryMetricCardViewModel("b4u.swarm.requests.failed", "Swarm Failures")
+            new TelemetryMetricCardViewModel("b4u.ui.dispatcher.latency", "Latency", "UI", warningThreshold: 32, criticalThreshold: 100),
+            new TelemetryMetricCardViewModel("b4u.ui.dispatcher.latency.warnings", "Warnings", "UI", warningThreshold: 1, criticalThreshold: 5),
+            new TelemetryMetricCardViewModel("b4u.perforce.commands.active", "Active", "Perforce", warningThreshold: 4, criticalThreshold: 10),
+            new TelemetryMetricCardViewModel("b4u.perforce.commands.duration", "Duration", "Perforce", warningThreshold: 1000, criticalThreshold: 5000),
+            new TelemetryMetricCardViewModel("b4u.perforce.commands.failed", "Failures", "Perforce", warningThreshold: 1, criticalThreshold: 3),
+            new TelemetryMetricCardViewModel("b4u.swarm.requests.active", "Active", "Swarm", warningThreshold: 4, criticalThreshold: 10),
+            new TelemetryMetricCardViewModel("b4u.swarm.requests.duration", "Duration", "Swarm", warningThreshold: 1000, criticalThreshold: 5000),
+            new TelemetryMetricCardViewModel("b4u.swarm.requests.failed", "Failures", "Swarm", warningThreshold: 1, criticalThreshold: 3),
+            new TelemetryMetricCardViewModel("b4u.process.working_set", "Working Set", "Process", warningThreshold: 1_500_000_000, criticalThreshold: 3_000_000_000),
+            new TelemetryMetricCardViewModel("b4u.process.threads", "Threads", "Process", warningThreshold: 80, criticalThreshold: 150)
         ];
+        MetricGroups = new ObservableCollection<TelemetryMetricGroupViewModel>(
+            MetricCards
+                .GroupBy(card => card.Group)
+                .Select(group => new TelemetryMetricGroupViewModel(group.Key, group)));
 
         _tailTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        _tailTimer.Tick += async (_, _) => await ReadTailAsync().ConfigureAwait(true);
-        StartListening();
+        _tailTimer.Tick += OnTailTimerTick;
+        if (startListening)
+        {
+            StartListening();
+        }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public event EventHandler<string>? CopyTextRequested;
 
     public ObservableCollection<DiagnosticLogEntry> LogEntries { get; } = [];
 
@@ -72,6 +108,8 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     public ObservableCollection<TelemetrySessionViewModel> Sessions { get; } = [];
 
     public ObservableCollection<TelemetryMetricCardViewModel> MetricCards { get; }
+
+    public ObservableCollection<TelemetryMetricGroupViewModel> MetricGroups { get; }
 
     public IReadOnlyList<string> LevelFilters { get; }
 
@@ -82,6 +120,16 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     public RelayCommand OpenLatestUserLogCommand { get; }
 
     public RelayCommand ClearLogsCommand { get; }
+
+    public RelayCommand ShowWarningsAndErrorsCommand { get; }
+
+    public RelayCommand ToggleSlowOperationsCommand { get; }
+
+    public RelayCommand ClearLogFiltersCommand { get; }
+
+    public RelayCommand CopySelectedLogCommand { get; }
+
+    public RelayCommand CopyVisibleLogsCommand { get; }
 
     public RelayCommand ToggleListeningCommand { get; }
 
@@ -100,6 +148,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         {
             if (SetProperty(ref _searchText, value))
             {
+                OnPropertyChanged(nameof(LogFilterSummary));
                 RebuildVisibleLogs();
             }
         }
@@ -112,6 +161,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         {
             if (SetProperty(ref _selectedLevelFilter, value))
             {
+                OnPropertyChanged(nameof(LogFilterSummary));
                 RebuildVisibleLogs();
             }
         }
@@ -148,6 +198,35 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
 
     public string SelectedLogText => BuildSelectedLogText();
 
+    public string LogFilterSummary
+    {
+        get
+        {
+            List<string> filters = [];
+            if (!string.Equals(SelectedLevelFilter, "All", StringComparison.OrdinalIgnoreCase))
+            {
+                filters.Add(SelectedLevelFilter);
+            }
+
+            if (SlowOperationsOnly)
+            {
+                filters.Add($"slow >= {SlowOperationThresholdMs:n0} ms");
+            }
+
+            if (WarningsAndErrorsOnly)
+            {
+                filters.Add("warnings/errors");
+            }
+
+            if (!string.IsNullOrWhiteSpace(SearchText))
+            {
+                filters.Add($"search \"{SearchText}\"");
+            }
+
+            return filters.Count == 0 ? "No filters" : string.Join(", ", filters);
+        }
+    }
+
     public long SelectedLogScrollRequest
     {
         get => _selectedLogScrollRequest;
@@ -160,6 +239,38 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     {
         get => _followLog;
         set => SetProperty(ref _followLog, value);
+    }
+
+    public bool SlowOperationsOnly
+    {
+        get => _slowOperationsOnly;
+        set
+        {
+            if (SetProperty(ref _slowOperationsOnly, value))
+            {
+                OnPropertyChanged(nameof(LogFilterSummary));
+                RebuildVisibleLogs();
+            }
+        }
+    }
+
+    public bool WarningsAndErrorsOnly
+    {
+        get => _warningsAndErrorsOnly;
+        set
+        {
+            if (SetProperty(ref _warningsAndErrorsOnly, value))
+            {
+                OnPropertyChanged(nameof(LogFilterSummary));
+                RebuildVisibleLogs();
+            }
+        }
+    }
+
+    public bool WrapMetricCards
+    {
+        get => _wrapMetricCards;
+        set => SetProperty(ref _wrapMetricCards, value);
     }
 
     public bool IsListening
@@ -191,7 +302,27 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
 
         _disposed = true;
         _tailTimer.Stop();
+        _tailTimer.Tick -= OnTailTimerTick;
         StopListening();
+        _tailReader = null;
+        _allLogEntries.Clear();
+        lock (_pendingPacketsLock)
+        {
+            _pendingPackets.Clear();
+            _telemetryDrainScheduled = false;
+        }
+
+        LogEntries.Clear();
+        TelemetryRows.Clear();
+        Sessions.Clear();
+        _sessionsById.Clear();
+        CopyTextRequested = null;
+        PropertyChanged = null;
+    }
+
+    private async void OnTailTimerTick(object? sender, EventArgs e)
+    {
+        await ReadTailAsync().ConfigureAwait(true);
     }
 
     private void OpenLatestDevLog()
@@ -319,6 +450,12 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
 
     private bool MatchesFilter(DiagnosticLogEntry entry)
     {
+        if (WarningsAndErrorsOnly
+            && entry.Level is not (DiagnosticLogLevel.Warning or DiagnosticLogLevel.Error or DiagnosticLogLevel.Fatal))
+        {
+            return false;
+        }
+
         if (!string.Equals(SelectedLevelFilter, "All", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(entry.Level.ToString(), SelectedLevelFilter, StringComparison.OrdinalIgnoreCase))
         {
@@ -327,12 +464,13 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
 
         if (string.IsNullOrWhiteSpace(SearchText))
         {
-            return true;
+            return !SlowOperationsOnly || IsSlowOperation(entry);
         }
 
-        return entry.Message.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
+        bool matchesSearch = entry.Message.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || entry.SourceContext.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || entry.RawText.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
+        return matchesSearch && (!SlowOperationsOnly || IsSlowOperation(entry));
     }
 
     private void ClearLogs()
@@ -342,6 +480,58 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         SelectedLogEntry = null;
         OnPropertyChanged(nameof(LogEventCount));
         StatusText = "Log view cleared.";
+    }
+
+    private void ShowWarningsAndErrors()
+    {
+        SearchText = string.Empty;
+        SelectedLevelFilter = "All";
+        SlowOperationsOnly = false;
+        WarningsAndErrorsOnly = true;
+        StatusText = $"{LogEntries.Count:n0} warning/error events visible.";
+    }
+
+    private void ToggleSlowOperations()
+    {
+        SlowOperationsOnly = !SlowOperationsOnly;
+    }
+
+    private void ClearLogFilters()
+    {
+        SearchText = string.Empty;
+        SelectedLevelFilter = "All";
+        SlowOperationsOnly = false;
+        WarningsAndErrorsOnly = false;
+        RebuildVisibleLogs();
+    }
+
+    private void RequestCopySelectedLog()
+    {
+        if (string.IsNullOrWhiteSpace(SelectedLogText))
+        {
+            StatusText = "No selected event to copy.";
+            return;
+        }
+
+        CopyTextRequested?.Invoke(this, SelectedLogText);
+        StatusText = "Selected event copied.";
+    }
+
+    private void RequestCopyVisibleLogs()
+    {
+        if (LogEntries.Count == 0)
+        {
+            StatusText = "No visible events to copy.";
+            return;
+        }
+
+        int copiedCount = Math.Min(LogEntries.Count, MaxCopiedVisibleLogEntries);
+        CopyTextRequested?.Invoke(
+            this,
+            string.Join(Environment.NewLine, LogEntries.Take(copiedCount).Select(entry => entry.RawText)));
+        StatusText = copiedCount == LogEntries.Count
+            ? $"{LogEntries.Count:n0} visible events copied."
+            : $"{copiedCount:n0} of {LogEntries.Count:n0} visible events copied.";
     }
 
     private void ToggleListening()
@@ -391,11 +581,69 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
 
     private void OnPacketReceived(TelemetryPacket packet, System.Net.IPEndPoint endpoint)
     {
-        Dispatcher.UIThread.Post(() => HandlePacket(packet));
+        if (_disposed)
+        {
+            return;
+        }
+
+        bool shouldScheduleDrain = false;
+        lock (_pendingPacketsLock)
+        {
+            _pendingPackets.Enqueue(packet);
+            while (_pendingPackets.Count > MaxPendingTelemetryPackets)
+            {
+                _pendingPackets.Dequeue();
+            }
+
+            if (!_telemetryDrainScheduled)
+            {
+                _telemetryDrainScheduled = true;
+                shouldScheduleDrain = true;
+            }
+        }
+
+        if (shouldScheduleDrain)
+        {
+            Dispatcher.UIThread.Post(DrainTelemetryPackets, DispatcherPriority.Background);
+        }
+    }
+
+    private void DrainTelemetryPackets()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        int processed = 0;
+        while (processed < MaxTelemetryPacketsPerDrain)
+        {
+            TelemetryPacket packet;
+            lock (_pendingPacketsLock)
+            {
+                if (_pendingPackets.Count == 0)
+                {
+                    _telemetryDrainScheduled = false;
+                    return;
+                }
+
+                packet = _pendingPackets.Dequeue();
+            }
+
+            HandlePacket(packet);
+            processed++;
+        }
+
+        Dispatcher.UIThread.Post(DrainTelemetryPackets, DispatcherPriority.Background);
     }
 
     private void HandlePacket(TelemetryPacket packet)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         switch (packet)
         {
             case TelemetryHello hello:
@@ -432,10 +680,17 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         TelemetryStatus = $"{TelemetryRows.Count:n0} UDP telemetry packets received from {Sessions.Count:n0} session(s). Last packet {packet.Timestamp.LocalDateTime:HH:mm:ss}.";
     }
 
+    // This helper exists so tests can validate packet-driven caps without relying on UDP timing.
+    internal void ProcessTelemetryPacketForTesting(TelemetryPacket packet)
+    {
+        HandlePacket(packet);
+    }
+
     private void UpdateSession(TelemetryHello hello)
     {
         if (!_sessionsById.TryGetValue(hello.SessionId, out TelemetrySessionViewModel? session))
         {
+            PruneSessionsIfNeeded();
             session = new TelemetrySessionViewModel(hello.SessionId);
             _sessionsById.Add(hello.SessionId, session);
             Sessions.Add(session);
@@ -444,6 +699,20 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         session.DisplayName = string.IsNullOrWhiteSpace(hello.AppName) ? hello.ProcessName : hello.AppName;
         session.ProcessText = $"{hello.ProcessName} PID {hello.ProcessId} on {hello.MachineName}";
         session.LastSeen = hello.Timestamp;
+    }
+
+    private void PruneSessionsIfNeeded()
+    {
+        if (Sessions.Count < MaxTelemetrySessions)
+        {
+            return;
+        }
+
+        TelemetrySessionViewModel oldestSession = Sessions
+            .OrderBy(session => session.LastSeen)
+            .First();
+        Sessions.Remove(oldestSession);
+        _sessionsById.Remove(oldestSession.SessionId);
     }
 
     private void AddTelemetryRow(TelemetryRowViewModel row)
@@ -500,19 +769,67 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
             return selected.RawText;
         }
 
-        List<string> lines = [selected.RawText];
-        for (int i = selectedIndex + 1; i < _allLogEntries.Count; i++)
+        int firstContextIndex = FindContextStart(selectedIndex);
+        int lastContextIndex = FindContextEnd(selectedIndex);
+        List<string> lines = [];
+        for (int i = firstContextIndex; i <= lastContextIndex; i++)
         {
             DiagnosticLogEntry entry = _allLogEntries[i];
-            if (!entry.IsContinuation)
+            if (i == selectedIndex)
             {
-                break;
+                lines.Add($"> {entry.RawText}");
             }
-
-            lines.Add(entry.RawText);
+            else
+            {
+                lines.Add(entry.RawText);
+            }
         }
 
         return string.Join(Environment.NewLine, lines);
+    }
+
+    private int FindContextStart(int selectedIndex)
+    {
+        int eventCount = 0;
+        for (int i = selectedIndex - 1; i >= 0; i--)
+        {
+            if (!_allLogEntries[i].IsContinuation)
+            {
+                eventCount++;
+                if (eventCount > SelectedLogContextEvents)
+                {
+                    return i + 1;
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    private int FindContextEnd(int selectedIndex)
+    {
+        int eventCount = 0;
+        for (int i = selectedIndex + 1; i < _allLogEntries.Count; i++)
+        {
+            if (!_allLogEntries[i].IsContinuation)
+            {
+                eventCount++;
+                if (eventCount > SelectedLogContextEvents)
+                {
+                    return i - 1;
+                }
+            }
+        }
+
+        return _allLogEntries.Count - 1;
+    }
+
+    private static bool IsSlowOperation(DiagnosticLogEntry entry)
+    {
+        Match match = DurationPattern.Match(entry.Message);
+        return match.Success
+            && double.TryParse(match.Groups["duration"].Value, out double duration)
+            && duration >= SlowOperationThresholdMs;
     }
 
     private static string FormatMetricValue(string instrumentName, double value, string unit)

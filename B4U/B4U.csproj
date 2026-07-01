@@ -81,6 +81,13 @@
     <ProjectReference Include="..\B4U.Perforce\B4U.Perforce.csproj" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <UpToDateCheckInput Include="..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\B4U.Diagnostics.dll" />
+    <UpToDateCheckInput Include="..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\B4U.Diagnostics.Core.dll" />
+    <UpToDateCheckOutput Include="$(TargetDir)B4U.Diagnostics.dll" />
+    <UpToDateCheckOutput Include="$(TargetDir)B4U.Diagnostics.Core.dll" />
+  </ItemGroup>
+
   <Target Name="BuildWindowsPlatformNotifications"
           AfterTargets="Build"
           Condition="'$(OS)' == 'Windows_NT' and '$(BuildingWindowsPlatformNotifications)' != 'true'">
@@ -94,13 +101,13 @@
           Condition="'$(Configuration)' == 'Debug' and '$(BuildingDebugDiagnosticsTool)' != 'true'">
     <MSBuild Projects="..\B4U.Diagnostics\B4U.Diagnostics.csproj"
              Targets="Restore;Build"
-             Properties="Configuration=$(Configuration);BuildingDebugDiagnosticsTool=true" />
+             Properties="Configuration=$(Configuration);BuildingDebugDiagnosticsTool=true"
+             Condition="!Exists('..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\B4U.Diagnostics.exe')" />
     <ItemGroup>
       <DebugDiagnosticsToolOutput Include="..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\**\*.*" />
     </ItemGroup>
     <Copy SourceFiles="@(DebugDiagnosticsToolOutput)"
-          DestinationFiles="@(DebugDiagnosticsToolOutput->'$(TargetDir)%(RecursiveDir)%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true" />
+          DestinationFiles="@(DebugDiagnosticsToolOutput->'$(TargetDir)%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 
   <ItemGroup>
