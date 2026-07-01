@@ -8,6 +8,7 @@ B4U sync supports:
 
 - Get Latest from supported file/path contexts.
 - Get Revision dialog for targeted revision and changelist syncs.
+- Shared flat file-grid preview UI for targeted sync result review.
 - Preview-first planning before UI-triggered live sync operations.
 - Progress queue integration with scanning, deleting, and transferring phases.
 - Native Perforce progress callbacks through the managed/native bridge.
@@ -49,6 +50,7 @@ Date/time revision selection, generic label revision selection, and queued sched
 | `SyncProgressAccumulator` | Thread-safe progress state updated by native callbacks and sampled by UI orchestration. |
 | `NativeTransferProgressMapper` | Native callback mapping into managed progress updates. |
 | `GetRevisionDialogViewModel` | Dialog options and preview UI for targeted syncs. |
+| `FlatFileGridAdapter` | Composable filtering and pagination adapter used when a dialog or document cannot inherit the tool-grid base class. |
 | `RefreshCoordinator` | Refresh plan execution after sync. |
 
 ## Entry Points
@@ -74,7 +76,6 @@ Delete and transfer counts are tracked separately so deletion-heavy operations d
 
 ## TODO
 
-- Replace the Get Revision preview list with the shared flat-file grid pattern.
 - Add date/time and generic label revision selectors.
 - Add generated context-menu documentation for sync actions.
 - Consider reusing existing dialog preview results when correctness can be preserved without stale plans.

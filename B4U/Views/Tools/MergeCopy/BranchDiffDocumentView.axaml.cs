@@ -1,5 +1,3 @@
-using Avalonia.Input;
-using Avalonia.Interactivity;
 using B4U.ViewModels.Tools.MergeCopy;
 using ReactiveUI.Avalonia;
 
@@ -10,13 +8,5 @@ public partial class BranchDiffDocumentView : ReactiveUserControl<BranchDiffDocu
     public BranchDiffDocumentView()
     {
         InitializeComponent();
-    }
-
-    private void OnFileDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is BranchDiffDocumentViewModel vm)
-        {
-            _ = vm.OpenSelectedFileDiffAsync();
-        }
     }
 }

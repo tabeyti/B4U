@@ -52,11 +52,8 @@
             </Grid>
 
             <!-- File List -->
-            <TreeDataGrid Grid.Row="1"
-                          x:Name="FilesTreeDataGrid"
-                          Source="{Binding FilesSource}"
-                          CanUserSortColumns="True"
-                          DoubleTapped="OnFileDoubleTapped"/>
+            <ctl:FlatFileGridControl Grid.Row="1"
+                                     DataContext="{Binding FilesGrid}"/>
 
             <!-- Status Bar -->
             <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="6,4">

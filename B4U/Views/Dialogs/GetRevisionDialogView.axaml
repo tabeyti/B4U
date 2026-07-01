@@ -5,15 +5,24 @@
              xmlns:vm="using:B4U.ViewModels.Dialogs"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:conv="using:B4U.Converters"
-             mc:Ignorable="d" d:DesignWidth="650" d:DesignHeight="500"
+             xmlns:controls="using:B4U.Controls"
+             xmlns:behav="using:B4U.Behaviors"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="680"
              x:Class="B4U.Views.Dialogs.GetRevisionDialogView"
              x:DataType="vm:GetRevisionDialogViewModel">
+
+    <Interaction.Behaviors>
+        <behav:DialogHostRelativeSizeBehavior WidthRatio="0.48"
+                                              HeightRatio="0.72"
+                                              MinWidth="780"
+                                              MinHeight="620"/>
+    </Interaction.Behaviors>
 
     <UserControl.Resources>
         <conv:EnumToBoolConverter x:Key="EnumToBoolConverter"/>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" MinWidth="600" MinHeight="450">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" MinWidth="780" MinHeight="620">
 
         <!-- Header -->
         <Border Grid.Row="0" Background="{DynamicResource AppBrush.Accent.PrimaryLight}" Padding="16,12">
@@ -98,57 +107,78 @@
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                <Button Command="{Binding PreviewCommand}" Classes="Primary">
+                <Button Command="{Binding PreviewCommand}"
+                        IsEnabled="{Binding !IsPreviewLoading}"
+                        Classes="Primary">
                     <StackPanel Orientation="Horizontal">
                         <i:Icon Value="{DynamicResource AppIcon.Action.View}" Height="16" Margin="0,0,6,0"/>
                         <TextBlock Text="Preview"/>
                     </StackPanel>
                 </Button>
-                <TextBlock Text="{Binding PreviewItems.Count, StringFormat='{}{0} file(s) to sync'}"
+                <TextBlock Text="{Binding PreviewGrid.TotalCount, StringFormat='{}{0} file(s) to sync'}"
                            VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.7"
                            IsVisible="{Binding HasPreviewResults}"/>
             </StackPanel>
 
             <!-- Preview Results -->
-            <Border Grid.Row="1" BorderBrush="{DynamicResource AppBrush.Border.Default}"
-                    BorderThickness="1" CornerRadius="4">
-                <Grid>
-                    <!-- Loading indicator -->
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                                IsVisible="{Binding IsPreviewLoading}">
-                        <ProgressBar IsIndeterminate="True" Width="200"/>
-                        <TextBlock Text="Loading preview..." HorizontalAlignment="Center"
-                                   Margin="0,8,0,0" Opacity="0.7"/>
-                    </StackPanel>
+            <Grid Grid.Row="1">
+                <TextBlock Text="Click Preview to see files that will be synced"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Opacity="0.5"
+                           IsVisible="{Binding IsPreviewEmptyStateVisible}"/>
 
-                    <!-- Empty state -->
-                    <TextBlock Text="Click Preview to see files that will be synced"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Opacity="0.5"
-                               IsVisible="{Binding !HasPreviewResults}"/>
-
-                    <!-- Preview list -->
-                    <ListBox ItemsSource="{Binding PreviewItems}"
-                             IsVisible="{Binding HasPreviewResults}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Auto">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SyncPreviewItem">
-                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="4,2">
-                                    <TextBlock Grid.Column="0" Text="{Binding DepotFile}"
-                                               TextTrimming="CharacterEllipsis"
-                                               ToolTip.Tip="{Binding DepotFile}"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Action}"
-                                               Margin="12,0" Opacity="0.7" Width="60"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding Revision, StringFormat='#{0}'}"
-                                               Margin="0,0,12,0" Opacity="0.7" Width="50"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding FileSizeDisplay}"
-                                               Opacity="0.7" Width="70" TextAlignment="Right"/>
-                                </Grid>
+                <Grid IsVisible="{Binding HasPreviewResults}">
+                    <controls:FlatFileGridControl DataContext="{Binding PreviewGrid}">
+                        <controls:FlatFileGridControl.Resources>
+                            <DataTemplate x:Key="ActionCell" x:DataType="vm:SyncPreviewItem">
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="6"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center">
+                                    <i:Icon x:DataType="conv:FileActionIconStyleInfo"
+                                            DataContext="{Binding Action, Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
+                                            Value="{Binding Icon}"
+                                            Foreground="{Binding Brush}"
+                                            FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                                    <TextBlock Text="{Binding Action}"
+                                               VerticalAlignment="Center"/>
+                                </StackPanel>
                             </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+
+                            <DataTemplate x:Key="PathCell" x:DataType="vm:SyncPreviewItem">
+                                <TextBlock VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{Binding DepotFile}">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}">
+                                            <Binding Path="DepotFile"/>
+                                            <Binding Path="DisplayFileNameOnly"
+                                                     RelativeSource="{RelativeSource AncestorType=controls:FlatFileGridControl}"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </DataTemplate>
+                        </controls:FlatFileGridControl.Resources>
+                    </controls:FlatFileGridControl>
                 </Grid>
-            </Border>
+
+                <Border Background="#66000000"
+                        IsVisible="{Binding IsPreviewLoading}">
+                    <StackPanel HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Spacing="8">
+                        <ProgressBar Width="24"
+                                     Height="24"
+                                     IsIndeterminate="True"
+                                     ShowProgressText="False"
+                                     Theme="{DynamicResource ProgressRing}"/>
+                        <TextBlock Text="Loading preview..."
+                                   Foreground="White"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Grid>
 
         <!-- Dialog Buttons -->
@@ -156,7 +186,11 @@
                 BorderThickness="0,1,0,0" Padding="16,12">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                 <Button Command="{Binding CancelCommand}" Content="Cancel" MinWidth="80"/>
-                <Button Command="{Binding OKCommand}" Content="Sync" Classes="Primary" MinWidth="80">
+                <Button Command="{Binding OKCommand}"
+                        Content="Sync"
+                        Classes="Primary"
+                        MinWidth="80"
+                        IsEnabled="{Binding !IsPreviewLoading}">
                     <Button.Content>
                         <StackPanel Orientation="Horizontal">
                             <i:Icon Value="{DynamicResource AppIcon.Action.Sync}" Width="16" Height="16" Margin="0,0,6,0"/>

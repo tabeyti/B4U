@@ -6,6 +6,7 @@ Syncing updates the active workspace from the depot. B4U routes UI sync requests
 
 - Get Latest from supported Nav, History, Change Details, and Pending contexts.
 - Get Revision dialog for revision-number, changelist-number, force, safe-update, and preview-style workflows.
+- Get Revision preview results use the shared flat file grid with text filtering and pagination.
 - Preview-first sync planning for UI sync flows before the real sync runs.
 - Progress queue integration with scanning, delete, and transfer phases.
 - Native Perforce progress callbacks through the `B4U.Perforce` native bridge.
@@ -74,6 +75,7 @@ The sync progress model combines preview planning, native callbacks, and UI samp
 | `SyncProgress` / `SyncProgressAccumulator` | Live progress state and thread-safe accumulation. |
 | `SyncWorkflowService` | UI orchestration, progress queue integration, cancellation, notifications, and refresh. |
 | `GetRevisionDialogViewModel` | User-facing revision sync options and preview UI. |
+| `FlatFileGridAdapter` | Composable filtering and pagination adapter for dialog/tool file grids that cannot inherit the tool-oriented grid base class. |
 | `RefreshCoordinator` | Tool refresh plans after sync operations. |
 
 ## Functional Validation
@@ -84,7 +86,6 @@ Use `scripts/b4u.ps1` for local validation when code changes are involved. Docum
 
 ## TODO
 
-- Replace the Get Revision preview list with the shared `TreeDataGrid`/pagination/filtering pattern.
 - Add date/time revision selection.
 - Add label revision selection to the generic Get Revision dialog.
 - Consider a sync queue for very large or repeated operations.

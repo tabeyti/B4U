@@ -1,7 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
-using Avalonia.Controls.Selection;
-using Avalonia.Layout;
 using Dock.Model.ReactiveUI.Controls;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
@@ -47,8 +45,15 @@ public partial class BranchDiffDocumentViewModel : Document
 
     private List<BranchDiffFileItemViewModel> _allFiles = [];
 
-    public ObservableCollection<BranchDiffFileItemViewModel> Files { get; } = [];
-    public FlatTreeDataGridSource<BranchDiffFileItemViewModel> FilesSource { get; }
+    /// <summary>
+    /// Gets the paged and filterable branch diff file grid.
+    /// </summary>
+    public FlatFileGridAdapter<BranchDiffFileItemViewModel> FilesGrid { get; }
+
+    /// <summary>
+    /// Gets the current displayed branch diff file page.
+    /// </summary>
+    public ObservableCollection<BranchDiffFileItemViewModel> Files => FilesGrid.DisplayableItems;
 
     public BranchDiffDocumentViewModel(
         ILogger logger,
@@ -67,20 +72,32 @@ public partial class BranchDiffDocumentViewModel : Document
         CanFloat = false;
         CanPin = false;
 
-        FilesSource = new FlatTreeDataGridSource<BranchDiffFileItemViewModel>(Files)
+        FilesGrid = new FlatFileGridAdapter<BranchDiffFileItemViewModel>(
+            "Branch Diff Files",
+            ConfigureFilesGridSource,
+            static file => !string.IsNullOrWhiteSpace(file.LeftFile) ? file.LeftFile : file.RightFile,
+            static file => file.StatusLabel,
+            getSearchText: static file =>
+            [
+                file.StatusLabel,
+                file.LeftFile,
+                file.RightFile,
+                file.DisplayName
+            ])
         {
-            Columns =
-            {
-                new TextColumn<BranchDiffFileItemViewModel, string>(
-                    "Status", x => x.StatusLabel, width: new GridLength(90)),
-                new TextColumn<BranchDiffFileItemViewModel, string>(
-                    "Left (Source)", x => x.LeftFile, width: new GridLength(1, GridUnitType.Star)),
-                new TextColumn<BranchDiffFileItemViewModel, string>(
-                    "Right (Target)", x => x.RightFile, width: new GridLength(1, GridUnitType.Star)),
-            }
+            TextFilterWatermark = "Filter by status, source file, or target file",
+            ActionFilterGroupName = "BranchDiffActionFilters",
+            ShowActionFilter = false,
+            ShowTypeFilter = false,
+            ShowNameOnlyToggle = false,
+            EnableFileContextMenu = false,
+            EnableDiffOnDoubleTap = false,
+            PageSizeOptions = "25, 50, 100, 250, 1000"
         };
 
-        FilesSource.RowSelection!.SingleSelect = true;
+        FilesGrid.Source.RowSelection!.SingleSelect = true;
+        FilesGrid.Source.RowSelection.SelectionChanged += (_, _) => SelectedFile = FilesGrid.Source.RowSelection?.SelectedItem;
+        FilesGrid.RowDoubleTapCommand = ReactiveCommand.CreateFromTask(OpenSelectedFileDiffAsync);
 
         this.WhenAnyValue(vm => vm.ShowIdentical)
             .Subscribe(_ => ApplyFilter());
@@ -133,7 +150,7 @@ public partial class BranchDiffDocumentViewModel : Document
     /// </summary>
     public async Task OpenSelectedFileDiffAsync()
     {
-        BranchDiffFileItemViewModel? file = SelectedFile;
+        BranchDiffFileItemViewModel? file = SelectedFile ?? FilesGrid.Source.RowSelection?.SelectedItem;
         if (file == null) return;
 
         if (file.Status == BranchDiffEntryStatus.Identical)
@@ -189,7 +206,7 @@ public partial class BranchDiffDocumentViewModel : Document
 
     private void ApplyFilter()
     {
-        Files.Clear();
+        List<BranchDiffFileItemViewModel> files = [];
         foreach (BranchDiffFileItemViewModel file in _allFiles)
         {
             if (!ShowIdentical && file.Status == BranchDiffEntryStatus.Identical)
@@ -197,8 +214,26 @@ public partial class BranchDiffDocumentViewModel : Document
                 continue;
             }
 
-            Files.Add(file);
+            files.Add(file);
         }
+
+        FilesGrid.ReplaceItems(files);
+    }
+
+    private static void ConfigureFilesGridSource(FlatTreeDataGridSource<BranchDiffFileItemViewModel> source)
+    {
+        source.Columns.Add(new TextColumn<BranchDiffFileItemViewModel, string>(
+            "Status",
+            static x => x.StatusLabel,
+            width: new GridLength(90)));
+        source.Columns.Add(new TextColumn<BranchDiffFileItemViewModel, string>(
+            "Left (Source)",
+            static x => x.LeftFile,
+            width: new GridLength(1, GridUnitType.Star)));
+        source.Columns.Add(new TextColumn<BranchDiffFileItemViewModel, string>(
+            "Right (Target)",
+            static x => x.RightFile,
+            width: new GridLength(1, GridUnitType.Star)));
     }
 }
 

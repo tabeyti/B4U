@@ -1,14 +1,15 @@
+using Avalonia.Controls;
+using Avalonia.Controls.Models.TreeDataGrid;
 using B4U.Perforce;
 using B4U.Perforce.Models;
-using B4U.Perforce.Records;
 using B4U.Services.Base;
+using B4U.ViewModels;
 using B4U.ViewModels.Dialogs.Base;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
@@ -78,9 +79,14 @@ public partial class GetRevisionDialogViewModel : DialogViewModelBase
     [Reactive] private bool _hasPreviewResults;
 
     /// <summary>
-    /// Preview items showing files that would be synced.
+    /// Gets the reusable flat file-grid adapter for sync preview rows.
     /// </summary>
-    public ObservableCollection<SyncPreviewItem> PreviewItems { get; } = new();
+    public FlatFileGridAdapter<SyncPreviewItem> PreviewGrid { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the preview placeholder should be shown.
+    /// </summary>
+    public bool IsPreviewEmptyStateVisible => !HasPreviewResults && !IsPreviewLoading;
 
     /// <summary>
     /// The resulting sync options when dialog is confirmed.
@@ -99,6 +105,29 @@ public partial class GetRevisionDialogViewModel : DialogViewModelBase
         : base(logger, notificationService)
     {
         _perforceService = perforceService;
+        PreviewGrid = new FlatFileGridAdapter<SyncPreviewItem>(
+            "Sync Preview",
+            ConfigurePreviewGridSource,
+            static item => item.DepotFile,
+            static item => item.Action,
+            getSearchText: static item =>
+            [
+                item.DepotFile,
+                item.FileName,
+                item.Action,
+                item.RevisionDisplay,
+                item.FileSizeDisplay
+            ])
+        {
+            TextFilterWatermark = "Filter by file path or action",
+            ActionFilterGroupName = "GetRevisionDialogActionFilter",
+            ShowTypeFilter = false,
+            ShowActionFilter = false,
+            ShowNameOnlyToggle = true,
+            EnableFileContextMenu = false,
+            EnableDiffOnDoubleTap = false,
+            PageSizeOptions = "25, 50, 100, 250, 1000"
+        };
 
         // When specifier type changes to Changelist and we have a history change ID, pre-fill it
         this.WhenAnyValue(x => x.SpecifierType, x => x.HistoryChangeId)
@@ -110,6 +139,16 @@ public partial class GetRevisionDialogViewModel : DialogViewModelBase
                     ChangelistNumber = x.Item2!;
                 }
             });
+
+        this.WhenAnyValue(x => x.IsPreviewLoading)
+            .Subscribe(isLoading =>
+            {
+                PreviewGrid.IsLoading = isLoading;
+                this.RaisePropertyChanged(nameof(IsPreviewEmptyStateVisible));
+            });
+
+        this.WhenAnyValue(x => x.HasPreviewResults)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(IsPreviewEmptyStateVisible)));
     }
 
     /// <summary>
@@ -137,12 +176,12 @@ public partial class GetRevisionDialogViewModel : DialogViewModelBase
         }
 
         IsPreviewLoading = true;
-        PreviewItems.Clear();
+        PreviewGrid.Clear();
         HasPreviewResults = false;
 
         try
         {
-            var revision = BuildRevisionSpecifier();
+            string revision = BuildRevisionSpecifier();
             SyncPreviewSummary summary = await _perforceService.GetSyncPreviewSummaryAsync(
                 TargetPaths,
                 revision,
@@ -153,18 +192,18 @@ public partial class GetRevisionDialogViewModel : DialogViewModelBase
                     ChangelistFilter = OnlyFilesInChangelist ? HistoryChangeId : null
                 });
 
-            foreach (var record in summary.Records)
-            {
-                PreviewItems.Add(new SyncPreviewItem
+            IReadOnlyList<SyncPreviewItem> previewItems = summary.Records
+                .Select(static record => new SyncPreviewItem
                 {
                     DepotFile = record.DepotFile,
                     Action = record.Action,
                     Revision = record.Rev,
                     FileSize = record.FileSize
-                });
-            }
+                })
+                .ToList();
 
-            HasPreviewResults = PreviewItems.Count > 0;
+            PreviewGrid.ReplaceItems(previewItems);
+            HasPreviewResults = previewItems.Count > 0;
 
             if (!HasPreviewResults)
             {
@@ -234,6 +273,47 @@ public partial class GetRevisionDialogViewModel : DialogViewModelBase
         RevisionSpecifierType.Revision => $"#{RevisionNumber}",
         _ => "#head"
     };
+
+    private static void ConfigurePreviewGridSource(FlatTreeDataGridSource<SyncPreviewItem> source)
+    {
+        source.Columns.Add(new TemplateColumn<SyncPreviewItem>(
+            "Action",
+            "ActionCell",
+            width: new GridLength(84),
+            options: new TemplateColumnOptions<SyncPreviewItem>
+            {
+                CompareAscending = static (x, y) => StringComparer.OrdinalIgnoreCase.Compare(x?.Action, y?.Action),
+                CompareDescending = static (x, y) => StringComparer.OrdinalIgnoreCase.Compare(y?.Action, x?.Action)
+            }));
+        source.Columns.Add(new TemplateColumn<SyncPreviewItem>(
+            "Depot File",
+            "PathCell",
+            width: new GridLength(1, GridUnitType.Star),
+            options: new TemplateColumnOptions<SyncPreviewItem>
+            {
+                CompareAscending = static (x, y) => StringComparer.OrdinalIgnoreCase.Compare(x?.DepotFile, y?.DepotFile),
+                CompareDescending = static (x, y) => StringComparer.OrdinalIgnoreCase.Compare(y?.DepotFile, x?.DepotFile)
+            }));
+        source.Columns.Add(new TextColumn<SyncPreviewItem, string>(
+            "Rev",
+            static x => x.RevisionDisplay,
+            width: new GridLength(72),
+            options: new TextColumnOptions<SyncPreviewItem>
+            {
+                CompareAscending = static (x, y) => x?.Revision.CompareTo(y?.Revision ?? 0) ?? 0,
+                CompareDescending = static (x, y) => y?.Revision.CompareTo(x?.Revision ?? 0) ?? 0
+            }));
+        source.Columns.Add(new TextColumn<SyncPreviewItem, string>(
+            "Size",
+            static x => x.FileSizeDisplay,
+            width: new GridLength(96),
+            options: new TextColumnOptions<SyncPreviewItem>
+            {
+                CompareAscending = static (x, y) => x?.FileSize.CompareTo(y?.FileSize ?? 0) ?? 0,
+                CompareDescending = static (x, y) => y?.FileSize.CompareTo(x?.FileSize ?? 0) ?? 0
+            }));
+    }
+
 }
 
 /// <summary>
@@ -268,6 +348,23 @@ public class SyncPreviewItem
     public long FileSize { get; set; }
 
     public string FileSizeDisplay => FormatFileSize(FileSize);
+    public string RevisionDisplay => $"#{Revision}";
+    public string FileName
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(DepotFile))
+            {
+                return string.Empty;
+            }
+
+            string normalized = DepotFile.Replace('\\', '/');
+            int lastSlash = normalized.LastIndexOf('/');
+            return lastSlash >= 0 && lastSlash < normalized.Length - 1
+                ? normalized[(lastSlash + 1)..]
+                : normalized;
+        }
+    }
 
     private static string FormatFileSize(long bytes)
     {

@@ -6,7 +6,7 @@ Use Merge & Copy for classic branch-spec and integrate/copy workflows.
 
 - Branch spec list and detail surface.
 - Branch spec create/edit flows.
-- Branch diff/preflight context.
+- Branch diff/preflight context with text filtering and pagination for large mapped file sets.
 - Integration/copy operation controls.
 - Operation output through Command Log and follow-up resolve routing.
 
