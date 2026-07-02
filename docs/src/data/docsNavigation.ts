@@ -97,6 +97,7 @@ export const docsNavigation: DocsNavSection[] = [
       { title: 'Testing', slug: 'development/testing' },
       { title: 'Build and Run', slug: 'development/build-and-run-from-source' },
       { title: 'Technical Design', slug: 'design/technical-design' },
+      { title: 'Dependency Map', slug: 'dependency-map' },
     ],
   },
 ];

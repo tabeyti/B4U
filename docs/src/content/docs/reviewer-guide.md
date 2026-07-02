@@ -12,11 +12,12 @@ The app is not a runtime AI product. The AI story is about engineering process: 
 
 1. Read the root `README.md` for product intent and setup.
 2. Read [Architecture Overview](architecture.md) for project boundaries and major services.
-3. Skim the root `AGENTS.md` to understand the AI-assisted engineering rules.
-4. Read [Testing For Reviewers](testing-for-reviewers.md) to understand safe checks versus live infrastructure checks.
-5. Inspect `B4U.Perforce/PerforceService.cs` and `B4U.Perforce/Extensions/` for the Perforce boundary.
-6. Inspect one representative slice from the list below.
-7. Inspect `B4U/Services/Workflows/` to see how cross-tool actions are being extracted from ViewModels.
+3. Use [Dependency Map](dependency-map.md) for a visual pass through layers, tool wiring, Perforce, Swarm, context menus, and validation.
+4. Skim the root `AGENTS.md` to understand the AI-assisted engineering rules.
+5. Read [Testing For Reviewers](testing-for-reviewers.md) to understand safe checks versus live infrastructure checks.
+6. Inspect `B4U.Perforce/PerforceService.cs` and `B4U.Perforce/Extensions/` for the Perforce boundary.
+7. Inspect one representative slice from the list below.
+8. Inspect `B4U/Services/Workflows/` to see how cross-tool actions are being extracted from ViewModels.
 
 ## Best Code Slices To Inspect
 
