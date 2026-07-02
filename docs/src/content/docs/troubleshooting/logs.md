@@ -1,4 +1,4 @@
-﻿# Logs and Diagnostics
+# Logs and Diagnostics
 
 Use this page to capture actionable diagnostics for failed workflows.
 
@@ -6,6 +6,7 @@ Use this page to capture actionable diagnostics for failed workflows.
 
 - [Command Log](../tools/command-log.md): command-level P4 and Swarm request details.
 - Application logs: runtime logs configured by the app.
+- B4U Diagnostics: the companion viewer for live logs and optional UDP telemetry.
 
 ## Capture Checklist
 
@@ -20,6 +21,45 @@ Use this page to capture actionable diagnostics for failed workflows.
 - Reproduce once with minimal scope.
 - Avoid mixing unrelated command attempts in the same capture.
 - Attach only relevant logs for the failing workflow.
+
+## B4U Diagnostics Viewer
+
+The diagnostics viewer is a separate `B4U.Diagnostics.exe` process that can be launched from the bug/play button in the header status area. It opens beside the main app and gives support/debug sessions one place to inspect logs, warnings, slow operations, and live telemetry.
+
+When launched from B4U, the app enables `UserSettings.Diagnostics.EnableUdpTelemetry`, starts the current-session telemetry exporter, and then opens the companion executable from either the app output folder or the diagnostics project build output.
+
+### Logs Tab
+
+Use the Logs tab when the issue already happened or when the useful data is in Serilog output.
+
+- `Latest Dev` opens the newest log under the development log folder.
+- `Latest User` opens the newest log under the normal user log folder.
+- `Open Path` loads a specific log file.
+- Search and level filters reduce the visible rows without changing the source log.
+- `Warn/Error` jumps straight to actionable warning, error, and fatal entries.
+- `Slow` filters for slow operation entries.
+- `Copy` copies the selected event context, and `Copy Visible` copies the currently filtered rows.
+
+### UDP Telemetry Tab
+
+Use the UDP Telemetry tab for live behavior while reproducing an issue. The viewer listens on the configured UDP port and displays sessions, metric cards, grouped metric status, and raw telemetry rows.
+
+Default endpoint:
+
+```text
+127.0.0.1:54831
+```
+
+Current metric groups include:
+
+| Group | Metrics |
+|-------|---------|
+| UI | Dispatcher latency and latency warning counts |
+| Perforce | Active commands, command duration, command failures |
+| Swarm | Active requests, request duration, request failures |
+| Process | Working set and thread count |
+
+UDP telemetry is local diagnostics data. Leave it off during normal use unless you are actively investigating a runtime issue.
 
 ## Native Notifications
 

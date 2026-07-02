@@ -160,6 +160,10 @@ Diagnostics are exposed through several layers:
 - `SwarmCommandLogService` for Swarm HTTP/API diagnostics.
 - Perforce executor telemetry around command text, timing, output, warnings, errors, and authentication retry.
 - Native notification diagnostics for optional backend loading, platform availability, dependency resolution, and toast failures.
+- `DiagnosticsTelemetryService` for optional local UDP export of live app metrics and completed command/request activity.
+- `B4U.Diagnostics` as the out-of-process companion viewer for log tailing, warning/error filtering, slow-operation inspection, and live telemetry sessions.
+
+Live diagnostics are opt-in through `UserSettings.Diagnostics.EnableUdpTelemetry`. Launching the companion viewer from the header status action enables the setting for the current profile, starts the exporter, and opens `B4U.Diagnostics.exe` from the app output or diagnostics build output. The companion uses `B4U.Diagnostics.Core` for log discovery, log tailing, and Serilog text parsing so those pieces stay usable without depending on the main application shell.
 
 ## Validation Architecture
 
