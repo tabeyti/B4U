@@ -22,8 +22,9 @@
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{DynamicResource AppVar.Thickness.Tight}"
               Background="{DynamicResource AppBrush.Surface.Raised}">
             <u:SelectionList Grid.Column="0"
+                             Classes="Compact"
                              ItemsSource="{Binding NavModes}"
-                             SelectedItem="{Binding SelectedNavMode}">
+                             SelectedItem="{Binding SelectedNavModeOption}">
                 <u:SelectionList.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" />
@@ -35,28 +36,6 @@
                             CornerRadius="3"
                             HorizontalAlignment="Stretch"/>
                 </u:SelectionList.Indicator>
-                <u:SelectionList.ItemTemplate>
-                    <DataTemplate x:DataType="vm:Tools.NavViewMode">
-                        <Panel Height="28" MinWidth="80">
-                            <StackPanel Orientation="Horizontal"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        Spacing="6">
-                                <i:Icon Value="{Binding ., Converter={x:Static conv:NavViewModeConverters.ToIcon}}"
-                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
-                                <TextBlock Text="{Binding}"
-                                           VerticalAlignment="Center"
-                                           Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}">
-                                    <TextBlock.Styles>
-                                        <Style Selector="TextBlock.Active">
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </Style>
-                                    </TextBlock.Styles>
-                                </TextBlock>
-                            </StackPanel>
-                        </Panel>
-                    </DataTemplate>
-                </u:SelectionList.ItemTemplate>
             </u:SelectionList>
             <Button Grid.Column="1"
                     Classes="Small"

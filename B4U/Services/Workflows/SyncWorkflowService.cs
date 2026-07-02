@@ -1,8 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using B4U.Converters;
 using B4U.Models;
+using B4U.Models.Notifications;
 using B4U.Perforce;
 using B4U.Perforce.Models;
 using B4U.Perforce.Records;
@@ -12,6 +10,10 @@ using B4U.ViewModels.Dialogs;
 using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.Pending;
 using Serilog;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace B4U.Services.Workflows;
 
@@ -297,6 +299,7 @@ public class SyncWorkflowService : ISyncWorkflowService
                     });
                 };
                 samplingTimer.Start();
+                var startTime = DateTime.Now;
 
                 SyncPreviewSummary? previewSummary = null;
                 IReadOnlyList<SyncRecord> results;
@@ -384,7 +387,19 @@ public class SyncWorkflowService : ISyncWorkflowService
 
                 await RefreshAfterSyncAsync(results);
 
-                await _notificationService.NotifySuccess($"Synced {results.Count} file(s)");
+                await _notificationService.NotifyAsync(new AppNotificationRequest
+                {
+                    Title = "Sync Complete",
+                    Message = $"Synced {results.Count} file(s) in {TimeAgoDateConverter.GetTimeSinceString(startTime)}",
+                    Severity = AppNotificationSeverity.Success,
+                    Category = AppNotificationCategory.SyncCompleted,
+                    AllowNativeNotification = true,
+                    Action = new AppNotificationAction
+                    {
+                        Kind = AppNotificationActionKind.OpenB4U
+                    }
+                });
+
                 taskSource.TrySetResult(new CommandResult
                 {
                     Success = true,

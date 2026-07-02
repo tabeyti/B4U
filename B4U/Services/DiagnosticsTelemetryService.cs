@@ -174,6 +174,11 @@ public sealed class DiagnosticsTelemetryService : IDisposable
 
     private void OnPerforceEntryUpdated(object? sender, CommandLogEntry entry)
     {
+        if (entry == null)
+        {
+            return;
+        }
+
         if (entry.IsRunning || !_recordedPerforceCommands.Add(entry.Id))
         {
             return;
@@ -196,6 +201,11 @@ public sealed class DiagnosticsTelemetryService : IDisposable
 
     private void OnSwarmEntryUpdated(object? sender, SwarmCommandLogEntry entry)
     {
+        if (entry == null)
+        {
+            return;
+        }
+
         if (entry.IsRunning || !_recordedSwarmRequests.Add(entry.Id))
         {
             return;

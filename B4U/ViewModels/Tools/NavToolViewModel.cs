@@ -53,15 +53,25 @@ public partial class NavToolViewModel : ToolViewModelBase
     public AppState AppState { get; }
 
     /// <summary>
+    /// Available navigation modes for the SelectionList.
+    /// </summary>
+    [JsonIgnore]
+    public IReadOnlyList<SelectionListOption> NavModes { get; } =
+    [
+        new SelectionListOption("Depot", NavViewMode.Depot, AppIconKeys.NavModeDepot),
+        new SelectionListOption("Workspace", NavViewMode.Workspace, AppIconKeys.NavModeWorkspace)
+    ];
+
+    /// <summary>
     /// Current navigation view mode (Depot or Workspace).
     /// </summary>
     [Reactive] private NavViewMode _selectedNavMode = NavViewMode.Depot;
 
     /// <summary>
-    /// Available navigation modes for the SelectionList.
+    /// SelectionList display option that mirrors <see cref="SelectedNavMode"/>.
     /// </summary>
-    [JsonIgnore]
-    public IReadOnlyList<NavViewMode> NavModes { get; } = [NavViewMode.Depot, NavViewMode.Workspace];
+    [Reactive] private SelectionListOption? _selectedNavModeOption;
+
     [JsonIgnore]
     public IReadOnlyList<SelectionListOption> DepotTypeFilterOptions { get; } =
     [
@@ -158,6 +168,8 @@ public partial class NavToolViewModel : ToolViewModelBase
         IconKey = AppIconKeys.ToolNav;
         Id = Title = "Nav";
 
+        SelectedNavModeOption = ResolveNavModeOption(SelectedNavMode);
+
         AppState.WhenAnyValue(app => app.CurrentDepotPath).Skip(1).Subscribe(path =>
         {
             // Navigate to the specified path if it exists (only in depot mode)
@@ -209,6 +221,27 @@ public partial class NavToolViewModel : ToolViewModelBase
         SelectedDepotTypeFilterOption = ResolveDepotTypeFilterOption(NavDepotTypeFilter.None);
         SelectedStreamTypeFilterOption = ResolveStreamTypeFilterOption(NavStreamTypeFilter.None);
 
+        this.WhenAnyValue(vm => vm.SelectedNavMode)
+            .Subscribe(mode =>
+            {
+                RestrictToWorkspaceView = mode == NavViewMode.Workspace;
+                SelectionListOption resolved = ResolveNavModeOption(mode);
+                if (!ReferenceEquals(SelectedNavModeOption, resolved))
+                {
+                    SelectedNavModeOption = resolved;
+                }
+            });
+
+        this.WhenAnyValue(vm => vm.SelectedNavModeOption)
+            .Where(option => option is not null)
+            .Subscribe(option =>
+            {
+                if (option!.Value is NavViewMode selectedMode && selectedMode != SelectedNavMode)
+                {
+                    SelectedNavMode = selectedMode;
+                }
+            });
+
         this.WhenAnyValue(vm => vm.RestrictToWorkspaceView)
             .Skip(1)
             .Subscribe(restrict =>
@@ -219,9 +252,6 @@ public partial class NavToolViewModel : ToolViewModelBase
                     SelectedNavMode = wanted;
                 }
             });
-
-        this.WhenAnyValue(vm => vm.SelectedNavMode)
-            .Subscribe(mode => RestrictToWorkspaceView = mode == NavViewMode.Workspace);
 
         this.WhenAnyValue(vm => vm.SelectedDepotTypeFilterOption, vm => vm.SelectedStreamTypeFilterOption, vm => vm.ShowDeletedDepotFiles)
             .Skip(1)
@@ -1279,6 +1309,11 @@ public partial class NavToolViewModel : ToolViewModelBase
     private SelectionListOption ResolveDepotTypeFilterOption(NavDepotTypeFilter filter)
     {
         return DepotTypeFilterOptions.First(option => option.Value is NavDepotTypeFilter candidate && candidate == filter);
+    }
+
+    private SelectionListOption ResolveNavModeOption(NavViewMode mode)
+    {
+        return NavModes.First(option => option.Value is NavViewMode candidate && candidate == mode);
     }
 
     private NavDepotTypeFilter GetSelectedDepotTypeFilter()

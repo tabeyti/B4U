@@ -11,34 +11,38 @@ public class TimeAgoDateConverter : IValueConverter
 {
     public static readonly TimeAgoDateConverter Instance = new();
 
+    public static string GetTimeSinceString(DateTime timestamp)
+    {
+        // If we have a min time value, don't display anything
+        if (timestamp == DateTime.MinValue) return string.Empty;
+
+        timestamp = timestamp.ToLocalTime(); // ensure local time
+        var now = DateTime.Now;
+        var diff = now - timestamp;
+        string timeAgo;
+
+        if (diff.TotalSeconds < 60)
+            timeAgo = $"{(int)diff.TotalSeconds}s";
+        else if (diff.TotalMinutes < 60)
+            timeAgo = $"{(int)diff.TotalMinutes}m {(int)diff.Seconds % 60}s";
+        else if (diff.TotalHours < 24)
+            timeAgo = $"{(int)diff.TotalHours}h {(int)diff.Minutes % 60}m";
+        else if (diff.TotalDays < 30)
+            timeAgo = $"{(int)diff.TotalDays}d {(int)diff.Hours % 24}h";
+        else if (diff.TotalDays < 365)
+            timeAgo = $"{(int)(diff.TotalDays / 30)}mo {(int)diff.TotalDays % 30}d";
+        else
+            timeAgo = $"{(int)(diff.TotalDays / 365)}y {(int)(diff.TotalDays % 365 / 30)}mo";
+        return timeAgo;
+    }
+
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (null == value || value is not DateTime timestamp)
             return string.Empty;
 
-        // If we have a min time value, don't display anything
-        if (timestamp == DateTime.MinValue)
-            return string.Empty;
-        
-        timestamp = timestamp.ToLocalTime(); // ensure local time
-        var now = DateTime.Now;
-        var diff = now - timestamp;
-
-        string timeAgo;
-        if (diff.TotalSeconds < 60)
-            timeAgo = $"{(int)diff.TotalSeconds}s ago";
-        else if (diff.TotalMinutes < 60)
-            timeAgo = $"{(int)diff.TotalMinutes}m {(int)diff.Seconds % 60}s ago";
-        else if (diff.TotalHours < 24)
-            timeAgo = $"{(int)diff.TotalHours}h {(int)diff.Minutes % 60}m ago";
-        else if (diff.TotalDays < 30)
-            timeAgo = $"{(int)diff.TotalDays}d {(int)diff.Hours % 24}h ago";
-        else if (diff.TotalDays < 365)
-            timeAgo = $"{(int)(diff.TotalDays / 30)}mo {(int)diff.TotalDays % 30}d ago";
-        else
-            timeAgo = $"{(int)(diff.TotalDays / 365)}y {(int)(diff.TotalDays % 365 / 30)}mo ago";
-
-        return $"{timestamp:MM/dd/yyyy h:mm tt} ({timeAgo})";
+        var timeSince = GetTimeSinceString(timestamp);
+        return $"{timestamp:MM/dd/yyyy h:mm tt} ({timeSince} ago)";
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

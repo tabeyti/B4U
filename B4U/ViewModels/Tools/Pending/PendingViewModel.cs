@@ -1,16 +1,12 @@
 using Avalonia.Threading;
 using DynamicData;
 using B4U.Common;
-using B4U.Extensions;
 using B4U.Models;
 using B4U.Models.Pending;
 using B4U.Perforce;
 using B4U.Perforce.Models;
-using B4U.Perforce.Records;
-using B4U.Services;
 using B4U.Services.Base;
 using B4U.Services.Pending;
-using B4U.ViewModels;
 using ReactiveUI.SourceGenerators;
 using System;
 using System.Collections.Generic;
