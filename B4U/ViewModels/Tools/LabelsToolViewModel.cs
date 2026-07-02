@@ -159,8 +159,7 @@ public partial class LabelsToolViewModel : ToolViewModelBase
             AllLabels.Clear();
             AllLabels.AddRange(labels);
 
-            DisplayableLabels.Clear();
-            DisplayableLabels.AddRange(filtered);
+            ReplaceDisplayableLabels(filtered);
 
             if (DisplayableLabels.Count == 0)
             {
@@ -283,7 +282,7 @@ public partial class LabelsToolViewModel : ToolViewModelBase
         _specCache.Clear();
         _filesCache.Clear();
         AllLabels.Clear();
-        DisplayableLabels.Clear();
+        ReplaceDisplayableLabels([]);
         SelectedLabel = null;
         SelectedLabelSpec = null;
         SelectedLabelFiles = Array.Empty<FilesFileRecord>();
@@ -433,6 +432,18 @@ public partial class LabelsToolViewModel : ToolViewModelBase
         {
             LabelsSource.RowSelection?.Select(index);
         }
+    }
+
+    private void ReplaceDisplayableLabels(IEnumerable<LabelRecord> labels)
+    {
+        LabelsSource.RowSelection?.Clear();
+        SelectedLabel = null;
+        SelectedLabelSpec = null;
+        SelectedLabelFiles = Array.Empty<FilesFileRecord>();
+        SelectedLabelFile = null;
+
+        DisplayableLabels.Clear();
+        DisplayableLabels.AddRange(labels);
     }
 }
 

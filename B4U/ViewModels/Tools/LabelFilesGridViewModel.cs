@@ -58,7 +58,20 @@ public sealed class LabelFilesGridViewModel : FlatFileGridViewModelBase<FilesFil
 
     public void SetFiles(IReadOnlyList<FilesFileRecord> files)
     {
+        FilesSource.RowSelection?.Clear();
         ReplaceAllItems(files);
+    }
+
+    public override void Clear()
+    {
+        FilesSource.RowSelection?.Clear();
+        base.Clear();
+    }
+
+    protected override void ApplyDisplayableItems(IReadOnlyList<FilesFileRecord> pagedItems)
+    {
+        FilesSource?.RowSelection?.Clear();
+        base.ApplyDisplayableItems(pagedItems);
     }
 
     protected override string GetItemPath(FilesFileRecord item) => item.DepotFile;

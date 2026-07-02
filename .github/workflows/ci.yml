@@ -121,5 +121,7 @@ jobs:
           -m:1
           --disable-build-servers
           -p:UsedAvaloniaProducts=
+          --blame-hang
+          --blame-hang-timeout 60s
           --filter "Category!=Functional"
           -v minimal
