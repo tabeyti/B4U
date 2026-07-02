@@ -88,6 +88,11 @@ public interface IExternalToolService
     bool HasSubmitOverride { get; }
 
     /// <summary>
+    /// Gets how the configured submit override participates in submit.
+    /// </summary>
+    ExternalToolOverrideBehavior SubmitOverrideBehavior { get; }
+
+    /// <summary>
     /// Gets the configured submit override tool, or null if none is configured.
     /// </summary>
     ExternalToolDefinition? GetSubmitOverrideTool();
@@ -96,6 +101,11 @@ public interface IExternalToolService
     /// Sets the submit override tool by ID. Pass null to clear the override.
     /// </summary>
     void SetSubmitOverrideTool(string? toolId);
+
+    /// <summary>
+    /// Sets how the configured submit override participates in submit.
+    /// </summary>
+    void SetSubmitOverrideBehavior(ExternalToolOverrideBehavior behavior);
 
     /// <summary>
     /// Executes the submit override tool for the given changelist.

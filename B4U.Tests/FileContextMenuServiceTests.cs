@@ -1158,6 +1158,7 @@ public sealed class FileContextMenuServiceTests
         public IReadOnlyList<ExternalToolDefinition> Tools { get; } = [];
         public IObservable<Unit> ToolsChanged { get; } = Observable.Never<Unit>();
         public bool HasSubmitOverride => false;
+        public ExternalToolOverrideBehavior SubmitOverrideBehavior => ExternalToolOverrideBehavior.ReplaceNativeOperation;
 
         public IReadOnlyList<ExternalToolDefinition> GetToolsForContext(ExternalToolContext context) => [];
         public IReadOnlyList<ExternalToolDefinition> GetToolsMenuItems() => [];
@@ -1173,6 +1174,7 @@ public sealed class FileContextMenuServiceTests
         public string? GetDefaultP4VCustomToolsPath() => null;
         public ExternalToolDefinition? GetSubmitOverrideTool() => null;
         public void SetSubmitOverrideTool(string? toolId) { }
+        public void SetSubmitOverrideBehavior(ExternalToolOverrideBehavior behavior) { }
         public Task<ExternalToolResult> ExecuteSubmitOverrideAsync(string changelistNumber, ExternalToolExecutionContext context) =>
             Task.FromResult(ExternalToolResult.Failed("Not configured"));
     }

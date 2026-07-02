@@ -125,17 +125,32 @@
                                         Foreground="{DynamicResource AppBrush.Accent.Primary}" />
                                 <TextBlock Text="Submit Override" FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold" />
                             </StackPanel>
+                            <CheckBox IsChecked="{Binding IsSubmitOverrideEnabled}"
+                                      Content="Enable submit override" />
                             <ComboBox ItemsSource="{Binding Tools}"
                                       SelectedItem="{Binding SubmitOverrideTool}"
                                       HorizontalAlignment="Stretch"
-                                      Margin="0,4,0,0">
+                                      Margin="0,4,0,0"
+                                      IsVisible="{Binding IsSubmitOverrideEnabled}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ExternalToolItemViewModel">
                                         <TextBlock Text="{Binding Name}" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <TextBlock Text="Replaces native submit with selected tool"
+                            <ComboBox ItemsSource="{Binding SubmitOverrideBehaviorOptions}"
+                                      SelectedItem="{Binding SubmitOverrideBehavior}"
+                                      HorizontalAlignment="Stretch"
+                                      IsVisible="{Binding IsSubmitOverrideEnabled}"
+                                      IsEnabled="{Binding SubmitOverrideTool, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ExternalToolOverrideBehaviorOption">
+                                        <TextBlock Text="{Binding DisplayName}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="{Binding SubmitOverrideBehavior.Description}"
+                                       IsVisible="{Binding IsSubmitOverrideEnabled}"
                                        FontSize="{DynamicResource AppVar.FontSize.Small}"
                                        Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                                        TextWrapping="Wrap" />

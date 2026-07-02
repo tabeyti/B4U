@@ -35,6 +35,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
     public IObservable<Unit> ToolsChanged => _toolsChangedSubject.AsObservable();
     public bool HasSubmitOverride => !string.IsNullOrWhiteSpace(_settings.SubmitOverrideToolId)
         && _settings.Tools.Any(t => t.Id == _settings.SubmitOverrideToolId && t.IsEnabled);
+    public ExternalToolOverrideBehavior SubmitOverrideBehavior => _settings.SubmitOverrideBehavior;
 
     public ExternalToolService(
         ILogger logger,
@@ -434,6 +435,14 @@ public class ExternalToolService : IExternalToolService, IDisposable
             ExternalToolDefinition? tool = _settings.Tools.FirstOrDefault(t => t.Id == toolId);
             _logger.Information("Set submit override tool to '{ToolName}'", tool?.Name ?? toolId);
         }
+    }
+
+    public void SetSubmitOverrideBehavior(ExternalToolOverrideBehavior behavior)
+    {
+        _settings.SubmitOverrideBehavior = behavior;
+        SaveToDisk();
+        _toolsChangedSubject.OnNext(Unit.Default);
+        _logger.Information("Set submit override behavior to {SubmitOverrideBehavior}", behavior);
     }
 
     public async Task<ExternalToolResult> ExecuteSubmitOverrideAsync(

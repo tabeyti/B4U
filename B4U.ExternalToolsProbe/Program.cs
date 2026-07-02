@@ -11,7 +11,7 @@ internal static class Program
             ProbeOptions options = ProbeOptions.Parse(args);
             ProbeReport report = RunProbe(options);
             WriteReport(report, options);
-            return report.IsValid ? 0 : 2;
+            return ResolveExitCode(report, options);
         }
         catch (Exception ex)
         {
@@ -32,37 +32,109 @@ internal static class Program
         };
 
         ValidateRequired(options, report);
+        ValidateContext(options, report);
         ValidateExpectations(options, report);
         ValidateConsistency(options, report);
         ValidateFileSystem(options, report);
+        ValidateForcedOutcome(options, report);
         return report;
+    }
+
+    private static int ResolveExitCode(ProbeReport report, ProbeOptions options)
+    {
+        if (options.ForceSuccess && options.ForceFailure)
+        {
+            return 1;
+        }
+
+        if (options.ForceSuccess)
+        {
+            return 0;
+        }
+
+        if (options.ForceFailure)
+        {
+            return 2;
+        }
+
+        return report.IsValid ? 0 : 2;
     }
 
     private static void ValidateRequired(ProbeOptions options, ProbeReport report)
     {
         foreach (string required in options.Required)
         {
-            bool present = required switch
-            {
-                "depot-files" => options.DepotFiles.Count > 0,
-                "local-files" => options.LocalFiles.Count > 0,
-                "changelist" => !string.IsNullOrWhiteSpace(options.Changelist),
-                "pending" => !string.IsNullOrWhiteSpace(options.Pending),
-                "submitted" => !string.IsNullOrWhiteSpace(options.Submitted),
-                "user" => !string.IsNullOrWhiteSpace(options.User),
-                "revision" => !string.IsNullOrWhiteSpace(options.Revision),
-                "client" => !string.IsNullOrWhiteSpace(options.Client),
-                "port" => !string.IsNullOrWhiteSpace(options.Port),
-                "workspace-root" => !string.IsNullOrWhiteSpace(options.WorkspaceRoot),
-                "percent-literal" => options.PercentLiteral == "%",
-                "dollar-literal" => options.DollarLiteral == "$",
-                _ => throw new InvalidOperationException($"Unknown required field '{required}'.")
-            };
+            RequireField(options, report, required);
+        }
+    }
 
-            if (!present)
-            {
-                report.Errors.Add($"Required field '{required}' is missing or empty.");
-            }
+    private static void ValidateContext(ProbeOptions options, ProbeReport report)
+    {
+        if (string.IsNullOrWhiteSpace(options.Context))
+        {
+            return;
+        }
+
+        string context = options.Context.Trim().ToLowerInvariant();
+        switch (context)
+        {
+            case "any":
+                break;
+            case "submit-override":
+            case "submit":
+                RequireFields(options, report, "changelist", "pending", "user", "client", "port");
+                break;
+            case "opened-files":
+            case "shelved-files":
+            case "file-selection":
+                RequireFields(options, report, "depot-files", "local-files", "user", "client", "port");
+                break;
+            case "pending-changelist":
+                RequireFields(options, report, "changelist", "pending", "user", "client", "port");
+                break;
+            case "submitted-change":
+                RequireFields(options, report, "changelist", "submitted", "user", "client", "port");
+                break;
+            case "depot-tree":
+            case "history-grid":
+                RequireFields(options, report, "depot-files", "user", "client", "port");
+                break;
+            default:
+                report.Errors.Add($"Unknown context '{options.Context}'.");
+                break;
+        }
+    }
+
+    private static void RequireFields(ProbeOptions options, ProbeReport report, params string[] requiredFields)
+    {
+        foreach (string requiredField in requiredFields)
+        {
+            RequireField(options, report, requiredField);
+        }
+    }
+
+    private static void RequireField(ProbeOptions options, ProbeReport report, string required)
+    {
+        bool present = required switch
+        {
+            "depot-files" => options.DepotFiles.Count > 0,
+            "local-files" => options.LocalFiles.Count > 0,
+            "changelist" => !string.IsNullOrWhiteSpace(options.Changelist),
+            "pending" => !string.IsNullOrWhiteSpace(options.Pending),
+            "submitted" => !string.IsNullOrWhiteSpace(options.Submitted),
+            "user" => !string.IsNullOrWhiteSpace(options.User),
+            "revision" => !string.IsNullOrWhiteSpace(options.Revision),
+            "client" => !string.IsNullOrWhiteSpace(options.Client),
+            "port" => !string.IsNullOrWhiteSpace(options.Port),
+            "workspace-root" => !string.IsNullOrWhiteSpace(options.WorkspaceRoot),
+            "percent-literal" => options.PercentLiteral == "%",
+            "dollar-literal" => options.DollarLiteral == "$",
+            _ => throw new InvalidOperationException($"Unknown required field '{required}'.")
+        };
+
+        if (!present)
+        {
+            report.Errors.Add($"Required field '{required}' is missing or empty.");
         }
     }
 
@@ -133,12 +205,31 @@ internal static class Program
         }
     }
 
+    private static void ValidateForcedOutcome(ProbeOptions options, ProbeReport report)
+    {
+        if (options.ForceSuccess && options.ForceFailure)
+        {
+            report.Errors.Add("Cannot use both --force-success and --force-failure.");
+            return;
+        }
+
+        if (options.ForceFailure)
+        {
+            report.Errors.Add("Forced failure requested.");
+        }
+    }
+
     private static void WriteReport(ProbeReport report, ProbeOptions options)
     {
-        string status = report.IsValid ? "PASS" : "FAIL";
+        string status = options.ForceSuccess && options.ForceFailure
+            ? "INVALID"
+            : options.ForceSuccess
+            ? "FORCED PASS"
+            : report.IsValid ? "PASS" : "FAIL";
         Console.WriteLine($"External tools probe: {status}");
         Console.WriteLine($"CurrentDirectory: {report.CurrentDirectory}");
         Console.WriteLine($"TimestampUtc: {report.TimestampUtc:O}");
+        Console.WriteLine($"Context: {options.Context ?? "<none>"}");
 
         if (report.Errors.Count > 0)
         {
@@ -199,6 +290,10 @@ internal sealed class ProbeOptions
           --dollar-literal <value>      Value from $$
 
         Validation options:
+          --context <name>              Apply context preset. Supported names:
+                                        any, submit-override, opened-files, shelved-files,
+                                        pending-changelist, submitted-change, depot-tree,
+                                        history-grid, file-selection
           --strict
           --verify-local-files-exist
           --require <name>              Require field (repeatable). Supported names:
@@ -221,6 +316,8 @@ internal sealed class ProbeOptions
 
         Reporting options:
           --emit-json <path>            Write machine-readable report to disk.
+          --force-success, --succeed    Exit 0 even when validation reports errors.
+          --force-failure, --fail       Add a forced failure error and exit 2.
           --help
         """;
 
@@ -237,8 +334,11 @@ internal sealed class ProbeOptions
     public string? WorkspaceRoot { get; set; }
     public string? PercentLiteral { get; set; }
     public string? DollarLiteral { get; set; }
+    public string? Context { get; set; }
     public bool Strict { get; set; }
     public bool VerifyLocalFilesExist { get; set; }
+    public bool ForceSuccess { get; set; }
+    public bool ForceFailure { get; set; }
     public string? EmitJsonPath { get; set; }
     public List<string> Required { get; } = [];
     public string? ExpectedChangelist { get; set; }
@@ -270,6 +370,17 @@ internal sealed class ProbeOptions
                     break;
                 case "--verify-local-files-exist":
                     options.VerifyLocalFilesExist = true;
+                    break;
+                case "--force-success":
+                case "--succeed":
+                    options.ForceSuccess = true;
+                    break;
+                case "--force-failure":
+                case "--fail":
+                    options.ForceFailure = true;
+                    break;
+                case "--context":
+                    options.Context = ReadSingleValue(args, ref i, "--context");
                     break;
                 case "--depot-files":
                     ReadMultiValue(args, ref i, options.DepotFiles, "--depot-files");
@@ -359,7 +470,7 @@ internal sealed class ProbeOptions
         int start = index + 1;
         if (start >= args.Length || args[start].StartsWith("--", StringComparison.Ordinal))
         {
-            throw new InvalidOperationException($"Missing value(s) for {optionName}.");
+            return;
         }
 
         int current = start;
@@ -377,7 +488,7 @@ internal sealed class ProbeOptions
         int next = index + 1;
         if (next >= args.Length || args[next].StartsWith("--", StringComparison.Ordinal))
         {
-            throw new InvalidOperationException($"Missing value for {optionName}.");
+            return string.Empty;
         }
 
         index = next;

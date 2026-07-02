@@ -25,10 +25,15 @@ public class ExternalToolSettings
 
     /// <summary>
     /// ID of the external tool that overrides the submit action.
-    /// When set, submitting a changelist invokes this tool instead of the native P4 submit.
-    /// The tool is responsible for performing the actual submission.
+    /// When set, submitting a changelist invokes this tool according to <see cref="SubmitOverrideBehavior"/>.
     /// </summary>
     public string? SubmitOverrideToolId { get; set; }
+
+    /// <summary>
+    /// Determines whether the submit override replaces native submit or gates native submit by exit code.
+    /// </summary>
+    public ExternalToolOverrideBehavior SubmitOverrideBehavior { get; set; } =
+        ExternalToolOverrideBehavior.ReplaceNativeOperation;
 
     /// <summary>
     /// Path to the settings file. Not serialized.
@@ -100,6 +105,8 @@ public class ExternalToolSettings
         if (loaded != null)
         {
             Tools = loaded.Tools;
+            SubmitOverrideToolId = loaded.SubmitOverrideToolId;
+            SubmitOverrideBehavior = loaded.SubmitOverrideBehavior;
         }
     }
 }

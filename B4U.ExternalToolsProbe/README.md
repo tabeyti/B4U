@@ -18,8 +18,22 @@ The build output includes:
 ## Example B4U External Tool Arguments
 
 ```text
---depot-files %d --local-files %f --changelist %c --pending %p --submitted %s --user %u --client $c --port $p --workspace-root $r --revision %r --percent-literal %% --dollar-literal $$ --verify-local-files-exist --strict --require depot-files --require local-files --require changelist --require user --require client --require port --require workspace-root --expect-percent-literal % --expect-dollar-literal $ --emit-json C:\temp\b4u-external-tools-probe-report.json
+--context any --depot-files %d --local-files %f --changelist %c --pending %p --submitted %s --user %u --client $c --port $p --workspace-root $r --revision %r --percent-literal %% --dollar-literal $$ --expect-percent-literal % --expect-dollar-literal $ --emit-json C:\temp\b4u-external-tools-probe-report.json
 ```
+
+The `any` context records every supplied token without requiring tokens that are not available in a given launch surface.
+For targeted validation, replace it with one of:
+
+| Context | Required values |
+|---|---|
+| `submit-override` | changelist, pending, user, client, port |
+| `opened-files` / `shelved-files` / `file-selection` | depot files, local files, user, client, port |
+| `pending-changelist` | changelist, pending, user, client, port |
+| `submitted-change` | changelist, submitted, user, client, port |
+| `depot-tree` / `history-grid` | depot files, user, client, port |
+
+Use `--force-success` to exit `0` even when validation reports errors, or `--force-failure` to force a non-zero result.
+Those switches are useful when testing submit override replacement versus submit-on-success flows.
 
 ## Ready-to-import snippet
 

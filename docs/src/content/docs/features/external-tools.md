@@ -11,7 +11,7 @@ External tools let users register command-line programs or scripts and launch th
 - Quote selected paths that contain spaces when joining multi-file variables.
 - Reload tool definitions when the settings file changes on disk.
 - Import P4V custom tools from `.p4qt/customtools.xml`, with warnings for unsupported P4V variables.
-- Configure one enabled external tool as the submit override.
+- Configure one enabled external tool as the submit override, either replacing native submit or gating native submit by exit code.
 
 ## Tool Definition
 
@@ -76,9 +76,16 @@ External tools can run hidden or visible:
 
 ## Submit Override
 
-Submit override replaces B4U's native submit flow for numbered changelists with a configured external tool. This is useful for teams that require validators, ticket checks, build gates, or custom submission wrappers.
+Submit override lets a configured external tool participate in numbered changelist submission. This is useful for teams that require validators, ticket checks, build gates, or custom submission wrappers.
 
-When an override is configured:
+Two behaviors are available:
+
+| Behavior | Result |
+|----------|--------|
+| Replace native submit | B4U runs the tool instead of native submit. The tool is responsible for performing any real `p4 submit`. |
+| Run tool, then submit on success | B4U runs the tool first and continues to native submit only when the tool exits with code `0`. A non-zero exit code stops submit. |
+
+When replacement mode is configured:
 
 1. The user submits a numbered pending changelist.
 2. B4U skips the native submit confirmation and runs the configured external tool.
@@ -86,19 +93,28 @@ When an override is configured:
 4. The tool is responsible for performing the real `p4 submit` if submission should happen.
 5. B4U refreshes pending state after the tool completes.
 
-The override is stored as `ExternalToolSettings.SubmitOverrideToolId` and must point to an enabled tool.
+When conditional mode is configured:
+
+1. The user submits a numbered pending changelist.
+2. B4U runs the normal native-submit safety checks and submit confirmation.
+3. B4U runs the configured external tool asynchronously.
+4. While that tool/native-submit chain is active, another submit cannot start.
+5. If the tool exits with code `0`, B4U continues with native submit.
+6. If the tool fails or exits non-zero, B4U stops submit and reports the tool result.
+
+The override is stored as `ExternalToolSettings.SubmitOverrideToolId` and must point to an enabled tool. The mode is stored as `ExternalToolSettings.SubmitOverrideBehavior`.
 
 ## Architecture
 
 | Component | Responsibility |
 |-----------|----------------|
-| `ExternalToolSettings` | Persistent tool list and submit override ID. |
+| `ExternalToolSettings` | Persistent tool list, submit override ID, and submit override behavior. |
 | `ExternalToolDefinition` | Per-tool configuration model. |
 | `IExternalToolService` / `ExternalToolService` | Tool filtering, launch, substitution, P4V import, reload, and submit override execution. |
 | `IExternalToolProcessStartInfoFactory` | Platform-specific process launch settings for external tool execution. |
 | `ExternalToolsDialogViewModel` | Tool management UI. |
 | `FileContextMenuService` and changelist menu builders | Offer context-aware external tool actions. |
-| `SubmitWorkflowService` | Checks and invokes submit override before native submit. |
+| `SubmitWorkflowService` | Applies submit override behavior before replacement or native submit. |
 
 ## TODO
 

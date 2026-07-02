@@ -38,6 +38,21 @@ public partial class ExternalToolsViewModel : ViewModelBase
     public ObservableCollection<ExternalToolItemViewModel> Tools { get; } = new();
 
     /// <summary>
+    /// Available submit override behavior options.
+    /// </summary>
+    public IReadOnlyList<ExternalToolOverrideBehaviorOption> SubmitOverrideBehaviorOptions { get; } =
+    [
+        new(
+            ExternalToolOverrideBehavior.ReplaceNativeOperation,
+            "Replace native submit",
+            "The tool is responsible for submit."),
+        new(
+            ExternalToolOverrideBehavior.RunThenContinueOnSuccess,
+            "Run tool, then submit on success",
+            "B4U submits only after exit code 0.")
+    ];
+
+    /// <summary>
     /// Currently selected tool in the list.
     /// </summary>
     [Reactive] private ExternalToolItemViewModel? _selectedTool;
@@ -56,6 +71,16 @@ public partial class ExternalToolsViewModel : ViewModelBase
     /// The tool selected as submit override, or null for native submit.
     /// </summary>
     [Reactive] private ExternalToolItemViewModel? _submitOverrideTool;
+
+    /// <summary>
+    /// Whether submit override is enabled.
+    /// </summary>
+    [Reactive] private bool _isSubmitOverrideEnabled;
+
+    /// <summary>
+    /// The selected submit override execution behavior.
+    /// </summary>
+    [Reactive] private ExternalToolOverrideBehaviorOption? _submitOverrideBehavior;
 
     /// <summary>
     /// True while the content is persisting changes.
@@ -99,6 +124,9 @@ public partial class ExternalToolsViewModel : ViewModelBase
         this.WhenAnyValue(x => x.SubmitOverrideTool)
             .Subscribe(_ => UpdateSubmitOverrideFlags());
 
+        this.WhenAnyValue(x => x.IsSubmitOverrideEnabled)
+            .Subscribe(_ => UpdateSubmitOverrideFlags());
+
         this.WhenAnyValue(x => x.IsEmbeddedHost)
             .Subscribe(_ =>
             {
@@ -132,8 +160,12 @@ public partial class ExternalToolsViewModel : ViewModelBase
         ExternalToolDefinition? overrideTool = _externalToolService.GetSubmitOverrideTool();
         if (overrideTool != null)
         {
+            IsSubmitOverrideEnabled = true;
             SubmitOverrideTool = Tools.FirstOrDefault(t => t.Id == overrideTool.Id);
         }
+
+        SubmitOverrideBehavior = SubmitOverrideBehaviorOptions.First(option =>
+            option.Behavior == _externalToolService.SubmitOverrideBehavior);
     }
 
     private string GenerateCommandPreview()
@@ -485,7 +517,9 @@ public partial class ExternalToolsViewModel : ViewModelBase
                 }
             }
 
-            _externalToolService.SetSubmitOverrideTool(SubmitOverrideTool?.Id);
+            _externalToolService.SetSubmitOverrideTool(IsSubmitOverrideEnabled ? SubmitOverrideTool?.Id : null);
+            _externalToolService.SetSubmitOverrideBehavior(
+                SubmitOverrideBehavior?.Behavior ?? ExternalToolOverrideBehavior.ReplaceNativeOperation);
             _externalToolService.SaveToDisk();
             _logger.Information("Saved {Count} external tool definitions", Tools.Count);
             return true;
@@ -514,7 +548,7 @@ public partial class ExternalToolsViewModel : ViewModelBase
     {
         foreach (ExternalToolItemViewModel tool in Tools)
         {
-            tool.IsSubmitOverride = SubmitOverrideTool != null && tool.Id == SubmitOverrideTool.Id;
+            tool.IsSubmitOverride = IsSubmitOverrideEnabled && SubmitOverrideTool != null && tool.Id == SubmitOverrideTool.Id;
         }
     }
 
@@ -553,6 +587,14 @@ public partial class ExternalToolsViewModel : ViewModelBase
     }
 
 }
+
+/// <summary>
+/// User-facing option for how an external tool override participates in submit.
+/// </summary>
+public sealed record ExternalToolOverrideBehaviorOption(
+    ExternalToolOverrideBehavior Behavior,
+    string DisplayName,
+    string Description);
 
 /// <summary>
 /// View model wrapper for an individual external tool definition.

@@ -160,6 +160,46 @@ public sealed class ExternalToolServiceSubmitOverrideTests : IDisposable
     }
 
     [Fact]
+    public void SubmitOverrideBehavior_DefaultsToReplaceNativeOperation()
+    {
+        Assert.Equal(ExternalToolOverrideBehavior.ReplaceNativeOperation, _service.SubmitOverrideBehavior);
+    }
+
+    [Fact]
+    public void SetSubmitOverrideBehavior_SetsBehavior()
+    {
+        _service.SetSubmitOverrideBehavior(ExternalToolOverrideBehavior.RunThenContinueOnSuccess);
+
+        Assert.Equal(ExternalToolOverrideBehavior.RunThenContinueOnSuccess, _settings.SubmitOverrideBehavior);
+        Assert.Equal(ExternalToolOverrideBehavior.RunThenContinueOnSuccess, _service.SubmitOverrideBehavior);
+    }
+
+    [Fact]
+    public void Reload_PreservesSubmitOverrideConfiguration()
+    {
+        var tool = new ExternalToolDefinition
+        {
+            Id = "test-tool",
+            Name = "Test Tool",
+            Application = "test.exe",
+            IsEnabled = true
+        };
+        _settings.Tools.Add(tool);
+        _settings.SubmitOverrideToolId = tool.Id;
+        _settings.SubmitOverrideBehavior = ExternalToolOverrideBehavior.RunThenContinueOnSuccess;
+        _settings.Save();
+
+        _settings.Tools.Clear();
+        _settings.SubmitOverrideToolId = null;
+        _settings.SubmitOverrideBehavior = ExternalToolOverrideBehavior.ReplaceNativeOperation;
+
+        _settings.Reload();
+
+        Assert.Equal("test-tool", _settings.SubmitOverrideToolId);
+        Assert.Equal(ExternalToolOverrideBehavior.RunThenContinueOnSuccess, _settings.SubmitOverrideBehavior);
+    }
+
+    [Fact]
     public async Task ExecuteSubmitOverrideAsync_ReturnsFailure_WhenNoOverrideConfigured()
     {
         var context = new ExternalToolExecutionContext

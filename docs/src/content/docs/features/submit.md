@@ -37,6 +37,8 @@ Before Perforce is called, B4U shows a custom submit confirmation dialog with:
 
 Canceling the dialog does not run any Perforce command.
 
+When the submit override is configured for conditional continuation, this confirmation still appears before the external tool runs. If the tool exits with a non-zero code, B4U does not call Perforce submit.
+
 ## Execution
 
 `SubmitWorkflowService.SubmitPendingChangeAsync(...)` owns submit orchestration.
@@ -51,6 +53,8 @@ through the native API progress path, not by shelling out. Progress callbacks ar
 The accumulator is seeded with the opened-file count from the pending changelist before submit starts, then native transfer callbacks update the completed count and byte progress. Lower per-file callback totals are treated as partial observations so the title continues to show progress against the overall changelist file count.
 
 The submit operation is cancellable through the existing progress cancel button. Cancellation requests use the native request cancellation path.
+
+If an external submit override is configured to replace native submit, B4U runs the external tool instead of the native submit operation. If it is configured to run before submit, B4U waits asynchronously for the tool result and queues native submit only when the tool exits successfully.
 
 ## Options
 

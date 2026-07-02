@@ -36,6 +36,22 @@ public enum ExternalToolContext
 }
 
 /// <summary>
+/// Defines how an external tool override participates in a native B4U workflow.
+/// </summary>
+public enum ExternalToolOverrideBehavior
+{
+    /// <summary>
+    /// The external tool replaces the native B4U operation entirely.
+    /// </summary>
+    ReplaceNativeOperation,
+
+    /// <summary>
+    /// The external tool runs first; B4U continues with the native operation only when the tool exits successfully.
+    /// </summary>
+    RunThenContinueOnSuccess
+}
+
+/// <summary>
 /// Represents a user-defined external tool that can be invoked from B4U.
 /// Supports variable substitution in arguments and working directory.
 /// </summary>

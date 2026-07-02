@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using B4U.Extensions;
 using B4U.Models;
@@ -31,6 +32,7 @@ public class SubmitWorkflowService : ISubmitWorkflowService
     private readonly ProgressQueueViewModel _progressQueue;
     private readonly IRefreshCoordinator _refreshCoordinator;
     private readonly IExternalToolService _externalToolService;
+    private readonly SemaphoreSlim _conditionalSubmitGate = new(1, 1);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SubmitWorkflowService"/> class.
@@ -75,12 +77,22 @@ public class SubmitWorkflowService : ISubmitWorkflowService
             return new CommandResult { Success = false, Message = message, TargetChangeId = changeId };
         }
 
-        // Check for submit override - if configured, delegate entirely to external tool
-        if (_externalToolService.HasSubmitOverride)
+        ExternalToolDefinition? submitOverrideTool = _externalToolService.GetSubmitOverrideTool();
+        if (submitOverrideTool != null)
         {
-            return await RunSubmitOverrideAsync(changeId);
+            if (_externalToolService.SubmitOverrideBehavior == ExternalToolOverrideBehavior.RunThenContinueOnSuccess)
+            {
+                return await RunSubmitAfterOverrideAsync(changeId, submitOverrideTool);
+            }
+
+            return await RunSubmitOverrideAsync(changeId, submitOverrideTool);
         }
 
+        return await RunNativeSubmitAsync(changeId);
+    }
+
+    private async Task<CommandResult> RunNativeSubmitAsync(string changeId)
+    {
         string commandGroupId = BuildSubmitCommandGroupId(changeId);
         using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Submit CL {changeId}", commandGroupId);
         IReadOnlyList<OpenedFileRecord> openedFiles = await _perforceService.OpenedAsync(changeId);
@@ -129,31 +141,14 @@ public class SubmitWorkflowService : ISubmitWorkflowService
         return await RunSubmitWithProgressAsync(changeId, openedFiles, commandGroupId);
     }
 
-    private async Task<CommandResult> RunSubmitOverrideAsync(string changeId)
+    private async Task<CommandResult> RunSubmitOverrideAsync(string changeId, ExternalToolDefinition tool)
     {
-        ExternalToolDefinition? tool = _externalToolService.GetSubmitOverrideTool();
-        if (tool == null)
-        {
-            // Shouldn't happen if HasSubmitOverride was true, but handle gracefully
-            _logger.Warning("Submit override tool not found, falling back to native submit");
-            string commandGroupId = BuildSubmitCommandGroupId(changeId);
-            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Submit CL {changeId}", commandGroupId);
-            IReadOnlyList<OpenedFileRecord> openedFiles = await _perforceService.OpenedAsync(changeId);
-            return await RunSubmitWithProgressAsync(changeId, openedFiles, commandGroupId);
-        }
-
         _logger.Information(
             "Using submit override tool '{ToolName}' for changelist {ChangeId}",
             tool.Name, changeId);
 
-        // Build execution context with connection info
-        ExternalToolExecutionContext context = new()
-        {
-            ChangelistNumber = changeId,
-            User = _perforceService.User,
-            Port = _perforceService.Port,
-            Client = _perforceService.Client
-        };
+        IReadOnlyList<OpenedFileRecord> openedFiles = await TryGetSubmitOverrideOpenedFilesAsync(changeId);
+        ExternalToolExecutionContext context = BuildSubmitOverrideContext(changeId, openedFiles);
 
         ExternalToolResult result = await _externalToolService.ExecuteSubmitOverrideAsync(changeId, context);
 
@@ -196,6 +191,153 @@ public class SubmitWorkflowService : ISubmitWorkflowService
             };
         }
     }
+
+    private async Task<CommandResult> RunSubmitAfterOverrideAsync(string changeId, ExternalToolDefinition tool)
+    {
+        if (!await _conditionalSubmitGate.WaitAsync(0))
+        {
+            const string message = "A submit override tool is already running. Wait for it to finish before submitting.";
+            await _notificationService.NotifyWarning(message, "Submit Override");
+            return new CommandResult { Success = false, Message = message, TargetChangeId = changeId };
+        }
+
+        try
+        {
+            string commandGroupId = BuildSubmitCommandGroupId(changeId);
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Submit CL {changeId}", commandGroupId);
+            IReadOnlyList<OpenedFileRecord> openedFiles = await _perforceService.OpenedAsync(changeId);
+            if (openedFiles.Count == 0)
+            {
+                string message = $"CL {changeId} has no opened files to submit.";
+                await _notificationService.NotifyWarning(message, "Submit");
+                return new CommandResult { Success = false, Message = message, TargetChangeId = changeId };
+            }
+
+            if (await _perforceService.HasUnresolved(changeId))
+            {
+                string message = $"CL {changeId} has unresolved files. Resolve them before submitting.";
+                await _notificationService.NotifyWarning(message, "Submit");
+                return new CommandResult { Success = false, Message = message, TargetChangeId = changeId };
+            }
+
+            if (await _perforceService.HasOutOfDate(changeId))
+            {
+                string message = $"CL {changeId} has out-of-date files. Sync or resolve before submitting.";
+                await _notificationService.NotifyWarning(message, "Submit");
+                return new CommandResult { Success = false, Message = message, TargetChangeId = changeId };
+            }
+
+            SubmitConfirmationDialogResult? confirmation = await _dialogService.ShowSubmitConfirmationDialogAsync(
+                new SubmitConfirmationRequest
+                {
+                    ChangeId = changeId,
+                    Description = _pendingViewModel.PendingChanges.FirstOrDefault(change =>
+                        string.Equals(change.Change, changeId, StringComparison.OrdinalIgnoreCase))?.Description ?? string.Empty,
+                    Workspace = _pendingViewModel.PendingChanges.FirstOrDefault(change =>
+                        string.Equals(change.Change, changeId, StringComparison.OrdinalIgnoreCase))?.Workspace ?? _perforceService.Client ?? string.Empty,
+                    OpenedFileCount = openedFiles.Count
+                });
+
+            if (confirmation?.Confirmed != true)
+            {
+                return new CommandResult
+                {
+                    Success = false,
+                    Message = "Submit cancelled.",
+                    TargetChangeId = changeId
+                };
+            }
+
+            ExternalToolResult result = await ExecuteSubmitOverrideToolAsync(changeId, tool, openedFiles);
+            if (!result.Success)
+            {
+                string errorMessage = BuildSubmitOverrideErrorMessage(result);
+                await _notificationService.NotifyWarning(
+                    $"Submit override tool '{tool.Name}' stopped submit: {errorMessage}",
+                    "Submit Override");
+
+                return new CommandResult
+                {
+                    Success = false,
+                    Message = errorMessage,
+                    RawOutput = result.StandardOutput,
+                    TargetChangeId = changeId
+                };
+            }
+
+            _logger.Information(
+                "Submit override tool '{ToolName}' succeeded for changelist {ChangeId}; continuing with native submit",
+                tool.Name, changeId);
+
+            return await RunSubmitWithProgressAsync(changeId, openedFiles, commandGroupId);
+        }
+        finally
+        {
+            _conditionalSubmitGate.Release();
+        }
+    }
+
+    private Task<ExternalToolResult> ExecuteSubmitOverrideToolAsync(
+        string changeId,
+        ExternalToolDefinition tool,
+        IReadOnlyList<OpenedFileRecord> openedFiles)
+    {
+        _logger.Information(
+            "Using submit override tool '{ToolName}' for changelist {ChangeId}",
+            tool.Name, changeId);
+
+        ExternalToolExecutionContext context = BuildSubmitOverrideContext(changeId, openedFiles);
+        return _externalToolService.ExecuteSubmitOverrideAsync(changeId, context);
+    }
+
+    private ExternalToolExecutionContext BuildSubmitOverrideContext(
+        string changeId,
+        IReadOnlyList<OpenedFileRecord> openedFiles)
+    {
+        ExternalToolExecutionContext context = new()
+        {
+            ChangelistNumber = changeId,
+            DepotFiles = openedFiles
+                .Select(file => file.DepotFile)
+                .Where(path => !string.IsNullOrWhiteSpace(path))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList(),
+            LocalFiles = openedFiles
+                .Select(file => file.ClientFile)
+                .Where(path => !string.IsNullOrWhiteSpace(path))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList(),
+            User = _perforceService.User,
+            Port = _perforceService.Port,
+            Client = _perforceService.Client,
+            LocalDirectory = _navToolViewModel.WorkspaceRoot
+        };
+
+        return context;
+    }
+
+    private async Task<IReadOnlyList<OpenedFileRecord>> TryGetSubmitOverrideOpenedFilesAsync(string changeId)
+    {
+        try
+        {
+            return await _perforceService.OpenedAsync(changeId);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(
+                ex,
+                "Failed to collect opened files for submit override context for changelist {ChangeId}; running override without file selections",
+                changeId);
+            return [];
+        }
+    }
+
+    private static string BuildSubmitOverrideErrorMessage(ExternalToolResult result) =>
+        !string.IsNullOrWhiteSpace(result.ErrorMessage)
+            ? result.ErrorMessage
+            : !string.IsNullOrWhiteSpace(result.StandardError)
+                ? result.StandardError
+                : $"Submit override tool exited with code {result.ExitCode}";
 
     private async Task RefreshAfterExternalSubmitAsync(string changeId)
     {
