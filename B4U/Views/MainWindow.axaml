@@ -51,7 +51,11 @@
                                 Grid.Row="1"
                                 Margin="0 0 0 0"
                                 HorizontalAlignment="Stretch">
-                        <views:HeaderStatusView DataContext="{Binding HeaderStatusViewModel}" />
+                        <views:HeaderStatusView DataContext="{Binding HeaderStatusViewModel}">
+                            <views:HeaderStatusView.HeaderContent>
+                                <views:HeaderShellBarsView DataContext="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext)}"/>
+                            </views:HeaderStatusView.HeaderContent>
+                        </views:HeaderStatusView>
                     </StackPanel>
                     <!-- Under carriage coloring *blush* to even out grabby bar coloring -->
                     <Border Grid.Row="2"
@@ -114,8 +118,13 @@
                     <!-- Middle Content -->
                     <Grid ColumnDefinitions="Auto,*,Auto"
                           Grid.Row="4">
-                        <views:LayoutSidebarView Grid.Column="0"
-                                                 DataContext="{Binding LayoutSidebar}" />
+                        <StackPanel Grid.Column="0"
+                                    Orientation="Horizontal">
+                            <views:LayoutSidebarView DataContext="{Binding LayoutSidebar}"
+                                                     IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLayoutListLeft}" />
+                            <views:ToolSidebarView DataContext="{Binding ToolSidebar}"
+                                                   IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsToolListLeft}" />
+                        </StackPanel>
                         <!-- Current Layout -->
                         <Grid Grid.Column="1"
                               ColumnDefinitions="*,*">
@@ -150,11 +159,17 @@
                                                         VerticalAlignment="Center" />
                             </Border>
                         </Grid>
-                        <views:ToolSidebarView Grid.Column="2"
-                                               DataContext="{Binding ToolSidebar}" />
+                        <StackPanel Grid.Column="2"
+                                    Orientation="Horizontal">
+                            <views:LayoutSidebarView DataContext="{Binding LayoutSidebar}"
+                                                     IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLayoutListRight}" />
+                            <views:ToolSidebarView DataContext="{Binding ToolSidebar}"
+                                                   IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsToolListRight}" />
+                        </StackPanel>
                     </Grid>
                     <!-- Bottom bar -->
                     <Border Grid.Row="5"
+                            Margin="20,0"
                             Background="{DynamicResource AppBrush.Surface.AppPrimary}">
                         <Grid Grid.Row="5"
                               ColumnDefinitions="*,500"
@@ -207,8 +222,7 @@
                                         <i:Icon Value="{DynamicResource AppIcon.Entity.ProgressDetails}"
                                                 FontSize="{DynamicResource AppVar.FontSize.H6}"
                                                 Foreground="{DynamicResource AppBrush.Info}" />
-                                        <TextBlock Text="Details"
-                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="Details" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button Theme="{DynamicResource BorderlessButton}"

@@ -19,7 +19,7 @@
             CornerRadius="8"
             Padding="14"
             IsVisible="{Binding IsDisplayPageSelected}">
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="14">
             <StackPanel Spacing="4">
                 <TextBlock Text="Default Page Size" Classes="Subtitle"/>
                 <TextBlock Text="Number of items shown per page in file lists. Individual tools may override this value."
@@ -36,6 +36,59 @@
                                 Width="100"
                                 VerticalAlignment="Center"/>
                 <TextBlock Text="items per page" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Separator/>
+            <StackPanel Spacing="8">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Shell Bar Locations" Classes="Subtitle"/>
+                    <TextBlock Text="Choose where the compact layout and tool lists appear in the application shell."
+                               Classes="Tertiary"
+                               TextWrapping="Wrap"
+                               FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*"
+                      RowDefinitions="Auto,Auto"
+                      RowSpacing="10"
+                      ColumnSpacing="12"
+                      Margin="0,4,0,0">
+                    <TextBlock Grid.Row="0"
+                               Grid.Column="0"
+                               Text="Layouts"
+                               VerticalAlignment="Center"/>
+                    <StackPanel Grid.Row="0"
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="12">
+                        <RadioButton Content="Left"
+                                     GroupName="LayoutListLocation"
+                                     IsChecked="{Binding LayoutListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=Left}"/>
+                        <RadioButton Content="Right"
+                                     GroupName="LayoutListLocation"
+                                     IsChecked="{Binding LayoutListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=Right}"/>
+                        <RadioButton Content="Header"
+                                     GroupName="LayoutListLocation"
+                                     IsChecked="{Binding LayoutListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=HeaderStatus}"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="1"
+                               Grid.Column="0"
+                               Text="Tools"
+                               VerticalAlignment="Center"/>
+                    <StackPanel Grid.Row="1"
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="12">
+                        <RadioButton Content="Left"
+                                     GroupName="ToolListLocation"
+                                     IsChecked="{Binding ToolListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=Left}"/>
+                        <RadioButton Content="Right"
+                                     GroupName="ToolListLocation"
+                                     IsChecked="{Binding ToolListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=Right}"/>
+                        <RadioButton Content="Header"
+                                     GroupName="ToolListLocation"
+                                     IsChecked="{Binding ToolListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=HeaderStatus}"/>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </StackPanel>
     </Border>

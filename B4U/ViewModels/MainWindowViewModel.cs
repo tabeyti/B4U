@@ -62,6 +62,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly ICommandLogService _commandLogService;
     private readonly ISwarmCommandLogService _swarmCommandLogService;
     private readonly IToolCatalogService _toolCatalogService;
+    private readonly UserSettings _userSettings;
 
 
     public MainWindowViewModel(
@@ -109,6 +110,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _commandLogService = commandLogService;
         _swarmCommandLogService = swarmCommandLogService;
         _toolCatalogService = toolCatalogService;
+        _userSettings = userSettings;
 
         LayoutSettings = layoutSettings;
         NotificationService = notificationService;
@@ -125,8 +127,29 @@ public partial class MainWindowViewModel : ViewModelBase
         _layoutService.ActiveLayoutChanged += OnActiveLayoutChanged;
         _commandLogService.ActiveCommandsChanged += OnActiveCommandsChanged;
         _swarmCommandLogService.ActiveRequestsChanged += OnActiveCommandsChanged;
+        _userSettings.WhenAnyValue(settings => settings.LayoutListLocation)
+            .Subscribe(_ => RaiseShellBarLocationPropertiesChanged());
+        _userSettings.WhenAnyValue(settings => settings.ToolListLocation)
+            .Subscribe(_ => RaiseShellBarLocationPropertiesChanged());
 
         UpdateActiveCommandsState();
+    }
+
+    public bool IsLayoutListLeft => _userSettings.LayoutListLocation == ShellBarLocation.Left;
+    public bool IsLayoutListRight => _userSettings.LayoutListLocation == ShellBarLocation.Right;
+    public bool IsLayoutListHeaderStatus => _userSettings.LayoutListLocation == ShellBarLocation.HeaderStatus;
+    public bool IsToolListLeft => _userSettings.ToolListLocation == ShellBarLocation.Left;
+    public bool IsToolListRight => _userSettings.ToolListLocation == ShellBarLocation.Right;
+    public bool IsToolListHeaderStatus => _userSettings.ToolListLocation == ShellBarLocation.HeaderStatus;
+
+    private void RaiseShellBarLocationPropertiesChanged()
+    {
+        this.RaisePropertyChanged(nameof(IsLayoutListLeft));
+        this.RaisePropertyChanged(nameof(IsLayoutListRight));
+        this.RaisePropertyChanged(nameof(IsLayoutListHeaderStatus));
+        this.RaisePropertyChanged(nameof(IsToolListLeft));
+        this.RaisePropertyChanged(nameof(IsToolListRight));
+        this.RaisePropertyChanged(nameof(IsToolListHeaderStatus));
     }
 
     [ReactiveCommand]

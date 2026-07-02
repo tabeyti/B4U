@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:B4U.ViewModels"
+             xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
+             mc:Ignorable="d"
+             d:DesignWidth="480"
+             d:DesignHeight="40"
+             x:DataType="vm:MainWindowViewModel"
+             x:Class="B4U.Views.HeaderShellBarsView">
+    <UserControl.Styles>
+        <Style Selector="Border.HeaderLayoutIconChip">
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border.HeaderLayoutIconChip.Active">
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}"/>
+            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.PrimaryActive}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Disabled"
+                  ClipToBounds="True">
+        <StackPanel Orientation="Horizontal"
+                    Spacing="6"
+                    VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal"
+                        IsVisible="{Binding IsLayoutListHeaderStatus}">
+                <ItemsControl ItemsSource="{Binding LayoutSidebar.Layouts}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LayoutItemViewModel">
+                            <Button Theme="{DynamicResource BorderlessButton}"
+                                    Padding="0"
+                                    Width="32"
+                                    Height="32"
+                                    Margin="1,0"
+                                    CornerRadius="0"
+                                    ToolTip.Tip="{Binding ToolTip}"
+                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).LayoutSidebar.SwitchLayoutCommand}"
+                                    CommandParameter="{Binding}">
+                                <Border Classes="HeaderLayoutIconChip"
+                                        Classes.Active="{Binding IsActive}">
+                                    <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                            Foreground="{Binding IconColor, Converter={StaticResource StringToBrushConverter}}"/>
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Theme="{DynamicResource BorderlessButton}"
+                        Width="32"
+                        Height="32"
+                        Padding="0"
+                        Margin="1,0"
+                        CornerRadius="0"
+                        ToolTip.Tip="Create New Layout"
+                        Command="{Binding LayoutSidebar.CreateLayoutCommand}">
+                    <i:Icon Value="{DynamicResource AppIcon.Action.Add}"/>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal"
+                        IsVisible="{Binding IsToolListHeaderStatus}">
+                <ItemsControl ItemsSource="{Binding ToolSidebar.Tools}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ToolViewModelBase">
+                            <Button Theme="{DynamicResource BorderlessButton}"
+                                    Padding="0"
+                                    Width="32"
+                                    Height="32"
+                                    Margin="1,0"
+                                    CornerRadius="0"
+                                    ToolTip.Tip="{Binding Title}"
+                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ToolSidebar.ActivateToolCommand}"
+                                    CommandParameter="{Binding}">
+                                <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <ItemsControl ItemsSource="{Binding ToolSidebar.ExternalTools}"
+                              Margin="4,0,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ToolSidebarExternalToolItemViewModel">
+                            <Button Theme="{DynamicResource BorderlessButton}"
+                                    Width="32"
+                                    Height="32"
+                                    Padding="0"
+                                    Margin="1,0"
+                                    CornerRadius="0"
+                                    ToolTip.Tip="{Binding Title}"
+                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ToolSidebar.ActivateExternalToolCommand}"
+                                    CommandParameter="{Binding}">
+                                <Grid>
+                                    <Image Width="16"
+                                           Height="16"
+                                           Stretch="Uniform"
+                                           Source="{Binding IconSource}"
+                                           IsVisible="{Binding HasCustomIcon}" />
+                                    <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                            IsVisible="{Binding !HasCustomIcon}" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

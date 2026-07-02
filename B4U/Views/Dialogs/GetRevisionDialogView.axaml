@@ -87,7 +87,7 @@
             <CheckBox IsChecked="{Binding OnlyFilesInChangelist}"
                       IsVisible="{Binding IsFromHistory}" Margin="0,0,0,0">
                 <StackPanel Orientation="Horizontal">
-                    <i:Icon Value="{DynamicResource AppIcon.Action.Filter}"  Height="14" Margin="0,0,6,0" Opacity="0.7"/>
+                    <i:Icon Value="{DynamicResource AppIcon.Action.Filter}"  Margin="0,0,6,0" Opacity="0.7"/>
                     <TextBlock Text="Only get files listed in changelist"/>
                 </StackPanel>
             </CheckBox>
@@ -105,7 +105,8 @@
                         IsEnabled="{Binding !IsPreviewLoading}"
                         Classes="Primary">
                     <StackPanel Orientation="Horizontal">
-                        <i:Icon Value="{DynamicResource AppIcon.Action.View}" Height="16" Margin="0,0,6,0"/>
+                        <i:Icon Value="{DynamicResource AppIcon.Action.View}" 
+                                FontSize="{DynamicResource AppVar.FontSize.Regular}" Margin="0,0,6,0"/>
                         <TextBlock Text="Preview"/>
                     </StackPanel>
                 </Button>
@@ -181,13 +182,14 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                 <Button Command="{Binding CancelCommand}" Content="Cancel" MinWidth="80"/>
                 <Button Command="{Binding OKCommand}"
-                        Content="Sync"
                         Classes="Primary"
                         MinWidth="80"
                         IsEnabled="{Binding !IsPreviewLoading}">
                     <Button.Content>
                         <StackPanel Orientation="Horizontal">
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Sync}" Width="16" Height="16" Margin="0,0,6,0"/>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Sync}" 
+                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                    Margin="0,0,6,0"/>
                             <TextBlock Text="Sync"/>
                         </StackPanel>
                     </Button.Content>

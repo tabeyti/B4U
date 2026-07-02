@@ -24,7 +24,7 @@
         </Style>
         <Style Selector="Border.LayoutIconChip.Active">
             <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}"/>
-            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.PrimaryActive}"/>
+            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.SecondaryLight}"/>
         </Style>
     </UserControl.Styles>
 
@@ -40,7 +40,8 @@
                                 ToolTip.Tip="{Binding ToolTip}"
                                 Command="{Binding $parent[UserControl].((vm:LayoutSidebarViewModel)DataContext).SwitchLayoutCommand}"
                                 CommandParameter="{Binding}">
-                            <Border Classes="LayoutIconChip" Classes.Active="{Binding IsActive}" CornerRadius="0">
+                            <Border Classes="LayoutIconChip" 
+                                    Classes.Active="{Binding IsActive}" CornerRadius="4">
                                 <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}" Foreground="{Binding IconColor, Converter={StaticResource StringToBrushConverter}}"/>
                             </Border>
                             <Button.ContextMenu>

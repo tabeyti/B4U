@@ -24,6 +24,27 @@ namespace B4U.Configuration
         NightSky
     }
 
+    /// <summary>
+    /// Shell locations that can host compact application bars.
+    /// </summary>
+    public enum ShellBarLocation
+    {
+        /// <summary>
+        /// Display the bar in the left side rail.
+        /// </summary>
+        Left,
+
+        /// <summary>
+        /// Display the bar in the right side rail.
+        /// </summary>
+        Right,
+
+        /// <summary>
+        /// Display the bar in the header status area.
+        /// </summary>
+        HeaderStatus
+    }
+
     public partial class UserSettings : ViewModelBase
     {
         /// <summary>
@@ -162,6 +183,16 @@ namespace B4U.Configuration
         [Reactive] private bool _isCompactMode = false;
 
         /// <summary>
+        /// Location used for the saved layout list.
+        /// </summary>
+        [Reactive] private ShellBarLocation _layoutListLocation = ShellBarLocation.Left;
+
+        /// <summary>
+        /// Location used for the dockable tool list.
+        /// </summary>
+        [Reactive] private ShellBarLocation _toolListLocation = ShellBarLocation.Right;
+
+        /// <summary>
         /// Default page size for paginated file lists across all tools.
         /// Individual tools may override this value in their own settings (future).
         /// </summary>
@@ -239,6 +270,8 @@ namespace B4U.Configuration
             };
             DefaultPageSize = userSettings.DefaultPageSize;
             FontScale = userSettings.FontScale;
+            LayoutListLocation = userSettings.LayoutListLocation;
+            ToolListLocation = userSettings.ToolListLocation;
             Bookmarks = [.. userSettings.Bookmarks];
             ExternalDiff = userSettings.ExternalDiff?.Clone() ?? new ExternalDiffSettings();
             ExternalMerge = userSettings.ExternalMerge?.Clone() ?? new ExternalMergeSettings();

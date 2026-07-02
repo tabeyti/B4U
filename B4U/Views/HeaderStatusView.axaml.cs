@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia;
 using B4U.ViewModels;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -9,6 +10,9 @@ namespace B4U.Views;
 
 public partial class HeaderStatusView : ReactiveUserControl<HeaderStatusViewModel>
 {
+    public static readonly StyledProperty<object?> HeaderContentProperty =
+        AvaloniaProperty.Register<HeaderStatusView, object?>(nameof(HeaderContent));
+
     public HeaderStatusView()
     {
         InitializeComponent();
@@ -21,5 +25,11 @@ public partial class HeaderStatusView : ReactiveUserControl<HeaderStatusViewMode
                 .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(new Action<bool>(isCompact => PseudoClasses.Set(":compact", isCompact))));
         });
+    }
+
+    public object? HeaderContent
+    {
+        get => GetValue(HeaderContentProperty);
+        set => SetValue(HeaderContentProperty, value);
     }
 }

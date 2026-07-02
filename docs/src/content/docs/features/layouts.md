@@ -18,20 +18,22 @@ The layouts feature supports:
 - Saving the current dock state back into a specific layout
 - Deleting non-active layouts and their associated persisted dock files
 
-Layouts are represented in the UI by the left-hand layout sidebar and also participate in the `ToolSwitcher` overlay so users can switch both tools and layouts from the keyboard flow.
+Layouts are represented in the UI by a compact layout list and also participate in the `ToolSwitcher` overlay so users can switch both tools and layouts from the keyboard flow. The layout list can be placed in the left rail, right rail, or header status area through Display settings.
 
 ---
 
 ## User Experience
 
-### Layout Sidebar
+### Layout List
 
-The left sidebar shows one entry per layout using the layout's icon and configured color.
+The compact layout list shows one entry per layout using the layout's icon and configured color.
 
 - Click a layout icon to switch to it
 - Use the context actions to edit, save, or delete a layout
 - The active layout is visually marked
 - The default layout is identified separately from the currently active one
+
+The layout list location is stored in `usersettings.json` as a shell preference, not in `layoutsettings.json`. This keeps per-user chrome preferences separate from saved Dock.Avalonia workspace layouts.
 
 ### Create Layout
 
@@ -162,7 +164,7 @@ Tool activation is tolerant of saved or edited layouts that removed a previous h
 
 ## Persistence Model
 
-Layout metadata is persisted in `layoutsettings.json` through `LayoutSettings`.
+Layout metadata is persisted in `layoutsettings.json` through `LayoutSettings`. Shell bar placement for the layout list and tool list is persisted separately in `usersettings.json`.
 
 Dock state is persisted separately per layout:
 

@@ -189,6 +189,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private int _originalAutoRefreshInterval;
     private int _originalDefaultPageSize;
     private double _originalFontScale;
+    private ShellBarLocation _originalLayoutListLocation;
+    private ShellBarLocation _originalToolListLocation;
     private bool _originalTrayEnabled;
     private bool _originalStartMinimizedToTray;
     private TrayCloseBehavior _originalTrayCloseBehavior;
@@ -342,6 +344,16 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// Global UI font scale multiplier (1.0 = default size).
     /// </summary>
     [Reactive] private double _fontScale = UserSettings.DefaultFontScale;
+
+    /// <summary>
+    /// Selected shell location for the saved layout list.
+    /// </summary>
+    [Reactive] private ShellBarLocation _layoutListLocation = ShellBarLocation.Left;
+
+    /// <summary>
+    /// Selected shell location for the dockable tool list.
+    /// </summary>
+    [Reactive] private ShellBarLocation _toolListLocation = ShellBarLocation.Right;
 
     /// <summary>
     /// Minimum page size.
@@ -665,6 +677,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalDefaultPageSize = userSettings.DefaultPageSize;
         _originalIsCompactMode = userSettings.IsCompactMode;
         _originalFontScale = userSettings.FontScale;
+        _originalLayoutListLocation = userSettings.LayoutListLocation;
+        _originalToolListLocation = userSettings.ToolListLocation;
         CaptureOriginalAnimationSettings(userSettings.TopBarAnimation);
         _originalTrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
         _originalStartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
@@ -704,6 +718,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         AutoRefreshIntervalMinutes = autoRefreshService.IntervalMinutes;
         DefaultPageSize = userSettings.DefaultPageSize;
         FontScale = userSettings.FontScale;
+        LayoutListLocation = userSettings.LayoutListLocation;
+        ToolListLocation = userSettings.ToolListLocation;
         LoadAnimationSettings(userSettings.TopBarAnimation);
         TrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
         StartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
@@ -785,6 +801,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
 
+        this.WhenAnyValue(x => x.LayoutListLocation, x => x.ToolListLocation)
+            .Skip(1)
+            .Subscribe(_ => UpdateHasChanges());
+
         // Track external diff changes
         this.WhenAnyValue(x => x.UseExternalDiff, x => x.ExternalDiffApplication, x => x.ExternalDiffArguments)
             .Skip(1)
@@ -838,6 +858,8 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      (AutoRefreshIntervalMinutes != _originalAutoRefreshInterval) ||
                      (DefaultPageSize != _originalDefaultPageSize) ||
                      Math.Abs(FontScale - _originalFontScale) > 0.0001 ||
+                     (LayoutListLocation != _originalLayoutListLocation) ||
+                     (ToolListLocation != _originalToolListLocation) ||
                      HasAnimationChanges() ||
                      (UseExternalDiff != _originalUseExternalDiff) ||
                      (ExternalDiffApplication != _originalExternalDiffApplication) ||
@@ -1039,6 +1061,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
 
         _userSettings.FontScale = FontScale;
         _originalFontScale = FontScale;
+        _userSettings.LayoutListLocation = LayoutListLocation;
+        _userSettings.ToolListLocation = ToolListLocation;
+        _originalLayoutListLocation = LayoutListLocation;
+        _originalToolListLocation = ToolListLocation;
 
         CommitOriginalAnimationSettings();
 
@@ -1087,6 +1113,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
 
         _userSettings.FontScale = FontScale;
         _originalFontScale = FontScale;
+        _userSettings.LayoutListLocation = LayoutListLocation;
+        _userSettings.ToolListLocation = ToolListLocation;
+        _originalLayoutListLocation = LayoutListLocation;
+        _originalToolListLocation = ToolListLocation;
 
         CommitOriginalAnimationSettings();
 
