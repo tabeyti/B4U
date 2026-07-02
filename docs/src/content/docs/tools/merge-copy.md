@@ -20,13 +20,13 @@ Use Merge & Copy for classic branch-spec and integrate/copy workflows.
 
 ## B4U vs P4V
 
-P4V has mature stream and classic branch/integrate/copy workflows. B4U keeps branch-spec browsing, preflight, operation execution, and Resolve handoff inside one docked workflow. Use P4V when branch administration or unusual integrate/copy behavior exceeds this surface.
+P4V has mature stream and classic branch/integrate/copy workflows. B4U keeps classic branch-spec browsing/editing, branch diff/preflight with filtering and pagination, operation execution, Command Log output, and Resolve handoff inside one docked tool. Use P4V when branch administration or unusual integrate/copy behavior exceeds this surface.
 
 ## Related Help
 
 - [Branches](branches.md)
 - [Resolve Tool](resolve.md)
-- [Working Across Branches](../workflows/branching.md)
+- [Command Log](command-log.md)
 
 ## TODO
 

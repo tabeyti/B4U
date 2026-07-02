@@ -25,7 +25,7 @@ Swarm must be configured for the active connection. The Command Log's Swarm mode
 
 ## B4U vs P4V
 
-P4V integrates with P4 Code Review for request/update workflows, review indicators, and browser handoff. B4U adds a native docked review surface with review files, comments, tasks, reactions, votes, transitions, and Diff integration.
+P4V integrates with P4 Code Review for review indicators, request/update actions, and browser handoff. B4U adds a native docked review surface with review lists, review documents, changed files, activity, comments, replies, tasks, reactions, votes, transitions, participant edits where supported, Swarm diagnostics, and Diff integration.
 
 ## Related Help
 

@@ -20,7 +20,7 @@ Use History to inspect submitted changes for files, folders, users, or search re
 
 ## B4U vs P4V
 
-P4V has mature filelog and history views. B4U keeps history docked and connected to Search, Change Details, Diff, Blame, Nav, Users, and undo workflows.
+P4V has mature filelog and history views. B4U keeps history docked and connected to Search, Change Details, Diff, Blame, Nav, Users, Revision Graph, and supported undo/file actions.
 
 ## Related Help
 

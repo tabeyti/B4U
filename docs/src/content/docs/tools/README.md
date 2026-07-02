@@ -28,7 +28,6 @@ Tools are the dockable work surfaces in B4U. Every registered tool can be opened
 
 ## Related Help
 
-- [Daily Perforce Workflow](../workflows/daily-perforce.md)
 - [Features and Settings](../features/README.md)
 - [B4U vs P4V](../b4u-vs-p4v.md)
 - [Troubleshooting](../troubleshooting/README.md)

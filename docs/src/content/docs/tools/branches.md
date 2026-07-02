@@ -10,13 +10,13 @@ Branches are handled through [Merge & Copy](merge-copy.md). There is no standalo
 
 ## B4U vs P4V
 
-P4V remains the fallback for full classic branch-spec administration and edge-case integrate/copy workflows. B4U covers the common developer path and routes follow-up work into Resolve, Diff, and Command Log.
+P4V remains the fallback for full classic branch-spec administration and edge-case integrate/copy workflows. B4U does not currently expose a standalone Branches tool; it covers the common developer path through Merge & Copy and routes follow-up work into Resolve, Diff, and Command Log.
 
 ## Related Help
 
 - [Merge & Copy Tool](merge-copy.md)
 - [Resolve Tool](resolve.md)
-- [Working Across Branches](../workflows/branching.md)
+- [Command Log](command-log.md)
 
 ## TODO
 

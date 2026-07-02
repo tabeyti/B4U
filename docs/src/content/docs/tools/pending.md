@@ -31,7 +31,7 @@ Other-user view disables local grouping and workspace filtering because those co
 
 ## B4U vs P4V
 
-P4V remains the official baseline for pending changes, shelves, submit, and review indicators. B4U adds docked layout modes, local changelist groups, integrated Swarm status, and cross-tool routing into Diff, Resolve, Code Review, Command Log, and Change Details.
+P4V remains the official baseline for pending changes, shelves, submit, and review indicators. B4U adds docked split/changelist/details modes, current-user and other-user pending views, local changelist groups, integrated Swarm status, external submit override support, keyboard deletion for selected shelved files, and cross-tool routing into Diff, Resolve, Code Review, Command Log, and Change Details.
 
 ## Related Help
 

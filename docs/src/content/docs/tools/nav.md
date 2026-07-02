@@ -20,7 +20,7 @@ Use Nav to browse depot and workspace paths and start file operations from the c
 
 ## B4U vs P4V
 
-P4V has mature Depot and Workspace tabs. B4U keeps navigation dense and routes selected paths into docked workflow tools and shared context menu services.
+P4V has mature Depot and Workspace tabs. B4U keeps navigation dense and routes selected paths into shared context-menu actions, sync/get-revision, reconcile, checkout/add/delete, History, Diff, Blame, Bookmarks, Swarm handoff, editor launch, and file explorer launch where workspace path resolution succeeds.
 
 ## Related Help
 

@@ -18,7 +18,7 @@ Use Change Details to inspect submitted changelists and route individual files i
 
 ## B4U vs P4V
 
-P4V has mature submitted changelist dialogs and tabs. B4U keeps submitted-change inspection docked and connected to Diff, Blame, History, Search, Users, and Revision Graph.
+P4V has mature submitted changelist dialogs and tabs. B4U keeps submitted-change inspection docked with live preview, pinned documents, section layout preferences, submitted-file actions, and links into Diff, Blame, History, Search, Users, and Revision Graph.
 
 ## Related Help
 

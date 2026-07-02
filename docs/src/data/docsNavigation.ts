@@ -73,17 +73,6 @@ export const docsNavigation: DocsNavSection[] = [
     ],
   },
   {
-    title: 'Workflows',
-    items: [
-      { title: 'Overview', slug: 'workflows' },
-      { title: 'Daily Perforce Workflow', slug: 'workflows/daily-perforce' },
-      { title: 'Reviewing Code', slug: 'workflows/code-review' },
-      { title: 'Resolving Conflicts', slug: 'workflows/resolve-conflicts' },
-      { title: 'Working Across Branches', slug: 'workflows/branching' },
-      { title: 'Troubleshooting Commands', slug: 'workflows/troubleshooting' },
-    ],
-  },
-  {
     title: 'Troubleshooting',
     items: [
       { title: 'Overview', slug: 'troubleshooting' },

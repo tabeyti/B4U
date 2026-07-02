@@ -20,6 +20,10 @@ Use Bookmarks to save frequently used files, folders, and changelists.
 
 Show In Nav applies to path bookmarks. Changelist bookmarks open through the changelist navigation path instead.
 
+## B4U vs P4V
+
+P4V has mature favorites and browsing affordances. B4U's Bookmarks tool focuses on quick docked recall of files, folders, and changelists, with direct handoff into Nav, Change Details, History, Diff, local editors, and file explorer actions where the workspace can resolve the path.
+
 ## Related Help
 
 - [Nav Tool](nav.md)

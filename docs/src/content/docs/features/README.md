@@ -29,5 +29,4 @@ This section documents behavior that spans multiple tools, including authenticat
 ## Related Help
 
 - [Tools](../tools/README.md)
-- [Workflows](../workflows/README.md)
 - [Troubleshooting](../troubleshooting/README.md)

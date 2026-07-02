@@ -87,6 +87,6 @@ Expected result: core tool loop is working with your active connection.
 
 ## Next Steps
 
-- [Daily Perforce Workflow](workflows/daily-perforce.md)
-- [Resolving Conflicts](workflows/resolve-conflicts.md)
+- [Pending Tool](tools/pending.md)
+- [Resolve Tool](tools/resolve.md)
 - [Troubleshooting](troubleshooting/README.md)

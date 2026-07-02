@@ -13,6 +13,10 @@ Use Time-lapse for a lightweight, docked view of line-level file evolution.
 
 This is not a full P4V Time-lapse View replacement. It does not attempt to match P4V's complete line-aging visualization, image history support, or full interactive timeline model.
 
+## B4U vs P4V
+
+P4V remains stronger for deep Time-lapse analysis, including full timeline interaction, line aging, revision lifetime visualization, and image history. B4U's Time-lapse tool is a lightweight docked companion to Blame and History that surfaces revision context and routes quickly into Change Details and related investigation tools.
+
 ## Related Help
 
 - [Blame Tool](blame.md)

@@ -19,7 +19,7 @@ Use Revision Graph to visualize file revision relationships and jump from graph 
 - Focus on integration relationships and branch/copy/merge paths.
 - Sync or inspect a specific revision where available.
 
-## Current Scope
+## B4U vs P4V
 
 B4U's graph is useful for docked revision investigation and handoff. It is not a full replacement for P4V's mature Revision Graph window, especially for advanced graph analysis, multiple graph windows, graph previews, labels, and deep integration-history exploration.
 

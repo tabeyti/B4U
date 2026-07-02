@@ -22,10 +22,9 @@ The Groups mode is intended for user actions that can issue more than one Perfor
 
 ## B4U vs P4V
 
-P4V has mature logging and activity monitor surfaces. B4U's difference is the combined Perforce plus Swarm diagnostic view, grouped workflow entries, and copy-ready detail output inside the same dock layout as the active tool.
+P4V has mature logging and activity monitor surfaces. B4U's difference is the combined Perforce plus Swarm diagnostic view, grouped multi-command operation entries, active command counts, cancellation where supported, filters, and copy-ready detail output inside the same dock layout as the active tool.
 
 ## Related Help
 
 - [Troubleshooting Logs](../troubleshooting/logs.md)
-- [Troubleshooting Commands](../workflows/troubleshooting.md)
 - [Swarm Integration](../features/swarm.md)

@@ -20,7 +20,7 @@ Use Workspaces to inspect clients and switch the active workspace for the curren
 
 ## B4U vs P4V
 
-P4V has mature workspace management and client-spec editing. B4U covers the daily browse/filter/switch workflow and keeps workspace context connected to Users, Pending, Nav, Streams, and the active connection header.
+P4V has mature workspace management and client-spec editing. B4U covers the daily browse/filter/detail/switch workflow, owner-focused browsing from Users, current workspace marking, active session switching, and context links to Pending, Nav, Streams, and the active connection header.
 
 ## Related Help
 

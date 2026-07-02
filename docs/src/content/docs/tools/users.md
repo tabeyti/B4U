@@ -18,7 +18,7 @@ Use Users to browse Perforce users and route user context into history or worksp
 
 ## B4U vs P4V
 
-P4V exposes user/spec views. B4U keeps the user list lightweight and routes selected users into the tools where the investigation continues.
+P4V exposes user/spec views. B4U keeps the user list lightweight with filtering, pagination, Swarm/Gravatar/generated avatar display, and direct handoff into History and Workspaces for investigation.
 
 ## Related Help
 

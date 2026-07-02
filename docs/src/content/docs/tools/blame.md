@@ -18,7 +18,7 @@ Use Blame to answer who last changed a line and which submitted changelist intro
 
 ## B4U vs P4V
 
-P4V has annotate and Time-lapse workflows. B4U's Blame tool is a focused docked attribution surface that routes quickly into Change Details, Diff, and History.
+P4V has mature annotate and Time-lapse surfaces. B4U's Blame tool is a focused docked attribution surface with live preview, pinned blame documents, per-line change/user/date context, and quick routing into Change Details, Diff, and History.
 
 ## Related Help
 

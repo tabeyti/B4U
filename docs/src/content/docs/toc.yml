@@ -56,20 +56,6 @@
     href: tools/merge-copy.md
   - name: Branches
     href: tools/branches.md
-- name: Workflows
-  items:
-  - name: Overview
-    href: workflows/README.md
-  - name: Daily Perforce Workflow
-    href: workflows/daily-perforce.md
-  - name: Reviewing Code
-    href: workflows/code-review.md
-  - name: Resolving Conflicts
-    href: workflows/resolve-conflicts.md
-  - name: Working Across Branches
-    href: workflows/branching.md
-  - name: Troubleshooting Commands
-    href: workflows/troubleshooting.md
 - name: Features and Settings
   items:
   - name: Overview

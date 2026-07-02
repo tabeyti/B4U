@@ -81,4 +81,4 @@ The Windows backend is optional and loaded from the app output directory. If `B4
 
 - [Common Problems](common-problems.md)
 - [Native Notifications](../features/native-notifications.md)
-- [Troubleshooting Commands Workflow](../workflows/troubleshooting.md)
+- [Command Log](../tools/command-log.md)

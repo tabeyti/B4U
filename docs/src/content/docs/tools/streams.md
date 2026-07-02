@@ -29,12 +29,12 @@ Graph mode builds a local stream relationship graph from the loaded stream set. 
 
 ## B4U vs P4V
 
-P4V has the most mature Stream Graph and stream administration workflows. B4U focuses on daily stream browsing, spec work, workspace switching, and a docked list/tree/graph view that routes into the rest of the client.
+P4V has the most mature Stream Graph and advanced stream administration surface. B4U focuses on daily stream browsing, list/tree/graph modes, depot/type/owner/parent/text filters, deleted/task stream toggles, spec view/edit/create actions, stream checkout/edit, workspace switching, and docked handoff into Nav, Workspaces, and Command Log.
 
 ## Related Help
 
-- [Daily Perforce Workflow](../workflows/daily-perforce.md)
 - [Workspaces Tool](workspaces.md)
+- [Nav Tool](nav.md)
 - [Command Log](command-log.md)
 
 ## TODO

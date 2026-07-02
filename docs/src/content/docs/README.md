@@ -12,7 +12,6 @@ This section is the user-facing reference for B4U. It is written for teams who a
 ## Main Sections
 
 - [Tools](tools/README.md): reference for each dockable tool.
-- [Workflows](workflows/README.md): task-oriented guides spanning multiple tools.
 - [Features and Settings](features/README.md): cross-cutting behavior and configuration.
 - [Troubleshooting](troubleshooting/README.md): diagnosis and recovery steps.
 

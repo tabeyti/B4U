@@ -19,13 +19,13 @@ Use Search to find submitted changelists by explicit ID, range, path, user, clie
 
 ## B4U vs P4V
 
-P4V has mature filtering across submitted changes and specs. B4U emphasizes explicit query scope and handoff into docked investigation tools.
+P4V has mature filtering across submitted changes and specs. B4U emphasizes explicit changelist query scope, cost/planning guidance before broad searches run, Command Log visibility for the underlying query, and handoff into docked History, Change Details, and Diff investigation tools.
 
 ## Related Help
 
 - [History Tool](history.md)
 - [Change Details Tool](change-details.md)
-- [Troubleshooting Commands](../workflows/troubleshooting.md)
+- [Command Log](command-log.md)
 
 ## TODO
 

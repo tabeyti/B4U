@@ -21,11 +21,10 @@ Use Resolve to inspect and act on files that need conflict or integration resolu
 
 ## B4U vs P4V
 
-P4V and P4 Merge remain the safer fallback for complex interactive merge editing. B4U covers the common docked queue, batch decision, diagnostics, and handoff workflow.
+P4V and P4 Merge remain the safer fallback for complex interactive merge editing. B4U covers the common docked queue, empty/all-resolved states, safe/auto resolve, yours/theirs decisions, batch selection, compare actions, diagnostics, and handoff to Diff or external merge tooling.
 
 ## Related Help
 
-- [Resolving Conflicts Workflow](../workflows/resolve-conflicts.md)
 - [Diff Tool](diff.md)
 - [Pending Tool](pending.md)
 

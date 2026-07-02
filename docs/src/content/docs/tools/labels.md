@@ -21,7 +21,7 @@ Use Labels to browse and manage Perforce labels and the files attached to them.
 
 ## B4U vs P4V
 
-P4V has mature label management. B4U covers common label operations and keeps label-file actions connected to the docked file investigation tools.
+P4V has mature label management. B4U covers common label operations including create, edit, clone, delete, tag, untag, labeled-file browsing, sync-to-label, and handoff into Nav, History, and Diff.
 
 ## Related Help
 

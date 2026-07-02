@@ -21,7 +21,7 @@ Use Diff to compare workspace files, submitted revisions, shelved content, and r
 
 ## B4U vs P4V
 
-P4V supports mature diff workflows, P4 Merge, and external diff tools. B4U's Diff is a persistent docked document surface with syntax highlighting, pinned tabs, selected-line revert, and review-aware comment context.
+P4V supports mature diff workflows, P4 Merge, external diff tools, and broad comparison entry points. B4U's Diff is a persistent docked document surface with live preview, pinned snapshot tabs, syntax highlighting, hunk navigation, selected-line revert where supported, and review-aware comment context.
 
 ## Related Help
 

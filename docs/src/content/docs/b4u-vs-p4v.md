@@ -76,5 +76,6 @@ Relevant P4V baseline areas include current P4V documentation, P4V release notes
 - [Core Concepts](core-concepts.md)
 - [Tools Overview](tools/README.md)
 - [Features and Settings](features/README.md)
-- [Daily Perforce Workflow](workflows/daily-perforce.md)
+- [Pending Tool](tools/pending.md)
+- [Merge and Copy Tool](tools/merge-copy.md)
 - [Troubleshooting](troubleshooting/README.md)
