@@ -1,13 +1,9 @@
-using Dock.Model.Controls;
 using Dock.Model.Core;
-using Dock.Model.ReactiveUI;
-using Dock.Model.ReactiveUI.Controls;
 using B4U.Common;
 using B4U.Perforce;
 using B4U.Perforce.Models;
 using B4U.Services.Base;
 using ReactiveUI;
-using ReactiveUI.SourceGenerators;
 using Serilog;
 using System;
 using System.Collections.Generic;
@@ -68,7 +64,7 @@ public partial class BlameToolViewModel : DocumentToolViewModelBase
             });
     }
 
-    public BlameDocumentViewModel? ActiveDocument => DocumentDock?.ActiveDockable as BlameDocumentViewModel;
+    public BlameDocumentViewModel? ActiveDocument => ActiveDocumentAs<BlameDocumentViewModel>();
 
     public void AttachDockFactory(DockFactory dockFactory)
     {
@@ -98,10 +94,7 @@ public partial class BlameToolViewModel : DocumentToolViewModelBase
             return;
         }
 
-        if (Owner is IDock ownerDock)
-        {
-            ownerDock.ActiveDockable = this;
-        }
+        ActivateOwnerTool();
 
         if (FindMatchingSnapshot(request) is { } existingDocument)
         {
@@ -115,7 +108,7 @@ public partial class BlameToolViewModel : DocumentToolViewModelBase
             document.ApplyDisplayPreferencesFrom(referenceDocument);
         }
 
-        DocumentFactory.AddDockable(DocumentDock, document);
+        AddDocument(document);
         ActivateDocument(document);
         await document.ProcessBlameRequestAsync(request);
     }
@@ -134,49 +127,20 @@ public partial class BlameToolViewModel : DocumentToolViewModelBase
 
     public void Reset()
     {
-        if (DocumentDock?.VisibleDockables != null)
-        {
-            List<IDockable> snapshots = DocumentDock.VisibleDockables
-                .Where(dockable => dockable is BlameDocumentViewModel document && !ReferenceEquals(document, _livePreviewDocument))
-                .ToList();
-
-            foreach (IDockable snapshot in snapshots)
-            {
-                DocumentFactory?.RemoveDockable(snapshot, collapse: false);
-            }
-        }
+        RemoveDocuments(EnumerateSnapshotDocuments().Cast<IDockable>());
 
         _livePreviewDocument?.Reset();
-        if (DocumentDock != null && _livePreviewDocument != null)
-        {
-            DocumentDock.ActiveDockable = _livePreviewDocument;
-            DocumentFactory?.SetFocusedDockable(DocumentDock, _livePreviewDocument);
-        }
+        ActivateFallbackDocument(_livePreviewDocument);
 
         _pendingRequest = null;
         _hasPendingRequest = false;
     }
 
-    [ReactiveCommand]
-    private void CloseActiveDocument()
-    {
-        if (DocumentFactory == null || DocumentDock == null)
-        {
-            return;
-        }
-
-        if (ActiveDocument is not { IsLivePreview: false } activeSnapshot)
-        {
-            return;
-        }
-
-        DocumentFactory.RemoveDockable(activeSnapshot, collapse: false);
-        BlameDocumentViewModel? fallbackDocument = EnumerateSnapshotDocuments().LastOrDefault() ?? _livePreviewDocument;
-        if (fallbackDocument != null)
-        {
-            ActivateDocument(fallbackDocument);
-        }
-    }
+    protected override void CloseActiveDocumentCore() =>
+        CloseActiveDocumentCore(
+            ActiveDocument,
+            document => !document.IsLivePreview,
+            () => EnumerateSnapshotDocuments().LastOrDefault() ?? _livePreviewDocument);
 
     private async Task ShowPreviewRequestAsync(BlameRequest request)
     {
@@ -207,7 +171,7 @@ public partial class BlameToolViewModel : DocumentToolViewModelBase
             initializeDocuments: (documentFactory, documentDock) =>
             {
                 _livePreviewDocument = CreateDocument(isLivePreview: true);
-                documentFactory.AddDockable(documentDock, _livePreviewDocument);
+                AddDocument(_livePreviewDocument);
                 documentDock.ActiveDockable = _livePreviewDocument;
                 documentDock.DefaultDockable = _livePreviewDocument;
                 documentFactory.SetFocusedDockable(documentDock, _livePreviewDocument);
@@ -233,23 +197,14 @@ public partial class BlameToolViewModel : DocumentToolViewModelBase
         };
 
         document.SetOpenSnapshotAction(OpenSnapshotFromDocumentAsync);
-        if (DocumentFactory != null && DocumentDock != null)
-        {
-            DocumentFactory.InitDockable(document, DocumentDock);
-        }
+        InitDocument(document);
 
         return document;
     }
 
     private void ActivateDocument(BlameDocumentViewModel document)
     {
-        if (DocumentDock == null)
-        {
-            return;
-        }
-
-        DocumentDock.ActiveDockable = document;
-        DocumentFactory?.SetFocusedDockable(DocumentDock, document);
+        ActivateDockable(document);
     }
 
     private BlameDocumentViewModel? GetReferenceDocument() => ActiveDocument ?? _livePreviewDocument;
@@ -259,13 +214,6 @@ public partial class BlameToolViewModel : DocumentToolViewModelBase
 
     private IEnumerable<BlameDocumentViewModel> EnumerateSnapshotDocuments()
     {
-        if (DocumentDock?.VisibleDockables == null)
-        {
-            return Enumerable.Empty<BlameDocumentViewModel>();
-        }
-
-        return DocumentDock.VisibleDockables
-            .OfType<BlameDocumentViewModel>()
-            .Where(document => !ReferenceEquals(document, _livePreviewDocument));
+        return EnumerateDocumentsExcept(_livePreviewDocument);
     }
 }

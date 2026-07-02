@@ -1,7 +1,4 @@
-using Dock.Model.Controls;
 using Dock.Model.Core;
-using Dock.Model.ReactiveUI;
-using Dock.Model.ReactiveUI.Controls;
 using B4U.Common;
 using B4U.Models;
 using B4U.Perforce;
@@ -9,7 +6,6 @@ using B4U.Perforce.Models;
 using B4U.Services.Base;
 using B4U.ViewModels;
 using ReactiveUI;
-using ReactiveUI.SourceGenerators;
 using Serilog;
 using System;
 using System.Collections.Generic;
@@ -77,7 +73,7 @@ public partial class DiffToolViewModel : DocumentToolViewModelBase
 
     public int NumberOfContextLines => GetReferenceDocument()?.NumberOfContextLines ?? DiffDocumentViewModel.DefaultNumberOfContextLines;
 
-    public DiffDocumentViewModel? ActiveDocument => DocumentDock?.ActiveDockable as DiffDocumentViewModel;
+    public DiffDocumentViewModel? ActiveDocument => ActiveDocumentAs<DiffDocumentViewModel>();
 
     public void AttachDockFactory(DockFactory dockFactory)
     {
@@ -129,7 +125,7 @@ public partial class DiffToolViewModel : DocumentToolViewModelBase
             document.ApplyDisplayPreferencesFrom(referenceDocument);
         }
 
-        DocumentFactory.AddDockable(DocumentDock, document);
+        AddDocument(document);
         ActivateDocument(document);
         await document.ProcessDiffRequestAsync(request);
     }
@@ -169,55 +165,25 @@ public partial class DiffToolViewModel : DocumentToolViewModelBase
         }
 
         ownerDock.ActiveDockable = this;
-            DocumentFactory?.SetFocusedDockable(ownerDock, this);
+            ActivateOwnerTool();
     }
 
     public void Reset()
     {
-        if (DocumentDock?.VisibleDockables != null)
-        {
-            List<IDockable> snapshots = DocumentDock.VisibleDockables
-                .Where(dockable => dockable is DiffDocumentViewModel document && !ReferenceEquals(document, _livePreviewDocument))
-                .ToList();
-
-            foreach (IDockable snapshot in snapshots)
-            {
-                DocumentFactory?.RemoveDockable(snapshot, collapse: false);
-            }
-        }
+        RemoveDocuments(EnumerateSnapshotDocuments().Cast<IDockable>());
 
         _livePreviewDocument?.Reset();
-        if (DocumentDock != null && _livePreviewDocument != null)
-        {
-            DocumentDock.ActiveDockable = _livePreviewDocument;
-            DocumentFactory?.SetFocusedDockable(DocumentDock, _livePreviewDocument);
-        }
+        ActivateFallbackDocument(_livePreviewDocument);
 
         _pendingRequest = null;
         _hasPendingRequest = false;
     }
 
-    [ReactiveCommand]
-    private void CloseActiveDocument()
-    {
-        if (DocumentFactory == null || DocumentDock == null)
-        {
-            return;
-        }
-
-        if (ActiveDocument is not { IsLivePreview: false } activeSnapshot)
-        {
-            return;
-        }
-
-        DocumentFactory.RemoveDockable(activeSnapshot, collapse: false);
-
-        DiffDocumentViewModel? fallbackDocument = EnumerateSnapshotDocuments().LastOrDefault() ?? _livePreviewDocument;
-        if (fallbackDocument != null)
-        {
-            ActivateDocument(fallbackDocument);
-        }
-    }
+    protected override void CloseActiveDocumentCore() =>
+        CloseActiveDocumentCore(
+            ActiveDocument,
+            document => !document.IsLivePreview,
+            () => EnumerateSnapshotDocuments().LastOrDefault() ?? _livePreviewDocument);
 
     private async Task ShowPreviewRequestAsync(DiffRequest request)
     {
@@ -260,7 +226,7 @@ public partial class DiffToolViewModel : DocumentToolViewModelBase
             document.ApplyDisplayPreferencesFrom(referenceDocument);
         }
 
-        DocumentFactory.AddDockable(DocumentDock, document);
+        AddDocument(document);
         ActivateDocument(document);
         await document.Update(diff, scrollToLine, sourceDocument?.DiffDescription, sourceDocument?.DiffDescriptionTooltip);
     }
@@ -282,7 +248,7 @@ public partial class DiffToolViewModel : DocumentToolViewModelBase
             initializeDocuments: (documentFactory, documentDock) =>
             {
                 _livePreviewDocument = CreateDocument(isLivePreview: true);
-                documentFactory.AddDockable(documentDock, _livePreviewDocument);
+                AddDocument(_livePreviewDocument);
                 documentDock.ActiveDockable = _livePreviewDocument;
                 documentDock.DefaultDockable = _livePreviewDocument;
                 documentFactory.SetFocusedDockable(documentDock, _livePreviewDocument);
@@ -307,23 +273,14 @@ public partial class DiffToolViewModel : DocumentToolViewModelBase
         };
 
         document.SetOpenSnapshotAction(OpenSnapshotFromDocumentAsync);
-        if (DocumentFactory != null && DocumentDock != null)
-        {
-            DocumentFactory.InitDockable(document, DocumentDock);
-        }
+        InitDocument(document);
 
         return document;
     }
 
     private void ActivateDocument(DiffDocumentViewModel document)
     {
-        if (DocumentDock == null)
-        {
-            return;
-        }
-
-        DocumentDock.ActiveDockable = document;
-        DocumentFactory?.SetFocusedDockable(DocumentDock, document);
+        ActivateDockable(document);
     }
 
     private DiffDocumentViewModel? GetReferenceDocument()
@@ -343,14 +300,7 @@ public partial class DiffToolViewModel : DocumentToolViewModelBase
 
     private IEnumerable<DiffDocumentViewModel> EnumerateSnapshotDocuments()
     {
-        if (DocumentDock?.VisibleDockables == null)
-        {
-            return Enumerable.Empty<DiffDocumentViewModel>();
-        }
-
-        return DocumentDock.VisibleDockables
-            .OfType<DiffDocumentViewModel>()
-            .Where(document => !ReferenceEquals(document, _livePreviewDocument));
+        return EnumerateDocumentsExcept(_livePreviewDocument);
     }
 
     private static FileDiff CloneFileDiff(FileDiff diff)

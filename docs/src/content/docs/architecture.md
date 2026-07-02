@@ -2,6 +2,8 @@
 
 B4U follows a layered MVVM architecture for a desktop Perforce client. The codebase is organized around passive Avalonia views, testable ViewModels, focused workflow services, and a Perforce integration layer that owns command execution and parsing.
 
+For a visual dependency guide, see [Dependency Map](dependency-map.md).
+
 ## Layers
 
 | Layer | Location | Responsibility |
@@ -63,6 +65,8 @@ The current dockable catalog is centralized in `ToolCatalogService`. It defines 
 - secondary dock: document-oriented investigation tools such as Diff, Blame, Change Details, and Code Review.
 
 Floating dock windows are intentionally disabled. Saved layouts are restored inside the main shell, and `DockFactory` replaces deserialized document-tool shells with DI-created instances for tools that need live services.
+
+Document-oriented tools such as Diff, Blame, Change Details, and Code Review share `DocumentToolViewModelBase` and `DocumentToolShellView`. The base owns the nested `IDocumentDock`, `Factory`, root layout, active-document command, document activation, snapshot removal, and Dock initialization helpers. Each concrete tool only supplies domain-specific document creation, preview/snapshot matching, and load behavior.
 
 ## Layouts And Tool Preferences
 

@@ -2,11 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Dock.Model.Controls;
 using Dock.Model.Core;
-using Dock.Model.ReactiveUI.Controls;
 using ReactiveUI;
-using ReactiveUI.SourceGenerators;
 using Serilog;
 using B4U.Common;
 using B4U.Services.Base;
@@ -73,7 +70,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
             });
     }
 
-    public CodeReviewDocumentViewModel? ActiveDocument => DocumentDock?.ActiveDockable as CodeReviewDocumentViewModel;
+    public CodeReviewDocumentViewModel? ActiveDocument => ActiveDocumentAs<CodeReviewDocumentViewModel>();
 
     public void AttachDockFactory(DockFactory dockFactory)
     {
@@ -111,10 +108,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
             return;
         }
 
-        if (Owner is IDock ownerDock)
-        {
-            ownerDock.ActiveDockable = this;
-        }
+        ActivateOwnerTool();
 
         if (FindMatchingDocument(reviewId) is { } existingDocument)
         {
@@ -123,25 +117,14 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
         }
 
         CodeReviewDocumentViewModel document = CreateDocument();
-        DocumentFactory.AddDockable(DocumentDock, document);
+        AddDocument(document);
         ActivateDocument(document);
         await document.LoadReviewAsync(reviewId);
     }
 
     public void Reset()
     {
-        if (DocumentDock?.VisibleDockables != null)
-        {
-            List<IDockable> snapshots = DocumentDock.VisibleDockables
-                .OfType<CodeReviewDocumentViewModel>()
-                .Cast<IDockable>()
-                .ToList();
-
-            foreach (IDockable snapshot in snapshots)
-            {
-                DocumentFactory?.RemoveDockable(snapshot, collapse: false);
-            }
-        }
+        RemoveDocuments(EnumerateReviewDocuments().Cast<IDockable>());
 
         if (_listingDocument != null)
         {
@@ -151,29 +134,12 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
         _pendingReviewId = null;
     }
 
-    [ReactiveCommand]
-    private void CloseActiveDocument()
-    {
-        if (DocumentFactory == null || DocumentDock == null)
-        {
-            return;
-        }
-
-        if (ActiveDocument is not { } activeDocument)
-        {
-            return;
-        }
-
-        DocumentFactory.RemoveDockable(activeDocument, collapse: false);
-
-        IDockable? fallback = EnumerateReviewDocuments().LastOrDefault()
-            ?? (IDockable?)_listingDocument;
-
-        if (fallback != null)
-        {
-            ActivateDockable(fallback);
-        }
-    }
+    protected override void CloseActiveDocumentCore() =>
+        CloseActiveDocumentCore(
+            ActiveDocument,
+            _ => true,
+            () => EnumerateReviewDocuments().LastOrDefault()
+                ?? (IDockable?)_listingDocument);
 
     private void EnsureDocumentDockInitialized()
     {
@@ -197,7 +163,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
                     CanDockAsDocument = true
                 };
                 _listingDocument.SetOpenReviewAction(OnListingReviewSelected);
-                documentFactory.AddDockable(documentDock, _listingDocument);
+                AddDocument(_listingDocument);
                 documentDock.ActiveDockable = _listingDocument;
                 documentDock.DefaultDockable = _listingDocument;
                 documentFactory.SetFocusedDockable(documentDock, _listingDocument);
@@ -230,10 +196,7 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
             IsLivePreview = false
         };
 
-        if (DocumentFactory != null && DocumentDock != null)
-        {
-            DocumentFactory.InitDockable(document, DocumentDock);
-        }
+        InitDocument(document);
 
         return document;
     }
@@ -253,12 +216,6 @@ public partial class CodeReviewToolViewModel : DocumentToolViewModelBase
 
     private IEnumerable<CodeReviewDocumentViewModel> EnumerateReviewDocuments()
     {
-        if (DocumentDock?.VisibleDockables == null)
-        {
-            return Enumerable.Empty<CodeReviewDocumentViewModel>();
-        }
-
-        return DocumentDock.VisibleDockables
-            .OfType<CodeReviewDocumentViewModel>();
+        return EnumerateDocuments<CodeReviewDocumentViewModel>();
     }
 }

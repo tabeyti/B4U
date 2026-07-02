@@ -1,14 +1,10 @@
-using Dock.Model.Controls;
 using Dock.Model.Core;
-using Dock.Model.ReactiveUI;
-using Dock.Model.ReactiveUI.Controls;
 using B4U.Common;
 using B4U.Configuration;
 using B4U.Perforce;
 using B4U.Services.Base;
 using B4U.State;
 using ReactiveUI;
-using ReactiveUI.SourceGenerators;
 using Serilog;
 using System;
 using System.Collections.Generic;
@@ -73,7 +69,7 @@ public partial class ChangeDetailsToolViewModel : DocumentToolViewModelBase
             });
     }
 
-    public ChangeDetailsViewModel? ActiveDocument => DocumentDock?.ActiveDockable as ChangeDetailsViewModel;
+    public ChangeDetailsViewModel? ActiveDocument => ActiveDocumentAs<ChangeDetailsViewModel>();
 
     public void AttachDockFactory(DockFactory dockFactory)
     {
@@ -116,10 +112,7 @@ public partial class ChangeDetailsToolViewModel : DocumentToolViewModelBase
             return;
         }
 
-        if (Owner is IDock ownerDock)
-        {
-            ownerDock.ActiveDockable = this;
-        }
+        ActivateOwnerTool();
 
         if (FindMatchingSnapshot(changeNumber) is { } existingDocument)
         {
@@ -128,55 +121,26 @@ public partial class ChangeDetailsToolViewModel : DocumentToolViewModelBase
         }
 
         ChangeDetailsViewModel document = CreateDocument(isLivePreview: false);
-        DocumentFactory.AddDockable(DocumentDock, document);
+        AddDocument(document);
         ActivateDocument(document);
         await document.LoadChangeAsync(changeNumber);
     }
 
     public void Reset()
     {
-        if (DocumentDock?.VisibleDockables != null)
-        {
-            List<IDockable> snapshots = DocumentDock.VisibleDockables
-                .Where(dockable => dockable is ChangeDetailsViewModel document && !ReferenceEquals(document, _livePreviewDocument))
-                .ToList();
-
-            foreach (IDockable snapshot in snapshots)
-            {
-                DocumentFactory?.RemoveDockable(snapshot, collapse: false);
-            }
-        }
+        RemoveDocuments(EnumerateSnapshotDocuments().Cast<IDockable>());
 
         _livePreviewDocument?.ResetForConnectionChange();
-        if (DocumentDock != null && _livePreviewDocument != null)
-        {
-            DocumentDock.ActiveDockable = _livePreviewDocument;
-            DocumentFactory?.SetFocusedDockable(DocumentDock, _livePreviewDocument);
-        }
+        ActivateFallbackDocument(_livePreviewDocument);
 
         _pendingPreviewChangeNumber = null;
     }
 
-    [ReactiveCommand]
-    private void CloseActiveDocument()
-    {
-        if (DocumentFactory == null || DocumentDock == null)
-        {
-            return;
-        }
-
-        if (ActiveDocument is not { IsLivePreview: false } activeSnapshot)
-        {
-            return;
-        }
-
-        DocumentFactory.RemoveDockable(activeSnapshot, collapse: false);
-        ChangeDetailsViewModel? fallbackDocument = EnumerateSnapshotDocuments().LastOrDefault() ?? _livePreviewDocument;
-        if (fallbackDocument != null)
-        {
-            ActivateDocument(fallbackDocument);
-        }
-    }
+    protected override void CloseActiveDocumentCore() =>
+        CloseActiveDocumentCore(
+            ActiveDocument,
+            document => !document.IsLivePreview,
+            () => EnumerateSnapshotDocuments().LastOrDefault() ?? _livePreviewDocument);
 
     private void EnsureDocumentDockInitialized()
     {
@@ -195,7 +159,7 @@ public partial class ChangeDetailsToolViewModel : DocumentToolViewModelBase
             initializeDocuments: (documentFactory, documentDock) =>
             {
                 _livePreviewDocument = CreateDocument(isLivePreview: true);
-                documentFactory.AddDockable(documentDock, _livePreviewDocument);
+                AddDocument(_livePreviewDocument);
                 documentDock.ActiveDockable = _livePreviewDocument;
                 documentDock.DefaultDockable = _livePreviewDocument;
                 documentFactory.SetFocusedDockable(documentDock, _livePreviewDocument);
@@ -222,23 +186,14 @@ public partial class ChangeDetailsToolViewModel : DocumentToolViewModelBase
             IsLivePreview = isLivePreview
         };
 
-        if (DocumentFactory != null && DocumentDock != null)
-        {
-            DocumentFactory.InitDockable(document, DocumentDock);
-        }
+        InitDocument(document);
 
         return document;
     }
 
     private void ActivateDocument(ChangeDetailsViewModel document)
     {
-        if (DocumentDock == null)
-        {
-            return;
-        }
-
-        DocumentDock.ActiveDockable = document;
-        DocumentFactory?.SetFocusedDockable(DocumentDock, document);
+        ActivateDockable(document);
     }
 
     private ChangeDetailsViewModel? FindMatchingSnapshot(string changeNumber) =>
@@ -247,13 +202,6 @@ public partial class ChangeDetailsToolViewModel : DocumentToolViewModelBase
 
     private IEnumerable<ChangeDetailsViewModel> EnumerateSnapshotDocuments()
     {
-        if (DocumentDock?.VisibleDockables == null)
-        {
-            return Enumerable.Empty<ChangeDetailsViewModel>();
-        }
-
-        return DocumentDock.VisibleDockables
-            .OfType<ChangeDetailsViewModel>()
-            .Where(document => !ReferenceEquals(document, _livePreviewDocument));
+        return EnumerateDocumentsExcept(_livePreviewDocument);
     }
 }
