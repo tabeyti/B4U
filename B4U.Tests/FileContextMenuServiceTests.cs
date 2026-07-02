@@ -370,6 +370,34 @@ public sealed class FileContextMenuServiceTests
     }
 
     [Fact]
+    public void BuildFor_DepotNavigator_UsesSubmitOverrideLabel()
+    {
+        var relay = new FakeCommandRelay
+        {
+            SubmitOverrideTool = new ExternalToolDefinition
+            {
+                Id = "submit-tool",
+                Name = "P4V Submit"
+            }
+        };
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreateDepotFile("//depot/main/a.txt")
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<NavToolViewModel>(), selected);
+        List<string?> headers = flyout.Items
+            .OfType<MenuItem>()
+            .Select(i => i.Header?.ToString())
+            .ToList();
+
+        Assert.Contains("Submit via P4V Submit...", headers);
+        Assert.DoesNotContain("Submit...", headers);
+    }
+
+    [Fact]
     public async Task DepotNavigatorCheckoutAndOpen_ChecksOutThenOpensFile()
     {
         var relay = new FakeCommandRelay
@@ -502,6 +530,33 @@ public sealed class FileContextMenuServiceTests
 
         MenuFlyout flyout = service.BuildFor(CreateUninitialized<OpenedFilesGridViewModel>(), selected);
         MenuItem item = FindMenuItem(flyout, "Submit...");
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Task.Delay(50);
+
+        Assert.Equal("12345", relay.LastSubmittedChangeId);
+    }
+
+    [Fact]
+    public async Task OpenedFilesSubmit_UsesSubmitOverrideLabelAndCommonPendingChange()
+    {
+        var relay = new FakeCommandRelay
+        {
+            SubmitOverrideTool = new ExternalToolDefinition
+            {
+                Id = "submit-tool",
+                Name = "P4V Submit"
+            }
+        };
+        var service = CreateService(relay, new FakeClipboardService(), new FakeNotificationService());
+
+        var selected = new object[]
+        {
+            CreatePendingFile("//depot/main/a.txt", "12345", isUnresolved: false)
+        };
+
+        MenuFlyout flyout = service.BuildFor(CreateUninitialized<OpenedFilesGridViewModel>(), selected);
+        MenuItem item = FindMenuItem(flyout, "Submit via P4V Submit...");
 
         item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         await Task.Delay(50);
@@ -853,6 +908,7 @@ public sealed class FileContextMenuServiceTests
         public IReadOnlyList<string> LastReopenPaths { get; private set; } = [];
         public string? LastReopenTargetChangeId { get; private set; }
         public string? LastSubmittedChangeId { get; private set; }
+        public ExternalToolDefinition? SubmitOverrideTool { get; set; }
         public IReadOnlyList<string> LastNavigatorSubmitLookupPaths { get; private set; } = [];
         public string? ResolvedNavigatorSubmitChangeId { get; set; }
         public string? PickedPendingChangelist { get; set; } = "12345";
@@ -918,6 +974,7 @@ public sealed class FileContextMenuServiceTests
         public string? GetSelectedPendingChangeId() => "12345";
         public Task<string?> PickPendingChangelistAsync(string title, string confirmText, string? preferredChangeId = null) =>
             Task.FromResult(PickedPendingChangelist);
+        public ExternalToolDefinition? GetSubmitOverrideTool() => SubmitOverrideTool;
         public Task<CommandResult> SubmitPendingChangeAsync(string changeId)
         {
             LastSubmittedChangeId = changeId;

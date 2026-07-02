@@ -105,6 +105,7 @@ public static class WorkflowRegistrations
             Locator.Current.GetService<IFileOperationService>()!,
             Locator.Current.GetService<IPendingChangelistPicker>()!,
             Locator.Current.GetService<ISubmitWorkflowService>()!,
+            Locator.Current.GetService<IExternalToolService>()!,
             Locator.Current.GetService<ILabelWorkflowService>()!,
             Locator.Current.GetService<PerforceService>()!),
             typeof(IFileContextMenuCommandRelay));

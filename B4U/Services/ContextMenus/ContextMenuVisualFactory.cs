@@ -1,8 +1,12 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Media.Imaging;
 using Avalonia.Media;
 using Avalonia.Threading;
 using B4U.Common;
+using B4U.Models;
+using System.IO;
+using Avalonia.Svg.Skia;
 using Icon = Optris.Icons.Avalonia.Icon;
 
 namespace B4U.Services.ContextMenus;
@@ -42,6 +46,42 @@ internal static class ContextMenuVisualFactory
             ApplyForegroundResource(fallback, foregroundResourceKey);
             return fallback;
         }
+    }
+
+    public static Control? CreateExternalToolIcon(ExternalToolDefinition tool)
+    {
+        if (!string.IsNullOrEmpty(tool.IconPath) && File.Exists(tool.IconPath))
+        {
+            try
+            {
+                string ext = Path.GetExtension(tool.IconPath).ToLowerInvariant();
+                if (ext == ".svg")
+                {
+                    SvgSource svgSource = SvgSource.Load(tool.IconPath, baseUri: null);
+                    return new Image
+                    {
+                        Source = new SvgImage { Source = svgSource },
+                        Width = 16,
+                        Height = 16
+                    };
+                }
+
+                return new Image
+                {
+                    Source = new Bitmap(tool.IconPath),
+                    Width = 16,
+                    Height = 16
+                };
+            }
+            catch
+            {
+                // Fall through to icon-key rendering.
+            }
+        }
+
+        return !string.IsNullOrEmpty(tool.IconKey)
+            ? ToMenuIcon(tool.IconKey)
+            : null;
     }
 
     private static string ResolveIconKey(string key)

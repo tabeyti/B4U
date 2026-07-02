@@ -145,8 +145,8 @@ internal sealed class OpenedFilesContextMenuBuilder : FileContextMenuBuilderBase
 
         AddAsyncMenuItem(
             flyout,
-            "Submit...",
-            ToMenuIcon("AppIcon.Entity.Commit", "AppBrush.Danger"),
+            GetSubmitMenuHeader(),
+            GetSubmitMenuIcon(),
             hasSingleNumberedChange,
             async () =>
             {

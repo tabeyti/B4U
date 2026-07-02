@@ -16,7 +16,7 @@
         <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter"/>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,1,*"
+    <Grid RowDefinitions="45,Auto,1,*"
           Background="{DynamicResource AppBrush.Surface.Primary}">
         <!-- Navigation Mode Selector -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{DynamicResource AppVar.Thickness.Tight}"
@@ -29,9 +29,12 @@
                         <StackPanel Orientation="Horizontal" />
                     </ItemsPanelTemplate>
                 </u:SelectionList.ItemsPanel>
-			     <u:SelectionList.Indicator>
-				     <Border Background="{DynamicResource AppBrush.Accent.Primary}" MaxHeight="25" CornerRadius="3"/>
-			     </u:SelectionList.Indicator>
+			    <u:SelectionList.Indicator>
+                    <Border BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                            BorderThickness=".5"
+                            CornerRadius="3"
+                            HorizontalAlignment="Stretch"/>
+                </u:SelectionList.Indicator>
                 <u:SelectionList.ItemTemplate>
                     <DataTemplate x:DataType="vm:Tools.NavViewMode">
                         <Panel Height="28" MinWidth="80">

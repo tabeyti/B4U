@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Media.Imaging;
 using B4U.Common;
 using B4U.Models;
 using B4U.Perforce;
@@ -11,11 +10,8 @@ using B4U.ViewModels.Tools;
 using B4U.ViewModels.Tools.Pending;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalonia.Svg.Skia;
-using Icon = Optris.Icons.Avalonia.Icon;
 
 namespace B4U.Services;
 
@@ -961,7 +957,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             var menuItem = new MenuItem
             {
                 Header = tool.Name,
-                Icon = CreateToolIcon(tool),
+                Icon = ContextMenuVisualFactory.CreateExternalToolIcon(tool),
                 IsEnabled = selectedItems.Count > 0
             };
 
@@ -1005,49 +1001,6 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         };
     }
 
-    private Control? CreateToolIcon(ExternalToolDefinition tool)
-    {
-        // Try custom icon file first
-        if (!string.IsNullOrEmpty(tool.IconPath) && File.Exists(tool.IconPath))
-        {
-            try
-            {
-                string ext = Path.GetExtension(tool.IconPath).ToLowerInvariant();
-                if (ext == ".svg")
-                {
-                    var svgSource = SvgSource.Load(tool.IconPath, baseUri: null);
-                    return new Avalonia.Controls.Image
-                    {
-                        Source = new SvgImage { Source = svgSource },
-                        Width = 16,
-                        Height = 16
-                    };
-                }
-                else
-                {
-                    return new Avalonia.Controls.Image
-                    {
-                        Source = new Bitmap(tool.IconPath),
-                        Width = 16,
-                        Height = 16
-                    };
-                }
-            }
-            catch
-            {
-                // Fall through to Material icon
-            }
-        }
-
-        // Use Material icon as fallback
-        if (!string.IsNullOrEmpty(tool.IconKey))
-        {
-            return new Icon { Value = ThemeResourceResolver.ResolveIcon(tool.IconKey), FontSize = ThemeResourceResolver.ResolveDouble(AppVarKeys.FontSizeH5, 16) };
-        }
-
-        return null;
-    }
-
     private void AddSubmitAction(
         MenuFlyout flyout,
         bool canSubmit,
@@ -1060,7 +1013,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
 
         MenuItem item = ContextMenuVisualFactory.CreateMenuItem(
             header,
-            overrideTool != null ? CreateToolIcon(overrideTool) : ContextMenuVisualFactory.ToMenuIcon(AppIconKeys.EntityCommit, "AppBrush.Danger"),
+            overrideTool != null ? ContextMenuVisualFactory.CreateExternalToolIcon(overrideTool) : ContextMenuVisualFactory.ToMenuIcon(AppIconKeys.EntityCommit, "AppBrush.Danger"),
             canSubmit,
             "AppBrush.Danger");
         item.Tag = "pending.changelist.submit";

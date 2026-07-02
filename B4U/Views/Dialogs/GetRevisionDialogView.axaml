@@ -8,21 +8,15 @@
              xmlns:controls="using:B4U.Controls"
              xmlns:behav="using:B4U.Behaviors"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="680"
+             MinWidth="760"             
              x:Class="B4U.Views.Dialogs.GetRevisionDialogView"
              x:DataType="vm:GetRevisionDialogViewModel">
-
-    <Interaction.Behaviors>
-        <behav:DialogHostRelativeSizeBehavior WidthRatio="0.48"
-                                              HeightRatio="0.72"
-                                              MinWidth="780"
-                                              MinHeight="620"/>
-    </Interaction.Behaviors>
 
     <UserControl.Resources>
         <conv:EnumToBoolConverter x:Key="EnumToBoolConverter"/>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" MinWidth="780" MinHeight="620">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
 
         <!-- Header -->
         <Border Grid.Row="0" Background="{DynamicResource AppBrush.Accent.PrimaryLight}" Padding="16,12">
@@ -121,7 +115,7 @@
             </StackPanel>
 
             <!-- Preview Results -->
-            <Grid Grid.Row="1">
+            <Grid Grid.Row="1" MaxHeight="400">
                 <TextBlock Text="Click Preview to see files that will be synced"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"

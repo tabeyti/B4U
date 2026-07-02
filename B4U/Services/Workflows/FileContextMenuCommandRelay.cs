@@ -28,6 +28,7 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
     private readonly IFileOperationService _fileOperationService;
     private readonly IPendingChangelistPicker _pendingChangelistPicker;
     private readonly ISubmitWorkflowService _submitWorkflowService;
+    private readonly IExternalToolService _externalToolService;
     private readonly ILabelWorkflowService _labelWorkflowService;
     private readonly B4U.Perforce.PerforceService _perforceService;
 
@@ -48,6 +49,7 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
         IFileOperationService fileOperationService,
         IPendingChangelistPicker pendingChangelistPicker,
         ISubmitWorkflowService submitWorkflowService,
+        IExternalToolService externalToolService,
         ILabelWorkflowService labelWorkflowService,
         B4U.Perforce.PerforceService perforceService)
     {
@@ -64,6 +66,7 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
         _fileOperationService = fileOperationService;
         _pendingChangelistPicker = pendingChangelistPicker;
         _submitWorkflowService = submitWorkflowService;
+        _externalToolService = externalToolService;
         _labelWorkflowService = labelWorkflowService;
         _perforceService = perforceService;
     }
@@ -107,6 +110,10 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
     /// <inheritdoc />
     public Task<string?> PickPendingChangelistAsync(string title, string confirmText, string? preferredChangeId = null) =>
         _pendingChangelistPicker.PickAsync(title, confirmText, preferredChangeId);
+
+    /// <inheritdoc />
+    public ExternalToolDefinition? GetSubmitOverrideTool() =>
+        _externalToolService.GetSubmitOverrideTool();
 
     /// <inheritdoc />
     public Task<CommandResult> SubmitPendingChangeAsync(string changeId) =>

@@ -21,6 +21,7 @@ public interface IFileContextMenuCommandRelay
     Task ApplyRefreshPlanAsync(RefreshPlan? plan);
     string? GetSelectedPendingChangeId();
     Task<string?> PickPendingChangelistAsync(string title, string confirmText, string? preferredChangeId = null);
+    ExternalToolDefinition? GetSubmitOverrideTool();
     Task<CommandResult> SubmitPendingChangeAsync(string changeId);
     Task<string?> TryGetSinglePendingNumberedChangelistForDepotPathsAsync(IReadOnlyList<string> depotPaths);
     Task OpenFileInEditorAsync(string depotFile, bool isLocal = false);

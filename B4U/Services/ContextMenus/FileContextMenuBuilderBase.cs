@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using B4U.Models;
 using B4U.Perforce.Models;
 using B4U.Services.Base;
 
@@ -65,6 +66,22 @@ internal abstract class FileContextMenuBuilderBase
 
     protected static Control ToMenuIcon(string key, string? foregroundResourceKey = null) =>
         ContextMenuVisualFactory.ToMenuIcon(key, foregroundResourceKey);
+
+    protected string GetSubmitMenuHeader()
+    {
+        ExternalToolDefinition? overrideTool = CommandRelay.GetSubmitOverrideTool();
+        return overrideTool != null
+            ? $"Submit via {overrideTool.Name}..."
+            : "Submit...";
+    }
+
+    protected object? GetSubmitMenuIcon()
+    {
+        ExternalToolDefinition? overrideTool = CommandRelay.GetSubmitOverrideTool();
+        return overrideTool != null
+            ? ContextMenuVisualFactory.CreateExternalToolIcon(overrideTool)
+            : ToMenuIcon("AppIcon.Entity.Commit", "AppBrush.Danger");
+    }
 
     protected void AddOpenAction(MenuFlyout flyout, IReadOnlyList<string> depotFiles, bool isLocal)
     {
