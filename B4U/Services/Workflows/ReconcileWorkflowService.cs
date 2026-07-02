@@ -89,9 +89,11 @@ public class ReconcileWorkflowService : IReconcileWorkflowService
     private Task<CommandResult> RunReconcileWithProgressAsync(ReconcileRequest request)
     {
         var taskSource = new TaskCompletionSource<CommandResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string commandGroupId = $"{Guid.NewGuid():N}/reconcile-offline-work";
 
         _progressQueue.EnqueueProgressItem(request, async (queuedRequest, progressViewModel) =>
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup("Reconcile Offline Work", commandGroupId);
             try
             {
                 progressViewModel.Start("Reconcile offline work", "Preparing reconcile operation...", indeterminate: true);

@@ -283,6 +283,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
     {
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Refresh CL {cachedChange} Details");
             // Use fstat -Rco to get opened files with full metadata 
             // This gives us headRev/haveRev to detect out-of-date files without a separate call
             var openedFilesTask = _perforceService.GetOpenedFilesInChangeAsync(cachedChange);
@@ -391,6 +392,7 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         try
         {
             var changeId = SelectedChange.Change;
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Update CL {changeId} Description");
             await _perforceService.UpdateChangeDescriptionAsync(changeId, EditableDescription);
 
             // Update the local state

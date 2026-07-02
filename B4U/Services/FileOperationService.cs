@@ -84,6 +84,7 @@ public class FileOperationService : IFileOperationService
 
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Shelve Files To CL {targetChange}");
             ShelveFilesOutcome outcome = await _perforceService.ShelveDetailedAsync(targetChange, depotFiles);
             await NotifyShelveIssuesAsync(targetChange, outcome.Issues);
 
@@ -125,6 +126,7 @@ public class FileOperationService : IFileOperationService
 
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Unshelve Files From CL {src}");
             var result = await _perforceService.UnshelveAsync(src!, dst!, depotFiles);
             var plan = new RefreshPlan().AddOpened(dst!).AddShelved(src!).AddPendingList(dst!).AddPendingList(src!);
             var msg = result.Count == 0 ? "No files unshelved (check shelf and targets)." : $"Unshelved {result.Count} file(s) from {src} to {dst}";
@@ -151,6 +153,7 @@ public class FileOperationService : IFileOperationService
 
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup("Revert Files");
             var result = await _perforceService.RevertAsync(depotFiles);
             var plan = new RefreshPlan()
                 .AddOpened(GetSelectedPendingChangeId() ?? "default")
@@ -177,6 +180,7 @@ public class FileOperationService : IFileOperationService
 
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup("Revert Unchanged Files");
             var result = await _perforceService.RevertUnchangedAsync(depotFiles);
             string currentChange = GetSelectedPendingChangeId() ?? "default";
             var plan = new RefreshPlan()
@@ -209,6 +213,7 @@ public class FileOperationService : IFileOperationService
         try
         {
             string targetChange = string.IsNullOrWhiteSpace(changeId) ? "default" : changeId;
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Checkout Files To CL {targetChange}");
             string? changeForCommand = string.Equals(targetChange, "default", StringComparison.OrdinalIgnoreCase)
                 ? null
                 : targetChange;
@@ -253,6 +258,7 @@ public class FileOperationService : IFileOperationService
 
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Delete Shelved Files From CL {targetChange}");
             DeleteShelvedFilesOutcome outcome = await _perforceService.DeleteShelvedFilesDetailedAsync(targetChange, depotFiles);
             foreach (PerforceIssue issue in outcome.Issues)
             {
@@ -303,6 +309,7 @@ public class FileOperationService : IFileOperationService
 
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Move Files To CL {targetChangeId}");
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             int movedCount = await _perforceService.ReopenCountAsync(targetChangeId, depotFiles);
             stopwatch.Stop();
@@ -348,6 +355,7 @@ public class FileOperationService : IFileOperationService
     {
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Shelve All Files In CL {changeId}");
             var opened = await _perforceService.OpenedAsync(changeId);
             var files = opened.Select(o => o.DepotFile).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
             if (files.Count == 0)
@@ -384,6 +392,7 @@ public class FileOperationService : IFileOperationService
     {
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Revert All Files In CL {changeId}");
             var opened = await _perforceService.OpenedAsync(changeId);
             var files = opened.Select(o => o.DepotFile).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
             if (files.Count == 0)
@@ -413,6 +422,7 @@ public class FileOperationService : IFileOperationService
     {
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Revert Unchanged Files In CL {changeId}");
             var opened = await _perforceService.OpenedAsync(changeId);
             var files = opened.Select(o => o.DepotFile).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
             if (files.Count == 0)
@@ -447,6 +457,7 @@ public class FileOperationService : IFileOperationService
 
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Delete All Shelved Files In CL {changeId}");
             var result = await _perforceService.DeleteAllShelvedFilesAsync(changeId);
             var plan = new RefreshPlan().AddShelved(changeId).AddOpened(changeId).AddPendingList(changeId);
             var message = result.Count == 0
@@ -479,6 +490,7 @@ public class FileOperationService : IFileOperationService
         if (changeIds == null || changeIds.Count == 0)
             return new CommandResult { Success = false, Message = "No changelists provided." };
 
+        using IDisposable commandGroup = _perforceService.BeginCommandGroup("Delete Changelists");
         var outcome = await _perforceService.DeleteChangesDetailedAsync(changeIds);
         int numSuccess = outcome.DeletedChangeIds.Count;
 

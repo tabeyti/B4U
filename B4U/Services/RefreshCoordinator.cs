@@ -59,6 +59,7 @@ public class RefreshCoordinator : IRefreshCoordinator
     {
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Refresh Pending CL {changeId}");
             Task refreshPendingTask = RefreshPendingListAsync([changeId]);
             Task refreshOpenedTask = RefreshOpenedAsync(changeId);
             Task refreshShelvedTask = RefreshShelvedAsync(changeId);
@@ -165,6 +166,7 @@ public class RefreshCoordinator : IRefreshCoordinator
     public async Task ApplyRefreshPlanAsync(RefreshPlan? plan)
     {
         if (plan == null) return;
+        using IDisposable commandGroup = _perforceService.BeginCommandGroup("Apply Refresh Plan");
         if (plan.PendingListChanges.Count > 0)
         {
             await RefreshPendingListAsync(plan.PendingListChanges);
@@ -233,6 +235,7 @@ public class RefreshCoordinator : IRefreshCoordinator
         Stopwatch totalSw = Stopwatch.StartNew();
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup("Refresh Visible Tools");
             PendingViewModel pendingViewModel = GetPendingViewModel();
             NavToolViewModel navToolViewModel = GetNavToolViewModel();
             HistoryToolViewModel historyToolViewModel = GetHistoryToolViewModel();

@@ -114,6 +114,7 @@ public class SyncWorkflowService : ISyncWorkflowService
 
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup("Mark Files For Add");
             string? output = await _perforceService.ReconcileAsync(
                 localPaths,
                 includeEdits: false,
@@ -171,6 +172,7 @@ public class SyncWorkflowService : ISyncWorkflowService
 
         try
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup("Mark Files For Delete");
             string? output = await _perforceService.DeleteAsync(depotPaths, changeForCommand);
             int affectedCount = CountNonEmptyLines(output);
 
@@ -243,9 +245,11 @@ public class SyncWorkflowService : ISyncWorkflowService
         bool previewBeforeSync = true)
     {
         var taskSource = new TaskCompletionSource<CommandResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string commandGroupId = BuildSyncCommandGroupId(progressTitle);
 
         _progressQueue.EnqueueProgressItem(paths.ToList(), async (queuedPaths, progressViewModel) =>
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup(progressTitle, commandGroupId);
             try
             {
                 progressViewModel.Start("Building sync plan", BuildSyncPlanDetails(queuedPaths), indeterminate: true);
@@ -436,6 +440,12 @@ public class SyncWorkflowService : ISyncWorkflowService
         details: BuildQueuedPathSummary(paths));
 
         return taskSource.Task;
+    }
+
+    private static string BuildSyncCommandGroupId(string progressTitle)
+    {
+        string slug = progressTitle.Replace(' ', '-').ToLowerInvariant();
+        return $"{Guid.NewGuid():N}/{slug}";
     }
 
     private async Task RefreshAfterSyncAsync(IReadOnlyList<SyncRecord> results)

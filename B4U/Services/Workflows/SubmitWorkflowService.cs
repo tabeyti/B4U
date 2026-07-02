@@ -81,6 +81,8 @@ public class SubmitWorkflowService : ISubmitWorkflowService
             return await RunSubmitOverrideAsync(changeId);
         }
 
+        string commandGroupId = BuildSubmitCommandGroupId(changeId);
+        using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Submit CL {changeId}", commandGroupId);
         IReadOnlyList<OpenedFileRecord> openedFiles = await _perforceService.OpenedAsync(changeId);
         if (openedFiles.Count == 0)
         {
@@ -124,7 +126,7 @@ public class SubmitWorkflowService : ISubmitWorkflowService
             };
         }
 
-        return await RunSubmitWithProgressAsync(changeId, openedFiles);
+        return await RunSubmitWithProgressAsync(changeId, openedFiles, commandGroupId);
     }
 
     private async Task<CommandResult> RunSubmitOverrideAsync(string changeId)
@@ -134,8 +136,10 @@ public class SubmitWorkflowService : ISubmitWorkflowService
         {
             // Shouldn't happen if HasSubmitOverride was true, but handle gracefully
             _logger.Warning("Submit override tool not found, falling back to native submit");
+            string commandGroupId = BuildSubmitCommandGroupId(changeId);
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Submit CL {changeId}", commandGroupId);
             IReadOnlyList<OpenedFileRecord> openedFiles = await _perforceService.OpenedAsync(changeId);
-            return await RunSubmitWithProgressAsync(changeId, openedFiles);
+            return await RunSubmitWithProgressAsync(changeId, openedFiles, commandGroupId);
         }
 
         _logger.Information(
@@ -209,12 +213,14 @@ public class SubmitWorkflowService : ISubmitWorkflowService
 
     private Task<CommandResult> RunSubmitWithProgressAsync(
         string changeId,
-        IReadOnlyList<OpenedFileRecord> openedFiles)
+        IReadOnlyList<OpenedFileRecord> openedFiles,
+        string commandGroupId)
     {
         var taskSource = new TaskCompletionSource<CommandResult>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         _progressQueue.EnqueueProgressItem(changeId, async (queuedChangeId, progressViewModel) =>
         {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup($"Submit CL {queuedChangeId}", commandGroupId);
             try
             {
                 progressViewModel.Start(
@@ -325,6 +331,9 @@ public class SubmitWorkflowService : ISubmitWorkflowService
 
         return taskSource.Task;
     }
+
+    private static string BuildSubmitCommandGroupId(string changeId) =>
+        $"{Guid.NewGuid():N}/submit-cl-{changeId}";
 
     private async Task RefreshAfterSubmitAsync(
         string pendingChangeId,

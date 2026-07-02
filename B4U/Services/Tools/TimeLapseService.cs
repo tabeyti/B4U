@@ -33,6 +33,7 @@ public sealed class TimeLapseService : ITimeLapseService
         }
 
         int normalizedMax = Math.Clamp(maxRevisions, 1, 5000);
+        using IDisposable commandGroup = _perforceService.BeginCommandGroup("Load Time Lapse");
         Task<IReadOnlyList<FileLogRecord>> fileLogTask = _perforceService.FileLogAsync(
             depotFile,
             new PerforceFileLogQueryOptions(normalizedMax, IncludeLongDescriptions: true, IncludeFileTypes: true),

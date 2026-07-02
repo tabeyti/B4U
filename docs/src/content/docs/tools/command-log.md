@@ -8,6 +8,10 @@ Use Command Log when you need to see exactly what B4U sent to Perforce or Swarm 
 - Groups: command batches grouped by workflow operation so multi-step actions can be inspected as one unit.
 - Swarm: HTTP/API requests made by the Swarm and Code Review services, including URL/server, status, duration, and response details.
 
+## Grouped Workflows
+
+The Groups mode is intended for user actions that can issue more than one Perforce command. Current grouped workflows include workspace refresh, visible-tool refresh, refresh-plan application, pending changelist detail refresh, submit, sync/get latest, reconcile offline work, mark for add/delete, Time-lapse load, description updates, and pending file operations such as shelve, unshelve, revert, reopen, checkout, delete shelves, and delete changelists.
+
 ## Common Tasks
 
 - Filter command history by text, connection, status, command, or output.
@@ -25,8 +29,3 @@ P4V has mature logging and activity monitor surfaces. B4U's difference is the co
 - [Troubleshooting Logs](../troubleshooting/logs.md)
 - [Troubleshooting Commands](../workflows/troubleshooting.md)
 - [Swarm Integration](../features/swarm.md)
-
-## TODO
-
-- Document which command transports support cancellation and which only record completion.
-- Add examples of grouped workflow entries for sync, submit, reconcile, resolve, and Swarm review flows.
