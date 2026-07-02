@@ -85,30 +85,10 @@ public static class WorkflowRegistrations
             () => Locator.Current.GetService<B4U.ViewModels.Tools.UsersToolViewModel>()!,
             () => Locator.Current.GetService<B4U.ViewModels.Tools.WorkspacesToolViewModel>()!),
             typeof(IRefreshCoordinator));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new AutoRefreshService(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<B4U.Configuration.UserSettings>()!,
-            Locator.Current.GetService<IRefreshCoordinator>()!), typeof(IAutoRefreshService));
+        SplatRegistrations.RegisterLazySingleton<IAutoRefreshService, AutoRefreshService>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new DispatcherLatencyMonitor(
             Locator.Current.GetService<Serilog.ILogger>()!), typeof(DispatcherLatencyMonitor));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new FileContextMenuCommandRelay(
-            Locator.Current.GetService<IPendingFileWorkflowService>()!,
-            Locator.Current.GetService<IRefreshCoordinator>()!,
-            Locator.Current.GetService<IFileOpenService>()!,
-            Locator.Current.GetService<IDiffCoordinatorService>()!,
-            Locator.Current.GetService<IToolNavigationService>()!,
-            Locator.Current.GetService<IResolveWorkflowService>()!,
-            Locator.Current.GetService<IPathResolutionService>()!,
-            Locator.Current.GetService<IBookmarkWorkflowService>()!,
-            Locator.Current.GetService<ISyncWorkflowService>()!,
-            Locator.Current.GetService<IReconcileWorkflowService>()!,
-            Locator.Current.GetService<IFileOperationService>()!,
-            Locator.Current.GetService<IPendingChangelistPicker>()!,
-            Locator.Current.GetService<ISubmitWorkflowService>()!,
-            Locator.Current.GetService<IExternalToolService>()!,
-            Locator.Current.GetService<ILabelWorkflowService>()!,
-            Locator.Current.GetService<PerforceService>()!),
-            typeof(IFileContextMenuCommandRelay));
+        SplatRegistrations.RegisterLazySingleton<IFileContextMenuCommandRelay, FileContextMenuCommandRelay>();
         SplatRegistrations.RegisterLazySingleton<IDiffToolProvider, DiffToolProvider>();
         SplatRegistrations.RegisterLazySingleton<IDragDropService, DragDropService>();
         SplatRegistrations.RegisterLazySingleton<ISelectionPathResolver, SelectionPathResolver>();

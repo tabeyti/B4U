@@ -58,23 +58,12 @@ public static class ToolRegistrations
         SplatRegistrations.RegisterLazySingleton<IBookmarkService, BookmarkService>();
         SplatRegistrations.RegisterLazySingleton<BookmarkToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<WorkspacesToolViewModel>();
-        Locator.CurrentMutable.RegisterLazySingleton(() => new MergeCopyToolViewModel(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<IBranchService>()!,
-            Locator.Current.GetService<INotificationService>()!,
-            Locator.Current.GetService<IDiffCoordinatorService>()!,
-            Locator.Current.GetService<PerforceService>()!),
-            typeof(MergeCopyToolViewModel));
+        SplatRegistrations.RegisterLazySingleton<MergeCopyToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<OpenedFilesGridViewModel>();
         SplatRegistrations.RegisterLazySingleton<ShelvedFilesGridViewModel>();
         SplatRegistrations.RegisterLazySingleton<PendingChangeDetailsViewModel>();
         SplatRegistrations.RegisterLazySingleton<PendingViewModel>();
-        Locator.CurrentMutable.RegisterLazySingleton(() => new DiffToolViewModel(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<PerforceService>()!,
-            Locator.Current.GetService<IClipboardService>()!,
-            Locator.Current.GetService<INotificationService>()!),
-            typeof(DiffToolViewModel));
+        SplatRegistrations.RegisterLazySingleton<DiffToolViewModel>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new BlameToolViewModel(
             Locator.Current.GetService<Serilog.ILogger>()!,
             Locator.Current.GetService<PerforceService>()!,
@@ -88,27 +77,10 @@ public static class ToolRegistrations
                     : toolNavigationService.OpenSubmittedChangeAsync(change);
             }),
             typeof(BlameToolViewModel));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new ChangeDetailsToolViewModel(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<INotificationService>()!,
-            Locator.Current.GetService<PerforceService>()!,
-            Locator.Current.GetService<ISwarmService>()!,
-            Locator.Current.GetService<B4U.State.AppState>()!,
-            Locator.Current.GetService<B4U.Configuration.UserSettings>()!,
-            Locator.Current.GetService<IToolNavigationService>()!),
-            typeof(ChangeDetailsToolViewModel));
+        SplatRegistrations.RegisterLazySingleton<ChangeDetailsToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<ProgressQueueViewModel>();
         SplatRegistrations.RegisterLazySingleton<ResolveToolViewModel>();
-        Locator.CurrentMutable.RegisterLazySingleton(() => new CodeReviewToolViewModel(
-            Locator.Current.GetService<Serilog.ILogger>()!,
-            Locator.Current.GetService<ICodeReviewService>()!,
-            Locator.Current.GetService<ISwarmService>()!,
-            Locator.Current.GetService<IDiffCoordinatorService>()!,
-            Locator.Current.GetService<IDiffToolProvider>()!,
-            Locator.Current.GetService<IUserCacheService>()!,
-            Locator.Current.GetService<IToolNavigationService>()!,
-            Locator.Current.GetService<IDialogService>()!),
-            typeof(CodeReviewToolViewModel));
+        SplatRegistrations.RegisterLazySingleton<CodeReviewToolViewModel>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new ToolCatalogService(
             Locator.Current.GetService<NavToolViewModel>()!,
             Locator.Current.GetService<BookmarkToolViewModel>()!,

@@ -23,10 +23,7 @@ public static class SettingsRegistrations
             ExternalToolProcessStartInfoFactories.CreateCurrent,
             typeof(IExternalToolProcessStartInfoFactory));
         SplatRegistrations.RegisterLazySingleton<IExternalToolService, ExternalToolService>();
-        Locator.CurrentMutable.RegisterLazySingleton(() => new ToolPreferenceService(
-            Locator.Current.GetService<UserSettings>()!,
-            Locator.Current.GetService<Serilog.ILogger>()!), typeof(IToolPreferenceService));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new UiCustomizationService(
-            Locator.Current.GetService<UserSettings>()!), typeof(IUiCustomizationService));
+        SplatRegistrations.RegisterLazySingleton<IToolPreferenceService, ToolPreferenceService>();
+        SplatRegistrations.RegisterLazySingleton<IUiCustomizationService, UiCustomizationService>();
     }
 }
