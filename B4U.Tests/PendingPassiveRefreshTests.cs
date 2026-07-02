@@ -117,6 +117,30 @@ public class PendingPassiveRefreshTests
     }
 
     [AvaloniaFact]
+    public async Task ShelvedFilesGrid_DeleteSelectedShelvedFiles_DeletesMultipleSelectedDepotFiles()
+    {
+        TestableShelvedFilesGridViewModel viewModel = null!;
+        RunOnUiThread(() =>
+        {
+            viewModel = new TestableShelvedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
+            viewModel.Update(
+            [
+                CreateShelvedFile("//depot/main/a.txt", "3"),
+                CreateShelvedFile("//depot/main/b.txt", "4"),
+                CreateShelvedFile("//depot/main/c.txt", "1")
+            ]);
+
+            viewModel.FilesSource.RowSelection!.Select(0);
+            viewModel.FilesSource.RowSelection!.Select(1);
+        });
+
+        await viewModel.DeleteSelectedShelvedFiles();
+
+        Assert.Equal(["//depot/main/a.txt", "//depot/main/b.txt"], viewModel.DeletedDepotFiles);
+        Assert.True(viewModel.RefreshApplied);
+    }
+
+    [AvaloniaFact]
     public void OpenedFilesGrid_SelectAllFilteredItems_SelectsAcrossPages()
     {
         RunOnUiThread(() =>
@@ -582,6 +606,26 @@ public class PendingPassiveRefreshTests
         public Task OpenFileInEditorAsync(string depotFile, bool isLocal = false) => Task.CompletedTask;
         public Task OpenLocalPathInEditorAsync(string localPath) => Task.CompletedTask;
         public Task OpenFolderInExplorerAsync(string localPath) => Task.CompletedTask;
+    }
+
+    private sealed class TestableShelvedFilesGridViewModel(UserSettings userSettings, IFileOpenService fileOpenService)
+        : ShelvedFilesGridViewModel(userSettings, fileOpenService)
+    {
+        public IReadOnlyList<string> DeletedDepotFiles { get; private set; } = [];
+
+        public bool RefreshApplied { get; private set; }
+
+        protected override Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles)
+        {
+            DeletedDepotFiles = depotFiles.ToArray();
+            return Task.FromResult(new CommandResult { Success = true, Refresh = new RefreshPlan().AddShelved("12345") });
+        }
+
+        protected override Task ApplyRefreshPlanAsync(RefreshPlan? refreshPlan)
+        {
+            RefreshApplied = refreshPlan != null;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class StubToolNavigationService : IToolNavigationService

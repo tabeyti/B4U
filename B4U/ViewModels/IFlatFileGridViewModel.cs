@@ -217,6 +217,11 @@ public interface IFlatFileGridViewModel
     ICommand? ClearSelectionCommand => null;
 
     /// <summary>
+    /// Gets an optional command executed when Delete is pressed inside the grid.
+    /// </summary>
+    ICommand? DeleteSelectedItemsCommand => null;
+
+    /// <summary>
     /// Gets the command used to collapse or expand the filter and grid body.
     /// </summary>
     ICommand? ToggleContentVisibilityCommand => null;

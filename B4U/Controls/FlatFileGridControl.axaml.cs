@@ -42,6 +42,7 @@ public partial class FlatFileGridControl : UserControl
 
         DataContextChanged += OnDataContextChanged;
         TreeDataGrid.DoubleTapped += OnTreeDataGridDoubleTapped;
+        TreeDataGrid.KeyDown += OnTreeDataGridKeyDown;
         TreeDataGrid.RowPrepared += OnRowPrepared;
         TreeDataGrid.RowClearing += OnRowClearing;
     }
@@ -85,6 +86,23 @@ public partial class FlatFileGridControl : UserControl
         if (viewModel.RowDoubleTapCommand.CanExecute(null))
         {
             viewModel.RowDoubleTapCommand.Execute(null);
+        }
+    }
+
+    private void OnTreeDataGridKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Delete ||
+            e.KeyModifiers != KeyModifiers.None ||
+            DataContext is not IFlatFileGridViewModel viewModel ||
+            viewModel.DeleteSelectedItemsCommand == null)
+        {
+            return;
+        }
+
+        if (viewModel.DeleteSelectedItemsCommand.CanExecute(null))
+        {
+            viewModel.DeleteSelectedItemsCommand.Execute(null);
+            e.Handled = true;
         }
     }
 

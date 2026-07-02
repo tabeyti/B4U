@@ -18,6 +18,7 @@ Use Pending to manage pending changelists, opened files, shelved files, and loca
 - Edit changelist descriptions from the details panel.
 - Group and ungroup changelists locally without changing server state.
 - Shelve, unshelve, delete shelved files, revert, move/reopen, and resolve selected files.
+- Press Delete in the shelved files grid to delete the selected shelved file or files.
 - Submit a pending changelist or route submit through a configured external submit override.
 - Create or open a Swarm review for a changelist.
 - Diff opened or shelved files, or open related file history.

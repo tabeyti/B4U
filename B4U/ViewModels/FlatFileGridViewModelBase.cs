@@ -139,6 +139,11 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     public virtual ICommand? ClearSelectionCommand => null;
 
     /// <summary>
+    /// Gets an optional command executed when Delete is pressed inside the grid.
+    /// </summary>
+    public virtual ICommand? DeleteSelectedItemsCommand => null;
+
+    /// <summary>
     /// Gets the header text displayed by the shared control.
     /// </summary>
     public virtual string HeaderText => Title;
