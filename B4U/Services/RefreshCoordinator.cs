@@ -165,7 +165,16 @@ public class RefreshCoordinator : IRefreshCoordinator
     /// <inheritdoc />
     public async Task ApplyRefreshPlanAsync(RefreshPlan? plan)
     {
-        if (plan == null) return;
+        if (plan == null
+            || (plan.PendingListChanges.Count == 0
+                && plan.OpenedChanges.Count == 0
+                && plan.ShelvedChanges.Count == 0
+                && plan.PendingStatusChanges.Count == 0
+                && plan.NavDepotFiles.Count == 0))
+        {
+            return;
+        }
+
         using IDisposable commandGroup = _perforceService.BeginCommandGroup("Apply Refresh Plan");
         if (plan.PendingListChanges.Count > 0)
         {
