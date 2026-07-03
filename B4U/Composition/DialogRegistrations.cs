@@ -48,6 +48,16 @@ public static class DialogRegistrations
             () => Locator.Current.GetService<IDialogService>()!,
             Locator.Current.GetService<IDialogHost>()!), typeof(IPerforceWorkflowDialogCoordinator));
         SplatRegistrations.RegisterLazySingleton<IReviewDialogCoordinator, ReviewDialogCoordinator>();
-        SplatRegistrations.RegisterLazySingleton<IDialogService, DialogFacade>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new DialogFacade(
+            Locator.Current.GetService<IDialogHost>()!,
+            Locator.Current.GetService<ICommonDialogCoordinator>()!,
+            Locator.Current.GetService<ISettingsDialogCoordinator>()!,
+            Locator.Current.GetService<IConnectionDialogCoordinator>()!,
+            Locator.Current.GetService<IExternalToolsDialogCoordinator>()!,
+            Locator.Current.GetService<IIconEditorDialogCoordinator>()!,
+            Locator.Current.GetService<IOnboardingDialogCoordinator>()!,
+            Locator.Current.GetService<IPerforceWorkflowDialogCoordinator>()!,
+            Locator.Current.GetService<IReviewDialogCoordinator>()!),
+            typeof(IDialogService));
     }
 }

@@ -18,7 +18,7 @@ namespace B4U.ViewModels.Tools.Pending;
 
 public partial class ShelvedFilesGridViewModel : PendingChangeGridViewModel
 {
-    private readonly IFileContextMenuCommandRelay? _commandRelay;
+    private readonly Func<IFileContextMenuCommandRelay?>? _commandRelayAccessor;
 
     /// <summary>
     /// Gets the header text shown by the shared file-grid control.
@@ -42,9 +42,17 @@ public partial class ShelvedFilesGridViewModel : PendingChangeGridViewModel
         UserSettings userSettings,
         IFileOpenService fileOpenService,
         IFileContextMenuCommandRelay? commandRelay = null)
+        : this(userSettings, fileOpenService, commandRelay is null ? null : () => commandRelay)
+    {
+    }
+
+    public ShelvedFilesGridViewModel(
+        UserSettings userSettings,
+        IFileOpenService fileOpenService,
+        Func<IFileContextMenuCommandRelay?>? commandRelayAccessor)
         : base(userSettings, fileOpenService)
     {
-        _commandRelay = commandRelay;
+        _commandRelayAccessor = commandRelayAccessor;
     }
 
     protected override string GetFileKey(PendingFileViewModel file) => file.StableKey;
@@ -74,13 +82,13 @@ public partial class ShelvedFilesGridViewModel : PendingChangeGridViewModel
     /// Dispatches the selected shelved files to the workflow layer.
     /// </summary>
     protected virtual Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles) =>
-        _commandRelay == null
+        _commandRelayAccessor?.Invoke() is not { } commandRelay
             ? Task.FromResult(new CommandResult { Success = false, Message = "Delete shelved files is unavailable." })
-            : _commandRelay.DeleteShelvedFilesAsync(depotFiles);
+            : commandRelay.DeleteShelvedFilesAsync(depotFiles);
 
     /// <summary>
     /// Applies any refresh plan returned by the delete operation.
     /// </summary>
     protected virtual Task ApplyRefreshPlanAsync(RefreshPlan? refreshPlan) =>
-        _commandRelay?.ApplyRefreshPlanAsync(refreshPlan) ?? Task.CompletedTask;
+        _commandRelayAccessor?.Invoke()?.ApplyRefreshPlanAsync(refreshPlan) ?? Task.CompletedTask;
 }

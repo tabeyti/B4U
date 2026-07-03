@@ -60,9 +60,29 @@ public static class ToolRegistrations
         SplatRegistrations.RegisterLazySingleton<WorkspacesToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<MergeCopyToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<OpenedFilesGridViewModel>();
-        SplatRegistrations.RegisterLazySingleton<ShelvedFilesGridViewModel>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new ShelvedFilesGridViewModel(
+            Locator.Current.GetService<B4U.Configuration.UserSettings>()!,
+            Locator.Current.GetService<IFileOpenService>()!,
+            () => Locator.Current.GetService<IFileContextMenuCommandRelay>()),
+            typeof(ShelvedFilesGridViewModel));
         SplatRegistrations.RegisterLazySingleton<PendingChangeDetailsViewModel>();
-        SplatRegistrations.RegisterLazySingleton<PendingViewModel>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new PendingViewModel(
+            Locator.Current.GetService<Serilog.ILogger>()!,
+            Locator.Current.GetService<PerforceService>()!,
+            Locator.Current.GetService<INotificationService>()!,
+            Locator.Current.GetService<ISwarmService>()!,
+            Locator.Current.GetService<IDialogService>()!,
+            Locator.Current.GetService<IUserCacheService>()!,
+            Locator.Current.GetService<PendingChangeDetailsViewModel>()!,
+            Locator.Current.GetService<ChangeGroupsViewModel>()!,
+            Locator.Current.GetService<IFileOperationService>()!,
+            Locator.Current.GetService<IChangeGroupService>()!,
+            Locator.Current.GetService<IToolNavigationService>()!,
+            Locator.Current.GetService<IPendingDataRefreshService>()!,
+            Locator.Current.GetService<IPendingChangeRefreshService>()!,
+            Locator.Current.GetService<IRefreshCoordinator>()!,
+            Locator.Current.GetService<IToolPreferenceService>()),
+            typeof(PendingViewModel));
         SplatRegistrations.RegisterLazySingleton<DiffToolViewModel>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new BlameToolViewModel(
             Locator.Current.GetService<Serilog.ILogger>()!,
