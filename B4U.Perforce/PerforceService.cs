@@ -190,6 +190,16 @@ public class PerforceService
         string.IsNullOrEmpty(Port) ? RunCliAsync(command, args) : RunNativeAsync(command, args);
 
     /// <summary>
+    /// Runs a Perforce command using the active transport and returns tagged JSON records directly.
+    /// Native execution avoids the legacy JSON-lines string serialization round trip.
+    /// </summary>
+    /// <param name="command">Perforce command verb.</param>
+    /// <param name="args">Arguments passed to the command verb.</param>
+    /// <returns>The structured tagged records returned by Perforce.</returns>
+    public virtual Task<IReadOnlyList<JsonElement>> RunRecordsAsync(string command, params string[] args) =>
+        string.IsNullOrEmpty(Port) ? RunCliRecordsAsync(command, args) : RunNativeRecordsAsync(command, args);
+
+    /// <summary>
     /// Runs a Perforce command expecting raw text output rather than tagged JSON output.
     /// </summary>
     /// <param name="command">Perforce command verb.</param>
@@ -435,6 +445,44 @@ public class PerforceService
         }
     }
 
+    private async Task<IReadOnlyList<JsonElement>> RunNativeRecordsAsync(string command, params string[] args)
+    {
+        if (!TryBuildNativeConnectionSettings(out PerforceConnectionSettings? connection))
+        {
+            return [];
+        }
+
+        var request = new PerforceCommandRequest
+        {
+            Command = command,
+            Args = args,
+            Connection = connection!,
+            CommandId = Guid.NewGuid(),
+            Transport = PerforceCommandTransport.NativeJson,
+            OutputMode = PerforceCommandOutputMode.TaggedJson,
+            IsCancellable = true,
+            MaxAuthRetries = MaxAuthRetries,
+            AuthenticateAsync = BuildAuthenticateAsync(connection!),
+            CaptureOutputPreview = false
+        };
+        ApplyCurrentCommandGroup(request);
+
+        try
+        {
+            PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request).ConfigureAwait(false);
+            return result.Success ? result.Records : [];
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "RunNativeRecordsAsync threw an exception");
+            return [];
+        }
+    }
+
     /// <summary>
     /// Runs a command explicitly through the CLI transport in tagged JSON mode.
     /// </summary>
@@ -443,6 +491,15 @@ public class PerforceService
     /// <returns>Tagged JSON lines as text when successful; otherwise <see langword="null"/>.</returns>
     public virtual Task<string?> RunCliAsync(string command, params string[] args) =>
         RunCliAsync(command, jsonOutput: true, args);
+
+    private async Task<IReadOnlyList<JsonElement>> RunCliRecordsAsync(string command, params string[] args)
+    {
+        string? output = await RunCliAsync(command, jsonOutput: true, args).ConfigureAwait(false);
+        return PerforceJsonRecordParser.ParseJsonElements(
+            output,
+            _logger,
+            nameof(RunCliRecordsAsync));
+    }
 
     private async Task<string?> RunCliAsync(
         string command,

@@ -41,6 +41,7 @@ internal sealed record PerforceCommandRequest
     public bool IsCancellable { get; init; }
     public bool CollectOutput { get; init; } = true;
     public bool UseJsonElementsPreview { get; init; }
+    public bool CaptureOutputPreview { get; init; } = true;
     public int MaxAuthRetries { get; init; }
     public Func<Task<bool>>? AuthenticateAsync { get; init; }
 }

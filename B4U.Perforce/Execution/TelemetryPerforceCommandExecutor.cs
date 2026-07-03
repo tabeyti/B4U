@@ -115,6 +115,11 @@ internal sealed class TelemetryPerforceCommandExecutor : IPerforceCommandExecuto
 
     private string? BuildOutputPreview(PerforceCommandRequest request, PerforceCommandResult result)
     {
+        if (!request.CaptureOutputPreview)
+        {
+            return null;
+        }
+
         if (!string.IsNullOrWhiteSpace(result.Output))
         {
             return _formatter.BuildTextPreview(result.Output);

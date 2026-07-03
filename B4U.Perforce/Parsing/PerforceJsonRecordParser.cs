@@ -34,6 +34,35 @@ internal static class PerforceJsonRecordParser
         return results;
     }
 
+    public static IReadOnlyList<T> ParseRecords<T>(
+        IReadOnlyList<JsonElement> records,
+        JsonSerializerOptions options,
+        ILogger logger,
+        string operationName,
+        Func<JsonElement, bool>? filter = null)
+    {
+        if (records.Count == 0)
+        {
+            return [];
+        }
+
+        var results = new List<T>(records.Count);
+        foreach (JsonElement element in records)
+        {
+            if (!TryDeserializeRecord(element, options, logger, operationName, filter, out T? record))
+            {
+                continue;
+            }
+
+            if (record is not null)
+            {
+                results.Add(record);
+            }
+        }
+
+        return results;
+    }
+
     public static T? ParseSingle<T>(
         string? output,
         JsonSerializerOptions options,
@@ -47,6 +76,49 @@ internal static class PerforceJsonRecordParser
         }
 
         return default;
+    }
+
+    public static T? ParseSingle<T>(
+        IReadOnlyList<JsonElement> records,
+        JsonSerializerOptions options,
+        ILogger logger,
+        string operationName,
+        Func<JsonElement, bool>? filter = null)
+    {
+        foreach (T record in ParseRecords<T>(records, options, logger, operationName, filter))
+        {
+            return record;
+        }
+
+        return default;
+    }
+
+    public static IReadOnlyList<JsonElement> ParseJsonElements(
+        string? output,
+        ILogger logger,
+        string operationName)
+    {
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return [];
+        }
+
+        var results = new List<JsonElement>();
+        foreach (string line in EnumerateNonEmptyLines(output))
+        {
+            if (TryParseJsonElement(line, out JsonElement element))
+            {
+                results.Add(element);
+                continue;
+            }
+
+            logger.Warning(
+                "{OperationName}: Failed to parse line as JSON. Line preview: {LinePreview}",
+                operationName,
+                PreviewLine(line));
+        }
+
+        return results;
     }
 
     public static IEnumerable<string> EnumerateNonEmptyLines(string text)
@@ -144,8 +216,7 @@ internal static class PerforceJsonRecordParser
 
         try
         {
-            record = JsonSerializer.Deserialize<T>(parsed.GetRawText(), options);
-            return record is not null;
+            return TryDeserializeRecord(parsed, options, logger, operationName, filter: null, out record);
         }
         catch (Exception ex)
         {
@@ -155,6 +226,60 @@ internal static class PerforceJsonRecordParser
                 operationName,
                 typeof(T).Name,
                 PreviewLine(line));
+            return false;
+        }
+    }
+
+    private static bool TryDeserializeRecord<T>(
+        JsonElement element,
+        JsonSerializerOptions options,
+        ILogger logger,
+        string operationName,
+        Func<JsonElement, bool>? filter,
+        out T? record)
+    {
+        record = default;
+
+        if (typeof(T) == typeof(string))
+        {
+            if (filter is null || filter(element))
+            {
+                record = (T)(object)element.GetRawText();
+                return true;
+            }
+
+            return false;
+        }
+
+        if (typeof(T) != typeof(JsonElement) && element.ValueKind != JsonValueKind.Object)
+        {
+            logger.Debug(
+                "{OperationName}: Skipping non-object {RecordType} record. JsonValueKind={JsonValueKind} Line preview: {LinePreview}",
+                operationName,
+                typeof(T).Name,
+                element.ValueKind,
+                PreviewLine(element.GetRawText()));
+            return false;
+        }
+
+        if (filter is not null && !filter(element))
+        {
+            return false;
+        }
+
+        try
+        {
+            record = element.Deserialize<T>(options);
+            return record is not null;
+        }
+        catch (Exception ex)
+        {
+            logger.Warning(
+                ex,
+                "{OperationName}: Failed to deserialize {RecordType}. Line preview: {LinePreview}",
+                operationName,
+                typeof(T).Name,
+                PreviewLine(element.GetRawText()));
             return false;
         }
     }

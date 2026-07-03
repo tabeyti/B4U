@@ -161,9 +161,9 @@ public static class PerforceServiceExtensions
             
             // Use fstat with -Rcu (unresolved) for all files, then filter by change
             // This is more efficient than individual calls per CL
-            string? output = await perforceService.RunAsync("fstat", ["-Olhp", "-Rcu", clientPath]).ConfigureAwait(false);
+            IReadOnlyList<JsonElement> records = await perforceService.RunRecordsAsync("fstat", ["-Olhp", "-Rcu", clientPath]).ConfigureAwait(false);
             var targetChangeIds = new HashSet<string>(changeIds, StringComparer.OrdinalIgnoreCase);
-            return ParseUnresolvedChangeIdsFromOutput(output, targetChangeIds);
+            return ParseUnresolvedChangeIdsFromRecords(records, targetChangeIds);
         }
         catch (Exception) { /* Return empty set on error */ }
 
@@ -199,6 +199,30 @@ public static class PerforceServiceExtensions
         return unresolvedChangeIds;
     }
 
+    internal static HashSet<string> ParseUnresolvedChangeIdsFromRecords(
+        IReadOnlyList<JsonElement> records,
+        IReadOnlySet<string> targetChangeIds)
+    {
+        var unresolvedChangeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (JsonElement record in records)
+        {
+            try
+            {
+                FStatRecord? fstatRecord = record.Deserialize<FStatRecord>(JsonOptions);
+                if (fstatRecord != null && !string.IsNullOrEmpty(fstatRecord.Change) && targetChangeIds.Contains(fstatRecord.Change))
+                {
+                    unresolvedChangeIds.Add(fstatRecord.Change);
+                }
+            }
+            catch
+            {
+                // Skip malformed records.
+            }
+        }
+
+        return unresolvedChangeIds;
+    }
+
     private static bool IsDefaultChangeId(string changeId)
     {
         return string.Equals(changeId, "default", StringComparison.OrdinalIgnoreCase)
@@ -217,10 +241,8 @@ public static class PerforceServiceExtensions
             // -e cl filters to the specific changelist
             // Use client path for performance (P4V does this)
             string clientPath = GetClientPath(perforceService);
-            string? output = await perforceService.RunAsync("fstat", ["-m1", "-Olhp", "-Rcu", "-e", cl, clientPath]).ConfigureAwait(false);
-            
-            // If output contains a depotFile, there are unresolved files
-            return !string.IsNullOrEmpty(output) && output.Contains("depotFile");
+            IReadOnlyList<JsonElement> records = await perforceService.RunRecordsAsync("fstat", ["-m1", "-Olhp", "-Rcu", "-e", cl, clientPath]).ConfigureAwait(false);
+            return records.Any(static record => record.ValueKind == JsonValueKind.Object && record.TryGetProperty("depotFile", out JsonElement _));
         }
         catch (Exception)
         {
@@ -237,8 +259,8 @@ public static class PerforceServiceExtensions
         {
             // -Rco filters for files that are opened - matches P4V behavior
             string clientPath = GetClientPath(perforceService);
-            string? output = await perforceService.RunAsync("fstat", ["-m1", "-Olhp", "-Rco", "-e", cl, clientPath]).ConfigureAwait(false);
-            return !string.IsNullOrEmpty(output) && output.Contains("depotFile");
+            IReadOnlyList<JsonElement> records = await perforceService.RunRecordsAsync("fstat", ["-m1", "-Olhp", "-Rco", "-e", cl, clientPath]).ConfigureAwait(false);
+            return records.Any(static record => record.ValueKind == JsonValueKind.Object && record.TryGetProperty("depotFile", out JsonElement _));
         }
         catch (Exception)
         {
@@ -255,8 +277,8 @@ public static class PerforceServiceExtensions
         {
             // -Rcs filters for files that are shelved
             string clientPath = GetClientPath(perforceService);
-            string? output = await perforceService.RunAsync("fstat", ["-m1", "-Olhp", "-Rcs", "-e", cl, clientPath]).ConfigureAwait(false);
-            return !string.IsNullOrEmpty(output) && output.Contains("depotFile");
+            IReadOnlyList<JsonElement> records = await perforceService.RunRecordsAsync("fstat", ["-m1", "-Olhp", "-Rcs", "-e", cl, clientPath]).ConfigureAwait(false);
+            return records.Any(static record => record.ValueKind == JsonValueKind.Object && record.TryGetProperty("depotFile", out JsonElement _));
         }
         catch (Exception)
         {
@@ -273,8 +295,8 @@ public static class PerforceServiceExtensions
         {
             // -Rh filters for files where headRev > haveRev (out of date)
             string clientPath = GetClientPath(perforceService);
-            string? output = await perforceService.RunAsync("fstat", ["-m1", "-Olhp", "-Rh", "-e", cl, clientPath]).ConfigureAwait(false);
-            return !string.IsNullOrEmpty(output) && output.Contains("depotFile");
+            IReadOnlyList<JsonElement> records = await perforceService.RunRecordsAsync("fstat", ["-m1", "-Olhp", "-Rh", "-e", cl, clientPath]).ConfigureAwait(false);
+            return records.Any(static record => record.ValueKind == JsonValueKind.Object && record.TryGetProperty("depotFile", out JsonElement _));
         }
         catch (Exception)
         {

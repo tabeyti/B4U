@@ -1,4 +1,5 @@
 using System.Text.Json;
+using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
 
@@ -31,32 +32,12 @@ public static partial class PerforceServiceExtensions
             args.Add($"*{workspaceNameFilter}*");
         }
 
-        string? output = await svc.RunAsync("clients", args.ToArray()).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(output))
-        {
-            return results;
-        }
-
-        try
-        {
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var rec = JsonSerializer.Deserialize<WorkspaceRecord>(line, svc.SerializerOptions);
-                if (rec is null)
-                {
-                    continue;
-                }
-
-                results.Add(rec);
-            }
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing workspace records");
-            return [];
-        }
-
-        return results;
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("clients", args.ToArray()).ConfigureAwait(false);
+        return PerforceJsonRecordParser.ParseRecords<WorkspaceRecord>(
+            records,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(WorkspacesAsync));
     }
 
     public static async Task<IReadOnlyList<WorkspaceRecord>> StreamWorkspacesAsync(
@@ -70,31 +51,12 @@ public static partial class PerforceServiceExtensions
             return [];
         }
 
-        string? output = await svc.RunAsync("clients", "-S", stream).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(output))
-        {
-            return [];
-        }
-
-        try
-        {
-            var results = new List<WorkspaceRecord>();
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                WorkspaceRecord? rec = JsonSerializer.Deserialize<WorkspaceRecord>(line, svc.SerializerOptions);
-                if (rec != null)
-                {
-                    results.Add(rec);
-                }
-            }
-
-            return results;
-        }
-        catch (Exception ex)
-        {
-            svc.Logger.Error(ex, "Error deserializing stream workspace records for {Stream}", stream);
-            return [];
-        }
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("clients", "-S", stream).ConfigureAwait(false);
+        return PerforceJsonRecordParser.ParseRecords<WorkspaceRecord>(
+            records,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(StreamWorkspacesAsync));
     }
 
     /// <summary>

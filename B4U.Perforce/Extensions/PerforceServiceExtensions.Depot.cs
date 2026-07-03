@@ -12,9 +12,9 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<DepotRecord>> DepotsAsync(this PerforceService svc, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(DepotsAsync));
-        string? output = await svc.RunAsync("depots").ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("depots").ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<DepotRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(DepotsAsync));
@@ -23,9 +23,9 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<FStatRecord>> DirsAsync(this PerforceService svc, IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(DirsAsync));
-        string? output = await svc.RunAsync("dirs", paths.Select(p => $"{p}/*").ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("dirs", paths.Select(p => $"{p}/*").ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(DirsAsync));

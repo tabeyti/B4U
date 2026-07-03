@@ -86,6 +86,46 @@ public sealed class PerforceJsonRecordParserTests
     }
 
     [Fact]
+    public void ParseRecords_JsonElementRecords_SkipsNonObjectsAndKeepsValidRecords()
+    {
+        IReadOnlyList<JsonElement> elements =
+        [
+            CreateElement("""{"name":"alpha","include":true}"""),
+            CreateElement("\"//depot/main/file.cs - informational message\""),
+            CreateElement("""{"name":"beta","include":true}""")
+        ];
+
+        IReadOnlyList<TestRecord> records = PerforceJsonRecordParser.ParseRecords<TestRecord>(
+            elements,
+            JsonOptions,
+            Logger,
+            "ParseRecords_JsonElementRecords_SkipsNonObjectsAndKeepsValidRecords");
+
+        Assert.Equal(2, records.Count);
+        Assert.Equal("alpha", records[0].Name);
+        Assert.Equal("beta", records[1].Name);
+    }
+
+    [Fact]
+    public void ParseJsonElements_MalformedLine_SkipsInvalidAndKeepsValid()
+    {
+        const string output = """
+{"name":"alpha","include":true}
+{not-json
+{"name":"beta","include":true}
+""";
+
+        IReadOnlyList<JsonElement> elements = PerforceJsonRecordParser.ParseJsonElements(
+            output,
+            Logger,
+            "ParseJsonElements_MalformedLine_SkipsInvalidAndKeepsValid");
+
+        Assert.Equal(2, elements.Count);
+        Assert.Equal("alpha", elements[0].GetProperty("name").GetString());
+        Assert.Equal("beta", elements[1].GetProperty("name").GetString());
+    }
+
+    [Fact]
     public void ParseRecords_StringRecords_ReturnsNonEmptyLines()
     {
         const string output = "first\n\nsecond\r\n  \nthird";
@@ -138,6 +178,12 @@ public sealed class PerforceJsonRecordParserTests
 
         Assert.NotNull(record);
         Assert.Equal("beta", record!.Name);
+    }
+
+    private static JsonElement CreateElement(string json)
+    {
+        using JsonDocument document = JsonDocument.Parse(json);
+        return document.RootElement.Clone();
     }
 
     private sealed class TestRecord

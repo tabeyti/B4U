@@ -1,5 +1,6 @@
 using Serilog;
 using B4U.Perforce;
+using System.Text.Json;
 
 namespace B4U.Tests.Stubs;
 
@@ -21,4 +22,7 @@ public sealed class StubPerforceService : PerforceService
     public override Task<string?> RunCliTextAsync(string command, params string[] args) => Task.FromResult<string?>(null);
 
     public override Task<string?> RunCliAsync(string command, params string[] args) => Task.FromResult<string?>(null);
+
+    public override Task<IReadOnlyList<JsonElement>> RunRecordsAsync(string command, params string[] args) =>
+        Task.FromResult<IReadOnlyList<JsonElement>>([]);
 }

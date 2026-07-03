@@ -27,9 +27,9 @@ public static partial class PerforceServiceExtensions
             return [];
         }
 
-        string? output = await svc.RunAsync("where", paths.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("where", paths.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<WhereRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(WhereAsync));

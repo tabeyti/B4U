@@ -14,9 +14,9 @@ public static partial class PerforceServiceExtensions
         using var _ = svc.Logger.TimeOperation(nameof(StreamsAsync));
 
         var args = BuildStreamsArgs(query);
-        string? output = await svc.RunAsync("streams", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("streams", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<StreamRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(StreamsAsync));
@@ -48,9 +48,9 @@ public static partial class PerforceServiceExtensions
         args.AddRange(request.Files);
         args.AddRange(request.StreamPathSpecs);
 
-        string? output = await svc.RunAsync("streams", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("streams", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<StreamViewMatchRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(FindStreamsMatchingPathAsync));
@@ -137,9 +137,9 @@ public static partial class PerforceServiceExtensions
             args.Add(changeId);
         }
 
-        string? output = await svc.RunAsync("opened", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("opened", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<OpenedStreamSpecRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(OpenedStreamSpecsAsync));
@@ -194,9 +194,9 @@ public static partial class PerforceServiceExtensions
         this PerforceService svc,
         CancellationToken cancellationToken = default)
     {
-        string? output = await svc.RunAsync("stream", ["resolve", "-o", "-v"]).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("stream", ["resolve", "-o", "-v"]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<StreamResolvePreviewRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(PreviewStreamResolveAsync));
@@ -261,9 +261,9 @@ public static partial class PerforceServiceExtensions
         }
 
         args.Add(stream);
-        string? output = await svc.RunAsync("streamlog", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("streamlog", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<StreamHistoryRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(StreamLogAsync));
@@ -340,9 +340,9 @@ public static partial class PerforceServiceExtensions
         AddScopeFlag(args, scope);
         args.Add(stream);
 
-        string? output = await svc.RunAsync("istat", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("istat", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseSingle<IstatRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(IstatAsync));

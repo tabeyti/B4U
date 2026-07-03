@@ -14,9 +14,9 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<OpenedFileRecord>> OpenedAsync(this PerforceService svc, string changeId, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(OpenedAsync));
-        string? output = await svc.RunAsync("opened", ["-c", changeId]).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("opened", ["-c", changeId]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<OpenedFileRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(OpenedAsync));
@@ -33,9 +33,9 @@ public static partial class PerforceServiceExtensions
             return [];
         }
 
-        string? output = await svc.RunAsync("opened", depotPaths.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("opened", depotPaths.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<OpenedFileRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(OpenedAsync));
@@ -67,13 +67,9 @@ public static partial class PerforceServiceExtensions
 
         args.AddRange(paths);
 
-        string? output = await svc.RunAsync("edit", args.ToArray()).ConfigureAwait(false);
-        if (output is null)
-        {
-            return results;
-        }
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("edit", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<EditRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(EditAsync));
@@ -90,9 +86,9 @@ public static partial class PerforceServiceExtensions
         var args = new List<string> { "-c", changeId };
         args.AddRange(paths);
 
-        string? output = await svc.RunAsync("reopen", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("reopen", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<ReopenRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(ReopenAsync));
@@ -167,13 +163,9 @@ public static partial class PerforceServiceExtensions
         var args = new List<string> { "-c", changeId, "-t", fileType };
         args.AddRange(paths);
 
-        string? output = await svc.RunAsync("reopen", args.ToArray()).ConfigureAwait(false);
-        if (output is null)
-        {
-            return results;
-        }
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("reopen", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<ReopenRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(ReopenAsTypeAsync));
@@ -182,9 +174,9 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<FStatRecord>> FstatAsync(this PerforceService svc, string path, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(FstatAsync));
-        string? output = await svc.RunAsync("fstat", ["-Olhp", "-Dl", path]).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("fstat", ["-Olhp", "-Dl", path]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(FstatAsync));
@@ -203,9 +195,9 @@ public static partial class PerforceServiceExtensions
             return results;
         }
 
-        string? output = await svc.RunAsync("fstat", ["-Olhp", "-Dl", .. paths.Where(path => !string.IsNullOrWhiteSpace(path))]).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("fstat", ["-Olhp", "-Dl", .. paths.Where(path => !string.IsNullOrWhiteSpace(path))]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(FstatAsync));
@@ -218,9 +210,9 @@ public static partial class PerforceServiceExtensions
     {
         using var _ = svc.Logger.TimeOperation(nameof(FstatShelvedAsync));
         // Use -Rs to get shelved file info, -e to specify the changelist
-        string? output = await svc.RunAsync("fstat", ["-Olhp", "-Rs", "-e", changeId, depotFile]).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("fstat", ["-Olhp", "-Rs", "-e", changeId, depotFile]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(FstatShelvedAsync));
@@ -249,10 +241,9 @@ public static partial class PerforceServiceExtensions
 
         if (paths.Count == 0) return results;
 
-        string? output = await svc.RunAsync("revert", paths.ToArray()).ConfigureAwait(false);
-        if (null == output) return results;
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("revert", paths.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<RevertRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(RevertAsync));
@@ -271,10 +262,9 @@ public static partial class PerforceServiceExtensions
         var args = new List<string> { "-a" };
         args.AddRange(paths);
 
-        string? output = await svc.RunAsync("revert", args.ToArray()).ConfigureAwait(false);
-        if (null == output) return results;
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("revert", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<RevertRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(RevertUnchangedAsync));
@@ -397,9 +387,9 @@ public static partial class PerforceServiceExtensions
         args.Add($"-m{maxRevisions}");
         args.Add(path);
 
-        string? output = await svc.RunAsync("filelog", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("filelog", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<FileLogRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(FileLogAsync));

@@ -12,9 +12,9 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<UserRecord>> UsersAsync(this PerforceService svc, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(UsersAsync));
-        string? output = await svc.RunAsync("users").ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc.RunRecordsAsync("users").ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<UserRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(UsersAsync));

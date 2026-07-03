@@ -35,10 +35,10 @@ public static partial class PerforceServiceExtensions
         using var _ = svc.Logger.TimeOperation(nameof(GetRecentChanges));
         int normalizedMaxResults = NormalizeMaxResults(maxResults);
 
-        string? output = await svc.RunAsync("changes",
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("changes",
             ["-s", "submitted", "-l", "-m", normalizedMaxResults.ToString(), "-t", path]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(GetRecentChanges));
@@ -58,11 +58,11 @@ public static partial class PerforceServiceExtensions
             return [];
         }
 
-        string? output = await svc.RunAsync(
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync(
             "changes",
             ["-s", "submitted", "-l", "-m", normalizedMaxResults.ToString(), "-t", "-u", user]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(GetRecentChangesByUser));
@@ -84,9 +84,9 @@ public static partial class PerforceServiceExtensions
             return [];
         }
 
-        string? output = await svc.RunAsync("changes", ["-s", "pending", "-l", "-u", user]).ConfigureAwait(false);
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("changes", ["-s", "pending", "-l", "-u", user]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(GetPendingChangesForUserAsync));
@@ -127,9 +127,9 @@ public static partial class PerforceServiceExtensions
     public static async Task<IReadOnlyList<ChangeRecord>> GetChanges(this PerforceService svc, string path, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetChanges));
-        string? output = await svc.RunAsync("changes", ["-l", $"{path}"]).ConfigureAwait(false);
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("changes", ["-l", $"{path}"]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(GetChanges));
@@ -164,9 +164,9 @@ public static partial class PerforceServiceExtensions
             args.Add(file);
         }
 
-        string? output = await svc.RunAsync("changes", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("changes", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(ChangesAsync));
@@ -362,9 +362,9 @@ public static partial class PerforceServiceExtensions
         if (shelfOnly) args.Add("-S");
         args.AddRange(changeIds.Select(id => id.ToString()).ToList());
 
-        string? output = await svc.RunAsync("describe", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("describe", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<DescribeRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(DescribeAsync));

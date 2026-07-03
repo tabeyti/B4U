@@ -22,9 +22,9 @@ public static partial class PerforceServiceExtensions
     {
         using var _ = svc.Logger.TimeOperation(nameof(GetAllUnresolvedFilesAsync));
         string clientPath = string.IsNullOrWhiteSpace(svc.Client) ? "//..." : $"//{svc.Client}/...";
-        string? output = await svc.RunAsync("fstat", ["-Olhp", "-Rcu", clientPath]).ConfigureAwait(false);
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("fstat", ["-Olhp", "-Rcu", clientPath]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(GetAllUnresolvedFilesAsync),
@@ -46,14 +46,9 @@ public static partial class PerforceServiceExtensions
         }
 
         string clientPath = string.IsNullOrWhiteSpace(svc.Client) ? "//..." : $"//{svc.Client}/...";
-        string? output = await svc.RunAsync("fstat", ["-Olhp", "-Rcu", "-e", changeId, clientPath]).ConfigureAwait(false);
-        // TODO: Kind of hacky. Need better response mechanism
-        if (string.IsNullOrWhiteSpace(output) || output.Contains("not opened in that changelist"))
-        {
-            return [];
-        }
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("fstat", ["-Olhp", "-Rcu", "-e", changeId, clientPath]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(GetUnresolvedFilesInChangeAsync),
@@ -80,14 +75,9 @@ public static partial class PerforceServiceExtensions
         
         // Use -Rco to filter for files opened in this change (matches P4V behavior)
         // The response includes headRev/haveRev which we can use to detect out-of-date files
-        string? output = await svc.RunAsync("fstat", ["-Olhp", "-Rco", "-e", changeId, clientPath]).ConfigureAwait(false);
-        // TODO: Kind of hacky. Need better response mechanism
-        if (string.IsNullOrWhiteSpace(output) || output.Contains("not opened in that changelist"))
-        {
-            return [];
-        }
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("fstat", ["-Olhp", "-Rco", "-e", changeId, clientPath]).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(GetOpenedFilesInChangeAsync),
@@ -111,13 +101,9 @@ public static partial class PerforceServiceExtensions
         var args = new List<string> { "-Olhp", "-Rcu" };
         args.AddRange(depotFiles.Where(path => !string.IsNullOrWhiteSpace(path)));
 
-        string? output = await svc.RunAsync("fstat", args.ToArray()).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(output))
-        {
-            return [];
-        }
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("fstat", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(GetUnresolvedFilesAsync),
@@ -147,14 +133,9 @@ public static partial class PerforceServiceExtensions
         }
 
         args.AddRange(files.Where(path => !string.IsNullOrWhiteSpace(path)));
-        string? output = await svc.RunAsync("resolve", args.ToArray()).ConfigureAwait(false);
-        
-        if (string.IsNullOrWhiteSpace(output))
-        {
-            return [];
-        }
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("resolve", args.ToArray()).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<ResolveRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(GetResolveRecordsAsync),
