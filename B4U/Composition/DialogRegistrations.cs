@@ -20,6 +20,7 @@ public static class DialogRegistrations
             Locator.Current.GetService<IContextMenuRegistry>()!,
             Locator.Current.GetService<IContextMenuSettingsService>()!,
             () => Locator.Current.GetService<IToolCatalogService>(),
+            Locator.Current.GetService<DiagnosticsTelemetryService>()!,
             Locator.Current.GetService<IDialogHost>()!), typeof(SettingsDialogCoordinator));
         Locator.CurrentMutable.RegisterLazySingleton(() =>
             Locator.Current.GetService<SettingsDialogCoordinator>()!, typeof(ISettingsDialogCoordinator));

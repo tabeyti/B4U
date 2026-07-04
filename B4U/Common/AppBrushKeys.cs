@@ -65,6 +65,8 @@ public static class AppBrushKeys
     public const string DangerSubtle = "AppBrush.Danger.Subtle";
     public const string Info = "AppBrush.Info";
     public const string InfoSubtle = "AppBrush.Info.Subtle";
+    public const string DiagnosticsActive = "AppBrush.Diagnostics.Active";
+    public const string DiagnosticsActiveSubtle = "AppBrush.Diagnostics.Active.Subtle";
     public const string StatusShelved = "AppBrush.Status.Shelved";
     public const string StatusOutOfDate = "AppBrush.Status.OutOfDate";
     public const string StatusNeedsResolve = "AppBrush.Status.NeedsResolve";

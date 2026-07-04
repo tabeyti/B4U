@@ -22,6 +22,7 @@ public sealed class SettingsDialogCoordinator : ISettingsDialogCoordinator
     private readonly IContextMenuRegistry _contextMenuRegistry;
     private readonly IContextMenuSettingsService _contextMenuSettingsService;
     private readonly Func<IToolCatalogService?> _toolCatalogServiceAccessor;
+    private readonly DiagnosticsTelemetryService _diagnosticsTelemetryService;
     private readonly IDialogHost _host;
 
     public SettingsDialogCoordinator(
@@ -33,6 +34,7 @@ public sealed class SettingsDialogCoordinator : ISettingsDialogCoordinator
         IContextMenuRegistry contextMenuRegistry,
         IContextMenuSettingsService contextMenuSettingsService,
         Func<IToolCatalogService?> toolCatalogServiceAccessor,
+        DiagnosticsTelemetryService diagnosticsTelemetryService,
         IDialogHost host)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -43,6 +45,7 @@ public sealed class SettingsDialogCoordinator : ISettingsDialogCoordinator
         _contextMenuRegistry = contextMenuRegistry ?? throw new ArgumentNullException(nameof(contextMenuRegistry));
         _contextMenuSettingsService = contextMenuSettingsService ?? throw new ArgumentNullException(nameof(contextMenuSettingsService));
         _toolCatalogServiceAccessor = toolCatalogServiceAccessor ?? throw new ArgumentNullException(nameof(toolCatalogServiceAccessor));
+        _diagnosticsTelemetryService = diagnosticsTelemetryService ?? throw new ArgumentNullException(nameof(diagnosticsTelemetryService));
         _host = host ?? throw new ArgumentNullException(nameof(host));
     }
 
@@ -92,6 +95,7 @@ public sealed class SettingsDialogCoordinator : ISettingsDialogCoordinator
             _contextMenuSettingsService,
             _toolCatalogServiceAccessor(),
             _notificationService,
+            _diagnosticsTelemetryService,
             _logger);
     }
 }

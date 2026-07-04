@@ -13,6 +13,7 @@ using B4U.Configuration;
 using B4U.Models;
 using B4U.Models.Notifications;
 using B4U.Perforce;
+using B4U.Services;
 using B4U.Models.ContextMenus;
 using B4U.Services.Base;
 using B4U.ViewModels;
@@ -182,6 +183,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private readonly IContextMenuRegistry _contextMenuRegistry;
     private readonly IContextMenuSettingsService _contextMenuSettingsService;
     private readonly IToolCatalogService? _toolCatalogService;
+    private readonly DiagnosticsTelemetryService _diagnosticsTelemetryService;
     private readonly PerforceService _perforceService;
     private ThemeMode _originalTheme;
     private bool _originalIsCompactMode;
@@ -662,6 +664,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         IContextMenuSettingsService contextMenuSettingsService,
         IToolCatalogService? toolCatalogService,
         INotificationService notificationService, 
+        DiagnosticsTelemetryService diagnosticsTelemetryService,
         ILogger logger) : 
         base(logger, notificationService)
     {
@@ -671,6 +674,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _contextMenuRegistry = contextMenuRegistry;
         _contextMenuSettingsService = contextMenuSettingsService;
         _toolCatalogService = toolCatalogService;
+        _diagnosticsTelemetryService = diagnosticsTelemetryService;
         _originalTheme = userSettings.Theme;
         _originalAutoRefreshEnabled = autoRefreshService.IsEnabled;
         _originalAutoRefreshInterval = autoRefreshService.IntervalMinutes;
@@ -1173,6 +1177,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         }
 
         _userSettings.Save();
+        _diagnosticsTelemetryService.SetEnabled(DiagnosticsUdpTelemetryEnabled);
         HasChanges = false;
         _logger.Information("Settings saved. Theme: {Theme}, AutoRefresh: {Enabled} ({Interval} min), PageSize: {PageSize}, FontScale: {FontScale}, ExternalDiff: {UseExternal}, UseP4Merge: {UseP4Merge}, NativeLogging: {NativeLoggingEnabled}, RawNativePayloads: {IncludeRawNativePayloads}, DiagnosticsUdpTelemetry: {DiagnosticsUdpTelemetryEnabled}, NativeNotifications: {NativeNotificationsEnabled} ({NativeNotificationMode})",
             SelectedTheme?.Mode, AutoRefreshEnabled, AutoRefreshIntervalMinutes, DefaultPageSize, FontScale, UseExternalDiff, UseP4Merge, NativeLoggingEnabled, IncludeRawNativePayloads, DiagnosticsUdpTelemetryEnabled, NativeNotificationsEnabled, SelectedNativeNotificationDeliveryMode);

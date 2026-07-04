@@ -32,6 +32,13 @@
             <Setter Property="Width" Value="8" />
             <Setter Property="Height" Value="8" />
         </Style>
+        <Style Selector="Border.DiagnosticsMode">
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Diagnostics.Active}" />
+            <Setter Property="BorderThickness" Value="1.5" />
+        </Style>
+        <Style Selector="Button.DiagnosticsMode">
+            <Setter Property="Foreground" Value="{DynamicResource AppBrush.Diagnostics.Active}" />
+        </Style>
     </UserControl.Styles>
     <Grid>
         <!-- Header layout -->
@@ -54,6 +61,7 @@
                     <StackPanel Orientation="Horizontal" Grid.Column="0" VerticalAlignment="Center">
                         <!-- Full connection info box (normal mode) -->
                         <Border x:Name="ConnectionInfoBox"
+                                Classes.DiagnosticsMode="{Binding IsDiagnosticsTelemetryRunning}"
                                 BorderBrush="{DynamicResource AppBrush.Border.Emphasis}"
                                 BorderThickness=".5"
                                 CornerRadius="5"
@@ -267,8 +275,10 @@
                             <i:Icon Value="{DynamicResource AppIcon.Refresh}"/>
                         </Button>
                         <Button Classes="Primary"
+                                Classes.DiagnosticsMode="{Binding IsDiagnosticsTelemetryRunning}"
                                 Theme="{DynamicResource BorderlessButton}"
                                 ToolTip.Tip="Open Diagnostics"
+                                IsVisible="{Binding IsDiagnosticsTelemetryRunning}"
                                 Padding="3"
                                 Command="{Binding OpenDiagnosticsCommand}"
                                 HorizontalAlignment="Left">

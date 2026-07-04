@@ -45,6 +45,11 @@ public sealed class DiagnosticsTelemetryService : IDisposable
     private bool _disposed;
 
     /// <summary>
+    /// Raised when diagnostics telemetry export starts or stops.
+    /// </summary>
+    public event EventHandler? StateChanged;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="DiagnosticsTelemetryService"/> class.
     /// </summary>
     public DiagnosticsTelemetryService(
@@ -110,6 +115,26 @@ public sealed class DiagnosticsTelemetryService : IDisposable
     }
 
     /// <summary>
+    /// Gets a value indicating whether UDP diagnostics telemetry is currently exporting.
+    /// </summary>
+    public bool IsRunning => _started;
+
+    /// <summary>
+    /// Applies the diagnostics telemetry setting to the running exporter.
+    /// </summary>
+    /// <param name="enabled">Whether diagnostics telemetry should run.</param>
+    public void SetEnabled(bool enabled)
+    {
+        if (enabled)
+        {
+            Start();
+            return;
+        }
+
+        Stop();
+    }
+
+    /// <summary>
     /// Starts diagnostics export when enabled in user settings.
     /// </summary>
     public void Start()
@@ -146,11 +171,36 @@ public sealed class DiagnosticsTelemetryService : IDisposable
         _exporter.Start();
         _runtimeSnapshotTimer = new Timer(_ => RecordRuntimeSnapshot(), null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
         _started = true;
+        StateChanged?.Invoke(this, EventArgs.Empty);
         _logger.Information(
             "Diagnostics UDP telemetry started. SettingsFile={SettingsFile}; Endpoint={Host}:{Port}",
             _settings.FilePath,
             _settings.Diagnostics.UdpHost,
             _settings.Diagnostics.UdpPort);
+    }
+
+    /// <summary>
+    /// Stops diagnostics export when it is currently running.
+    /// </summary>
+    public void Stop()
+    {
+        if (_disposed || !_started)
+        {
+            return;
+        }
+
+        _commandLogService.EntryUpdated -= OnPerforceEntryUpdated;
+        _swarmCommandLogService.EntryUpdated -= OnSwarmEntryUpdated;
+        _dispatcherLatencyMonitor.LatencySampled -= OnDispatcherLatencySampled;
+        _runtimeSnapshotTimer?.Dispose();
+        _runtimeSnapshotTimer = null;
+        _exporter?.Dispose();
+        _exporter = null;
+        _recordedPerforceCommands.Clear();
+        _recordedSwarmRequests.Clear();
+        _started = false;
+        StateChanged?.Invoke(this, EventArgs.Empty);
+        _logger.Information("Diagnostics UDP telemetry stopped.");
     }
 
     /// <inheritdoc />
@@ -161,12 +211,8 @@ public sealed class DiagnosticsTelemetryService : IDisposable
             return;
         }
 
+        Stop();
         _disposed = true;
-        _commandLogService.EntryUpdated -= OnPerforceEntryUpdated;
-        _swarmCommandLogService.EntryUpdated -= OnSwarmEntryUpdated;
-        _dispatcherLatencyMonitor.LatencySampled -= OnDispatcherLatencySampled;
-        _runtimeSnapshotTimer?.Dispose();
-        _exporter?.Dispose();
         _activitySource.Dispose();
         _meter.Dispose();
         _process.Dispose();

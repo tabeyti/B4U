@@ -58,7 +58,7 @@
             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto">
                 <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
                     <TextBlock Text="Live diagnostics telemetry" Classes="Subtitle"/>
-                    <TextBlock Text="Publish local UDP metrics and activities to the B4U Diagnostics companion viewer. Restart B4U after changing this setting."
+                    <TextBlock Text="Publish local UDP metrics and activities to the B4U Diagnostics companion viewer. When enabled, the header Diagnostics button becomes available and B4U broadcasts until disabled."
                                 Classes="Tertiary"
                                 TextWrapping="Wrap"
                                 FontSize="{DynamicResource AppVar.FontSize.Small}"/>

@@ -40,6 +40,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
     private readonly IOnboardingService _onboardingService;
     private readonly IDocumentationService _documentationService;
     private readonly IDiagnosticsToolLauncher _diagnosticsToolLauncher;
+    private readonly DiagnosticsTelemetryService _diagnosticsTelemetryService;
     private ConnectionInfo? _selectedConnection;
     private WorkspaceRecord? _selectedWorkspace;
     private bool _isSyncingSelectedConnection;
@@ -57,7 +58,8 @@ public partial class HeaderStatusViewModel : ViewModelBase
         IRefreshCoordinator refreshCoordinator,
         IOnboardingService onboardingService,
         IDocumentationService documentationService,
-        IDiagnosticsToolLauncher diagnosticsToolLauncher)
+        IDiagnosticsToolLauncher diagnosticsToolLauncher,
+        DiagnosticsTelemetryService diagnosticsTelemetryService)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -69,10 +71,12 @@ public partial class HeaderStatusViewModel : ViewModelBase
         _onboardingService = onboardingService;
         _documentationService = documentationService;
         _diagnosticsToolLauncher = diagnosticsToolLauncher;
+        _diagnosticsTelemetryService = diagnosticsTelemetryService;
         AppState = appState;
         ConnManager = connectionManager;
 
         IsCompactMode = _userSettings.IsCompactMode;
+        IsDiagnosticsTelemetryRunning = _diagnosticsTelemetryService.IsRunning;
         HasAvailableConnections = ConnManager.AvailableConnections.Count > 0;
 
         _userSettings.WhenAnyValue(us => us.IsCompactMode).Subscribe(isCompact =>
@@ -81,6 +85,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
         });
 
         ConnManager.AvailableConnections.CollectionChanged += OnAvailableConnectionsChanged;
+        _diagnosticsTelemetryService.StateChanged += OnDiagnosticsTelemetryStateChanged;
 
         // Load avatar when connection changes
         ConnManager.WhenAnyValue(cm => cm.ActiveConnection)
@@ -119,6 +124,16 @@ public partial class HeaderStatusViewModel : ViewModelBase
     {
         HasAvailableConnections = ConnManager.AvailableConnections.Count > 0;
     }
+
+    private void OnDiagnosticsTelemetryStateChanged(object? sender, EventArgs e)
+    {
+        IsDiagnosticsTelemetryRunning = _diagnosticsTelemetryService.IsRunning;
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether B4U is currently exporting diagnostics telemetry.
+    /// </summary>
+    [Reactive] private bool _isDiagnosticsTelemetryRunning;
 
     public ConnectionInfo? SelectedConnection
     {
