@@ -11,8 +11,6 @@ public sealed class DocumentationServiceTests
     [InlineData("docs/b4u-vs-p4v.html", "https://tabeyti.github.io/B4U/docs/b4u-vs-p4v/")]
     [InlineData("docs/tools/README.html", "https://tabeyti.github.io/B4U/docs/tools/")]
     [InlineData("docs/tools/command-log.html", "https://tabeyti.github.io/B4U/docs/tools/command-log/")]
-    [InlineData("docfx/index.html", "https://tabeyti.github.io/B4U/docs/")]
-    [InlineData("docfx/articles/tools/README.md", "https://tabeyti.github.io/B4U/docs/tools/")]
     public void ResolveTarget_MapsDocumentationRoutesToPublicSite(string target, string expected)
     {
         string actual = DocumentationService.ResolveTarget(target);

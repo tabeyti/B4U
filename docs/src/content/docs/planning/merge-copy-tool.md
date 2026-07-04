@@ -2,7 +2,7 @@
 
 **Date**: 2026-04-29  
 **Status**: Planning  
-**Related**: `docfx/articles/tools/merge-copy.md`, `docfx/articles/tools/branches.md`, `docfx/articles/tools/resolve.md`
+**Related**: `docs/src/content/docs/tools/merge-copy.md`, `docs/src/content/docs/tools/branches.md`, `docs/src/content/docs/tools/resolve.md`
 
 ---
 
@@ -424,7 +424,7 @@ public interface IMergeOperationService
 **Files to modify:**
 - `B4U/App.axaml.cs` — DI registration
 - `B4U/ViewLocator.cs` — VM→View mapping
-- `B4U/Services/ToolCatalogService.cs` — tool catalog entry
+- `B4U/Composition/ToolRegistrations.cs` — lazy tool catalog entry
 - `B4U/ViewModels/DockFactory.cs` — dock placement
 
 #### `MergeCopyToolViewModel`
@@ -917,14 +917,14 @@ When connected to a stream depot, the tool header or a banner shows the current 
 |------|-----------|--------|
 | `B4U/App.axaml.cs` | M2, M3, M4 | DI registrations for services and VM |
 | `B4U/ViewLocator.cs` | M4 | VM→View mapping |
-| `B4U/Services/ToolCatalogService.cs` | M4 | Tool catalog entry |
+| `B4U/Composition/ToolRegistrations.cs` | M4 | Lazy tool catalog entry |
 | `B4U/ViewModels/DockFactory.cs` | M4 | Dock placement |
 | `B4U/Services/FileContextMenuService.cs` | M7 | Context menu item |
 | `B4U/Services/CommandRelayManager.cs` | M7 | Cross-tool navigation |
 | `B4U/Services/Base/IToolNavigationService.cs` | M7 | `OpenMergeCopyAsync` |
 | `B4U/Services/Workflows/ToolNavigationService.cs` | M7 | `OpenMergeCopyAsync` impl |
-| `docfx/articles/tools/merge-copy.md` | M4 | Updated tool documentation |
-| `docfx/articles/tools/branches.md` | M4 | Updated to reference Merge & Copy tool |
+| `docs/src/content/docs/tools/merge-copy.md` | M4 | Updated tool documentation |
+| `docs/src/content/docs/tools/branches.md` | M4 | Updated to reference Merge & Copy tool |
 
 ---
 

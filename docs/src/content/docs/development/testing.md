@@ -102,33 +102,33 @@ Use additional traits when they help target a suite, but `Functional` is the one
 Default local command:
 
 ```powershell
-dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts= --filter "Category!=Functional"
+.\scripts\b4u.ps1 -Task Test
 ```
 
-Linux / WSL equivalent:
-
-```bash
-dotnet test B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts= --filter "Category!=Functional"
-```
-
-All tests, including functional:
+Focused test run:
 
 ```powershell
-dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+.\scripts\b4u.ps1 -Task Test -Filter "FullyQualifiedName~ToolPaletteViewModelTests"
 ```
 
-```bash
-dotnet test B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
-```
+The script uses isolated `.scratch` artifacts, excludes `Category=Functional` by default, keeps hang blame enabled, and stops stale test runner processes before starting.
 
-If you are diagnosing hangs:
+Build-only validation:
 
 ```powershell
-dotnet test B4U.Tests\B4U.Tests.csproj --blame-hang-timeout 60s
+.\scripts\b4u.ps1 -Task Build -Project App
+.\scripts\b4u.ps1 -Task Build -Project Tests
+.\scripts\b4u.ps1 -Task Build -Project Solution
 ```
 
-```bash
-dotnet test B4U.Tests/B4U.Tests.csproj --blame-hang-timeout 60s
+All tests, including functional tests, require explicit permission because they may use live Perforce or Swarm resources.
+
+Raw `dotnet test` is a fallback for script debugging or unusual environments. If you use it, keep isolated artifacts, serial builds, disabled build servers, `UsedAvaloniaProducts=`, and hang blame:
+
+```powershell
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
+$env:AVALONIA_TELEMETRY_OPTOUT='1'
+dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts= --blame-hang --blame-hang-timeout 60s --filter "Category!=Functional"
 ```
 
 ## Best Practices

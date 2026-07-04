@@ -8,7 +8,7 @@ B4U uses Semi.Avalonia's design token system for all font sizes. Every text elem
 
 ## Font Size Tokens
 
-The tokens are defined in `B4U/Styles/Variables.axaml` and map to the following base values (before scaling):
+The tokens are defined in `B4U.UI/Styles/Variables.axaml` and map to the following base values (before scaling):
 
 | Token Key              | Base Size (px) | Intended Use                        |
 |------------------------|----------------|-------------------------------------|
@@ -36,7 +36,7 @@ Because the scaling loop only touches the eight `SemiFontSize*` keys, **any text
 
 ### Key Files
 
-- **Token definitions**: `B4U/Styles/Variables.axaml` (lines 52–68)
+- **Token definitions**: `B4U.UI/Styles/Variables.axaml`
 - **Scaling logic**: `B4U/App.axaml.cs` — `ApplyFontScale()`, `CaptureBaseFontSizes()`
 - **User config**: `B4U/Configuration/UserSettings.cs` — `FontScale`, `MinFontScale`, `MaxFontScale`
 

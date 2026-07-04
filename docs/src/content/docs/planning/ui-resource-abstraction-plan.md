@@ -18,13 +18,13 @@ This causes three problems:
 
 | Layer | File(s) | Purpose |
 |-------|---------|---------|
-| **Icon abstraction** | `B4U/Styles/AppIconResources.axaml` | ~152 `AppIcon.*` string keys mapping to `mdi-*` values |
+| **Icon abstraction** | `B4U.UI/Styles/AppIconResources.axaml` | ~152 `AppIcon.*` string keys mapping to `mdi-*` values |
 | **Icon C# keys** | `B4U/Common/AppIconKeys.cs` | ~147 `const string` mirrors for code-behind / ViewModel use |
-| **Brush abstraction** | `B4U/Styles/Tokens/{Dark,Light,HighContrast}Overrides.axaml` | ~35 `AppBrush.*` aliases per theme variant, pointing to Semi tokens |
-| **Variable overrides** | `B4U/Styles/Variables.axaml` | Redefines Semi sizing/spacing/font tokens with B4U-specific values |
+| **Brush abstraction** | `B4U.UI/Styles/Tokens/{Dark,Light,HighContrast}Overrides.axaml` | ~35 `AppBrush.*` aliases per theme variant, pointing to Semi tokens |
+| **Variable overrides** | `B4U.UI/Styles/Variables.axaml` | Redefines Semi sizing/spacing/font tokens with B4U-specific values |
 | **Brush resolver** | `B4U/Common/ThemeResourceResolver.cs` | `ResolveBrush(key, fallback)` for C# code-behind lookups |
-| **Migration plan** | `docfx/articles/development/ui-resource-migration-plan.md` | Tracks file-by-file migration; Sections 1, 2, 6 complete |
-| **Typography doc** | `docfx/articles/development/typography.md` | Font-size token usage guide |
+| **Migration plan** | `docs/src/content/docs/development/ui-resource-migration-plan.md` | Tracks file-by-file migration; Sections 1, 2, 6 complete |
+| **Typography doc** | `docs/src/content/docs/development/typography.md` | Font-size token usage guide |
 
 ### What's still leaking (raw counts, feature code only — excludes `Styles/` and `Tokens/`)
 
@@ -79,24 +79,27 @@ The app-owned keys are defined in abstraction dictionaries that internally deleg
 
 ### File Layout
 
-```
+```text
+B4U.UI/Styles/
+  AppIconResources.axaml
+  AppVariableResources.axaml
+  AppColorResources.axaml
+  Variables.axaml
+  SemiOverrides.axaml
+  Tokens/{Dark,Light,HighContrast}Overrides.axaml
+  Schemes/*.axaml
+  Controls/*.axaml for reusable, app-agnostic control themes
+
 B4U/Styles/
-├── AppIconResources.axaml          (exists — icon glyph strings)
-├── AppVariableResources.axaml      (NEW — AppVar.* aliases for Semi layout tokens)
-├── Variables.axaml                 (exists — Semi token value overrides, INTERNAL)
-├── SemiOverrides.axaml             (exists — theme loading, INTERNAL)
-├── CompactMode.axaml               (exists — needs migration to AppVar.*)
-├── Tokens/
-│   ├── DarkOverrides.axaml         (exists — AppBrush.* aliases, INTERNAL)
-│   ├── LightOverrides.axaml        (exists — AppBrush.* aliases, INTERNAL)
-│   └── HighContrastOverrides.axaml (exists — AppBrush.* aliases, INTERNAL)
-└── Controls/                       (exists — control theme overrides, INTERNAL)
+  CompactMode.axaml
+  Controls/*.axaml for B4U-specific controls or package bridges
+  Dock/DockStyles.axaml
 
 B4U/Common/
-├── AppIconKeys.cs                  (exists — icon key constants)
-├── AppBrushKeys.cs                 (NEW — brush key constants)
-├── AppVarKeys.cs                   (NEW — variable key constants)
-└── ThemeResourceResolver.cs        (exists — runtime brush/double resolver)
+  AppIconKeys.cs
+  AppBrushKeys.cs
+  AppVarKeys.cs
+  ThemeResourceResolver.cs
 ```
 
 ---
@@ -107,7 +110,7 @@ B4U/Common/
 
 **New files to create:**
 
-1. **`B4U/Styles/AppVariableResources.axaml`** — Maps `AppVar.*` keys to existing `Semi*` tokens:
+1. **`B4U.UI/Styles/AppVariableResources.axaml`** — Maps `AppVar.*` keys to existing `Semi*` tokens:
    ```xml
    <ResourceDictionary>
        <!-- Font sizes -->
@@ -206,13 +209,13 @@ All `SemiFontSize*`, `SemiSpacing*`, `SemiThickness*`, `SemiBorderRadius*`, `Sem
 1. Run grep audit:
    ```powershell
    # Should return ZERO matches outside Styles/ and Tokens/
-   rg --files-with-matches --glob "!B4U/Styles/**" "mdi-[a-zA-Z]" B4U/
-   rg --files-with-matches --glob "!B4U/Styles/**" --glob "!B4U/Styles/Tokens/**" "Semi(Color|Blue|Green|Orange|Red|Grey|Violet|Teal|White|FontSize|Spacing|Thickness|BorderRadius|Width|Height|FontWeight)" B4U/
+   rg --files-with-matches --glob "!B4U.UI/Styles/**" --glob "!B4U/Styles/**" "mdi-[a-zA-Z]" B4U B4U.UI
+   rg --files-with-matches --glob "!B4U.UI/Styles/**" --glob "!B4U/Styles/**" "Semi(Color|Blue|Green|Orange|Red|Grey|Violet|Teal|White|FontSize|Spacing|Thickness|BorderRadius|Width|Height|FontWeight)" B4U B4U.UI
    ```
 
 2. Visual regression test: Dark, Light, and one HighContrast theme.
-3. Run full test suite: `dotnet test --filter "Category!=Functional"`.
-4. Update `docfx/articles/development/ui-resource-migration-plan.md` to mark all sections complete.
+3. Run full non-functional test suite: `.\scripts\b4u.ps1 -Task Test`.
+4. Update `docs/src/content/docs/development/ui-resource-migration-plan.md` to mark all sections complete.
 
 ---
 
@@ -222,15 +225,16 @@ These files are the **abstraction boundary** — they are the *only* places `Sem
 
 | File | Reason |
 |------|--------|
-| `B4U/Styles/AppIconResources.axaml` | Maps `AppIcon.*` → `mdi-*` |
-| `B4U/Styles/AppVariableResources.axaml` (NEW) | Maps `AppVar.*` → `Semi*` layout tokens |
-| `B4U/Styles/Variables.axaml` | Overrides Semi's default sizing values |
-| `B4U/Styles/Tokens/DarkOverrides.axaml` | Maps `AppBrush.*` → `Semi*` for dark theme |
-| `B4U/Styles/Tokens/LightOverrides.axaml` | Maps `AppBrush.*` → `Semi*` for light theme |
-| `B4U/Styles/Tokens/HighContrastOverrides.axaml` | Maps `AppBrush.*` → `Semi*` for HC themes |
-| `B4U/Styles/SemiOverrides.axaml` | Loads Semi base resources |
-| `B4U/Styles/Controls/*.axaml` | Control theme overrides (must reference Semi tokens for `ControlTheme` TemplateBindings) |
-| `B4U/Styles/Schemes/*.axaml` | Theme scheme loaders |
+| `B4U.UI/Styles/AppIconResources.axaml` | Maps `AppIcon.*` → `mdi-*` |
+| `B4U.UI/Styles/AppVariableResources.axaml` (NEW) | Maps `AppVar.*` → `Semi*` layout tokens |
+| `B4U.UI/Styles/Variables.axaml` | Overrides Semi's default sizing values |
+| `B4U.UI/Styles/Tokens/DarkOverrides.axaml` | Maps `AppBrush.*` → `Semi*` for dark theme |
+| `B4U.UI/Styles/Tokens/LightOverrides.axaml` | Maps `AppBrush.*` → `Semi*` for light theme |
+| `B4U.UI/Styles/Tokens/HighContrastOverrides.axaml` | Maps `AppBrush.*` → `Semi*` for HC themes |
+| `B4U.UI/Styles/SemiOverrides.axaml` | Loads Semi base resources |
+| `B4U.UI/Styles/Controls/*.axaml` | Reusable control theme overrides |
+| `B4U/Styles/Controls/*.axaml` | B4U-specific control/package overrides |
+| `B4U.UI/Styles/Schemes/*.axaml` | Theme scheme loaders |
 | `B4U/Styles/Dock/DockStyles.axaml` | Dock framework integration |
 | `B4U/App.axaml` | Theme/style loading + font scaling root selectors |
 | `B4U/App.axaml.cs` | Font scaling logic (writes to `Semi*` keys for control themes) |
@@ -247,11 +251,11 @@ The renderer's code-block syntax theme is selected by `B4U/Behaviors/MarkdownThe
 
 ## Control Theme Overrides
 
-Control-specific visual fixes live under `B4U/Styles/Controls/` and are loaded from `B4U/App.axaml` after Semi resources. Overrides should keep control templates based on the active Semi/Fluent theme when possible, then set app-owned semantic resources.
+Reusable control-specific visual fixes live under `B4U.UI/Styles/Controls/` and are loaded by both B4U and companion apps. B4U-specific fixes stay under `B4U/Styles/Controls/` and are loaded from `B4U/App.axaml` after shared resources. Overrides should keep control templates based on the active Semi/Fluent theme when possible, then set app-owned semantic resources.
 
 Current conventions:
 
-- `Separator` uses `AppBrush.Separator` through `B4U/Styles/Controls/Separator.axaml`.
+- `Separator` uses `AppBrush.Separator` through `B4U.UI/Styles/Controls/Separator.axaml`.
 - Dark theme defines `AppBrush.Separator` as a stronger divider color so plain `<Separator />` remains visible against dark surfaces.
 - Light and high-contrast themes alias `AppBrush.Separator` to their existing visible border resources.
 
@@ -292,17 +296,17 @@ When adding a new `AppIcon.*`, `AppBrush.*`, or `AppVar.*` key:
 
 | What you need | Where to look |
 |---------------|---------------|
-| Available icon keys | `B4U/Styles/AppIconResources.axaml` and `B4U/Common/AppIconKeys.cs` |
-| Available brush keys | `B4U/Styles/Tokens/DarkOverrides.axaml` (AppBrush section) and `B4U/Common/AppBrushKeys.cs` |
-| Available variable keys | `B4U/Styles/AppVariableResources.axaml` and `B4U/Common/AppVarKeys.cs` |
-| Typography guide | `docfx/articles/development/typography.md` |
-| Migration progress | `docfx/articles/development/ui-resource-migration-plan.md` |
+| Available icon keys | `B4U.UI/Styles/AppIconResources.axaml` and `B4U/Common/AppIconKeys.cs` |
+| Available brush keys | `B4U.UI/Styles/Tokens/DarkOverrides.axaml` (AppBrush section) and `B4U/Common/AppBrushKeys.cs` |
+| Available variable keys | `B4U.UI/Styles/AppVariableResources.axaml` and `B4U/Common/AppVarKeys.cs` |
+| Typography guide | `docs/src/content/docs/development/typography.md` |
+| Migration progress | `docs/src/content/docs/development/ui-resource-migration-plan.md` |
 
 ---
 
 ## Relationship to Other Documents
 
-- **`docfx/articles/development/ui-resource-migration-plan.md`** — Tracks per-file migration status (sections 1–6). This planning doc defines the *strategy*; that doc tracks *execution*.
-- **`docfx/articles/development/typography.md`** — Font token usage guide. Phase 3 will update it to reference `AppVar.FontSize.*` instead of `SemiFontSize*`.
-- **`docfx/articles/planning/semi-avalonia-page-scheme-migration.md`** — Separate concern (control migration to page scheme). Orthogonal to this resource abstraction effort.
+- **`docs/src/content/docs/development/ui-resource-migration-plan.md`** — Tracks per-file migration status (sections 1–6). This planning doc defines the *strategy*; that doc tracks *execution*.
+- **`docs/src/content/docs/development/typography.md`** — Font token usage guide. Phase 3 will update it to reference `AppVar.FontSize.*` instead of `SemiFontSize*`.
+- **`docs/src/content/docs/planning/semi-avalonia-page-scheme-migration.md`** — Separate concern (control migration to page scheme). Orthogonal to this resource abstraction effort.
 - **`AGENTS.md`** — Will be updated with the agent rules from this document (Section "Agent Rules" above).

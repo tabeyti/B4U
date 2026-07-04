@@ -95,12 +95,6 @@ public sealed class DocumentationService : IDocumentationService
             normalizedTarget = normalizedTarget.Substring(1);
         }
 
-        if (normalizedTarget.StartsWith("docfx/", StringComparison.OrdinalIgnoreCase))
-        {
-            isDocumentationRoute = true;
-            normalizedTarget = normalizedTarget.Substring("docfx/".Length);
-        }
-
         if (normalizedTarget.Equals("index.html", StringComparison.OrdinalIgnoreCase)
             || normalizedTarget.Equals("index.md", StringComparison.OrdinalIgnoreCase)
             || normalizedTarget.Length == 0)

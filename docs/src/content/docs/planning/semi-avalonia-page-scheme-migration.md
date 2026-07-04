@@ -63,7 +63,7 @@ Avalonia 12 introduced a **page scheme** — a set of first-party controls (`Con
 
 6. Verify the dialog still opens at `Width="1024" Height="768"` and that the drawer toggle button works.
 
-7. Update `docfx/articles/features/settings.md` (if it exists) to document the DrawerPage usage.
+7. Update `docs/src/content/docs/features/settings.md` (if it exists) to document the DrawerPage usage.
 
 ---
 
@@ -109,7 +109,7 @@ Avalonia 12 introduced a **page scheme** — a set of first-party controls (`Con
 
 7. Test that tab switching still triggers file loading and thread loading correctly.
 
-8. Update `docfx/articles/tools/code-review.md` to reflect the TabbedPage migration.
+8. Update `docs/src/content/docs/tools/code-review.md` to reflect the TabbedPage migration.
 
 ---
 
@@ -153,7 +153,7 @@ Avalonia 12 introduced a **page scheme** — a set of first-party controls (`Con
 
 5. Remove `using Ursa.Controls` and `using Avalonia.VisualTree` from the code-behind if no longer needed.
 
-6. Update `docfx/articles/tools/diff.md` to reflect the DrawerPage migration.
+6. Update `docs/src/content/docs/tools/diff.md` to reflect the DrawerPage migration.
 
 ---
 

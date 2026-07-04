@@ -1,4 +1,4 @@
-﻿# Revision Graph Tool Plan
+# Revision Graph Tool Plan
 
 ## Current Intent
 
@@ -611,10 +611,10 @@ A smaller implementation agent should follow these registration steps:
 2. Map `RevisionGraphToolViewModel` to `RevisionGraphToolView` in `B4U/ViewLocator.cs`.
 3. Inject the tool into `ToolCatalogService` and include it in the primary dock/sidebar.
 4. Inject into `DockFactory` if required by current layout construction.
-5. Add `AppIcon.Tool.RevisionGraph` in `B4U/Styles/AppIconResources.axaml` and `B4U/Common/AppIconKeys.cs`.
+5. Add `AppIcon.Tool.RevisionGraph` in `B4U.UI/Styles/AppIconResources.axaml` and `B4U/Common/AppIconKeys.cs`.
 6. Add context menu entry from file contexts and History file revision contexts.
 7. Route cross-tool activation through `CommandRelayManager` or `IToolNavigationService`, not direct ViewModel coupling.
-8. Document the final tool in `docfx/articles/tools/revision-graph.md` and add it to the tools TOC when implemented.
+8. Document the final tool in `docs/src/content/docs/tools/revision-graph.md` and add it to the Astro tools navigation when implemented.
 
 ## Phased Implementation Plan
 
@@ -793,9 +793,9 @@ Functional tests:
 
 When implementation begins, update or create:
 
-- `docfx/articles/tools/revision-graph.md`
-- `docfx/articles/tools/README.md`
-- `docfx/articles/toc.yml`
+- `docs/src/content/docs/tools/revision-graph.md`
+- `docs/src/content/docs/tools/README.md`
+- `docs/src/data/docsNavigation.ts`
 - Existing context menu docs if a new `Revision Graph` action is added.
 
 Keep planning updates in this file until implementation starts. Do not add root-level `docs/` files.

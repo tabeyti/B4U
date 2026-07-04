@@ -19,13 +19,15 @@ The strongest rule is that UI depends inward on presentation and services. Perfo
 
 ```mermaid
 graph TB
-    UI[/"UI<br/>Views, styles, controls, behaviors"/]
+    UI[/"UI<br/>Views, app styles, controls, behaviors"/]
+    SharedUI[/"Shared UI<br/>B4U.UI resources, themes, generic styles"/]
     VM(["Presentation<br/>ViewModels, AppState, dock documents"])
     AppSvc[["Application Services<br/>workflows, dialogs, refresh, navigation, settings"]]
     Integration>"Integration<br/>Perforce, Swarm, native notifications, diagnostics"]
     Core[("Shared Core<br/>common models and utilities")]
     Tests{{"Validation<br/>unit, headless UI, parser, workflow, functional tests"}}
 
+    UI --> SharedUI
     UI --> VM
     VM --> AppSvc
     VM --> Core
@@ -53,7 +55,8 @@ graph TB
     Dialogs[["DialogRegistrations"]]
     Tools[["ToolRegistrations"]]
     DockFactory[["DockFactory"]]
-    ToolCatalog[["ToolCatalogService"]]
+    ToolCatalog[["ToolCatalogService<br/>lazy tool definitions"]]
+    ToolPalette[["ToolPaletteService<br/>Ctrl+P activation"]]
     MainWindow(["MainWindowViewModel"])
 
     App --> Settings
@@ -69,9 +72,11 @@ graph TB
     Dialogs --> Splat
     Tools --> Splat
     Tools --> ToolCatalog
+    Tools --> ToolPalette
     Tools --> DockFactory
     Splat --> MainWindow
     Splat --> DockFactory
+    ToolPalette --> DockFactory
     DockFactory --> ToolCatalog
 ```
 
@@ -206,7 +211,8 @@ graph LR
     VM(["ToolViewModelBase<br/>B4U/ViewModels/Tools"])
     Services[["Focused services<br/>B4U/Services"]]
     Locator{{"ViewLocator<br/>VM to View map"}}
-    Catalog[["ToolCatalogService<br/>dock metadata"]]
+    Catalog[["ToolCatalogService<br/>lazy dock metadata"]]
+    Palette[["ToolPaletteService<br/>tool activation"]]
     Dock[["DockFactory<br/>default and restored layouts"]]
     Settings[("ToolPreferenceService<br/>optional tool-local state")]
 
@@ -215,6 +221,8 @@ graph LR
     VM --> Settings
     Locator --> View
     Catalog --> VM
+    Palette --> Catalog
+    Palette --> Dock
     Dock --> Catalog
     Dock --> VM
 ```

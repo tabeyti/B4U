@@ -120,9 +120,9 @@ Every new tool in B4U requires touching these files. List them here so the mini 
 
 1. **DI registration** in `App.axaml.cs` — register `CodeReviewToolViewModel` as lazy singleton, register `ICodeReviewService` / `CodeReviewService` as lazy singleton
 2. **ViewLocator.cs** — add `CodeReviewToolViewModel → CodeReviewToolView`, `CodeReviewDocumentViewModel → CodeReviewDocumentView`, `CodeReviewListingViewModel → CodeReviewListingView`
-3. **ToolCatalogService.cs** — add `CodeReviewToolViewModel` as a constructor parameter and add a `DockableToolDefinition` entry (sidebar: true, default layout: `SecondaryToolDockId` alongside Diff/Blame/ChangeDetails)
-4. **DockFactory.cs** — inject `CodeReviewToolViewModel` and place it in the secondary tool dock
-5. **docfx/articles/tools/** — create `code-review.md` tool documentation page
+3. **ToolRegistrations.cs** — register `CodeReviewToolViewModel` as a lazy singleton and add a lazy `DockableToolDefinition` entry (sidebar: true, default layout: `SecondaryToolDockId` alongside Diff/Blame/ChangeDetails)
+4. **DockFactory.cs** — ensure document-tool shell restoration knows how to replace deserialized Code Review shells with the DI-created instance when needed
+5. **docs/src/content/docs/tools/** — create `code-review.md` tool documentation page
 
 ## Entry Points Into The Tool
 
@@ -809,9 +809,9 @@ Create the dockable tool, review listing, and open reviews as documents.
 - `CodeReviewListingView`
 - DI registration in `App.axaml.cs`
 - view mapping in `ViewLocator.cs`
-- tool registration in `ToolCatalogService` (constructor param + `DockableToolDefinition`)
+- tool registration in `ToolRegistrations` (lazy singleton + lazy `DockableToolDefinition`)
 - dock placement in `DockFactory` default layout (`SecondaryToolDockId`)
-- tool docs update in `docfx/articles/tools/code-review.md`
+- tool docs update in `docs/src/content/docs/tools/code-review.md`
 
 ### UX
 
@@ -1279,7 +1279,7 @@ Additional note:
 10. Land quality-of-life and hardening (milestone 7).
 11. After **every** milestone:
     - add tests
-    - update `docfx/articles/tools/code-review.md`
+    - update `docs/src/content/docs/tools/code-review.md`
     - update this design document with completed status and any deviations
     - build and verify the app compiles
 

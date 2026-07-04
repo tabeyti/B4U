@@ -33,7 +33,7 @@ Implemented now:
 - Aging colors are exposed as compact start/end color pickers with a live gradient preview, and changes repaint the editor background renderer without reloading Perforce data.
 - Selected revision details include avatar-backed user display and markdown-rendered changelist description.
 - Toolbar actions exist for refresh, open changelist, diff previous, blame selected revision, and copy revision spec.
-- Tool docs exist at `docfx/articles/tools/time-lapse.md`, and TOC/index entries are wired.
+- Tool docs exist at `docs/src/content/docs/tools/time-lapse.md`, and Astro navigation/index entries are wired.
 
 Known current limits:
 
@@ -126,9 +126,9 @@ Both controls should accept immutable or snapshot-style item lists from the View
 
 When Milestone 1 is implemented:
 
-- Add `docfx/articles/tools/time-lapse.md`.
-- Add Time-lapse to `docfx/articles/tools/README.md`.
-- Add Time-lapse to `docfx/articles/toc.yml`.
+- Add `docs/src/content/docs/tools/time-lapse.md`.
+- Add Time-lapse to `docs/src/content/docs/tools/README.md`.
+- Add Time-lapse to `docs/src/data/docsNavigation.ts`.
 
 ## Open Questions
 

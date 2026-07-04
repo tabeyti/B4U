@@ -2,7 +2,7 @@
 
 Last updated: 2026-04-29
 
-> **Comprehensive strategy document:** [`docfx/articles/planning/ui-resource-abstraction-plan.md`](../planning/ui-resource-abstraction-plan.md)
+> **Comprehensive strategy document:** [`docs/src/content/docs/planning/ui-resource-abstraction-plan.md`](../planning/ui-resource-abstraction-plan.md)
 > That document defines the full architecture, all three abstraction layers (AppIcon, AppBrush, AppVar),
 > agent rules, exempt files, and the phased migration plan. This file tracks per-section **execution status**.
 
@@ -25,8 +25,8 @@ This keeps provider/theme details centralized and makes user overrides in `users
 
 Scan commands used:
 
-- `rg --files-with-matches --glob '!B4U/Styles/**' "mdi-[A-Za-z0-9-]+" B4U`
-- `rg --files-with-matches --glob '!B4U/Styles/Tokens/**' "Semi(Color|Blue|Green|Orange|Red|Grey|Violet|White|Border)" B4U`
+- `rg --files-with-matches --glob '!B4U.UI/Styles/**' --glob '!B4U/Styles/**' "mdi-[A-Za-z0-9-]+" B4U B4U.UI`
+- `rg --files-with-matches --glob '!B4U.UI/Styles/Tokens/**' --glob '!B4U/Styles/**' "Semi(Color|Blue|Green|Orange|Red|Grey|Violet|White|Border)" B4U B4U.UI`
 
 Current file counts:
 
@@ -119,8 +119,8 @@ Current file counts:
 `B4U/Services/ContextMenus/NavigatorContextMenuBuilder.cs`  
 `B4U/Services/ContextMenus/ShelvedFilesContextMenuBuilder.cs`  
 `B4U/Styles/Controls/Expander.axaml`  
-`B4U/Styles/Controls/Progress.axaml`  
-`B4U/Styles/Variables.axaml`  
+`B4U.UI/Styles/Controls/Progress.axaml`  
+`B4U.UI/Styles/Variables.axaml`  
 `B4U/ViewModels/Tools/WorkspacesToolViewModel.cs`  
 `B4U/Views/Dialogs/ConnectionManagerDialogView.axaml`  
 `B4U/Views/Dialogs/CreateReviewDialogView.axaml`  
@@ -161,7 +161,7 @@ Scope:
 - `B4U/Views/HeaderStatusView.axaml`
 - `B4U/Views/MainWindow.axaml`
 - `B4U/Views/LayoutSidebarView.axaml`
-- `B4U/Styles/AppIconResources.axaml` (added missing semantic keys)
+- `B4U.UI/Styles/AppIconResources.axaml` (added missing semantic keys)
 
 Changes made:
 

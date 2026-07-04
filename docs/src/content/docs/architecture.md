@@ -8,7 +8,7 @@ For a visual dependency guide, see [Dependency Map](dependency-map.md).
 
 | Layer | Location | Responsibility |
 | --- | --- | --- |
-| UI | `B4U/Views`, `B4U/Styles`, `B4U/Behaviors` | Avalonia XAML composition, view-only interaction glue, resources, and controls. |
+| UI | `B4U/Views`, `B4U/Styles`, `B4U/Behaviors`, `B4U.UI/Styles` | Avalonia XAML composition, view-only interaction glue, app-specific styles, shared UI resources, and controls. |
 | Presentation | `B4U/ViewModels`, `B4U/State` | Tool state, commands, reactive subscriptions, shared navigation/session state, and dockable documents. |
 | Application services | `B4U/Services`, `B4U/Services/Workflows` | Cross-tool orchestration, dialogs, refresh coordination, file operations, tool navigation, Swarm workflows, and settings-backed services. |
 | Integration | `B4U.Perforce`, `native/` | Perforce command facade, command execution pipeline, record parsing, native bridge integration, progress callbacks, and authentication retry behavior. |
@@ -21,6 +21,10 @@ For a visual dependency guide, see [Dependency Map](dependency-map.md).
 | --- | --- |
 | `B4U/` | Main Avalonia application. |
 | `B4U.Core/` | Shared core types and utilities. |
+| `B4U.UI/` | Shared Avalonia resources, theme schemes, semantic resource dictionaries, and generic control styles used by B4U-family apps. |
+| `B4U.Diagnostics.Core/` | Shared diagnostics parsing, log discovery, and telemetry models used outside the main shell. |
+| `B4U.Diagnostics/` | Companion diagnostics viewer for log tailing, slow-operation inspection, and live telemetry. |
+| `B4U.ExternalToolsProbe/` | Helper executable for external tool probing. |
 | `B4U.NativeNotifications.Abstractions/` | Cross-platform native notification request models and service contracts. |
 | `B4U.Platform.Windows/` | Optional Windows native notification backend. |
 | `B4U.Perforce/` | Perforce integration library and native bridge integration. |
@@ -59,7 +63,7 @@ Dockable tools follow a consistent path:
 
 This convention makes it easier to add tools and makes repeated AI-assisted changes less expensive because the expected file locations and wiring steps are explicit.
 
-The current dockable catalog is centralized in `ToolCatalogService`. It defines sidebar visibility, default dock membership, and docking capabilities for the registered tools. `DockFactory` consumes that catalog to create the default two-dock layout:
+The current dockable catalog is centralized in `ToolCatalogService`. The catalog stores stable tool IDs and lazy factories, then resolves the singleton ViewModel only when a shell path actually needs that tool. This avoids constructing the entire tool graph during startup while still keeping sidebar visibility, default dock membership, docking capabilities, and palette activation in one registry. `DockFactory` consumes that catalog to create the default two-dock layout:
 
 - primary dock: workflow and browsing tools such as Nav, Pending, Streams, Labels, Workspaces, Search, History, Resolve, Command Log, Revision Graph, Time-lapse, and Merge & Copy;
 - secondary dock: document-oriented investigation tools such as Diff, Blame, Change Details, and Code Review.
@@ -137,7 +141,7 @@ Registration is split into small composition classes:
 - `DialogRegistrations` for dialog facades and coordinators.
 - `ContextMenuRegistrations` for menu composers, registries, and command relays.
 - `WorkflowRegistrations` for cross-tool workflow services.
-- `ToolRegistrations` for tool ViewModels, tool services, the tool catalog, and `DockFactory`.
+- `ToolRegistrations` for tool ViewModels, tool services, the lazy tool catalog, the Ctrl+P tool palette, and `DockFactory`.
 
 The split keeps the app startup path readable while still leaving Splat as the single runtime container.
 
@@ -152,6 +156,8 @@ Settings are split by responsibility:
 - `LayoutSettings` stores named layout metadata and per-layout dock layout files.
 - Feature settings such as external tools, context menus, auto-refresh, history, search, top-bar animation, native logging, native notifications, onboarding, and stream workspaces live under `B4U/Configuration`.
 - Native notification preferences live in `NativeNotificationSettings` under `UserSettings.NativeNotifications` and are surfaced from Settings > Notifications.
+
+Shared UI resources are split from the main app. `B4U.UI` owns app-wide semantic resource dictionaries such as `AppIconResources.axaml`, `AppVariableResources.axaml`, `AppColorResources.axaml`, theme schemes, token overrides, Semi overrides, and generic control styles. `B4U` still owns app-specific styles such as Dock integration, markdown overrides, compact mode, and controls that depend on B4U types. This lets the diagnostics viewer reuse the same visual language without depending on the main app shell.
 
 Diagnostics are exposed through several layers:
 

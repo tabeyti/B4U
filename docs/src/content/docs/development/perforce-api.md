@@ -6,7 +6,7 @@ This guide walks through adding a new Perforce command to B4U.
 
 All P4 operations go through `PerforceService`. Commands are implemented as extension methods in `B4U.Perforce/Extensions/PerforceServiceExtensions.*.cs`.
 
-`PerforceService` is a facade over an internal executor pipeline. Extension methods should stay focused on arguments, domain mapping, and result handling, not transport internals.
+`PerforceService` is a facade over an internal executor pipeline. Extension methods should stay focused on arguments, domain mapping, and result handling, not transport internals. Prefer record-based execution for tagged JSON commands so native execution can pass `JsonElement` records directly without serializing back to JSON-lines text.
 
 The native bridge source of truth lives in the repo-root `native/` folder. `B4U.Perforce` links to the native source and build artifacts from there instead of maintaining a second copy under the managed project.
 
@@ -41,43 +41,27 @@ public static async Task<IReadOnlyList<YourRecord>> YourCommandAsync(
     bool optionalFlag = false,
     CancellationToken cancellationToken = default)
 {
-    var args = new List<string> { "yourcommand", "-ztag" };
+    List<string> args = new() { "-ztag" };
     
     if (optionalFlag)
         args.Add("-f");
     
     args.Add(arg1);
     
-    var output = await service.RunCommandAsync(args, cancellationToken);
+    IReadOnlyList<JsonElement> records = await service.RunRecordsAsync(
+        "yourcommand",
+        args.ToArray()).ConfigureAwait(false);
     
-    return ParseYourRecords(output);
+    return PerforceJsonRecordParser.ParseRecords<YourRecord>(
+        records,
+        service.SerializerOptions,
+        service.Logger,
+        nameof(YourCommandAsync));
 }
 
-/**
-// THIS IS WRONG. This is not what we do and gives a false impression.
-private static IReadOnlyList<YourRecord> ParseYourRecords(string output)
-{
-    var results = new List<YourRecord>();
-    
-    // Parse the -Mj -ztag output format
-    // Each record is separated by blank lines
-    // Fields are "... fieldName value"
-    
-    foreach (var block in SplitIntoBlocks(output))
-    {
-        var fields = ParseFields(block);
-        
-        results.Add(new YourRecord(
-            fields.GetValueOrDefault("field1", ""),
-            int.TryParse(fields.GetValueOrDefault("field2"), out var f2) ? f2 : 0,
-            ParseDateTime(fields.GetValueOrDefault("optionalField"))
-        ));
-    }
-    
-    return results;
-}
-*/
 ```
+
+Do not add command-local text splitting for normal tagged output. Use `RunRecordsAsync` plus `PerforceJsonRecordParser` unless the command is genuinely raw text, such as a diff/spec body that has a dedicated parser.
 
 ### 3. Use from ViewModels
 
@@ -92,7 +76,7 @@ public class SomeViewModel : ViewModelBase
         IsLoading = true;
         try
         {
-            var records = await _perforceService.YourCommandAsync("//depot/...");
+            IReadOnlyList<YourRecord> records = await _perforceService.YourCommandAsync("//depot/...");
             Items = records;
         }
         finally
@@ -136,7 +120,7 @@ public static async Task<PerforceOperationOutcome> YourMutatingCommandAsync(...)
 {
     try
     {
-        var output = await service.RunCommandAsync(args, cancellationToken);
+        string? output = await service.RunAsync("yourcommand", args.ToArray()).ConfigureAwait(false);
         return PerforceOperationOutcome.Success(output);
     }
     catch (PerforceException ex)
@@ -150,13 +134,27 @@ public static async Task<PerforceOperationOutcome> YourMutatingCommandAsync(...)
 
 Do not duplicate command transport plumbing in extension methods.
 
-- Use existing `PerforceService` methods (`RunAsync`, `RunRawAsync`, `RunWithInputAsync`, etc.).
+- Use existing `PerforceService` methods (`RunRecordsAsync`, `RunAsync`, `RunRawAsync`, `RunWithInputAsync`, etc.).
 - Let internal executors/decorators handle telemetry, auth retry, cancellation wiring, and transport selection.
 - If transport behavior must change, update executor layer classes under `B4U.Perforce/Execution/` instead of adding one-off logic in extension methods.
 
 ### Tagged JSON Parsing Helper
 
-For tagged JSON command output, prefer the shared parser helper instead of per-method `Split('\n')` loops:
+For tagged JSON command output, prefer the shared parser helper instead of per-method `Split('\n')` loops. New command extensions should prefer the `IReadOnlyList<JsonElement>` overload with `RunRecordsAsync`:
+
+```csharp
+IReadOnlyList<JsonElement> records = await service.RunRecordsAsync(
+    "yourcommand",
+    args.ToArray()).ConfigureAwait(false);
+
+IReadOnlyList<YourRecord> typedRecords = PerforceJsonRecordParser.ParseRecords<YourRecord>(
+    records,
+    service.SerializerOptions,
+    service.Logger,
+    nameof(YourCommandAsync));
+```
+
+Use the string overload only for legacy helpers that still receive JSON-lines text:
 
 ```csharp
 using B4U.Perforce.Parsing;
@@ -171,6 +169,8 @@ IReadOnlyList<YourRecord> records = PerforceJsonRecordParser.ParseRecords<YourRe
 Use `PerforceJsonRecordParser.ParseSingle<T>(...)` for single-record commands, and `EnumerateNonEmptyLines(...)` when you need custom per-line handling.
 
 If you need selective parsing, pass a `filter` predicate that inspects `JsonElement` before deserialization.
+
+Native commands now default to structured record output for this path. `RunAsync` remains available for compatibility with helpers that still work with JSON-lines text, but it should not be the first choice for new tagged JSON APIs.
 
 For diff and annotate-style parsing, use `PerforceDiffParser` in `B4U.Perforce/Parsing/PerforceDiffParser.cs` instead of adding parsing helpers to `PerforceService`.
 

@@ -72,7 +72,7 @@ public partial class YourToolView : ReactiveUserControl<YourToolViewModel>
 
 ### 3. Register the ViewModel
 
-In `App.axaml.cs`, add to `RegisterServices()`:
+In `ToolRegistrations.cs`, register the ViewModel as a lazy singleton:
 
 ```csharp
 SplatRegistrations.RegisterLazySingleton<YourToolViewModel>();
@@ -88,11 +88,12 @@ In `ViewLocator.cs`, add to the dictionary:
 
 ### 5. Add to the Tool Catalog
 
-In `ToolCatalogService.cs`, register the tool in the central shell catalog:
+In `ToolRegistrations.cs`, add the tool to the central shell catalog with a stable ID and a factory:
 
 ```csharp
-new DockableToolDefinition(
-    yourToolViewModel,
+CreateToolDefinition(
+    "YourTool",
+    () => Locator.Current.GetService<YourToolViewModel>()!,
     showInSidebar: true,
     includeInDefaultLayout: true,
     ToolCatalogService.PrimaryToolDockId)
@@ -104,11 +105,15 @@ Choose the shell metadata intentionally:
 - `includeInDefaultLayout`: places the tool into the default saved layout
 - `defaultDockId`: chooses the default dock region
 
+The catalog stores lazy definitions. Do not resolve the tool ViewModel just to build the catalog; use the factory so startup does not instantiate every registered tool.
+
 ### 6. DockFactory integration
 
 No additional hardcoded list entry is normally needed in `DockFactory.cs`.
 
 `DockFactory` reads `IToolCatalogService` and builds the default tool docks from the catalog, so adding the tool definition above is the shell-registration step.
+
+The Ctrl+P tool palette also reads the same catalog through `ToolPaletteService`, so a cataloged tool appears in the keyboard launcher without separate palette wiring.
 
 ### 7. Add Cross-Tool Flows (Optional)
 
@@ -142,11 +147,12 @@ See [Tool Preferences](tool-preferences.md) for when to use preferences instead 
 - [ ] View extends `ReactiveUserControl<TViewModel>`
 - [ ] ViewModel registered as lazy singleton
 - [ ] View mapped in `ViewLocator.cs`
-- [ ] Added to `ToolCatalogService.cs`
+- [ ] Added to the lazy catalog in `ToolRegistrations.cs`
 - [ ] Uses `[Reactive]` for properties
 - [ ] Uses `[ReactiveCommand]` for commands
 - [ ] No code-behind logic beyond `InitializeComponent()`
 - [ ] Registers opt-in preferences for user-facing view state that should survive sessions
+- [ ] Confirmed the tool appears in the sidebar and Ctrl+P palette when `showInSidebar` is enabled
 
 ## Example: Minimal Tool
 

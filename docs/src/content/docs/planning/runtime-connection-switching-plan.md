@@ -499,9 +499,9 @@ Goal: make the feature maintainable after it ships.
 
 Tasks:
 
-- Update `docfx/articles/features/authentication.md`.
-- Update `docfx/articles/features/swarm.md`.
-- Update `docfx/articles/troubleshooting/perforce-connection.md`.
+- Update `docs/src/content/docs/features/authentication.md`.
+- Update `docs/src/content/docs/features/swarm.md`.
+- Update `docs/src/content/docs/troubleshooting/perforce-connection.md`.
 - Add a short section to the appropriate header/top-bar feature documentation if one exists.
 - Decide whether to remove the old full-connection dropdown after field pickers prove stable.
 

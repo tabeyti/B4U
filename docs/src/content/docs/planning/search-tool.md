@@ -2,7 +2,7 @@
 
 **Date**: 2026-05-03  
 **Status**: Planning  
-**Related**: `docfx/articles/tools/search.md`, `docfx/articles/tools/history.md`, `B4U/ViewModels/Tools/SearchToolViewModel.cs`, `B4U.Perforce/Extensions/PerforceServiceExtensions.Changes.cs`
+**Related**: `docs/src/content/docs/tools/search.md`, `docs/src/content/docs/tools/history.md`, `B4U/ViewModels/Tools/SearchToolViewModel.cs`, `B4U.Perforce/Extensions/PerforceServiceExtensions.Changes.cs`
 
 ---
 
@@ -491,7 +491,7 @@ Persist connection-sensitive saved searches with enough metadata to detect inval
 
 Tasks:
 
-- Add this planning document to the DocFX TOC.
+- Add this planning document to the Astro navigation.
 - Link the existing Search tool doc to this plan.
 - Add characterization tests for `BuildSearchFileSpec` behavior or move path normalization into a testable helper first.
 - Record current command shape in tests: CL range plus optional path returns a `p4 changes` filespec.
@@ -687,4 +687,4 @@ Run these against a real depot and record elapsed time in the PR or implementati
 - Do not use `//...` as an invisible default.
 - Do not call `describe` for every row unless the user requested file-detail filtering and accepted the expensive plan.
 - Preserve the existing History handoff, but make it an explicit action.
-- Update `docfx/articles/tools/search.md` when each milestone ships.
+- Update `docs/src/content/docs/tools/search.md` when each milestone ships.

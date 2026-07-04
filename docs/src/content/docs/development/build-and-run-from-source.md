@@ -37,23 +37,33 @@ Bootstrap the native bridge:
 
 ## Clone And Build
 
-```bash
+```powershell
 git clone https://github.com/YOUR_USERNAME/B4U.git
 cd B4U
+.\scripts\b4u.ps1 -Task Build -Project Solution
+```
 
-export DOTNET_CLI_HOME="$PWD/.dotnet-home"
-export AVALONIA_TELEMETRY_OPTOUT=1
+The script builds into isolated `.scratch` artifacts so Visual Studio design-time builds and running app instances do not lock normal `bin`/`obj` output.
 
-dotnet restore B4U.slnx
-dotnet build B4U.slnx -nologo -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+Raw fallback:
+
+```powershell
+$env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
+$env:AVALONIA_TELEMETRY_OPTOUT='1'
+dotnet restore B4U.slnx -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
 ```
 
 ## Run The App
 
-```bash
-export DOTNET_CLI_HOME="$PWD/.dotnet-home"
-export AVALONIA_TELEMETRY_OPTOUT=1
-dotnet run --project B4U/B4U.csproj
+```powershell
+.\scripts\b4u.ps1 -Task Run
+```
+
+Smoke-run without leaving the app open:
+
+```powershell
+.\scripts\b4u.ps1 -Task Run -RunSmokeSeconds 5
 ```
 
 ## Native Bridge Rebuild

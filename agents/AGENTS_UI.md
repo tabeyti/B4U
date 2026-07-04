@@ -15,7 +15,7 @@ Reference: https://github.com/AvaloniaUI/Avalonia
 - Prefer `StaticResource` for immutable resources and `DynamicResource` when runtime updates are required.
 - Do not edit Semi.Avalonia sources.
 - Override Semi.Avalonia through typed `ControlTheme` keys loaded after Semi resources.
-- Create per-control override files under `B4U/Styles/Controls/`.
+- Create reusable per-control override files under `B4U.UI/Styles/Controls/` when they do not depend on B4U app types. Keep B4U-specific overrides under `B4U/Styles/Controls/`.
 
 ## Tool visual language
 
@@ -37,14 +37,14 @@ Reference: https://github.com/AvaloniaUI/Avalonia
 
 B4U uses an app-owned semantic resource layer that decouples feature code from Semi.Avalonia internals. All feature code must use app-owned keys exclusively. This applies to Views, ViewModels, Converters, Services, Controls, and Behaviors.
 
-Full plan and migration status: `docfx/articles/planning/ui-resource-abstraction-plan.md`
+Full plan and migration status: `docs/src/content/docs/planning/ui-resource-abstraction-plan.md`
 
 ### Icons: AppIcon
 
 - Never use raw `mdi-*`, `fa-*`, or any icon-provider literal in feature code.
 - Always use `{DynamicResource AppIcon.*}` in XAML.
 - Always use `AppIconKeys.*` in C#.
-- XAML definitions: `B4U/Styles/AppIconResources.axaml`.
+- XAML definitions: `B4U.UI/Styles/AppIconResources.axaml`.
 - C# definitions: `B4U/Common/AppIconKeys.cs`.
 - If a needed key does not exist, add it to both files before using it.
 
@@ -53,7 +53,7 @@ Full plan and migration status: `docfx/articles/planning/ui-resource-abstraction
 - Never use `SemiColor*`, `SemiGrey*`, `SemiBlue*`, `SemiGreen*`, `SemiOrange*`, `SemiRed*`, `SemiViolet*`, `SemiTeal*`, or any raw `Semi*` brush/color in feature code.
 - Always use `{DynamicResource AppBrush.*}` in XAML.
 - Always use `AppBrushKeys.*` plus `ThemeResourceResolver.ResolveBrush(...)` in C#.
-- XAML definitions: `B4U/Styles/Tokens/{Dark,Light,HighContrast}Overrides.axaml`.
+- XAML definitions: `B4U.UI/Styles/Tokens/{Dark,Light,HighContrast}Overrides.axaml`.
 - C# definitions: `B4U/Common/AppBrushKeys.cs`.
 - If a needed key does not exist, add it to all three theme override files and `AppBrushKeys.cs` before using it.
 
@@ -62,7 +62,7 @@ Full plan and migration status: `docfx/articles/planning/ui-resource-abstraction
 - Never use `SemiFontSize*`, `SemiSpacing*`, `SemiThickness*`, `SemiBorderRadius*`, `SemiWidth*`, `SemiHeight*`, or `SemiFontWeight*` in feature code.
 - Always use `{DynamicResource AppVar.*}` in XAML.
 - Always use `AppVarKeys.*` plus `ThemeResourceResolver.ResolveDouble(...)` in C#.
-- XAML definitions: `B4U/Styles/AppVariableResources.axaml`.
+- XAML definitions: `B4U.UI/Styles/AppVariableResources.axaml`.
 - C# definitions: `B4U/Common/AppVarKeys.cs`.
 - If a needed key does not exist, add it to both files before using it.
 - Exception: `App.axaml` global style selectors and `App.axaml.cs` font scaling may use `Semi*` keys directly because they write to both namespaces.
@@ -82,13 +82,14 @@ Full plan and migration status: `docfx/articles/planning/ui-resource-abstraction
 
 ### Exempt files where Semi or raw icon-provider tokens are allowed
 
-- `B4U/Styles/AppIconResources.axaml`: maps AppIcon to mdi.
-- `B4U/Styles/AppVariableResources.axaml`: maps AppVar to Semi layout tokens.
-- `B4U/Styles/Variables.axaml`: Semi token value overrides.
-- `B4U/Styles/Tokens/*Overrides.axaml`: maps AppBrush to Semi brushes.
-- `B4U/Styles/SemiOverrides.axaml`: theme loader.
-- `B4U/Styles/Schemes/*.axaml`: theme loaders.
-- `B4U/Styles/Controls/*.axaml`: control theme overrides.
+- `B4U.UI/Styles/AppIconResources.axaml`: maps AppIcon to mdi.
+- `B4U.UI/Styles/AppVariableResources.axaml`: maps AppVar to Semi layout tokens.
+- `B4U.UI/Styles/Variables.axaml`: Semi token value overrides.
+- `B4U.UI/Styles/Tokens/*Overrides.axaml`: maps AppBrush to Semi brushes.
+- `B4U.UI/Styles/SemiOverrides.axaml`: theme loader.
+- `B4U.UI/Styles/Schemes/*.axaml`: theme loaders.
+- `B4U.UI/Styles/Controls/*.axaml`: reusable control theme overrides.
+- `B4U/Styles/Controls/*.axaml`: B4U-specific control overrides.
 - `B4U/Styles/Dock/DockStyles.axaml`: dock framework integration.
 - `B4U/App.axaml` and `B4U/App.axaml.cs`: theme loading and font scaling.
 
