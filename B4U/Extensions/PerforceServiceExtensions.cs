@@ -45,8 +45,6 @@ public static class PerforceServiceExtensions
 
     /// <summary>
     /// Gets status info (opened, unresolved) for multiple changelists in batched P4 calls.
-    /// Uses client-scoped probes for opened status because p4 opened -So can return no rows
-    /// when the current workspace does not have a stream mapping.
     /// Note: HasShelved is now determined from p4 changes output (Shelved/IsPromoted fields).
     /// </summary>
     public static async Task<Dictionary<string, PendingChangeStatusInfo>> GetPendingChangeStatusBatchAsync(
@@ -65,11 +63,11 @@ public static class PerforceServiceExtensions
         if (changeIds.Count == 0)
             return result;
 
-        // P4V uses per-changelist fstat probes for this status. The -m1 flag keeps each
-        // command bounded because we only need to know whether at least one opened file exists.
+        // P4V uses per-changelist fstat probes for this status. The -m1 flag bounds
+        // each command because we only need to know whether at least one opened file exists.
         var openedTask = GetOpenedChangeIdsAsync(perforceService, changeIds, cancellationToken);
         
-        // 2. Get unresolved info using batched fstat
+        // Get unresolved info using batched fstat
         var unresolvedTask = GetUnresolvedChangeIdsAsync(perforceService, changeIds, cancellationToken);
 
         await Task.WhenAll(openedTask, unresolvedTask).ConfigureAwait(false);

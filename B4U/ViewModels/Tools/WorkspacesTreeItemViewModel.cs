@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using DynamicData;
 using B4U.Perforce;
 using B4U.Perforce.Records;
@@ -17,7 +18,15 @@ namespace B4U.ViewModels.Tools;
 public partial class WorkspacesTreeItemViewModel : TreeItemBase
 {
     private ObservableCollection<WorkspacesTreeItemViewModel>? _children;
-    public ObservableCollection<WorkspacesTreeItemViewModel> Children => _children ??= LoadChildren();
+    private Task? _childrenLoadTask;
+    public ObservableCollection<WorkspacesTreeItemViewModel> Children
+    {
+        get
+        {
+            EnsureChildrenLoading();
+            return _children!;
+        }
+    }
 
     [Reactive] private bool _isDirectory;
     [Reactive] private DateTime _modTime;
@@ -25,6 +34,7 @@ public partial class WorkspacesTreeItemViewModel : TreeItemBase
     [Reactive] private bool _isCheckedOut;
     [Reactive] private bool _isOutOfDate;
     [Reactive] private bool _isNeedsResolve;
+    [Reactive] private bool _isLoadingPlaceholder;
 
     /// <summary>
     /// The depot path corresponding to this local file (if mapped).
@@ -84,53 +94,113 @@ public partial class WorkspacesTreeItemViewModel : TreeItemBase
         UpdateFrom(new DirectoryInfo(workspaceRoot), isRoot: true);
     }
 
-    private ObservableCollection<WorkspacesTreeItemViewModel> LoadChildren()
+    private WorkspacesTreeItemViewModel(string name, string localPath, PerforceService perforceService, string workspaceRoot)
     {
-        var items = new ObservableCollection<WorkspacesTreeItemViewModel>();
+        _perforceService = perforceService ?? throw new ArgumentNullException(nameof(perforceService));
+        _workspaceRoot = workspaceRoot;
+        LocalPath = localPath;
+        Extension = string.Empty;
+        IsLoadingPlaceholder = true;
+        Name = name;
+        Path = localPath;
+        IsDirectory = false;
+        HasChildren = false;
+        HasLoadedChildren = true;
+        ModTime = DateTime.MinValue;
+        Size = 0;
+    }
+
+    public Task EnsureChildrenLoadedAsync()
+    {
+        EnsureChildrenLoading();
+        return _childrenLoadTask ?? Task.CompletedTask;
+    }
+
+    private void EnsureChildrenLoading()
+    {
+        if (_children != null)
+        {
+            return;
+        }
 
         if (!IsDirectory || !Directory.Exists(LocalPath))
         {
+            _children = [];
             HasLoadedChildren = true;
+            return;
+        }
+
+        _children = [];
+        _children.Add(CreateLoadingPlaceholder());
+        _childrenLoadTask = LoadChildrenAsync();
+    }
+
+    private WorkspacesTreeItemViewModel CreateLoadingPlaceholder()
+    {
+        string placeholderPath = System.IO.Path.Combine(LocalPath, ".b4u-loading");
+        return new WorkspacesTreeItemViewModel("Loading...", placeholderPath, _perforceService, _workspaceRoot);
+    }
+
+    private async Task LoadChildrenAsync()
+    {
+        List<WorkspacesTreeItemViewModel> items = await CreateLocalChildrenAsync().ConfigureAwait(false);
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            _children!.Clear();
+            _children.AddRange(items);
+            HasLoadedChildren = true;
+        });
+
+        await PopulatePerforceMetadataAsync(items).ConfigureAwait(false);
+    }
+
+    private Task<List<WorkspacesTreeItemViewModel>> CreateLocalChildrenAsync()
+    {
+        return Task.Run(() =>
+        {
+            var items = new List<WorkspacesTreeItemViewModel>();
+
+            if (!IsDirectory || !Directory.Exists(LocalPath))
+            {
+                return items;
+            }
+
+            try
+            {
+                var dirInfo = new DirectoryInfo(LocalPath);
+
+                // Add directories first
+                foreach (var subDir in dirInfo.EnumerateDirectories()
+                             .Where(d => !d.Attributes.HasFlag(FileAttributes.Hidden) && !d.Attributes.HasFlag(FileAttributes.System))
+                             .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    items.Add(new WorkspacesTreeItemViewModel(subDir, _perforceService, _workspaceRoot));
+                }
+
+                // Add files
+                foreach (var file in dirInfo.EnumerateFiles()
+                             .Where(f => !f.Attributes.HasFlag(FileAttributes.Hidden) && !f.Attributes.HasFlag(FileAttributes.System))
+                             .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    items.Add(new WorkspacesTreeItemViewModel(file, _perforceService, _workspaceRoot));
+                }
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Ignore directories we can't access
+            }
+            catch (IOException)
+            {
+                // Ignore IO errors
+            }
+
             return items;
-        }
-
-        try
-        {
-            var dirInfo = new DirectoryInfo(LocalPath);
-
-            // Add directories first
-            foreach (var subDir in dirInfo.EnumerateDirectories()
-                         .Where(d => !d.Attributes.HasFlag(FileAttributes.Hidden) && !d.Attributes.HasFlag(FileAttributes.System))
-                         .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
-            {
-                items.Add(new WorkspacesTreeItemViewModel(subDir, _perforceService, _workspaceRoot));
-            }
-
-            // Add files
-            foreach (var file in dirInfo.EnumerateFiles()
-                         .Where(f => !f.Attributes.HasFlag(FileAttributes.Hidden) && !f.Attributes.HasFlag(FileAttributes.System))
-                         .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
-            {
-                items.Add(new WorkspacesTreeItemViewModel(file, _perforceService, _workspaceRoot));
-            }
-
-            PopulatePerforceMetadata(items);
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // Ignore directories we can't access
-        }
-        catch (IOException)
-        {
-            // Ignore IO errors
-        }
-
-        HasLoadedChildren = true;
-        return items;
+        });
     }
 
     public void UpdateFrom(DirectoryInfo dirInfo, bool isRoot = false)
     {
+        IsLoadingPlaceholder = false;
         Name = isRoot
             ? dirInfo.FullName.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar)
             : dirInfo.Name;
@@ -152,6 +222,7 @@ public partial class WorkspacesTreeItemViewModel : TreeItemBase
 
     public void UpdateFrom(FileInfo fileInfo)
     {
+        IsLoadingPlaceholder = false;
         Name = fileInfo.Name;
         Path = LocalPath;
         IsDirectory = false;
@@ -170,45 +241,25 @@ public partial class WorkspacesTreeItemViewModel : TreeItemBase
         }
     }
 
-    public Task RefreshLoadedChildrenAsync()
+    public async Task RefreshLoadedChildrenAsync()
     {
         if (!IsDirectory || _children == null)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        ReconcileChildren();
+        List<WorkspacesTreeItemViewModel> latestChildren = await CreateLocalChildrenAsync().ConfigureAwait(false);
+        await Dispatcher.UIThread.InvokeAsync(() => ReconcileChildren(latestChildren));
+        await PopulatePerforceMetadataAsync(_children).ConfigureAwait(false);
+
         foreach (WorkspacesTreeItemViewModel child in _children.Where(child => child.IsDirectory && child.HasLoadedChildren && child.IsExpanded).ToList())
         {
-            child.RefreshLoadedChildrenAsync().GetAwaiter().GetResult();
+            await child.RefreshLoadedChildrenAsync().ConfigureAwait(false);
         }
-
-        return Task.CompletedTask;
     }
 
-    private void ReconcileChildren()
+    private void ReconcileChildren(IReadOnlyList<WorkspacesTreeItemViewModel> latestChildren)
     {
-        List<WorkspacesTreeItemViewModel> latestChildren = [];
-        if (Directory.Exists(LocalPath))
-        {
-            var dirInfo = new DirectoryInfo(LocalPath);
-            foreach (var subDir in dirInfo.EnumerateDirectories()
-                         .Where(d => !d.Attributes.HasFlag(FileAttributes.Hidden) && !d.Attributes.HasFlag(FileAttributes.System))
-                         .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
-            {
-                latestChildren.Add(new WorkspacesTreeItemViewModel(subDir, _perforceService, _workspaceRoot));
-            }
-
-            foreach (var file in dirInfo.EnumerateFiles()
-                         .Where(f => !f.Attributes.HasFlag(FileAttributes.Hidden) && !f.Attributes.HasFlag(FileAttributes.System))
-                         .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
-            {
-                latestChildren.Add(new WorkspacesTreeItemViewModel(file, _perforceService, _workspaceRoot));
-            }
-        }
-
-        PopulatePerforceMetadata(latestChildren);
-
         Dictionary<string, WorkspacesTreeItemViewModel> existingByPath = Children
             .Where(child => !string.IsNullOrWhiteSpace(child.LocalPath))
             .ToDictionary(child => child.LocalPath, StringComparer.OrdinalIgnoreCase);
@@ -250,7 +301,7 @@ public partial class WorkspacesTreeItemViewModel : TreeItemBase
         }
     }
 
-    private void PopulatePerforceMetadata(IReadOnlyList<WorkspacesTreeItemViewModel> items)
+    private async Task PopulatePerforceMetadataAsync(IReadOnlyList<WorkspacesTreeItemViewModel> items)
     {
         if (items.Count == 0)
         {
@@ -271,7 +322,7 @@ public partial class WorkspacesTreeItemViewModel : TreeItemBase
                 whereQueryPaths.Add(queryPath);
             }
 
-            IReadOnlyList<WhereRecord> whereRecords = _perforceService.WhereAsync(whereQueryPaths).GetAwaiter().GetResult();
+            IReadOnlyList<WhereRecord> whereRecords = await _perforceService.WhereAsync(whereQueryPaths).ConfigureAwait(false);
             List<string> depotFiles = [];
             Dictionary<string, WorkspacesTreeItemViewModel> fileItemsByDepotPath = new(StringComparer.OrdinalIgnoreCase);
 
@@ -297,29 +348,32 @@ public partial class WorkspacesTreeItemViewModel : TreeItemBase
                 fileItemsByDepotPath[item.DepotPath] = item;
             }
 
-            if (depotFiles.Count == 0)
-            {
-                return;
-            }
+            IReadOnlyList<FStatRecord> fstatRecords = depotFiles.Count > 0
+                ? await _perforceService.FstatAsync(depotFiles).ConfigureAwait(false)
+                : [];
+            IReadOnlyList<FStatRecord> unresolvedRecords = depotFiles.Count > 0
+                ? await _perforceService.GetUnresolvedFilesAsync(depotFiles).ConfigureAwait(false)
+                : [];
 
-            IReadOnlyList<FStatRecord> fstatRecords = _perforceService.FstatAsync(depotFiles).GetAwaiter().GetResult();
-            IReadOnlyList<FStatRecord> unresolvedRecords = _perforceService.GetUnresolvedFilesAsync(depotFiles).GetAwaiter().GetResult();
             HashSet<string> unresolvedDepotFiles = unresolvedRecords
                 .Where(record => !string.IsNullOrWhiteSpace(record.DepotFile))
                 .Select(record => record.DepotFile)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            foreach (FStatRecord fstatRecord in fstatRecords)
+            await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                if (!fileItemsByDepotPath.TryGetValue(fstatRecord.DepotFile, out WorkspacesTreeItemViewModel? item))
+                foreach (FStatRecord fstatRecord in fstatRecords)
                 {
-                    continue;
-                }
+                    if (!fileItemsByDepotPath.TryGetValue(fstatRecord.DepotFile, out WorkspacesTreeItemViewModel? item))
+                    {
+                        continue;
+                    }
 
-                item.IsCheckedOut = !string.IsNullOrWhiteSpace(fstatRecord.Action);
-                item.IsOutOfDate = fstatRecord.HaveRev > 0 && fstatRecord.HaveRev < fstatRecord.HeadRev;
-                item.IsNeedsResolve = unresolvedDepotFiles.Contains(fstatRecord.DepotFile) || !string.IsNullOrWhiteSpace(fstatRecord.Unresolved);
-            }
+                    item.IsCheckedOut = !string.IsNullOrWhiteSpace(fstatRecord.Action);
+                    item.IsOutOfDate = fstatRecord.HaveRev > 0 && fstatRecord.HaveRev < fstatRecord.HeadRev;
+                    item.IsNeedsResolve = unresolvedDepotFiles.Contains(fstatRecord.DepotFile) || !string.IsNullOrWhiteSpace(fstatRecord.Unresolved);
+                }
+            });
         }
         catch
         {

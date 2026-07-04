@@ -1,4 +1,5 @@
 using System;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Reactive.Threading.Tasks;
 using System.Threading;
@@ -212,6 +213,72 @@ public sealed class NavToolViewModelTests : IDisposable
         await refreshTask;
     }
 
+    [AvaloniaFact]
+    public async Task DepotChildren_ReturnsImmediatelyAndLoadsPerforceChildrenAsync()
+    {
+        var perforceService = new StubPerforceService();
+        var root = new NavTreeItemViewModel(new FStatRecord
+        {
+            Dir = "//depot/main"
+        }, perforceService);
+
+        int startedCount = 0;
+        var releaseGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        root.RefreshChildrenFstatOverride = async path =>
+        {
+            Assert.Equal("//depot/main/*", path);
+            Interlocked.Increment(ref startedCount);
+            await releaseGate.Task;
+            return
+            [
+                new FStatRecord { DepotFile = "//depot/main/file.txt" }
+            ];
+        };
+
+        ObservableCollection<NavTreeItemViewModel> children = root.Children;
+
+        NavTreeItemViewModel placeholder = Assert.Single(children);
+        Assert.True(placeholder.IsLoadingPlaceholder);
+        Assert.Equal("Loading...", placeholder.Name);
+        Assert.False(root.HasLoadedChildren);
+        await WaitForAsync(() => Volatile.Read(ref startedCount) == 1);
+
+        releaseGate.SetResult();
+        await root.EnsureChildrenLoadedAsync();
+
+        NavTreeItemViewModel child = Assert.Single(children);
+        Assert.Equal("//depot/main/file.txt", child.Path);
+        Assert.True(root.HasLoadedChildren);
+    }
+
+    [AvaloniaFact]
+    public async Task WorkspaceChildren_LoadLocalFilesBeforePerforceMetadataCompletes()
+    {
+        string folderPath = Path.Combine(_tempRoot, "folder");
+        string filePath = Path.Combine(_tempRoot, "file.txt");
+        Directory.CreateDirectory(folderPath);
+        await File.WriteAllTextAsync(filePath, "workspace");
+
+        var perforceService = new BlockingMetadataPerforceService();
+        var root = new WorkspacesTreeItemViewModel(_tempRoot, perforceService);
+
+        ObservableCollection<WorkspacesTreeItemViewModel> children = root.Children;
+
+        WorkspacesTreeItemViewModel placeholder = Assert.Single(children);
+        Assert.True(placeholder.IsLoadingPlaceholder);
+        Assert.Equal("Loading...", placeholder.Name);
+
+        await WaitForAsync(() => children.Count == 2 && Volatile.Read(ref perforceService.WhereStartedCount) == 1);
+        Assert.True(root.HasLoadedChildren);
+        Assert.False(root.EnsureChildrenLoadedAsync().IsCompleted);
+
+        perforceService.ReleaseMetadata();
+        await root.EnsureChildrenLoadedAsync();
+
+        Assert.Contains(children, child => child.LocalPath == folderPath);
+        Assert.Contains(children, child => child.LocalPath == filePath);
+    }
+
     private static NavToolViewModel CreateViewModel(AppState appState)
     {
         return new NavToolViewModel(
@@ -269,5 +336,30 @@ public sealed class NavToolViewModelTests : IDisposable
         public Task NotifyWarning(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(string message, string? title = null) => Task.CompletedTask;
         public Task NotifyError(Exception ex, string? message = null, string? title = null) => Task.CompletedTask;
+    }
+
+    private sealed class BlockingMetadataPerforceService : PerforceService
+    {
+        private readonly TaskCompletionSource _releaseMetadata = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public BlockingMetadataPerforceService()
+            : base(Serilog.Log.Logger)
+        {
+        }
+
+        public int WhereStartedCount;
+
+        public void ReleaseMetadata() => _releaseMetadata.TrySetResult();
+
+        public override async Task<IReadOnlyList<System.Text.Json.JsonElement>> RunRecordsAsync(string command, params string[] args)
+        {
+            if (string.Equals(command, "where", StringComparison.OrdinalIgnoreCase))
+            {
+                Interlocked.Increment(ref WhereStartedCount);
+                await _releaseMetadata.Task;
+            }
+
+            return [];
+        }
     }
 }

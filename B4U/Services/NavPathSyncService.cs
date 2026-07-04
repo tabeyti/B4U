@@ -56,15 +56,43 @@ public sealed class NavPathSyncService : INavPathSyncService
 
         try
         {
-            var whereResult = await _perforceService.WhereAsync(depotPath);
-            if (whereResult != null && !whereResult.Unmap && !string.IsNullOrWhiteSpace(whereResult.Path))
+            string? localPath = await TryMapDepotPathToLocalPathAsync(depotPath);
+            if (string.IsNullOrWhiteSpace(localPath))
             {
-                await navigateToWorkspaceAsync(whereResult.Path);
+                localPath = await TryMapDepotPathToLocalPathAsync($"{trimmed}/...");
+            }
+
+            if (!string.IsNullOrWhiteSpace(localPath))
+            {
+                await navigateToWorkspaceAsync(localPath);
             }
         }
         catch (Exception ex)
         {
             _logger.Warning(ex, "Failed to sync depot selection to workspace: {DepotPath}", depotPath);
         }
+    }
+
+    private async Task<string?> TryMapDepotPathToLocalPathAsync(string depotPath)
+    {
+        var whereResult = await _perforceService.WhereAsync(depotPath);
+        if (whereResult == null || whereResult.Unmap || string.IsNullOrWhiteSpace(whereResult.Path))
+        {
+            return null;
+        }
+
+        return TrimRecursiveWildcard(whereResult.Path);
+    }
+
+    private static string TrimRecursiveWildcard(string path)
+    {
+        string normalized = path.TrimEnd();
+        if (normalized.EndsWith("/...", StringComparison.Ordinal) ||
+            normalized.EndsWith("\\...", StringComparison.Ordinal))
+        {
+            return normalized[..^4];
+        }
+
+        return normalized;
     }
 }

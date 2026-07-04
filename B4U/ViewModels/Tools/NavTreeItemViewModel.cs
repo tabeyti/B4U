@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using ReactiveUI.SourceGenerators;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using B4U.Perforce;
 using DynamicData;
 
@@ -16,20 +17,29 @@ public partial class NavTreeItemViewModel : TreeItemBase
     private const int MaxConcurrentExpandedChildRefreshes = 4;
 
     private ObservableCollection<NavTreeItemViewModel>? _children;
-    public ObservableCollection<NavTreeItemViewModel> Children => _children ??= LoadChildrenAsync();
+    private Task? _childrenLoadTask;
+    public ObservableCollection<NavTreeItemViewModel> Children
+    {
+        get
+        {
+            EnsureChildrenLoading();
+            return _children!;
+        }
+    }
 
     [Reactive] private bool _isDirectory = false;
     [Reactive] private DateTime _modTime;
     [Reactive] private bool _isCheckedOut = false;
     [Reactive] private bool _isOutOfDate = false;
     [Reactive] private bool _isStreamDepot = false;
+    [Reactive] private bool _isLoadingPlaceholder = false;
 
     public FStatRecord? FstatRecord { get; private set; }
     public DepotRecord? DepotRecord { get; private set; }
     private readonly PerforceService _perforceService;
     internal Func<string, Task<IReadOnlyList<FStatRecord>>>? RefreshChildrenFstatOverride { get; set; }
 
-    public string Type => FstatRecord?.HeadType ?? DepotRecord?.Type ?? "unknown";
+    public string Type => IsLoadingPlaceholder ? string.Empty : FstatRecord?.HeadType ?? DepotRecord?.Type ?? "unknown";
     public long Size => FstatRecord?.FileSize ?? 0;
 
     public NavTreeItemViewModel(FStatRecord record, PerforceService perforceService)
@@ -44,33 +54,74 @@ public partial class NavTreeItemViewModel : TreeItemBase
         UpdateFrom(record ?? throw new ArgumentNullException(nameof(record)));
     }
 
-    public ObservableCollection<NavTreeItemViewModel> LoadChildrenAsync()
+    private NavTreeItemViewModel(string name, string path, PerforceService perforceService)
+    {
+        _perforceService = perforceService ?? throw new ArgumentNullException(nameof(perforceService));
+        IsLoadingPlaceholder = true;
+        Name = name;
+        Path = path;
+        HasChildren = false;
+        HasLoadedChildren = true;
+        IsDirectory = false;
+        ModTime = DateTime.MinValue;
+    }
+
+    public Task EnsureChildrenLoadedAsync()
+    {
+        EnsureChildrenLoading();
+        return _childrenLoadTask ?? Task.CompletedTask;
+    }
+
+    private void EnsureChildrenLoading()
+    {
+        if (_children != null)
+        {
+            return;
+        }
+
+        _children = [];
+        if (!IsDirectory)
+        {
+            HasLoadedChildren = true;
+            return;
+        }
+
+        _children.Add(CreateLoadingPlaceholder());
+        _childrenLoadTask = LoadChildrenAsync();
+    }
+
+    private NavTreeItemViewModel CreateLoadingPlaceholder() => new("Loading...", $"{Path}/.b4u-loading", _perforceService);
+
+    private async Task LoadChildrenAsync()
     {
         if (!IsDirectory)
-            return [];
-
-        var items = new ObservableCollection<NavTreeItemViewModel>();
-
-        var dirs = _perforceService
-            .FstatAsync( $"{Path}/*" )
-            .ConfigureAwait(false) // don't capture ui context
-            .GetAwaiter()
-            .GetResult();
-
-        items.AddRange(dirs.Select(r =>
         {
-            var child = new NavTreeItemViewModel(r, _perforceService)
+            HasLoadedChildren = true;
+            return;
+        }
+
+        IReadOnlyList<FStatRecord> records = RefreshChildrenFstatOverride != null
+            ? await RefreshChildrenFstatOverride($"{Path}/*").ConfigureAwait(false)
+            : await _perforceService.FstatAsync($"{Path}/*").ConfigureAwait(false);
+
+        NavTreeItemViewModel[] items = records
+            .Select(r => new NavTreeItemViewModel(r, _perforceService)
             {
                 IsStreamDepot = IsStreamDepot
-            };
-            return child;
-        }));
-        HasLoadedChildren = true;
-        return items;
+            })
+            .ToArray();
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            _children!.Clear();
+            _children.AddRange(items);
+            HasLoadedChildren = true;
+        });
     }
 
     public void UpdateFrom(FStatRecord record)
     {
+        IsLoadingPlaceholder = false;
         FstatRecord = record;
         DepotRecord = null;
         HasChildren = record.IsDirectory;
@@ -85,6 +136,7 @@ public partial class NavTreeItemViewModel : TreeItemBase
 
     public void UpdateFrom(DepotRecord record)
     {
+        IsLoadingPlaceholder = false;
         DepotRecord = record;
         FstatRecord = null;
         HasChildren = true;
@@ -123,6 +175,7 @@ public partial class NavTreeItemViewModel : TreeItemBase
     internal void SetLoadedChildrenForTesting(IReadOnlyList<NavTreeItemViewModel> children)
     {
         _children = new ObservableCollection<NavTreeItemViewModel>(children);
+        _childrenLoadTask = Task.CompletedTask;
         HasLoadedChildren = true;
     }
 

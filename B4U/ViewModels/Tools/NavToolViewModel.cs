@@ -686,6 +686,7 @@ public partial class NavToolViewModel : ToolViewModelBase
             }
 
             // Expand the root item first
+            await rootItem.EnsureChildrenLoadedAsync();
             var children = rootItem.Children;
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
@@ -748,6 +749,7 @@ public partial class NavToolViewModel : ToolViewModelBase
         // Otherwise, expand and continue
         if (matchingItem.IsDirectory && matchingItem.HasChildren)
         {
+            await matchingItem.EnsureChildrenLoadedAsync();
             var children = matchingItem.Children;
 
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -927,7 +929,7 @@ public partial class NavToolViewModel : ToolViewModelBase
         // If this is not the final segment, expand the item and continue recursively
         if (matchingItem.IsDirectory && matchingItem.HasChildren)
         {
-            // First ensure children are loaded (they load synchronously in LoadChildrenAsync)
+            await matchingItem.EnsureChildrenLoadedAsync();
             var children = matchingItem.Children;
 
             // Use Dispatcher with Background priority to ensure the UI has time to process
