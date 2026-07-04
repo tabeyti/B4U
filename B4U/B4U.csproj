@@ -83,10 +83,10 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <UpToDateCheckInput Include="..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\B4U.Diagnostics.exe" />
     <UpToDateCheckInput Include="..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\B4U.Diagnostics.dll" />
-    <UpToDateCheckInput Include="..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\B4U.Diagnostics.Core.dll" />
-    <UpToDateCheckOutput Include="$(TargetDir)B4U.Diagnostics.dll" />
-    <UpToDateCheckOutput Include="$(TargetDir)B4U.Diagnostics.Core.dll" />
+    <UpToDateCheckOutput Include="$(TargetDir)Diagnostics\B4U.Diagnostics.exe" />
+    <UpToDateCheckOutput Include="$(TargetDir)Diagnostics\B4U.Diagnostics.dll" />
   </ItemGroup>
 
   <Target Name="BuildWindowsPlatformNotifications"
@@ -108,7 +108,7 @@
       <DebugDiagnosticsToolOutput Include="..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\**\*.*" />
     </ItemGroup>
     <Copy SourceFiles="@(DebugDiagnosticsToolOutput)"
-          DestinationFiles="@(DebugDiagnosticsToolOutput->'$(TargetDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+          DestinationFiles="@(DebugDiagnosticsToolOutput->'$(TargetDir)Diagnostics\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 
   <ItemGroup>

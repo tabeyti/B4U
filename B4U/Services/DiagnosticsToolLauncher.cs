@@ -73,6 +73,12 @@ public sealed class DiagnosticsToolLauncher : IDiagnosticsToolLauncher
     private static string? FindDiagnosticsExecutable()
     {
         string appDirectory = AppContext.BaseDirectory;
+        string isolatedCompanionPath = Path.Combine(appDirectory, "Diagnostics", DiagnosticsExecutableName);
+        if (File.Exists(isolatedCompanionPath))
+        {
+            return isolatedCompanionPath;
+        }
+
         string localPath = Path.Combine(appDirectory, DiagnosticsExecutableName);
         if (File.Exists(localPath))
         {
