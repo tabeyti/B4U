@@ -38,6 +38,7 @@ public partial class NavTreeItemViewModel : TreeItemBase
     public DepotRecord? DepotRecord { get; private set; }
     private readonly PerforceService _perforceService;
     internal Func<string, Task<IReadOnlyList<FStatRecord>>>? RefreshChildrenFstatOverride { get; set; }
+    internal Func<NavTreeItemViewModel, NavTreeItemViewModel, bool>? ChildFilter { get; set; }
 
     public string Type => IsLoadingPlaceholder ? string.Empty : FstatRecord?.HeadType ?? DepotRecord?.Type ?? "unknown";
     public long Size => FstatRecord?.FileSize ?? 0;
@@ -107,8 +108,11 @@ public partial class NavTreeItemViewModel : TreeItemBase
         NavTreeItemViewModel[] items = records
             .Select(r => new NavTreeItemViewModel(r, _perforceService)
             {
-                IsStreamDepot = IsStreamDepot
+                IsStreamDepot = IsStreamDepot,
+                ChildFilter = ChildFilter,
+                RefreshChildrenFstatOverride = RefreshChildrenFstatOverride
             })
+            .Where(child => ChildFilter?.Invoke(this, child) != false)
             .ToArray();
 
         await Dispatcher.UIThread.InvokeAsync(() =>
@@ -186,9 +190,21 @@ public partial class NavTreeItemViewModel : TreeItemBase
             .ToDictionary(child => child.Path, StringComparer.OrdinalIgnoreCase);
         HashSet<string> incomingPaths = new(StringComparer.OrdinalIgnoreCase);
 
+        int targetIndex = 0;
         for (int index = 0; index < records.Count; index++)
         {
             FStatRecord incoming = records[index];
+            var incomingItem = new NavTreeItemViewModel(incoming, _perforceService)
+            {
+                IsStreamDepot = IsStreamDepot,
+                ChildFilter = ChildFilter,
+                RefreshChildrenFstatOverride = RefreshChildrenFstatOverride
+            };
+            if (ChildFilter?.Invoke(this, incomingItem) == false)
+            {
+                continue;
+            }
+
             string path = incoming.IsDirectory ? incoming.Dir : incoming.DepotFile;
             if (string.IsNullOrWhiteSpace(path))
             {
@@ -200,19 +216,17 @@ public partial class NavTreeItemViewModel : TreeItemBase
             {
                 existing.UpdateFrom(incoming);
                 int currentIndex = Children.IndexOf(existing);
-                if (currentIndex >= 0 && currentIndex != index)
+                if (currentIndex >= 0 && currentIndex != targetIndex)
                 {
-                    Children.Move(currentIndex, index);
+                    Children.Move(currentIndex, targetIndex);
                 }
             }
             else
             {
-                var child = new NavTreeItemViewModel(incoming, _perforceService)
-                {
-                    IsStreamDepot = IsStreamDepot
-                };
-                Children.Insert(index, child);
+                Children.Insert(targetIndex, incomingItem);
             }
+
+            targetIndex++;
         }
 
         for (int index = Children.Count - 1; index >= 0; index--)

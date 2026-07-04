@@ -116,6 +116,56 @@ public sealed class NavToolViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task RestrictToWorkspaceView_FiltersDepotRootsWithoutSwitchingToWorkspaceMode()
+    {
+        var viewModel = CreateViewModel(new AppState());
+        viewModel.LoadDepotsOverride = () => Task.FromResult<IReadOnlyList<DepotRecord>>(
+        [
+            new DepotRecord { Name = "mapped", Type = "local" },
+            new DepotRecord { Name = "unmapped", Type = "local" }
+        ]);
+        viewModel.LoadWorkspaceMappingsOverride = paths => Task.FromResult<IReadOnlyList<WhereRecord>>(
+        [
+            new WhereRecord
+            {
+                DepotFile = "//mapped/...",
+                ClientFile = "//workspace/mapped/...",
+                Path = Path.Combine("C:", "workspace", "mapped")
+            }
+        ]);
+
+        viewModel.RestrictToWorkspaceView = true;
+        await viewModel.RefreshCommand.Execute().ToTask();
+
+        Assert.Equal(NavViewMode.Depot, viewModel.SelectedNavMode);
+        NavTreeItemViewModel root = Assert.Single(viewModel.DepotRootItems);
+        Assert.Equal("//mapped", root.Path);
+    }
+
+    [AvaloniaFact]
+    public async Task DepotChildren_ExcludeDeletedFilesOnInitialLoadWhenShowDeletedIsFalse()
+    {
+        var root = new NavTreeItemViewModel(new FStatRecord
+        {
+            Dir = "//depot/main"
+        }, new StubPerforceService())
+        {
+            ChildFilter = (_, child) => !string.Equals(child.FstatRecord?.HeadAction, "delete", StringComparison.OrdinalIgnoreCase),
+            RefreshChildrenFstatOverride = _ => Task.FromResult<IReadOnlyList<FStatRecord>>(
+            [
+                new FStatRecord { DepotFile = "//depot/main/live.txt", HeadAction = "edit" },
+                new FStatRecord { DepotFile = "//depot/main/deleted.txt", HeadAction = "delete" }
+            ])
+        };
+
+        _ = root.Children;
+        await root.EnsureChildrenLoadedAsync();
+
+        NavTreeItemViewModel child = Assert.Single(root.Children);
+        Assert.Equal("//depot/main/live.txt", child.Path);
+    }
+
+    [AvaloniaFact]
     public async Task RefreshFileStatusesAsync_StartsMultipleFstatRequestsInParallel()
     {
         var appState = new AppState();

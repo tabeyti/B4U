@@ -146,6 +146,7 @@ public partial class NavToolViewModel : ToolViewModelBase
     internal Func<string, Task>? RestoreDepotSelectionOverride { get; set; }
     internal Func<string, Task>? RestoreWorkspaceSelectionOverride { get; set; }
     internal Func<string, Task<IReadOnlyList<FStatRecord>>>? RefreshFileStatusFstatOverride { get; set; }
+    internal Func<IReadOnlyList<string>, Task<IReadOnlyList<WhereRecord>>>? LoadWorkspaceMappingsOverride { get; set; }
     internal Func<string, bool, Task>? NavigateToPathOverride { get; set; }
 
     public NavToolViewModel(
@@ -217,14 +218,12 @@ public partial class NavToolViewModel : ToolViewModelBase
 
         CreateDepotTreeHierarchy();
         CreateWorkspaceTreeHierarchy();
-        RestrictToWorkspaceView = SelectedNavMode == NavViewMode.Workspace;
         SelectedDepotTypeFilterOption = ResolveDepotTypeFilterOption(NavDepotTypeFilter.None);
         SelectedStreamTypeFilterOption = ResolveStreamTypeFilterOption(NavStreamTypeFilter.None);
 
         this.WhenAnyValue(vm => vm.SelectedNavMode)
             .Subscribe(mode =>
             {
-                RestrictToWorkspaceView = mode == NavViewMode.Workspace;
                 SelectionListOption resolved = ResolveNavModeOption(mode);
                 if (!ReferenceEquals(SelectedNavModeOption, resolved))
                 {
@@ -242,18 +241,7 @@ public partial class NavToolViewModel : ToolViewModelBase
                 }
             });
 
-        this.WhenAnyValue(vm => vm.RestrictToWorkspaceView)
-            .Skip(1)
-            .Subscribe(restrict =>
-            {
-                NavViewMode wanted = restrict ? NavViewMode.Workspace : NavViewMode.Depot;
-                if (SelectedNavMode != wanted)
-                {
-                    SelectedNavMode = wanted;
-                }
-            });
-
-        this.WhenAnyValue(vm => vm.SelectedDepotTypeFilterOption, vm => vm.SelectedStreamTypeFilterOption, vm => vm.ShowDeletedDepotFiles)
+        this.WhenAnyValue(vm => vm.SelectedDepotTypeFilterOption, vm => vm.SelectedStreamTypeFilterOption, vm => vm.ShowDeletedDepotFiles, vm => vm.RestrictToWorkspaceView)
             .Skip(1)
             .Throttle(TimeSpan.FromMilliseconds(150), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ignored =>
@@ -270,6 +258,7 @@ public partial class NavToolViewModel : ToolViewModelBase
         RegisterToolPreference(nameof(SelectedNavMode), nameof(SelectedNavMode), () => SelectedNavMode, value => SelectedNavMode = value);
         RegisterToolPreference(nameof(IsFiltersExpanded), nameof(IsFiltersExpanded), () => IsFiltersExpanded, value => IsFiltersExpanded = value);
         RegisterToolPreference(nameof(ShowDeletedDepotFiles), nameof(ShowDeletedDepotFiles), () => ShowDeletedDepotFiles, value => ShowDeletedDepotFiles = value);
+        RegisterToolPreference(nameof(RestrictToWorkspaceView), nameof(RestrictToWorkspaceView), () => RestrictToWorkspaceView, value => RestrictToWorkspaceView = value);
         RegisterToolPreference("DepotTypeFilter", nameof(SelectedDepotTypeFilterOption), GetSelectedDepotTypeFilter, value => SelectedDepotTypeFilterOption = ResolveDepotTypeFilterOption(value));
         RegisterToolPreference("StreamTypeFilter", nameof(SelectedStreamTypeFilterOption), GetSelectedStreamTypeFilter, value => SelectedStreamTypeFilterOption = ResolveStreamTypeFilterOption(value));
     }
@@ -349,8 +338,9 @@ public partial class NavToolViewModel : ToolViewModelBase
     private async Task RefreshDepotTreeInPlaceAsync()
     {
         IReadOnlyList<DepotRecord> depots = await (LoadDepotsOverride?.Invoke() ?? _perforceService.DepotsAsync());
-        IReadOnlyList<DepotRecord> filteredDepots = ApplyDepotTypeFilter(depots);
+        IReadOnlyList<DepotRecord> filteredDepots = await ApplyDepotRootFiltersAsync(depots);
         _navTreeService.ReconcileDepotRootItems(DepotRootItems, filteredDepots);
+        ConfigureDepotRootFilters();
 
         List<NavTreeItemViewModel> expandedRoots = DepotRootItems
             .Where(item => item.HasLoadedChildren && item.IsExpanded)
@@ -393,7 +383,9 @@ public partial class NavToolViewModel : ToolViewModelBase
             if (depots is not null)
             {
                 IReadOnlyList<DepotRecord> filteredDepots = ApplyDepotTypeFilter(depots);
+                filteredDepots = await ApplyWorkspaceDepotFilterAsync(filteredDepots);
                 _navTreeService.ReconcileDepotRootItems(DepotRootItems, filteredDepots);
+                ConfigureDepotRootFilters();
                 // Initial sorting by path/name column
                 DepotItemsSource.SortBy(DepotItemsSource.Columns[0], System.ComponentModel.ListSortDirection.Ascending);
                 await ApplyDepotTreeFiltersAsync();
@@ -1191,6 +1183,75 @@ public partial class NavToolViewModel : ToolViewModelBase
         return depots
             .Where(depot => string.Equals((depot.Type ?? string.Empty).Trim(), wanted, StringComparison.OrdinalIgnoreCase))
             .ToList();
+    }
+
+    private async Task<IReadOnlyList<DepotRecord>> ApplyDepotRootFiltersAsync(IReadOnlyList<DepotRecord> depots)
+    {
+        IReadOnlyList<DepotRecord> filteredDepots = ApplyDepotTypeFilter(depots);
+        return await ApplyWorkspaceDepotFilterAsync(filteredDepots);
+    }
+
+    private async Task<IReadOnlyList<DepotRecord>> ApplyWorkspaceDepotFilterAsync(IReadOnlyList<DepotRecord> depots)
+    {
+        if (!RestrictToWorkspaceView || depots.Count == 0)
+        {
+            return depots;
+        }
+
+        string[] depotRootSpecs = depots
+            .Select(depot => $"//{depot.Name}/...")
+            .ToArray();
+        IReadOnlyList<WhereRecord> whereRecords = LoadWorkspaceMappingsOverride != null
+            ? await LoadWorkspaceMappingsOverride(depotRootSpecs)
+            : await _perforceService.WhereAsync(depotRootSpecs);
+
+        HashSet<string> mappedDepotRoots = whereRecords
+            .Where(record => !record.Unmap && !string.IsNullOrWhiteSpace(record.DepotFile))
+            .Select(record => TryGetDepotRootName(record.DepotFile, out string rootName) ? rootName : string.Empty)
+            .Where(rootName => !string.IsNullOrWhiteSpace(rootName))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return depots
+            .Where(depot => mappedDepotRoots.Contains(depot.Name))
+            .ToList();
+    }
+
+    private void ConfigureDepotRootFilters()
+    {
+        for (int i = 0; i < DepotRootItems.Count; i++)
+        {
+            ConfigureDepotItemFilters(DepotRootItems[i]);
+        }
+    }
+
+    private void ConfigureDepotItemFilters(NavTreeItemViewModel item)
+    {
+        item.ChildFilter = (parent, child) => ShouldIncludeChild(parent, child, streamTypeByPath: null);
+        item.RefreshChildrenFstatOverride = RefreshFileStatusFstatOverride;
+        if (!item.HasLoadedChildren)
+        {
+            return;
+        }
+
+        for (int i = 0; i < item.Children.Count; i++)
+        {
+            ConfigureDepotItemFilters(item.Children[i]);
+        }
+    }
+
+    private static bool TryGetDepotRootName(string depotPath, out string rootName)
+    {
+        rootName = string.Empty;
+        if (string.IsNullOrWhiteSpace(depotPath) || !depotPath.StartsWith("//", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        int slashIndex = depotPath.IndexOf('/', 2);
+        rootName = slashIndex < 0
+            ? depotPath[2..]
+            : depotPath[2..slashIndex];
+        return !string.IsNullOrWhiteSpace(rootName);
     }
 
     private async Task ApplyDepotTreeFiltersAsync()
