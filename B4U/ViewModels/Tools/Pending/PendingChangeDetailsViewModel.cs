@@ -61,6 +61,12 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
     private const double CollapsedFileSectionHeaderMinHeight = 32;
 
     /// <summary>
+    /// Parent Pending tool that owns this details panel.
+    /// Used to reuse the existing changelist context menu actions.
+    /// </summary>
+    internal PendingViewModel? ParentViewModel { get; private set; }
+
+    /// <summary>
     /// Grid for opened files in the selected changelist.
     /// </summary>
     public OpenedFilesGridViewModel OpenedFilesGrid { get; }
@@ -133,6 +139,15 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
     public void SetSelectedChange(PendingChangeViewModel? change)
     {
         SelectedChange = change;
+    }
+
+    /// <summary>
+    /// Attaches the owning Pending tool view model.
+    /// </summary>
+    /// <param name="parentViewModel">The parent Pending tool view model.</param>
+    internal void SetParentViewModel(PendingViewModel parentViewModel)
+    {
+        ParentViewModel = parentViewModel;
     }
 
     /// <summary>

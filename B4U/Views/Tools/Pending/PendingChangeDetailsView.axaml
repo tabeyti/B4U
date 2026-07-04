@@ -9,6 +9,7 @@
              xmlns:ctl="using:B4U.Controls"
              xmlns:vm="using:B4U.ViewModels.Tools.Pending"
              xmlns:pnv="using:B4U.Views.Tools.Pending"
+             xmlns:behav="using:B4U.Behaviors"
              xmlns:conv="using:B4U.Converters"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:ae="using:AvaloniaEdit"
@@ -21,6 +22,9 @@
     <Grid x:Name="DetailsRoot"
           ColumnDefinitions="*"
           Background="{DynamicResource AppBrush.Surface.Primary}">
+        <Interaction.Behaviors>
+            <behav:PendingChangeDetailsContextMenuBehavior />
+        </Interaction.Behaviors>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />

@@ -175,6 +175,7 @@ public partial class PendingViewModel : ToolViewModelBase
         _pendingChangeRefreshService = pendingChangeRefreshService;
         _refreshCoordinator = refreshCoordinator;
         DetailsPanel = detailsPanel;
+        DetailsPanel.SetParentViewModel(this);
         ChangeGroups = changeGroupsViewModel;
         IconKey = AppIconKeys.StatusPending;
         Id = Title = "Pending";
