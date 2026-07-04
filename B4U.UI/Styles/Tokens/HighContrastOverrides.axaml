@@ -65,6 +65,8 @@
     <StaticResource x:Key="AppBrush.Danger.Subtle" ResourceKey="SemiColorDangerLight" />
     <StaticResource x:Key="AppBrush.Info" ResourceKey="SemiColorInformation" />
     <StaticResource x:Key="AppBrush.Info.Subtle" ResourceKey="SemiColorInformationLight" />
+    <StaticResource x:Key="AppBrush.Diagnostics.Active" ResourceKey="SemiOrange5" />
+    <StaticResource x:Key="AppBrush.Diagnostics.Active.Subtle" ResourceKey="SemiOrange1" />
     <StaticResource x:Key="AppBrush.Status.Shelved" ResourceKey="SemiTeal4" />
     <StaticResource x:Key="AppBrush.Status.OutOfDate" ResourceKey="SemiColorWarning" />
     <StaticResource x:Key="AppBrush.Status.NeedsResolve" ResourceKey="SemiColorDanger" />

@@ -6,6 +6,6 @@
         <ResourceInclude Source="avares://Semi.Avalonia/Tokens/Palette/Dark.axaml" />
         <ResourceInclude Source="avares://Semi.Avalonia/Themes/Dark/_index.axaml" />
         <!-- B4U overrides + AppBrush aliases for Dark theme -->
-        <ResourceInclude Source="avares://B4U/Styles/Tokens/DarkOverrides.axaml" />
+        <ResourceInclude Source="avares://B4U.UI/Styles/Tokens/DarkOverrides.axaml" />
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

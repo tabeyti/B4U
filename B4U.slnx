@@ -27,5 +27,6 @@
   <Project Path="B4U.Perforce/B4U.Perforce.csproj" />
   <Project Path="B4U.Seeding/B4U.Seeding.csproj" />
   <Project Path="B4U.Tests/B4U.Tests.csproj" />
+  <Project Path="B4U.UI/B4U.UI.csproj" />
   <Project Path="B4U/B4U.csproj" />
 </Solution>

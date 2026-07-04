@@ -6,7 +6,7 @@
         <ResourceInclude Source="avares://Semi.Avalonia/Tokens/HighContrast/NightSky.axaml" />
         <ResourceInclude Source="avares://Semi.Avalonia/Themes/HighContrast/_index.axaml" />
         <!-- B4U overrides + AppBrush aliases for NightSky theme -->
-        <ResourceInclude Source="avares://B4U/Styles/Tokens/HighContrastOverrides.axaml" />
+        <ResourceInclude Source="avares://B4U.UI/Styles/Tokens/HighContrastOverrides.axaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!-- Darken NightSky chrome while preserving Semi/AppBrush resource semantics. -->

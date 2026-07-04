@@ -124,6 +124,7 @@ export const docsNavigation: DocsNavSection[] = [
       { title: 'Runtime Connection Switching', slug: 'planning/runtime-connection-switching-plan' },
       { title: 'Search Tool', slug: 'planning/search-tool' },
       { title: 'Semi.Avalonia Page Scheme Migration', slug: 'planning/semi-avalonia-page-scheme-migration' },
+      { title: 'Shared UI Extraction', slug: 'planning/shared-ui-extraction' },
       { title: 'Streams Phase 3 Handoff', slug: 'planning/streams-phase3-handoff-2026-05-27' },
       { title: 'Time-lapse Tool', slug: 'planning/time-lapse-tool' },
       { title: 'UI Resource Abstraction', slug: 'planning/ui-resource-abstraction-plan' },

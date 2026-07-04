@@ -6,6 +6,6 @@
         <ResourceInclude Source="avares://Semi.Avalonia/Tokens/Palette/Light.axaml" />
         <ResourceInclude Source="avares://Semi.Avalonia/Themes/Light/_index.axaml" />
         <!-- B4U overrides + AppBrush aliases for Light theme -->
-        <ResourceInclude Source="avares://B4U/Styles/Tokens/LightOverrides.axaml" />
+        <ResourceInclude Source="avares://B4U.UI/Styles/Tokens/LightOverrides.axaml" />
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>
