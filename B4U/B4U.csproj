@@ -79,6 +79,7 @@
     <ProjectReference Include="..\B4U.NativeNotifications.Abstractions\B4U.NativeNotifications.Abstractions.csproj" />
     <ProjectReference Include="..\B4U.Core\B4U.Core.csproj" />
     <ProjectReference Include="..\B4U.Perforce\B4U.Perforce.csproj" />
+    <ProjectReference Include="..\B4U.UI\B4U.UI.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
