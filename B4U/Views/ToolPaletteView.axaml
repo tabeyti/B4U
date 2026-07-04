@@ -40,6 +40,15 @@
                             <Setter Property="CornerRadius" Value="{DynamicResource AppVar.BorderRadius.Small}" />
                             <Setter Property="Margin" Value="0,2,0,2" />
                         </Style>
+                        <Style Selector="ListBoxItem:selected">
+                            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Primary}" />
+                        </Style>
+                        <Style Selector="ListBoxItem:selected TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Inverse}" />
+                        </Style>
+                        <Style Selector="ListBoxItem:selected i|Icon">
+                            <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Inverse}" />
+                        </Style>
                     </ListBox.Styles>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ToolViewModelBase">
@@ -48,9 +57,11 @@
                                 <i:Icon Grid.Column="0"
                                         Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
                                         FontSize="{DynamicResource AppVar.FontSize.H5}"
+                                        Foreground="{DynamicResource AppBrush.Text.Primary}"
                                         VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding Title}"
+                                           Foreground="{DynamicResource AppBrush.Text.Primary}"
                                            FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                            VerticalAlignment="Center" />
                             </Grid>
