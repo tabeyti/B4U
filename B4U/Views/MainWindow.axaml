@@ -169,7 +169,6 @@
                     </Grid>
                     <!-- Bottom bar -->
                     <Border Grid.Row="5"
-                            Margin="20,0"
                             Background="{DynamicResource AppBrush.Surface.AppPrimary}">
                         <Grid Grid.Row="5"
                               ColumnDefinitions="*,500"
@@ -226,6 +225,7 @@
                                     </StackPanel>
                                 </Button>
                                 <Button Theme="{DynamicResource BorderlessButton}"
+                                        Margin="0 0 20 0"
                                         VerticalAlignment="Center"
                                         VerticalContentAlignment="Center"
                                         IsVisible="{Binding ProgressQueueViewModel.HasActiveProgress}"

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using B4U.Models.Notifications;
@@ -13,6 +14,8 @@ namespace B4U.Platform.Windows;
 /// </summary>
 public sealed class WindowsNativeNotificationService : INativeNotificationService
 {
+    private static readonly string AppLogoOverridePath = Path.Combine("Assets", "48.png");
+
     private readonly ILogger _logger;
     private readonly SemaphoreSlim _initializeLock = new(1, 1);
     private bool _initialized;
@@ -96,6 +99,12 @@ public sealed class WindowsNativeNotificationService : INativeNotificationServic
                 .AddText(request.Message)
                 .AddArgument("category", request.Category.ToString());
 
+            Uri? appLogoOverrideUri = TryCreateAppLogoOverrideUri();
+            if (appLogoOverrideUri != null)
+            {
+                builder.AddAppLogoOverride(appLogoOverrideUri, ToastGenericAppLogoCrop.None, "B4U");
+            }
+
             if (request.Action != null)
             {
                 builder.AddArgument("actionKind", request.Action.Kind.ToString());
@@ -136,6 +145,18 @@ public sealed class WindowsNativeNotificationService : INativeNotificationServic
     private void OnActivated(ToastNotificationActivatedEventArgsCompat args)
     {
         _logger.Debug("Windows native notification activated with arguments: {Arguments}", args.Argument);
+    }
+
+    private Uri? TryCreateAppLogoOverrideUri()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, AppLogoOverridePath);
+        if (!File.Exists(path))
+        {
+            _logger.Debug("Windows native notification app logo override asset was not found at {Path}", path);
+            return null;
+        }
+
+        return new Uri(path);
     }
 
     private static string BuildActionLabel(AppNotificationActionKind actionKind) =>

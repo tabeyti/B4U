@@ -141,6 +141,10 @@
     <None Update="Syntaxes\cpp-diff.tmLanguage.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="Assets\48.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Assets\48.png</TargetPath>
+    </None>
   </ItemGroup>
 
   <ItemGroup>

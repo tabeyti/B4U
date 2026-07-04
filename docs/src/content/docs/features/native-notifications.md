@@ -52,6 +52,8 @@ Current project split:
 
 The Windows backend is loaded dynamically by `NativeNotificationServiceLoader` so the main Avalonia app does not need a Windows-only target framework. The loader resolves the optional platform assembly and its dependencies from the app output directory.
 
+Windows toast notifications include the B4U application icon in the toast body using the `appLogoOverride` image placement. The build copies `B4U/Assets/48.png` to `Assets/48.png` in the app output directory so Visual Studio and CLI builds produce the asset layout expected by the Windows backend.
+
 ## Current Limitations
 
 - Workflow producers are not broadly wired yet; the settings test button is the main manual verification path for this slice.
