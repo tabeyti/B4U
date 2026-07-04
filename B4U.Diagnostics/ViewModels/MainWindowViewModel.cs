@@ -44,6 +44,8 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     private bool _warningsAndErrorsOnly;
     private bool _nativePayloadsOnly;
     private bool _wrapMetricCards = true;
+    private string _selectedLogText = string.Empty;
+    private int _selectedLogDocumentLine;
     private long? _preferredSelectedLogSequence;
     private bool _isListening;
     private int _udpPort = TelemetryProtocol.DefaultPort;
@@ -195,12 +197,30 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
                     _preferredSelectedLogSequence = value.Sequence;
                 }
 
-                OnPropertyChanged(nameof(SelectedLogText));
+                RefreshSelectedLogText();
             }
         }
     }
 
-    public string SelectedLogText => BuildSelectedLogText();
+    public string SelectedLogText
+    {
+        get => _selectedLogText;
+        private set
+        {
+            if (SetProperty(ref _selectedLogText, value))
+            {
+                OnPropertyChanged(nameof(HasSelectedLogText));
+            }
+        }
+    }
+
+    public bool HasSelectedLogText => !string.IsNullOrWhiteSpace(SelectedLogText);
+
+    public int SelectedLogDocumentLine
+    {
+        get => _selectedLogDocumentLine;
+        private set => SetProperty(ref _selectedLogDocumentLine, value);
+    }
 
     public string LogFilterSummary
     {
@@ -432,7 +452,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
 
         RebuildVisibleLogs(preferFollow: true);
         OnPropertyChanged(nameof(LogEventCount));
-        OnPropertyChanged(nameof(SelectedLogText));
+        RefreshSelectedLogText();
         StatusText = $"{_allLogEntries.Count:n0} events loaded from {Path.GetFileName(_tailReader.FilePath)}.";
     }
 
@@ -505,6 +525,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         _allLogEntries.Clear();
         LogEntries.Clear();
         SelectedLogEntry = null;
+        RefreshSelectedLogText();
         OnPropertyChanged(nameof(LogEventCount));
         StatusText = "Log view cleared.";
     }
@@ -791,37 +812,44 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private string BuildSelectedLogText()
+    private string BuildSelectedLogText(out int selectedDocumentLine)
     {
         DiagnosticLogEntry? selected = SelectedLogEntry;
         if (selected is null)
         {
+            selectedDocumentLine = 0;
             return string.Empty;
         }
 
         int selectedIndex = _allLogEntries.FindIndex(entry => entry.Sequence == selected.Sequence);
         if (selectedIndex < 0)
         {
+            selectedDocumentLine = 1;
             return selected.RawText;
         }
 
         int firstContextIndex = FindContextStart(selectedIndex);
         int lastContextIndex = FindContextEnd(selectedIndex);
         List<string> lines = [];
+        selectedDocumentLine = 0;
         for (int i = firstContextIndex; i <= lastContextIndex; i++)
         {
             DiagnosticLogEntry entry = _allLogEntries[i];
             if (i == selectedIndex)
             {
-                lines.Add($"> {entry.RawText}");
+                selectedDocumentLine = lines.Count + 1;
             }
-            else
-            {
-                lines.Add(entry.RawText);
-            }
+
+            lines.Add(entry.RawText);
         }
 
         return string.Join(Environment.NewLine, lines);
+    }
+
+    private void RefreshSelectedLogText()
+    {
+        SelectedLogText = BuildSelectedLogText(out int selectedDocumentLine);
+        SelectedLogDocumentLine = selectedDocumentLine;
     }
 
     private int FindContextStart(int selectedIndex)
