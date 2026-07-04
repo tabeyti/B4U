@@ -91,7 +91,7 @@ public class ToolNavigationService : IToolNavigationService
 
             if (fileRecord != null)
             {
-                _appState.CurrentDepotPath = fileRecord.DepotFile;
+                _appState.CurrentDepotPath = ResolveNavigatorDepotPath(fileRecord, navPath);
                 _appState.ActiveFileRecord = fileRecord;
                 return;
             }
@@ -337,6 +337,21 @@ public class ToolNavigationService : IToolNavigationService
         }
 
         return normalized;
+    }
+
+    internal static string ResolveNavigatorDepotPath(FStatRecord record, string fallbackPath)
+    {
+        if (record.IsDirectory && !string.IsNullOrWhiteSpace(record.Dir))
+        {
+            return record.Dir;
+        }
+
+        if (!record.IsDirectory && !string.IsNullOrWhiteSpace(record.DepotFile))
+        {
+            return record.DepotFile;
+        }
+
+        return fallbackPath;
     }
 
     /// <inheritdoc />
