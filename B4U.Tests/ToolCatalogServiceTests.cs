@@ -1,3 +1,4 @@
+using B4U.Models;
 using B4U.Services;
 using B4U.Services.Tools;
 using B4U.ViewModels;
@@ -140,25 +141,30 @@ public sealed class ToolCatalogServiceTests
         revisionGraph ??= new TestToolViewModel("RevisionGraph");
         timeLapse ??= new TestToolViewModel("TimeLapse");
         return new ToolCatalogService(
-            nav,
-            bookmarks,
-            pending,
-            users,
-            streams,
-            labels,
-            workspaces,
-            search,
-            history,
-            resolve,
-            commandLog,
-            diff,
-            blame,
-            changeDetails,
-            codeReview,
-            mergeCopy,
-            revisionGraph,
-            timeLapse);
+            [
+                CreateDefinition(nav, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(bookmarks, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(pending, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(users, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(streams, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(labels, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(workspaces, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(search, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(history, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(resolve, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(commandLog, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(revisionGraph, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(timeLapse, ToolCatalogService.PrimaryToolDockId),
+                CreateDefinition(diff, ToolCatalogService.SecondaryToolDockId),
+                CreateDefinition(blame, ToolCatalogService.SecondaryToolDockId),
+                CreateDefinition(changeDetails, ToolCatalogService.SecondaryToolDockId),
+                CreateDefinition(codeReview, ToolCatalogService.SecondaryToolDockId),
+                CreateDefinition(mergeCopy, ToolCatalogService.PrimaryToolDockId),
+            ]);
     }
+
+    private static DockableToolDefinition CreateDefinition(ToolViewModelBase tool, string defaultDockId) =>
+        new(tool.Id, () => tool, showInSidebar: true, includeInDefaultLayout: true, defaultDockId);
 
     private sealed class TestToolViewModel : ToolViewModelBase
     {

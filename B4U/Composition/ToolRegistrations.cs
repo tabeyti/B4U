@@ -1,3 +1,4 @@
+using System;
 using B4U.Perforce;
 using B4U.Services;
 using B4U.Services.Base;
@@ -102,24 +103,26 @@ public static class ToolRegistrations
         SplatRegistrations.RegisterLazySingleton<ResolveToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<CodeReviewToolViewModel>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new ToolCatalogService(
-            Locator.Current.GetService<NavToolViewModel>()!,
-            Locator.Current.GetService<BookmarkToolViewModel>()!,
-            Locator.Current.GetService<PendingViewModel>()!,
-            Locator.Current.GetService<UsersToolViewModel>()!,
-            Locator.Current.GetService<StreamsToolViewModel>()!,
-            Locator.Current.GetService<LabelsToolViewModel>()!,
-            Locator.Current.GetService<WorkspacesToolViewModel>()!,
-            Locator.Current.GetService<SearchToolViewModel>()!,
-            Locator.Current.GetService<HistoryToolViewModel>()!,
-            Locator.Current.GetService<ResolveToolViewModel>()!,
-            Locator.Current.GetService<CommandLogViewModel>()!,
-            Locator.Current.GetService<DiffToolViewModel>()!,
-            Locator.Current.GetService<BlameToolViewModel>()!,
-            Locator.Current.GetService<ChangeDetailsToolViewModel>()!,
-            Locator.Current.GetService<CodeReviewToolViewModel>()!,
-            Locator.Current.GetService<MergeCopyToolViewModel>()!,
-            Locator.Current.GetService<RevisionGraphToolViewModel>()!,
-            Locator.Current.GetService<TimeLapseToolViewModel>()!),
+            [
+                CreateToolDefinition("Nav", () => Locator.Current.GetService<NavToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("Bookmarks", () => Locator.Current.GetService<BookmarkToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("Pending", () => Locator.Current.GetService<PendingViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("Users", () => Locator.Current.GetService<UsersToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("Streams", () => Locator.Current.GetService<StreamsToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("Labels", () => Locator.Current.GetService<LabelsToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("Workspaces", () => Locator.Current.GetService<WorkspacesToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("Search", () => Locator.Current.GetService<SearchToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("History", () => Locator.Current.GetService<HistoryToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("Resolve", () => Locator.Current.GetService<ResolveToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("CommandLog", () => Locator.Current.GetService<CommandLogViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("RevisionGraph", () => Locator.Current.GetService<RevisionGraphToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("TimeLapse", () => Locator.Current.GetService<TimeLapseToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+                CreateToolDefinition("Diff", () => Locator.Current.GetService<DiffToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.SecondaryToolDockId),
+                CreateToolDefinition("Blame", () => Locator.Current.GetService<BlameToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.SecondaryToolDockId),
+                CreateToolDefinition("ChangeDetails", () => Locator.Current.GetService<ChangeDetailsToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.SecondaryToolDockId),
+                CreateToolDefinition("CodeReview", () => Locator.Current.GetService<CodeReviewToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.SecondaryToolDockId),
+                CreateToolDefinition("MergeCopy", () => Locator.Current.GetService<MergeCopyToolViewModel>()!, showInSidebar: true, includeInDefaultLayout: true, ToolCatalogService.PrimaryToolDockId),
+            ]),
             typeof(IToolCatalogService));
         Locator.CurrentMutable.RegisterLazySingleton(() => new DockFactory(
             Locator.Current.GetService<Serilog.ILogger>()!,
@@ -136,4 +139,22 @@ public static class ToolRegistrations
         SplatRegistrations.RegisterLazySingleton<ToolSidebarViewModel>();
         SplatRegistrations.RegisterLazySingleton<MainWindowViewModel>();
     }
+
+    private static B4U.Models.DockableToolDefinition CreateToolDefinition(
+        string toolId,
+        Func<ToolViewModelBase> toolFactory,
+        bool showInSidebar,
+        bool includeInDefaultLayout,
+        string defaultDockId) =>
+        new(
+            toolId,
+            () =>
+            {
+                ToolViewModelBase tool = toolFactory();
+                tool.Id = toolId;
+                return tool;
+            },
+            showInSidebar,
+            includeInDefaultLayout,
+            defaultDockId);
 }
