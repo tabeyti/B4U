@@ -42,6 +42,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     private bool _followLog = true;
     private bool _slowOperationsOnly;
     private bool _warningsAndErrorsOnly;
+    private bool _nativePayloadsOnly;
     private bool _wrapMetricCards = true;
     private long? _preferredSelectedLogSequence;
     private bool _isListening;
@@ -64,6 +65,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         ClearLogsCommand = new RelayCommand(ClearLogs);
         ShowWarningsAndErrorsCommand = new RelayCommand(ShowWarningsAndErrors);
         ToggleSlowOperationsCommand = new RelayCommand(ToggleSlowOperations);
+        ToggleNativePayloadsCommand = new RelayCommand(ToggleNativePayloads);
         ClearLogFiltersCommand = new RelayCommand(ClearLogFilters);
         CopySelectedLogCommand = new RelayCommand(RequestCopySelectedLog);
         CopyVisibleLogsCommand = new RelayCommand(RequestCopyVisibleLogs);
@@ -124,6 +126,8 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     public RelayCommand ShowWarningsAndErrorsCommand { get; }
 
     public RelayCommand ToggleSlowOperationsCommand { get; }
+
+    public RelayCommand ToggleNativePayloadsCommand { get; }
 
     public RelayCommand ClearLogFiltersCommand { get; }
 
@@ -218,6 +222,11 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
                 filters.Add("warnings/errors");
             }
 
+            if (NativePayloadsOnly)
+            {
+                filters.Add("native payloads");
+            }
+
             if (!string.IsNullOrWhiteSpace(SearchText))
             {
                 filters.Add($"search \"{SearchText}\"");
@@ -260,6 +269,19 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         set
         {
             if (SetProperty(ref _warningsAndErrorsOnly, value))
+            {
+                OnPropertyChanged(nameof(LogFilterSummary));
+                RebuildVisibleLogs();
+            }
+        }
+    }
+
+    public bool NativePayloadsOnly
+    {
+        get => _nativePayloadsOnly;
+        set
+        {
+            if (SetProperty(ref _nativePayloadsOnly, value))
             {
                 OnPropertyChanged(nameof(LogFilterSummary));
                 RebuildVisibleLogs();
@@ -456,6 +478,11 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
             return false;
         }
 
+        if (NativePayloadsOnly && !ContainsNativePayload(entry))
+        {
+            return false;
+        }
+
         if (!string.Equals(SelectedLevelFilter, "All", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(entry.Level.ToString(), SelectedLevelFilter, StringComparison.OrdinalIgnoreCase))
         {
@@ -496,12 +523,21 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         SlowOperationsOnly = !SlowOperationsOnly;
     }
 
+    private void ToggleNativePayloads()
+    {
+        NativePayloadsOnly = !NativePayloadsOnly;
+        StatusText = NativePayloadsOnly
+            ? $"{LogEntries.Count:n0} native payload events visible."
+            : "Native payload filter cleared.";
+    }
+
     private void ClearLogFilters()
     {
         SearchText = string.Empty;
         SelectedLevelFilter = "All";
         SlowOperationsOnly = false;
         WarningsAndErrorsOnly = false;
+        NativePayloadsOnly = false;
         RebuildVisibleLogs();
     }
 
@@ -830,6 +866,13 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         return match.Success
             && double.TryParse(match.Groups["duration"].Value, out double duration)
             && duration >= SlowOperationThresholdMs;
+    }
+
+    private static bool ContainsNativePayload(DiagnosticLogEntry entry)
+    {
+        return entry.RawText.Contains("payload=", StringComparison.OrdinalIgnoreCase)
+            || entry.RawText.Contains("Native output callback", StringComparison.OrdinalIgnoreCase)
+            || entry.RawText.Contains("Native progress", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string FormatMetricValue(string instrumentName, double value, string unit)

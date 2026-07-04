@@ -1,12 +1,31 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="B4U.Diagnostics.App"
+             xmlns:semi="https://irihi.tech/semi"
              RequestedThemeVariant="Dark">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://B4U.UI/Styles/AppIconResources.axaml" />
+                <ResourceInclude Source="avares://B4U.UI/Styles/AppVariableResources.axaml" />
+                <ResourceInclude Source="avares://B4U.UI/Styles/AppColorResources.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
         <FluentTheme />
-        <Style Selector="Window">
-            <Setter Property="FontFamily" Value="Inter, Segoe UI, Arial" />
-        </Style>
+        <semi:SemiTheme Locale="en-US" />
+        <semi:SemiPopupAnimations />
+        <semi:DataGridSemiTheme />
+        <semi:AvaloniaEditSemiTheme />
+        <StyleInclude Source="avares://B4U.UI/Styles/SemiOverrides.axaml" />
+        <StyleInclude Source="avares://B4U.UI/Styles/Controls/AvaloniaEdit.axaml" />
+        <StyleInclude Source="avares://B4U.UI/Styles/Controls/ListBox.axaml" />
+        <StyleInclude Source="avares://B4U.UI/Styles/Controls/Separator.axaml" />
+        <StyleInclude Source="avares://B4U.UI/Styles/Controls/DataGrid.axaml" />
+        <StyleInclude Source="avares://B4U.UI/Styles/Controls/GridSplitter.axaml" />
+        <StyleInclude Source="avares://B4U.UI/Styles/Controls/Progress.axaml" />
         <Style Selector="Button">
             <Setter Property="MinHeight" Value="26" />
             <Setter Property="Padding" Value="10,3" />
