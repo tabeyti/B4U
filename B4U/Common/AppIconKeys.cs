@@ -123,6 +123,7 @@ public static class AppIconKeys
     public const string ToolDefault = "AppIcon.Tool.Default";
     public const string EntityFileOutline = "AppIcon.Entity.FileOutline";
     public const string EntityFolderOutline = "AppIcon.Entity.FolderOutline";
+    public const string EntityBookmark = "AppIcon.Entity.Bookmark";
     public const string EntityBookmarkOutline = "AppIcon.Entity.BookmarkOutline";
     public const string EntityLayout = "AppIcon.Entity.Layout";
     public const string EntityBlameDocument = "AppIcon.Entity.BlameDocument";

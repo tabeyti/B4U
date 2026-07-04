@@ -53,6 +53,14 @@ private string _name = string.Empty;
 - Add `[Reactive]` properties to `AppState` only when the value is truly shared navigation/session context.
 - If multiple tools depend on an action, prefer a `CommandRelayManager` method or explicit request model.
 
+## ViewModel/service boundaries
+
+- Keep ViewModel constructor dependencies at the highest-level abstraction already used by that feature. If a workflow service exists for the feature, prefer extending that workflow interface over injecting lower-level storage, connection, or infrastructure services into the ViewModel.
+- ViewModels may expose UI state derived from services, such as icon keys, tooltips, and enabled states, but the service or workflow should own domain/storage checks and mutations.
+- Avoid injecting `ConnectionManager`, raw settings, persistence services, or infrastructure services into a ViewModel only to answer whether a command is available or whether an item exists. Add a focused method to the appropriate service interface instead.
+- Do not subscribe short-lived document ViewModels to events from singleton services unless the ViewModel has a clear disposal/unsubscription path. For document-hosted tools, prefer singleton host ViewModels such as `ChangeDetailsToolViewModel` to observe singleton service events and refresh their open documents.
+- If a UI command both mutates data and shows user feedback, keep that behavior behind a workflow service so every caller gets consistent validation, duplicate handling, notifications, and logging.
+
 ## Dependency Injection: Splat
 
 - Use Splat's service locator for DI.

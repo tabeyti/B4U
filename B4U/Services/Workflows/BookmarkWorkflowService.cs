@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using B4U.Models;
 using B4U.Services.Base;
@@ -15,6 +16,8 @@ public class BookmarkWorkflowService : IBookmarkWorkflowService
     private readonly IBookmarkService _bookmarkService;
     private readonly INotificationService _notificationService;
 
+    public event EventHandler<Bookmark>? BookmarkChanged;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="BookmarkWorkflowService"/> class.
     /// </summary>
@@ -26,6 +29,9 @@ public class BookmarkWorkflowService : IBookmarkWorkflowService
         _logger = logger;
         _bookmarkService = bookmarkService;
         _notificationService = notificationService;
+        _bookmarkService.BookmarkAdded += OnBookmarkChanged;
+        _bookmarkService.BookmarkRemoved += OnBookmarkChanged;
+        _bookmarkService.BookmarkUpdated += OnBookmarkChanged;
     }
 
     /// <inheritdoc />
@@ -107,5 +113,50 @@ public class BookmarkWorkflowService : IBookmarkWorkflowService
             _logger.Error(ex, "Failed to add changelist bookmark for {ChangeNumber}", changeNumber);
             await _notificationService.NotifyError(ex, "Failed to add bookmark");
         }
+    }
+
+    /// <inheritdoc />
+    public bool ChangelistBookmarkExists(string changeNumber)
+    {
+        return !string.IsNullOrWhiteSpace(changeNumber)
+            && _bookmarkService.BookmarkExists(changeNumber, BookmarkType.Changelist);
+    }
+
+    /// <inheritdoc />
+    public async Task ToggleChangelistBookmarkAsync(string changeNumber)
+    {
+        if (string.IsNullOrWhiteSpace(changeNumber))
+        {
+            await _notificationService.NotifyWarning("No changelist specified", "Bookmark");
+            return;
+        }
+
+        try
+        {
+            Bookmark? existing = _bookmarkService.GetBookmarksForCurrentConnection()
+                .FirstOrDefault(bookmark =>
+                    bookmark.Type == BookmarkType.Changelist &&
+                    string.Equals(bookmark.Path, changeNumber, StringComparison.OrdinalIgnoreCase));
+            if (existing != null)
+            {
+                if (_bookmarkService.RemoveBookmark(existing.Id))
+                {
+                    await _notificationService.NotifySuccess(string.Empty, $"Removed bookmark: Change {changeNumber}");
+                }
+                return;
+            }
+
+            await AddChangelistBookmarkAsync(changeNumber);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to toggle changelist bookmark for {ChangeNumber}", changeNumber);
+            await _notificationService.NotifyError(ex, "Failed to update bookmark");
+        }
+    }
+
+    private void OnBookmarkChanged(object? sender, Bookmark bookmark)
+    {
+        BookmarkChanged?.Invoke(this, bookmark);
     }
 }

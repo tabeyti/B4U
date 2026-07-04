@@ -1,4 +1,6 @@
+using System;
 using System.Threading.Tasks;
+using B4U.Models;
 
 namespace B4U.Services.Base;
 
@@ -7,6 +9,11 @@ namespace B4U.Services.Base;
 /// </summary>
 public interface IBookmarkWorkflowService
 {
+    /// <summary>
+    /// Raised when a bookmark is added, removed, or updated.
+    /// </summary>
+    event EventHandler<Bookmark>? BookmarkChanged;
+
     /// <summary>
     /// Adds a file bookmark for the specified depot path.
     /// </summary>
@@ -21,4 +28,14 @@ public interface IBookmarkWorkflowService
     /// Adds a changelist bookmark for the specified change number.
     /// </summary>
     Task AddChangelistBookmarkAsync(string changeNumber);
+
+    /// <summary>
+    /// Checks whether the specified changelist is bookmarked for the current connection.
+    /// </summary>
+    bool ChangelistBookmarkExists(string changeNumber);
+
+    /// <summary>
+    /// Adds or removes a changelist bookmark for the specified change number.
+    /// </summary>
+    Task ToggleChangelistBookmarkAsync(string changeNumber);
 }

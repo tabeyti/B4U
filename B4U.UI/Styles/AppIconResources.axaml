@@ -118,6 +118,7 @@
     <x:String x:Key="AppIcon.Status.Dead">mdi-close-octagon-outline</x:String>
     <x:String x:Key="AppIcon.Entity.FileOutline">mdi-file-outline</x:String>
     <x:String x:Key="AppIcon.Entity.FolderOutline">mdi-folder-outline</x:String>
+    <x:String x:Key="AppIcon.Entity.Bookmark">mdi-bookmark</x:String>
     <x:String x:Key="AppIcon.Entity.BookmarkOutline">mdi-bookmark-outline</x:String>
     <x:String x:Key="AppIcon.Entity.Layout">mdi-view-dashboard</x:String>
     <x:String x:Key="AppIcon.Entity.BlameDocument">mdi-account-search-outline</x:String>

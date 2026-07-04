@@ -102,7 +102,7 @@
                                                 <Setter Property="CommandParameter"
                                                         Value="{Binding .}" />
                                                 <Setter Property="Command"
-                                                        Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BookmarkToolViewModel.ShowBookmarkInNavCommand}" />
+                                                        Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BookmarkToolViewModel.OpenBookmarkCommand}" />
                                             </ControlTheme>
                                         </MenuFlyout.ItemContainerTheme>
                                         <MenuFlyout.ItemTemplate>

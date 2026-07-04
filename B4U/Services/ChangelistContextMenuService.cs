@@ -30,6 +30,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
     private readonly ISubmitWorkflowService _submitWorkflowService;
     private readonly IUndoWorkflowService _undoWorkflowService;
     private readonly ILabelWorkflowService _labelWorkflowService;
+    private readonly IBookmarkWorkflowService _bookmarkWorkflowService;
     private readonly ISyncWorkflowService _syncWorkflowService;
     private readonly IDiffCoordinatorService _diffCoordinatorService;
     private readonly PerforceService _perforceService;
@@ -49,6 +50,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         ISubmitWorkflowService submitWorkflowService,
         IUndoWorkflowService undoWorkflowService,
         ILabelWorkflowService labelWorkflowService,
+        IBookmarkWorkflowService bookmarkWorkflowService,
         ISyncWorkflowService syncWorkflowService,
         IDiffCoordinatorService diffCoordinatorService,
         PerforceService perforceService,
@@ -67,6 +69,7 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
         _submitWorkflowService = submitWorkflowService;
         _undoWorkflowService = undoWorkflowService;
         _labelWorkflowService = labelWorkflowService;
+        _bookmarkWorkflowService = bookmarkWorkflowService;
         _syncWorkflowService = syncWorkflowService;
         _diffCoordinatorService = diffCoordinatorService;
         _perforceService = perforceService;
@@ -397,6 +400,16 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
             hasAny,
             () => OpenSubmittedChangesAsync(historyViewModel, selectedItems),
             commandId: "history.changelist.view");
+
+        AddSeparator(flyout);
+
+        AddAction(
+            flyout,
+            "Add Bookmark",
+            AppIconKeys.ActionBookmarkAdd,
+            hasAny,
+            () => AddSubmittedChangeBookmarkAsync(selectedItems),
+            commandId: "history.changelist.bookmark");
 
         AddSeparator(flyout);
 
@@ -852,6 +865,14 @@ public class ChangelistContextMenuService : IChangelistContextMenuService
     {
         string changelists = BuildChangelistNumberClipboardText(selectedItems.Select(r => r.ChangeRecord.Change));
         await _clipboardService.SetTextAsync(changelists);
+    }
+
+    private async Task AddSubmittedChangeBookmarkAsync(IReadOnlyList<HistoryTreeRowViewModel> selectedItems)
+    {
+        foreach (HistoryTreeRowViewModel row in selectedItems)
+        {
+            await _bookmarkWorkflowService.AddChangelistBookmarkAsync(row.ChangeRecord.Change);
+        }
     }
 
     private static Task RefreshHistoryAsync(HistoryToolViewModel? historyViewModel)

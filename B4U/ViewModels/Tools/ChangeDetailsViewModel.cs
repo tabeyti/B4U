@@ -8,11 +8,11 @@ using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
 using DynamicData;
+using B4U.Common;
 using B4U.Configuration;
 using B4U.Models;
 using B4U.Perforce;
 using B4U.Perforce.Records;
-using B4U.Services;
 using B4U.Services.Base;
 using B4U.State;
 using ReactiveUI;
@@ -26,6 +26,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
 {
     private ILogger Logger { get; }
     private INotificationService NotificationService { get; }
+    private IBookmarkWorkflowService BookmarkWorkflowService { get; }
     private PerforceService PerforceService { get; }
     private ISwarmService SwarmService { get; }
     private AppState AppState { get; }
@@ -39,6 +40,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     [Reactive] private string _status = string.Empty;
     [Reactive] private string _description = string.Empty;
     [Reactive] private int _fileCount;
+    [Reactive] private bool _isChangelistBookmarked;
 
     // The underlying record
     [Reactive] private DescribeRecord? _record;
@@ -87,6 +89,20 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     public bool IsDetailsPanelVisible => HasLoadedChange && IsDetailsSectionVisible;
 
     /// <summary>
+    /// Gets the icon resource key used for the changelist bookmark toggle button.
+    /// </summary>
+    public string BookmarkToggleIconKey => IsChangelistBookmarked
+        ? AppIconKeys.EntityBookmark
+        : AppIconKeys.EntityBookmarkOutline;
+
+    /// <summary>
+    /// Gets the tooltip text used for the changelist bookmark toggle button.
+    /// </summary>
+    public string BookmarkToggleTooltip => IsChangelistBookmarked
+        ? "Remove Bookmark"
+        : "Add Bookmark";
+
+    /// <summary>
     /// Gets the header text shown by the shared file-grid control.
     /// </summary>
     public override string HeaderText => "Files";
@@ -114,6 +130,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     public ChangeDetailsViewModel(
         ILogger logger,
         INotificationService notificationService,
+        IBookmarkWorkflowService bookmarkWorkflowService,
         PerforceService perforceService,
         ISwarmService swarmService,
         AppState appState,
@@ -123,6 +140,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     {
         Logger = logger;
         NotificationService = notificationService;
+        BookmarkWorkflowService = bookmarkWorkflowService;
         PerforceService = perforceService;
         SwarmService = swarmService;
         AppState = appState;
@@ -213,6 +231,13 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
 
         this.WhenAnyValue(x => x.IsContentVisible)
             .Subscribe(_ => UpdateSectionLayout());
+
+        this.WhenAnyValue(x => x.IsChangelistBookmarked)
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(BookmarkToggleIconKey));
+                this.RaisePropertyChanged(nameof(BookmarkToggleTooltip));
+            });
     }
 
     [ReactiveCommand]
@@ -255,6 +280,19 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
         }
 
         SwarmService.OpenChangeInBrowser(ChangeNumber);
+    }
+
+    [ReactiveCommand]
+    private async Task ToggleChangelistBookmark()
+    {
+        if (string.IsNullOrWhiteSpace(ChangeNumber))
+        {
+            await NotificationService.NotifyWarning("No changelist is loaded.", "Bookmark");
+            return;
+        }
+
+        await BookmarkWorkflowService.ToggleChangelistBookmarkAsync(ChangeNumber);
+        RefreshBookmarkState();
     }
 
     private void UpdateSectionLayout()
@@ -337,6 +375,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
             SelectedFile = null;
             SelectedFiles.Clear();
             AppState.ActiveDescribeFile = null;
+            RefreshBookmarkState();
             Logger.Debug("Loaded change {ChangeNumber} with {FileCount} files", changeNumber, FileCount);
         }
         catch (Exception ex)
@@ -368,6 +407,7 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
         Status = string.Empty;
         Description = string.Empty;
         FileCount = 0;
+        IsChangelistBookmarked = false;
         IsDetailsSectionVisible = true;
         IsContentVisible = true;
         SelectedFile = null;
@@ -387,4 +427,9 @@ public partial class ChangeDetailsViewModel : FlatFileGridViewModelBase<Describe
     protected override string GetItemAction(DescribeFile item) => item.Action;
 
     protected override string GetItemType(DescribeFile item) => item.FileType;
+
+    public void RefreshBookmarkState()
+    {
+        IsChangelistBookmarked = BookmarkWorkflowService.ChangelistBookmarkExists(ChangeNumber);
+    }
 }

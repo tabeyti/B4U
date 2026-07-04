@@ -99,6 +99,10 @@
                                                  Icon="{DynamicResource AppIcon.Action.Open}"
                                                  Command="{Binding ShowSwarmChangeCommand}"
                                                  VerticalAlignment="Center"/>
+                            <controls:IconButton ToolTip.Tip="{Binding BookmarkToggleTooltip}"
+                                                 Icon="{Binding BookmarkToggleIconKey, Converter={StaticResource IconResourceKeyConverter}}"
+                                                 Command="{Binding ToggleChangelistBookmarkCommand}"
+                                                 VerticalAlignment="Center"/>
                         </StackPanel>
 
                         <TextBlock Grid.Row="1" Grid.Column="0"

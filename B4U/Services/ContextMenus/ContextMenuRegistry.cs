@@ -150,6 +150,7 @@ public sealed class ContextMenuRegistry : IContextMenuRegistry
             [ContextMenuContext.HistoryChangelist] =
             [
                 D("history.changelist.view", ContextMenuContext.HistoryChangelist, "View Submitted Changelist"),
+                D("history.changelist.bookmark", ContextMenuContext.HistoryChangelist, "Add Bookmark"),
                 D("history.changelist.undo", ContextMenuContext.HistoryChangelist, "Undo Changes..."),
                 D("history.changelist.label.tag", ContextMenuContext.HistoryChangelist, "Tag with Label..."),
                 D("history.changelist.copy", ContextMenuContext.HistoryChangelist, "Copy Submitted Changelist Number"),
