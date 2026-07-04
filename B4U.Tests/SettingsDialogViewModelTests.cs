@@ -6,9 +6,11 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
 using B4U.Configuration;
+using B4U.Models;
 using B4U.Models.Notifications;
 using B4U.Models.ContextMenus;
 using B4U.Perforce;
+using B4U.Services;
 using B4U.Services.Base;
 using B4U.Services.ContextMenus;
 using B4U.ViewModels.Dialogs;
@@ -33,15 +35,7 @@ public sealed class SettingsDialogViewModelTests
         {
             var userSettings = new UserSettings(tempFile);
             var perforceService = new PerforceService(new LoggerConfiguration().CreateLogger());
-            var viewModel = new SettingsDialogViewModel(
-                userSettings,
-                new StubAutoRefreshService(),
-                perforceService,
-                new EmptyContextMenuRegistry(),
-                new ContextMenuSettingsService(userSettings),
-                null,
-                new StubNotificationService(),
-                new LoggerConfiguration().CreateLogger());
+            var viewModel = CreateViewModel(userSettings, perforceService);
 
             viewModel.NativeLoggingEnabled = true;
             viewModel.IncludeRawNativePayloads = true;
@@ -77,15 +71,7 @@ public sealed class SettingsDialogViewModelTests
         {
             var userSettings = new UserSettings(tempFile);
             var perforceService = new PerforceService(new LoggerConfiguration().CreateLogger());
-            var viewModel = new SettingsDialogViewModel(
-                userSettings,
-                new StubAutoRefreshService(),
-                perforceService,
-                new EmptyContextMenuRegistry(),
-                new ContextMenuSettingsService(userSettings),
-                null,
-                new StubNotificationService(),
-                new LoggerConfiguration().CreateLogger());
+            var viewModel = CreateViewModel(userSettings, perforceService);
 
             viewModel.NativeNotificationsEnabled = true;
             viewModel.SelectedNativeNotificationDeliveryMode = NativeNotificationDeliveryMode.Always;
@@ -124,6 +110,30 @@ public sealed class SettingsDialogViewModelTests
         var task = (Task<bool>)(OnOkAsyncMethod.Invoke(viewModel, []) ??
             throw new InvalidOperationException("OnOKAsync returned null."));
         return await task;
+    }
+
+    private static SettingsDialogViewModel CreateViewModel(UserSettings userSettings, PerforceService perforceService)
+    {
+        ILogger logger = new LoggerConfiguration().CreateLogger();
+        var commandLogService = new StubCommandLogService();
+        var swarmCommandLogService = new StubSwarmCommandLogService();
+        var diagnosticsTelemetryService = new DiagnosticsTelemetryService(
+            userSettings,
+            logger,
+            commandLogService,
+            swarmCommandLogService,
+            new DispatcherLatencyMonitor(logger));
+
+        return new SettingsDialogViewModel(
+            userSettings,
+            new StubAutoRefreshService(),
+            perforceService,
+            new EmptyContextMenuRegistry(),
+            new ContextMenuSettingsService(userSettings),
+            null,
+            new StubNotificationService(),
+            diagnosticsTelemetryService,
+            logger);
     }
 
     private sealed class StubAutoRefreshService : IAutoRefreshService
@@ -169,6 +179,33 @@ public sealed class SettingsDialogViewModelTests
         {
             commandId = string.Empty;
             return false;
+        }
+    }
+
+    private sealed class StubCommandLogService : ICommandLogService
+    {
+        public event EventHandler? ActiveCommandsChanged;
+        public event EventHandler<CommandLogEntry>? EntryAdded;
+        public event EventHandler<CommandLogEntry>? EntryUpdated;
+        public event EventHandler? Cleared;
+        public int ActiveCommandCount => 0;
+        public IReadOnlyList<CommandLogEntry> GetEntriesSnapshot() => [];
+        public void Clear() => Cleared?.Invoke(this, EventArgs.Empty);
+        public bool RequestCancellation(Guid commandId) => false;
+    }
+
+    private sealed class StubSwarmCommandLogService : ISwarmCommandLogService
+    {
+        public event EventHandler? ActiveRequestsChanged;
+        public event EventHandler<SwarmCommandLogEntry>? EntryAdded;
+        public event EventHandler<SwarmCommandLogEntry>? EntryUpdated;
+        public event EventHandler? Cleared;
+        public int ActiveRequestCount => 0;
+        public IReadOnlyList<SwarmCommandLogEntry> GetEntriesSnapshot() => [];
+        public void Clear() => Cleared?.Invoke(this, EventArgs.Empty);
+        public Guid RecordRequestStart(string httpMethod, string requestPath, string serverUrl, string apiVersion) => Guid.NewGuid();
+        public void RecordRequestComplete(Guid requestId, int? httpStatusCode, long durationMs, string? responseBody, string? errorMessage)
+        {
         }
     }
 

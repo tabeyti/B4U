@@ -79,6 +79,7 @@ public partial class ViewLocator : IDataTemplate
         
         // Overlays
         { typeof(ToolSwitcherViewModel), () => new ToolSwitcherView() },
+        { typeof(ToolPaletteViewModel), () => new ToolPaletteView() },
     };
 
     public Control? Build(object? data)

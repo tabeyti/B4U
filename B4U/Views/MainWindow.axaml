@@ -158,6 +158,19 @@
                                                         HorizontalAlignment="Center"
                                                         VerticalAlignment="Center" />
                             </Border>
+                            <!-- Tool Palette Overlay (Ctrl+P) -->
+                            <Border Grid.Column="0"
+                                    Grid.ColumnSpan="2"
+                                    IsVisible="{Binding ToolPalette.IsOpen}"
+                                    Background="#80000000"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch">
+                                <views:ToolPaletteView x:Name="ToolPaletteOverlay"
+                                                       DataContext="{Binding ToolPalette}"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Top"
+                                                       Margin="0,64,0,0" />
+                            </Border>
                         </Grid>
                         <StackPanel Grid.Column="2"
                                     Orientation="Horizontal">

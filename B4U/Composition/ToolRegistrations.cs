@@ -132,9 +132,11 @@ public static class ToolRegistrations
             Locator.Current.GetService<BlameToolViewModel>()!,
             Locator.Current.GetService<ChangeDetailsToolViewModel>()!,
             Locator.Current.GetService<CodeReviewToolViewModel>()!,
-            Locator.Current.GetService<PendingViewModel>()!), typeof(DockFactory));
+        Locator.Current.GetService<PendingViewModel>()!), typeof(DockFactory));
         SplatRegistrations.RegisterLazySingleton<ChangeGroupsViewModel>();
         SplatRegistrations.RegisterLazySingleton<ToolSwitcherViewModel>();
+        SplatRegistrations.RegisterLazySingleton<IToolPaletteService, ToolPaletteService>();
+        SplatRegistrations.RegisterLazySingleton<ToolPaletteViewModel>();
         SplatRegistrations.RegisterLazySingleton<LayoutSidebarViewModel>();
         SplatRegistrations.RegisterLazySingleton<ToolSidebarViewModel>();
         SplatRegistrations.RegisterLazySingleton<MainWindowViewModel>();

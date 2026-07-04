@@ -46,11 +46,23 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         if (ViewModel == null) return;
         
         var switcher = ViewModel.ToolSwitcher;
+        var palette = ViewModel.ToolPalette;
         
+        if (e.Key == Key.P && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            e.Handled = true;
+            switcher.CancelCommand.Execute().Subscribe();
+            _isCtrlTabHeld = false;
+            palette.Open();
+            ToolPaletteOverlay.EnsureFocus();
+            return;
+        }
+
         // Ctrl+Tab to open/navigate tool switcher
         if (e.Key == Key.Tab && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             e.Handled = true;
+            palette.CancelCommand.Execute().Subscribe();
             
             if (!switcher.IsOpen)
             {
@@ -72,7 +84,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
                 }
             }
         }
-        else if (!switcher.IsOpen && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        else if (!switcher.IsOpen && !palette.IsOpen && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
             if (IsDiffDocumentKeyboardScope(e.Source))
             {
@@ -87,6 +99,29 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
             else if (e.Key == Key.Right)
             {
                 switcher.NavigateForward();
+                e.Handled = true;
+            }
+        }
+        else if (palette.IsOpen)
+        {
+            if (e.Key == Key.Down)
+            {
+                palette.SelectNext();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Up)
+            {
+                palette.SelectPrevious();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter)
+            {
+                palette.ConfirmSelectionCommand.Execute().Subscribe();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                palette.CancelCommand.Execute().Subscribe();
                 e.Handled = true;
             }
         }

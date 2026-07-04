@@ -5,9 +5,16 @@ B4U tools are persistent dockable panels. The default layout creates a primary d
 ## How Tools Open
 
 - The sidebar opens registered tools from the current catalog.
+- Ctrl+P opens the tool palette. Type to filter registered tools in real time, use Up/Down to move selection, Enter to open the selected tool, and Esc to close the palette.
 - Context menus and workflow services route selected paths, changelists, streams, users, labels, and reviews into the appropriate tool.
 - Document-style tools keep a live preview and can create pinned tabs for specific files, changelists, or review content.
 - Saved layouts restore both the dock arrangement and user-created layout metadata.
+
+## Tool Palette
+
+The tool palette is a keyboard-first launcher for dockable tools. It uses the same `ToolCatalogService` catalog as the sidebar and default dock layout, so registered tools appear in the palette without separate setup. `ToolPaletteService` owns palette tool discovery and activation, while `ToolPaletteViewModel` owns search text, filtered results, selection, and open/close state.
+
+The palette is intentionally limited to tool activation. It does not switch layouts, execute external tools, or run command actions; Ctrl+Tab remains the history/layout switcher.
 
 ## Current Registered Tools
 

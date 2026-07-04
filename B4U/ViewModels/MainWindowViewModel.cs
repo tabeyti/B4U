@@ -40,6 +40,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public CommandLogViewModel CommandLogViewModel { get; }
 
     public ToolSwitcherViewModel ToolSwitcher { get; }
+    public ToolPaletteViewModel ToolPalette { get; }
     public LayoutSidebarViewModel LayoutSidebar { get; }
     public ToolSidebarViewModel ToolSidebar { get; }
 
@@ -84,6 +85,7 @@ public partial class MainWindowViewModel : ViewModelBase
         CommandLogViewModel commandLogViewModel,
         ConnectionManager connectionManager,
         ToolSwitcherViewModel toolSwitcherViewModel,
+        ToolPaletteViewModel toolPaletteViewModel,
         LayoutSidebarViewModel layoutSidebarViewModel,
         ToolSidebarViewModel toolSidebarViewModel,
         ILayoutService layoutService,
@@ -102,6 +104,7 @@ public partial class MainWindowViewModel : ViewModelBase
         ProgressQueueViewModel = progressQueueViewModel;
         CommandLogViewModel = commandLogViewModel;
         ToolSwitcher = toolSwitcherViewModel;
+        ToolPalette = toolPaletteViewModel;
         LayoutSidebar = layoutSidebarViewModel;
         ToolSidebar = toolSidebarViewModel;
         BookmarkToolViewModel = bookmarkToolViewModel;
