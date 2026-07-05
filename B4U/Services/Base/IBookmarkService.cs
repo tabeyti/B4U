@@ -25,12 +25,12 @@ public interface IBookmarkService
     event EventHandler<Bookmark>? BookmarkUpdated;
 
     /// <summary>
-    /// Gets all bookmarks for the current connection.
+    /// Gets all bookmarks for the current connection scope.
     /// </summary>
     IReadOnlyList<Bookmark> GetBookmarksForCurrentConnection();
 
     /// <summary>
-    /// Gets all bookmarks across all connections.
+    /// Gets all bookmarks across all saved connection scopes.
     /// </summary>
     IReadOnlyList<Bookmark> GetAllBookmarks();
 

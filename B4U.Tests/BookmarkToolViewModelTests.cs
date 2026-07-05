@@ -12,6 +12,7 @@ using B4U.Services;
 using B4U.Services.Base;
 using B4U.State;
 using B4U.Tests.Stubs;
+using B4U.ViewModels;
 using B4U.ViewModels.Tools;
 using ReactiveUI;
 using Serilog;
@@ -80,7 +81,35 @@ public sealed class BookmarkToolViewModelTests
         Assert.Null(navigation.LastNavigatorPath);
     }
 
+    [AvaloniaFact]
+    public async Task ConnectionSwitch_ResetsSelectionAndKeepsBookmarksVisible()
+    {
+        var service = new FakeBookmarkService();
+        service.Items.Add(CreateBookmark("switch"));
+
+        (BookmarkToolViewModel viewModel, ConnectionManager connectionManager) = CreateViewModelWithConnectionManager(service);
+
+        connectionManager.ActiveConnection = new ConnectionInfo("First", "ssl:server:1666", "alice", "ws-a", password: null);
+        await WaitForAsync(() => viewModel.AllBookmarks.Count == 1);
+
+        viewModel.SelectedBookmark = viewModel.AllBookmarks[0];
+
+        connectionManager.ActiveConnection = new ConnectionInfo("Other", "ssl:server:1666", "alice", "ws-b", password: null);
+
+        await WaitForAsync(() => viewModel.AllBookmarks.Count == 1);
+
+        Assert.Null(viewModel.SelectedBookmark);
+        Assert.True(viewModel.HasBookmarks);
+    }
+
     private static BookmarkToolViewModel CreateViewModel(
+        FakeBookmarkService bookmarkService,
+        IToolNavigationService? toolNavigationService = null)
+    {
+        return CreateViewModelWithConnectionManager(bookmarkService, toolNavigationService).ViewModel;
+    }
+
+    private static (BookmarkToolViewModel ViewModel, ConnectionManager ConnectionManager) CreateViewModelWithConnectionManager(
         FakeBookmarkService bookmarkService,
         IToolNavigationService? toolNavigationService = null)
     {
@@ -90,7 +119,7 @@ public sealed class BookmarkToolViewModelTests
         var settings = new UserSettings(Path.Combine(Path.GetTempPath(), $"b4u-bookmark-test-{Guid.NewGuid():N}.json"));
         var connectionManager = new ConnectionManager(logger, appState, perforceService, settings);
 
-        return new BookmarkToolViewModel(
+        BookmarkToolViewModel viewModel = new(
             logger,
             bookmarkService,
             new NullNotificationService(),
@@ -100,6 +129,8 @@ public sealed class BookmarkToolViewModelTests
             toolNavigationService ?? new NullToolNavigationService(),
             new NullPathResolutionService(),
             null!);
+
+        return (viewModel, connectionManager);
     }
 
     private static Bookmark CreateBookmark(string id)

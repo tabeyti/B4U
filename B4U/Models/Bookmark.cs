@@ -51,7 +51,7 @@ public class Bookmark
     public string Path { get; set; } = string.Empty;
 
     /// <summary>
-    /// Connection key identifying which P4 connection this bookmark belongs to.
+    /// Connection key identifying which P4 connection and user this bookmark belongs to.
     /// </summary>
     public ConnectionKey ConnectionKey { get; set; } = new();
 

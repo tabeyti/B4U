@@ -133,7 +133,8 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
             .BindTo(this, vm => vm.ResultTotals);
 
         _connectionManager.WhenAnyValue(cm => cm.ActiveConnection)
-            .Subscribe(_ => RefreshBookmarks());
+            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .Subscribe(_ => ResetForConnectionChange());
 
         _bookmarkService.BookmarkAdded += OnBookmarkAdded;
         _bookmarkService.BookmarkRemoved += OnBookmarkRemoved;

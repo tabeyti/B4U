@@ -41,7 +41,7 @@ public class BookmarkService : IBookmarkService
         }
 
         return _userSettings.Bookmarks
-            .Where(b => MatchesConnection(b.ConnectionKey, currentKey))
+            .Where(b => MatchesConnectionScope(b.ConnectionKey, currentKey))
             .ToList();
     }
 
@@ -120,7 +120,7 @@ public class BookmarkService : IBookmarkService
         return _userSettings.Bookmarks.Any(b =>
             b.Type == type &&
             string.Equals(b.Path, path, StringComparison.OrdinalIgnoreCase) &&
-            MatchesConnection(b.ConnectionKey, currentKey));
+            MatchesConnectionScope(b.ConnectionKey, currentKey));
     }
 
     public Bookmark? GetBookmark(string bookmarkId)
@@ -166,14 +166,13 @@ public class BookmarkService : IBookmarkService
         {
             Server = conn.Port ?? string.Empty,
             User = conn.User ?? string.Empty,
-            Client = conn.Client ?? string.Empty
+            Client = string.Empty
         };
     }
 
-    private static bool MatchesConnection(ConnectionKey a, ConnectionKey b)
+    private static bool MatchesConnectionScope(ConnectionKey a, ConnectionKey b)
     {
         return string.Equals(a.Server, b.Server, StringComparison.OrdinalIgnoreCase) &&
-               string.Equals(a.User, b.User, StringComparison.OrdinalIgnoreCase) &&
-               string.Equals(a.Client, b.Client, StringComparison.OrdinalIgnoreCase);
+               string.Equals(a.User, b.User, StringComparison.OrdinalIgnoreCase);
     }
 }
