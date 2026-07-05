@@ -41,6 +41,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public ToolSwitcherViewModel ToolSwitcher { get; }
     public ToolPaletteViewModel ToolPalette { get; }
+    public GoToSpecViewModel GoToSpec { get; }
     public LayoutSidebarViewModel LayoutSidebar { get; }
     public ToolSidebarViewModel ToolSidebar { get; }
 
@@ -86,6 +87,7 @@ public partial class MainWindowViewModel : ViewModelBase
         ConnectionManager connectionManager,
         ToolSwitcherViewModel toolSwitcherViewModel,
         ToolPaletteViewModel toolPaletteViewModel,
+        GoToSpecViewModel goToSpecViewModel,
         LayoutSidebarViewModel layoutSidebarViewModel,
         ToolSidebarViewModel toolSidebarViewModel,
         ILayoutService layoutService,
@@ -105,6 +107,7 @@ public partial class MainWindowViewModel : ViewModelBase
         CommandLogViewModel = commandLogViewModel;
         ToolSwitcher = toolSwitcherViewModel;
         ToolPalette = toolPaletteViewModel;
+        GoToSpec = goToSpecViewModel;
         LayoutSidebar = layoutSidebarViewModel;
         ToolSidebar = toolSidebarViewModel;
         BookmarkToolViewModel = bookmarkToolViewModel;

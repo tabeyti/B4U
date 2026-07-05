@@ -187,6 +187,19 @@
                                                        VerticalAlignment="Top"
                                                        Margin="0,64,0,0" />
                             </Border>
+                            <!-- Go To Spec Overlay (Ctrl+G) -->
+                            <Border Grid.Column="0"
+                                    Grid.ColumnSpan="2"
+                                    IsVisible="{Binding GoToSpec.IsOpen}"
+                                    Background="#80000000"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch">
+                                <views:GoToSpecView x:Name="GoToSpecOverlay"
+                                                    DataContext="{Binding GoToSpec}"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Top"
+                                                    Margin="0,64,0,0" />
+                            </Border>
                         </Grid>
                         <StackPanel Grid.Column="2"
                                     Orientation="Horizontal">

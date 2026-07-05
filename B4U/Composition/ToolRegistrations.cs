@@ -137,6 +137,7 @@ public static class ToolRegistrations
         SplatRegistrations.RegisterLazySingleton<ToolSwitcherViewModel>();
         SplatRegistrations.RegisterLazySingleton<IToolPaletteService, ToolPaletteService>();
         SplatRegistrations.RegisterLazySingleton<ToolPaletteViewModel>();
+        SplatRegistrations.RegisterLazySingleton<GoToSpecViewModel>();
         SplatRegistrations.RegisterLazySingleton<LayoutSidebarViewModel>();
         SplatRegistrations.RegisterLazySingleton<ToolSidebarViewModel>();
         SplatRegistrations.RegisterLazySingleton<MainWindowViewModel>();

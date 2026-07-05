@@ -8,6 +8,7 @@ Phase 5/6 of the command relay cleanup removed `CommandRelayManager` from the ap
 | --- | --- |
 | Startup and connection/session subscriptions | `ApplicationStartupService`, `ConnectionSessionCoordinator` |
 | Tool navigation and activation | `IToolNavigationService`, `ToolNavigationService` |
+| P4V-style Ctrl+G spec lookup | `IGoToSpecService`, `GoToSpecService` |
 | Depot/local file opening | `IFileOpenService`, `FileOpenService` |
 | Pending file prompts and file-state operations | `IPendingFileWorkflowService`, `PendingFileWorkflowService` |
 | Sync, get revision, add/delete workspace mutation | `ISyncWorkflowService`, `SyncWorkflowService` |

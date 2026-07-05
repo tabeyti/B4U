@@ -90,6 +90,7 @@ Cross-tool orchestration is split into services under `B4U/Services/Workflows/`.
 Important examples:
 
 - `ToolNavigationService` owns show/open flows between tools.
+- `GoToSpecService` owns the Ctrl+G P4V-style spec lookup flow and routes existing specs into the appropriate docked tool.
 - `FileOpenService` owns depot/local file opening behavior.
 - `PendingFileWorkflowService` owns pending-file prompts before file operations.
 - `SyncWorkflowService`, `SubmitWorkflowService`, `ReconcileWorkflowService`, and `UndoWorkflowService` own long-running Perforce workflows.

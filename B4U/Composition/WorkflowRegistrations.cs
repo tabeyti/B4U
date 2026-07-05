@@ -46,6 +46,18 @@ public static class WorkflowRegistrations
             () => Locator.Current.GetService<PendingViewModel>()), typeof(IDiffCoordinatorService));
         SplatRegistrations.RegisterLazySingleton<IBookmarkWorkflowService, BookmarkWorkflowService>();
         SplatRegistrations.RegisterLazySingleton<ILabelWorkflowService, LabelWorkflowService>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new GoToSpecService(
+            Locator.Current.GetService<Serilog.ILogger>()!,
+            Locator.Current.GetService<PerforceService>()!,
+            Locator.Current.GetService<INotificationService>()!,
+            Locator.Current.GetService<IToolNavigationService>()!,
+            () => Locator.Current.GetService<B4U.ViewModels.DockFactory>()!,
+            () => Locator.Current.GetService<B4U.ViewModels.Tools.MergeCopy.MergeCopyToolViewModel>()!,
+            () => Locator.Current.GetService<B4U.ViewModels.Tools.LabelsToolViewModel>()!,
+            () => Locator.Current.GetService<B4U.ViewModels.Tools.WorkspacesToolViewModel>()!,
+            () => Locator.Current.GetService<B4U.ViewModels.Tools.UsersToolViewModel>()!,
+            () => Locator.Current.GetService<B4U.ViewModels.Tools.Streams.StreamsToolViewModel>()!),
+            typeof(IGoToSpecService));
         SplatRegistrations.RegisterLazySingleton<IFileOpenService, FileOpenService>();
         SplatRegistrations.RegisterLazySingleton<IPathResolutionService, PathResolutionService>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new ToolNavigationService(

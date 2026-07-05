@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -209,6 +210,37 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         SelectedBranch = null;
         DetailPanel.Clear();
         CloseBranchDiff();
+    }
+
+    /// <summary>
+    /// Loads and selects a branch spec by exact name.
+    /// </summary>
+    public async Task ShowBranchAsync(string branchName)
+    {
+        if (string.IsNullOrWhiteSpace(branchName))
+        {
+            return;
+        }
+
+        NameFilter = branchName.Trim();
+        ShowMyBranchesOnly = false;
+        await Refresh();
+
+        BranchListItemViewModel? match = Branches.FirstOrDefault(branch =>
+            string.Equals(branch.Name, branchName.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (match is null)
+        {
+            await _notificationService.NotifyWarning($"Branch mapping '{branchName}' was not found.", "Go To Spec");
+            return;
+        }
+
+        int index = Branches.IndexOf(match);
+        if (index >= 0)
+        {
+            BranchesSource.RowSelection?.Select(index);
+        }
+
+        await DetailPanel.LoadAsync(match.Name);
     }
 
     public async Task OnConnectionChangedAsync(bool reloadIfVisible = true)

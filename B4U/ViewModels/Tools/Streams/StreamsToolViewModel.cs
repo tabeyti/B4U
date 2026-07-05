@@ -648,6 +648,41 @@ public partial class StreamsToolViewModel : ToolViewModelBase
         }
     }
 
+    /// <summary>
+    /// Loads and selects a stream by exact path.
+    /// </summary>
+    public async Task ShowStreamAsync(string streamPath)
+    {
+        if (string.IsNullOrWhiteSpace(streamPath))
+        {
+            return;
+        }
+
+        string normalizedStream = streamPath.Trim();
+        TextFilter = normalizedStream;
+        DepotFilter = string.Empty;
+        MainlineFilter = string.Empty;
+        OwnerFilter = string.Empty;
+        TypeFilter = string.Empty;
+        ParentFilter = string.Empty;
+        await Refresh();
+
+        StreamRecord? match = DisplayableStreams.FirstOrDefault(stream =>
+            string.Equals(stream.Stream, normalizedStream, StringComparison.OrdinalIgnoreCase));
+        if (match is null)
+        {
+            return;
+        }
+
+        int index = DisplayableStreams.IndexOf(match);
+        if (index >= 0)
+        {
+            ListSource.RowSelection?.Select(index);
+        }
+
+        SetSelectedStream(match);
+    }
+
     private FlatTreeDataGridSource<StreamRecord> BuildListSource()
     {
         return new FlatTreeDataGridSource<StreamRecord>(DisplayableStreams)

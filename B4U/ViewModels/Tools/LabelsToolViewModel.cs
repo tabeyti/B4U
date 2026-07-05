@@ -276,6 +276,29 @@ public partial class LabelsToolViewModel : ToolViewModelBase
         }
     }
 
+    /// <summary>
+    /// Loads and selects a label by exact name.
+    /// </summary>
+    public async Task ShowLabelAsync(string labelName)
+    {
+        if (string.IsNullOrWhiteSpace(labelName))
+        {
+            return;
+        }
+
+        NameFilter = labelName.Trim();
+        OwnerFilter = string.Empty;
+        PathFilter = string.Empty;
+        TypeFilter = LabelTypeFilter.All;
+        await Refresh();
+        await RefreshAndReselectAsync(labelName.Trim());
+
+        if (SelectedLabel is null)
+        {
+            await _notificationService.NotifyWarning($"Label '{labelName}' was not found.", "Go To Spec");
+        }
+    }
+
     public void ResetForConnectionChange()
     {
         _hasLoaded = false;

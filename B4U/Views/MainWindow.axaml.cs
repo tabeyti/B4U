@@ -47,14 +47,27 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         
         var switcher = ViewModel.ToolSwitcher;
         var palette = ViewModel.ToolPalette;
+        var goToSpec = ViewModel.GoToSpec;
         
         if (e.Key == Key.P && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             e.Handled = true;
             switcher.CancelCommand.Execute().Subscribe();
+            goToSpec.CancelCommand.Execute().Subscribe();
             _isCtrlTabHeld = false;
             palette.Open();
             ToolPaletteOverlay.EnsureFocus();
+            return;
+        }
+
+        if (e.Key == Key.G && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            e.Handled = true;
+            switcher.CancelCommand.Execute().Subscribe();
+            palette.CancelCommand.Execute().Subscribe();
+            _isCtrlTabHeld = false;
+            goToSpec.Open();
+            GoToSpecOverlay.EnsureFocus();
             return;
         }
 
@@ -63,6 +76,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         {
             e.Handled = true;
             palette.CancelCommand.Execute().Subscribe();
+            goToSpec.CancelCommand.Execute().Subscribe();
             
             if (!switcher.IsOpen)
             {
@@ -84,7 +98,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
                 }
             }
         }
-        else if (!switcher.IsOpen && !palette.IsOpen && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        else if (!switcher.IsOpen && !palette.IsOpen && !goToSpec.IsOpen && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
             if (IsDiffDocumentKeyboardScope(e.Source))
             {
@@ -122,6 +136,29 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
             else if (e.Key == Key.Escape)
             {
                 palette.CancelCommand.Execute().Subscribe();
+                e.Handled = true;
+            }
+        }
+        else if (goToSpec.IsOpen)
+        {
+            if (e.Key == Key.Down)
+            {
+                goToSpec.SelectNext();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Up)
+            {
+                goToSpec.SelectPrevious();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter)
+            {
+                goToSpec.ConfirmCommand.Execute().Subscribe();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                goToSpec.CancelCommand.Execute().Subscribe();
                 e.Handled = true;
             }
         }
