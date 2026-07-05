@@ -33,11 +33,35 @@ export const features = [
     caption: 'Every tool is dockable and quickly reachable.',
   },
   {
-    key: 'customization',
+    key: 'layouts',
+    eyebrow: 'Layouts',
+    title: 'Save tool arranements',
+    mediaType: 'video',
+    src: 'media/main/layouts.mp4',
+    caption: 'Saved layouts let you use the tool arrangement that matches the task.',
+  },
+  {
+    key: 'navigation',
+    eyebrow: 'Navigation',
+    title: 'Never get lost, again',
+    mediaType: 'video',
+    src: 'media/main/navigation.mp4',
+    caption: 'Tab history, hot key navigation, tool switcher, tool pallete...',
+  },
+  {
+    key: 'customize',
+    eyebrow: 'Customize',
+    title: 'You\'re life',
+    mediaType: 'video',
+    src: 'media/main/customize.mp4',
+    caption: 'Font sizing, compact hud, top bar animation, context menu options, and so so much more.',
+  },
+  {
+    key: 'themes',
     eyebrow: 'Themes',
-    title: 'Pick a mood',
+    title: 'Ow, my eyes!',
     mediaType: 'themeReveal',
-    caption: 'Light, Dark, Aquatic, Dusk, and NightSky themes reshape the whole client without leaving your workspace.',
+    caption: 'Light, Dark, Aquatic, Dusk, and NightSky themes; choose one that suits your mood.',
     themes: [
       {
         name: 'Light',
