@@ -31,6 +31,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
     private readonly IFileOpenService _fileOpenService;
     private readonly IToolNavigationService _toolNavigationService;
     private readonly IPathResolutionService _pathResolutionService;
+    private readonly IFileContextMenuCommandRelay _commandRelay;
 
     /// <summary>
     /// All bookmarks for the current connection.
@@ -60,7 +61,8 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
         ConnectionManager connectionManager,
         IFileOpenService fileOpenService,
         IToolNavigationService toolNavigationService,
-        IPathResolutionService pathResolutionService)
+        IPathResolutionService pathResolutionService,
+        IFileContextMenuCommandRelay commandRelay)
     {
         _logger = logger;
         _bookmarkService = bookmarkService;
@@ -70,6 +72,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
         _fileOpenService = fileOpenService;
         _toolNavigationService = toolNavigationService;
         _pathResolutionService = pathResolutionService;
+        _commandRelay = commandRelay;
         IconKey = AppIconKeys.ToolBookmark;
         Id = Title = "Bookmarks";
 
@@ -180,6 +183,21 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
     }
 
     /// <summary>
+    /// Applies the main-window bookmark flyout default behavior.
+    /// </summary>
+    [ReactiveCommand]
+    public async Task OpenBookmarkFromFlyout(Bookmark bookmark)
+    {
+        if (bookmark.Type == BookmarkType.Changelist)
+        {
+            await _toolNavigationService.OpenSubmittedChangeAsync(bookmark.Path);
+            return;
+        }
+
+        await ShowBookmarkInNav(bookmark);
+    }
+
+    /// <summary>
     /// Shows the selected bookmark in the Navigator tool.
     /// </summary>
     [ReactiveCommand]
@@ -199,6 +217,17 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
         }
 
         await _toolNavigationService.ShowInNavigatorAsync(bookmark.Path);
+    }
+
+    /// <summary>
+    /// Checks out the selected file or folder bookmark.
+    /// </summary>
+    [ReactiveCommand]
+    private Task CheckoutSelectedBookmark()
+    {
+        return SelectedBookmark == null
+            ? Task.CompletedTask
+            : CheckoutBookmark(SelectedBookmark);
     }
 
     /// <summary>
@@ -353,6 +382,48 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
     private void UpdateHasBookmarks()
     {
         HasBookmarks = AllBookmarks.Count > 0;
+    }
+
+    /// <summary>
+    /// Checks out a file or folder bookmark.
+    /// </summary>
+    [ReactiveCommand]
+    public async Task CheckoutBookmark(Bookmark bookmark)
+    {
+        if (bookmark.Type == BookmarkType.Changelist)
+        {
+            await _notificationService.NotifyWarning("Changelist bookmarks cannot be checked out.", "Checkout Bookmark");
+            return;
+        }
+
+        string? selectedChangeId = _commandRelay.GetSelectedPendingChangeId();
+        string? targetChangeId = await _commandRelay.PickPendingChangelistAsync(
+            "Checkout Bookmark",
+            "Checkout",
+            selectedChangeId);
+
+        if (string.IsNullOrWhiteSpace(targetChangeId))
+        {
+            return;
+        }
+
+        string checkoutPath = bookmark.Type == BookmarkType.Folder
+            ? ToRecursiveDepotPath(bookmark.Path)
+            : bookmark.Path;
+        CommandResult result = await _commandRelay.CheckoutFilesAsync([checkoutPath], targetChangeId);
+        await _commandRelay.ApplyRefreshPlanAsync(result.Refresh);
+
+        if (!result.Success)
+        {
+            await _notificationService.NotifyWarning(result.Message ?? "Checkout failed.", "Checkout Bookmark");
+        }
+    }
+
+    private static string ToRecursiveDepotPath(string depotPath)
+    {
+        return depotPath.EndsWith("/...", StringComparison.Ordinal)
+            ? depotPath
+            : $"{depotPath.TrimEnd('/')}/...";
     }
 
     private async Task OpenFolderInExplorerAsync(string depotPath)

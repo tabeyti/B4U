@@ -68,6 +68,13 @@
                             <i:Icon Value="{DynamicResource AppIcon.Action.ShowInHistory}"/>
                         </MenuItem.Icon>
                     </MenuItem>
+                    <MenuItem Header="Checkout"
+                              Command="{Binding CheckoutSelectedBookmarkCommand}"
+                              IsVisible="{Binding SelectedBookmark.Type, Converter={x:Static conv:BookmarkTypeConverters.IsNotChangelist}, FallbackValue=False}">
+                        <MenuItem.Icon>
+                            <i:Icon Value="{DynamicResource AppIcon.Action.Checkout}"/>
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator/>
                     <MenuItem Header="Copy Path"
                               Command="{Binding CopyPathCommand}">
@@ -105,4 +112,3 @@
         </TreeDataGrid>
     </Grid>
 </UserControl>
-

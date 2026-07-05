@@ -46,7 +46,43 @@ public sealed class BookmarkToolViewModelTests
         await WaitForAsync(() => !viewModel.HasBookmarks);
     }
 
-    private static BookmarkToolViewModel CreateViewModel(FakeBookmarkService bookmarkService)
+    [AvaloniaFact]
+    public async Task OpenBookmarkFromFlyout_ForFile_ShowsBookmarkInNavigator()
+    {
+        var service = new FakeBookmarkService();
+        var navigation = new RecordingToolNavigationService();
+        BookmarkToolViewModel viewModel = CreateViewModel(service, navigation);
+        Bookmark bookmark = CreateBookmark("file");
+
+        await viewModel.OpenBookmarkFromFlyout(bookmark);
+
+        Assert.Equal("//depot/file.txt", navigation.LastNavigatorPath);
+        Assert.Null(navigation.LastSubmittedChange);
+    }
+
+    [AvaloniaFact]
+    public async Task OpenBookmarkFromFlyout_ForChangelist_OpensChangeDetails()
+    {
+        var service = new FakeBookmarkService();
+        var navigation = new RecordingToolNavigationService();
+        BookmarkToolViewModel viewModel = CreateViewModel(service, navigation);
+        Bookmark bookmark = new()
+        {
+            Id = "change",
+            Name = "Change 12345",
+            Path = "12345",
+            Type = BookmarkType.Changelist
+        };
+
+        await viewModel.OpenBookmarkFromFlyout(bookmark);
+
+        Assert.Equal("12345", navigation.LastSubmittedChange);
+        Assert.Null(navigation.LastNavigatorPath);
+    }
+
+    private static BookmarkToolViewModel CreateViewModel(
+        FakeBookmarkService bookmarkService,
+        IToolNavigationService? toolNavigationService = null)
     {
         ILogger logger = new LoggerConfiguration().CreateLogger();
         var appState = new AppState();
@@ -61,8 +97,9 @@ public sealed class BookmarkToolViewModelTests
             new NullClipboardService(),
             connectionManager,
             new NullFileOpenService(),
-            new NullToolNavigationService(),
-            new NullPathResolutionService());
+            toolNavigationService ?? new NullToolNavigationService(),
+            new NullPathResolutionService(),
+            null!);
     }
 
     private static Bookmark CreateBookmark(string id)
@@ -192,6 +229,36 @@ public sealed class BookmarkToolViewModelTests
         public Task ShowUserInUsersAsync(string user) => Task.CompletedTask;
         public Task ShowWorkspaceDetailsAsync(string workspace) => Task.CompletedTask;
         public Task OpenSubmittedChangeAsync(string changeNumber, bool bindToSingleInstance = false) => Task.CompletedTask;
+        public Task OpenSubmittedChangeAsync(ChangeRecord changeRecord, bool bindToSingleInstance = false) => Task.CompletedTask;
+        public Task OpenSubmittedChangeByIdAsync(long changeId) => Task.CompletedTask;
+        public Task ShowBlameAsync(BlameRequest request) => Task.CompletedTask;
+        public Task ShowInSwarmAsync(string depotPath) => Task.CompletedTask;
+        public Task OpenReviewAsync(int reviewId) => Task.CompletedTask;
+    }
+
+    private sealed class RecordingToolNavigationService : IToolNavigationService
+    {
+        public string? LastNavigatorPath { get; private set; }
+        public string? LastSubmittedChange { get; private set; }
+
+        public Task ShowInNavigatorAsync(string depotFile)
+        {
+            LastNavigatorPath = depotFile;
+            return Task.CompletedTask;
+        }
+
+        public Task OpenSubmittedChangeAsync(string changeNumber, bool bindToSingleInstance = false)
+        {
+            LastSubmittedChange = changeNumber;
+            return Task.CompletedTask;
+        }
+
+        public Task ShowInHistoryAsync(string depotFile) => Task.CompletedTask;
+        public Task ShowInRevisionGraphAsync(string depotFile) => Task.CompletedTask;
+        public Task ShowUserInHistoryAsync(string user) => Task.CompletedTask;
+        public Task ShowUserInWorkspacesAsync(string user) => Task.CompletedTask;
+        public Task ShowUserInUsersAsync(string user) => Task.CompletedTask;
+        public Task ShowWorkspaceDetailsAsync(string workspace) => Task.CompletedTask;
         public Task OpenSubmittedChangeAsync(ChangeRecord changeRecord, bool bindToSingleInstance = false) => Task.CompletedTask;
         public Task OpenSubmittedChangeByIdAsync(long changeId) => Task.CompletedTask;
         public Task ShowBlameAsync(BlameRequest request) => Task.CompletedTask;

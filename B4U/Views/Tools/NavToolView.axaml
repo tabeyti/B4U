@@ -51,7 +51,7 @@
                   IsExpanded="{Binding IsFiltersExpanded}"
                   Header="Options and Filters"
                   Margin="0">
-            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto"
+            <Grid ColumnDefinitions="Auto,Auto,Auto"
                   ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                 <StackPanel Grid.Column="0"
                             Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
@@ -84,13 +84,7 @@
                               IsChecked="{Binding RestrictToWorkspaceView}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="3"
-                            VerticalAlignment="Bottom"
-                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
-                    <Label Classes="Ghost"
-                           Theme="{StaticResource TagLabel}"
-                           Content="Bookmark Folder Filter: none" />
-                </StackPanel>
+     
             </Grid>
         </Expander>
 

@@ -102,12 +102,28 @@
                                                 <Setter Property="CommandParameter"
                                                         Value="{Binding .}" />
                                                 <Setter Property="Command"
-                                                        Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BookmarkToolViewModel.OpenBookmarkCommand}" />
+                                                        Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BookmarkToolViewModel.OpenBookmarkFromFlyoutCommand}" />
                                             </ControlTheme>
                                         </MenuFlyout.ItemContainerTheme>
                                         <MenuFlyout.ItemTemplate>
                                             <DataTemplate x:DataType="m:Bookmark">
-                                                <TextBlock Text="{Binding Name}" />
+                                                <Grid ColumnDefinitions="*,Auto"
+                                                      MinWidth="260"
+                                                      ColumnSpacing="12">
+                                                    <TextBlock Text="{Binding Name}"
+                                                               VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <Button Grid.Column="1"
+                                                            Theme="{DynamicResource BorderlessButton}"
+                                                            Padding="4"
+                                                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BookmarkToolViewModel.CheckoutBookmarkCommand}"
+                                                            CommandParameter="{Binding .}"
+                                                            ToolTip.Tip="Checkout"
+                                                            IsVisible="{Binding Type, Converter={x:Static conv:BookmarkTypeConverters.IsNotChangelist}}">
+                                                        <i:Icon Value="{DynamicResource AppIcon.Action.Checkout}"
+                                                                FontSize="{DynamicResource AppVar.FontSize.Regular}" />
+                                                    </Button>
+                                                </Grid>
                                             </DataTemplate>
                                         </MenuFlyout.ItemTemplate>
                                     </MenuFlyout>
