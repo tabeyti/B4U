@@ -16,6 +16,12 @@ Use this page for login failures, workspace mismatch, trust issues, or command a
 4. Retry a small command (for example, simple file listing) to validate session.
 5. Re-run the original workflow.
 
+## Commands That Appear Stuck
+
+If a command appears to hang after switching workspaces, open [Command Log](../tools/command-log.md) and check whether the running entry belongs to the workspace switch group or a follow-up refresh group. Pending status refreshes can issue bounded `p4 fstat -m1 ...` probes for each visible changelist.
+
+B4U closes CLI stdin for commands that do not intentionally provide input, so a fallback `p4` process should fail instead of waiting forever at an unseen password prompt. Native commands route authentication prompts through the B4U login flow and support command-log cancellation where the underlying Perforce API can cancel the request.
+
 ## Workspace Mismatch Checks
 
 - Confirm file paths are mapped in the active workspace.

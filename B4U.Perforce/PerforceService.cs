@@ -200,6 +200,25 @@ public class PerforceService
         string.IsNullOrEmpty(Port) ? RunCliRecordsAsync(command, args) : RunNativeRecordsAsync(command, args);
 
     /// <summary>
+    /// Runs a Perforce command using the active transport and returns tagged JSON records directly.
+    /// Native execution avoids the legacy JSON-lines string serialization round trip.
+    /// </summary>
+    /// <param name="command">Perforce command verb.</param>
+    /// <param name="args">Arguments passed to the command verb.</param>
+    /// <param name="cancellationToken">Token used to request command cancellation.</param>
+    /// <returns>The structured tagged records returned by Perforce.</returns>
+    public virtual Task<IReadOnlyList<JsonElement>> RunRecordsAsync(
+        string command,
+        IReadOnlyList<string> args,
+        CancellationToken cancellationToken)
+    {
+        string[] commandArgs = args is string[] array ? array : args.ToArray();
+        return string.IsNullOrEmpty(Port)
+            ? RunCliRecordsAsync(command, commandArgs, cancellationToken)
+            : RunNativeRecordsAsync(command, commandArgs, cancellationToken);
+    }
+
+    /// <summary>
     /// Runs a Perforce command expecting raw text output rather than tagged JSON output.
     /// </summary>
     /// <param name="command">Perforce command verb.</param>
@@ -445,19 +464,31 @@ public class PerforceService
         }
     }
 
-    private async Task<IReadOnlyList<JsonElement>> RunNativeRecordsAsync(string command, params string[] args)
+    private Task<IReadOnlyList<JsonElement>> RunNativeRecordsAsync(string command, params string[] args) =>
+        RunNativeRecordsAsync(command, args, CancellationToken.None);
+
+    private async Task<IReadOnlyList<JsonElement>> RunNativeRecordsAsync(
+        string command,
+        string[] args,
+        CancellationToken cancellationToken)
     {
         if (!TryBuildNativeConnectionSettings(out PerforceConnectionSettings? connection))
         {
             return [];
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+        Guid commandId = Guid.NewGuid();
+        using CancellationTokenRegistration cancellationRegistration = cancellationToken.CanBeCanceled
+            ? cancellationToken.Register(() => CancelCommand(commandId))
+            : default;
+
         var request = new PerforceCommandRequest
         {
             Command = command,
             Args = args,
             Connection = connection!,
-            CommandId = Guid.NewGuid(),
+            CommandId = commandId,
             Transport = PerforceCommandTransport.NativeJson,
             OutputMode = PerforceCommandOutputMode.TaggedJson,
             IsCancellable = true,
@@ -469,7 +500,7 @@ public class PerforceService
 
         try
         {
-            PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request).ConfigureAwait(false);
+            PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
             return result.Success ? result.Records : [];
         }
         catch (OperationCanceledException)
@@ -492,9 +523,15 @@ public class PerforceService
     public virtual Task<string?> RunCliAsync(string command, params string[] args) =>
         RunCliAsync(command, jsonOutput: true, args);
 
-    private async Task<IReadOnlyList<JsonElement>> RunCliRecordsAsync(string command, params string[] args)
+    private Task<IReadOnlyList<JsonElement>> RunCliRecordsAsync(string command, params string[] args) =>
+        RunCliRecordsAsync(command, args, CancellationToken.None);
+
+    private async Task<IReadOnlyList<JsonElement>> RunCliRecordsAsync(
+        string command,
+        string[] args,
+        CancellationToken cancellationToken)
     {
-        string? output = await RunCliAsync(command, jsonOutput: true, args).ConfigureAwait(false);
+        string? output = await RunCliAsync(command, jsonOutput: true, args, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseJsonElements(
             output,
             _logger,
@@ -505,7 +542,8 @@ public class PerforceService
         string command,
         bool jsonOutput,
         string[] args,
-        Func<string>? inputProvider = null)
+        Func<string>? inputProvider = null,
+        CancellationToken cancellationToken = default)
     {
         var request = new PerforceCommandRequest
         {
@@ -528,7 +566,7 @@ public class PerforceService
 
         try
         {
-            PerforceCommandResult result = await _cliExecutor.ExecuteAsync(request).ConfigureAwait(false);
+            PerforceCommandResult result = await _cliExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
             return result.WasCancelled ? null : result.Output;
         }
         catch (OperationCanceledException)

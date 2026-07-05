@@ -50,7 +50,8 @@ public static async Task<IReadOnlyList<YourRecord>> YourCommandAsync(
     
     IReadOnlyList<JsonElement> records = await service.RunRecordsAsync(
         "yourcommand",
-        args.ToArray()).ConfigureAwait(false);
+        args,
+        cancellationToken).ConfigureAwait(false);
     
     return PerforceJsonRecordParser.ParseRecords<YourRecord>(
         records,
@@ -137,6 +138,7 @@ Do not duplicate command transport plumbing in extension methods.
 - Use existing `PerforceService` methods (`RunRecordsAsync`, `RunAsync`, `RunRawAsync`, `RunWithInputAsync`, etc.).
 - Let internal executors/decorators handle telemetry, auth retry, cancellation wiring, and transport selection.
 - If transport behavior must change, update executor layer classes under `B4U.Perforce/Execution/` instead of adding one-off logic in extension methods.
+- If an extension method accepts a `CancellationToken`, pass it through to `RunRecordsAsync(command, args, cancellationToken)` for tagged JSON commands. Do not catch and suppress `OperationCanceledException`; cancellation must reach the caller so command-log cancellation and refresh cancellation can stop long-running native requests.
 
 ### Tagged JSON Parsing Helper
 
@@ -145,7 +147,8 @@ For tagged JSON command output, prefer the shared parser helper instead of per-m
 ```csharp
 IReadOnlyList<JsonElement> records = await service.RunRecordsAsync(
     "yourcommand",
-    args.ToArray()).ConfigureAwait(false);
+    args,
+    cancellationToken).ConfigureAwait(false);
 
 IReadOnlyList<YourRecord> typedRecords = PerforceJsonRecordParser.ParseRecords<YourRecord>(
     records,

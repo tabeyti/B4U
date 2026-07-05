@@ -94,6 +94,20 @@ public sealed class PendingStatusParsingTests
         Assert.Contains("//ws-main/...", unresolvedProbeArgs);
     }
 
+    [Fact]
+    public async Task GetPendingChangeStatusBatchAsync_PropagatesCancellation()
+    {
+        var service = new CapturingPerforceService([], [])
+        {
+            Client = "ws-main"
+        };
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            B4UExtensions.GetPendingChangeStatusBatchAsync(service, ["1001"], cts.Token));
+    }
+
     private static JsonElement CreateElement(string json)
     {
         using JsonDocument document = JsonDocument.Parse(json);
@@ -131,18 +145,27 @@ public sealed class PendingStatusParsingTests
         public List<(string Command, string[] Args)> Commands { get; } = [];
 
         public override Task<IReadOnlyList<JsonElement>> RunRecordsAsync(string command, params string[] args)
+            => RunRecordsAsync(command, args, CancellationToken.None);
+
+        public override Task<IReadOnlyList<JsonElement>> RunRecordsAsync(
+            string command,
+            IReadOnlyList<string> args,
+            CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            string[] commandArgs = args.ToArray();
+
             lock (_gate)
             {
-                Commands.Add((command, args.ToArray()));
+                Commands.Add((command, commandArgs));
             }
 
             IReadOnlyList<JsonElement> records = command switch
             {
-                "fstat" when args.Contains("-Rco") && TryGetChangeId(args, out string? changeId) && changeId != null && _openedChangeIds.Contains(changeId) =>
+                "fstat" when commandArgs.Contains("-Rco") && TryGetChangeId(commandArgs, out string? changeId) && changeId != null && _openedChangeIds.Contains(changeId) =>
                     [CreateElement($$"""{"change":"{{changeId}}","clientFile":"//ws-main/file.txt","depotFile":"//depot/file.txt","action":"edit"}""")],
-                "fstat" when args.Contains("-Rco") => [],
-                "fstat" when args.Contains("-Rcu") => _unresolvedRecords,
+                "fstat" when commandArgs.Contains("-Rco") => [],
+                "fstat" when commandArgs.Contains("-Rcu") => _unresolvedRecords,
                 _ => []
             };
 

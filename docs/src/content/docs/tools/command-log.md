@@ -10,7 +10,7 @@ Use Command Log when you need to see exactly what B4U sent to Perforce or Swarm 
 
 ## Grouped Workflows
 
-The Groups mode is intended for user actions that can issue more than one Perforce command. Current grouped workflows include workspace refresh, visible-tool refresh, refresh-plan application, pending changelist detail refresh, submit, sync/get latest, reconcile offline work, mark for add/delete, Time-lapse load, description updates, and pending file operations such as shelve, unshelve, revert, reopen, checkout, delete shelves, and delete changelists.
+The Groups mode is intended for user actions that can issue more than one Perforce command. Current grouped workflows include workspace switching, workspace refresh, visible-tool refresh, refresh-plan application, pending changelist detail refresh, submit, sync/get latest, reconcile offline work, mark for add/delete, Time-lapse load, description updates, and pending file operations such as shelve, unshelve, revert, reopen, checkout, delete shelves, and delete changelists.
 
 ## Common Tasks
 

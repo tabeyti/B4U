@@ -10,6 +10,9 @@ public sealed class AuthenticationRetryPerforceCommandExecutorTests
     [Theory]
     [InlineData("Your session has expired, please login again.")]
     [InlineData("P4PWD not set.")]
+    [InlineData("Authentication required")]
+    [InlineData("Password:")]
+    [InlineData("Enter password:")]
     public async Task ExecuteAsync_RetriesWithTicketAfterAuthentication(string errorMessage)
     {
         var inner = new FailingThenSuccessfulExecutor(errorMessage);

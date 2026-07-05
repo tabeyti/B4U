@@ -109,6 +109,14 @@ internal sealed class AuthenticationRetryPerforceCommandExecutor : IPerforceComm
                 return true;
             }
 
+            if (line.Contains("Authentication required", StringComparison.OrdinalIgnoreCase)
+                || line.Contains("Enter password", StringComparison.OrdinalIgnoreCase)
+                || line.Equals("Password:", StringComparison.OrdinalIgnoreCase)
+                || line.Equals("Password", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
             if (line.Contains("your session has expired", StringComparison.OrdinalIgnoreCase))
             {
                 return true;

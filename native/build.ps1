@@ -227,10 +227,11 @@ Set-Content -Path $tempBat -Value $batContent -Encoding ASCII
 
 try {
     Write-Host "   Invoking cl.exe..."
-    $process = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "`"$tempBat`"" -Wait -PassThru -NoNewWindow
+    & cmd.exe /c "`"$tempBat`""
+    $exitCode = $LASTEXITCODE
     
-    if ($process.ExitCode -ne 0) {
-        throw "Build failed with exit code $($process.ExitCode)"
+    if ($exitCode -ne 0) {
+        throw "Build failed with exit code $exitCode"
     }
 }
 finally {

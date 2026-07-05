@@ -438,11 +438,67 @@ struct P4ConnectionPool
         return invalidated;
     }
 
+    bool EvictOneIdleConnectionForCapacity(uint64_t requestId)
+    {
+        std::vector<std::shared_ptr<ConnectionBucket>> bucketSnapshot = SnapshotBuckets();
+        for (const auto& bucket : bucketSnapshot)
+        {
+            std::unique_ptr<PooledConnection> idleConnection;
+            size_t handleCount = 0;
+            size_t inUseCount = 0;
+            size_t idleCount = 0;
+            std::string connectionKey;
+            {
+                std::lock_guard<std::mutex> bucketLock(bucket->mutex);
+                if (bucket->idleConnections.empty())
+                {
+                    continue;
+                }
+
+                idleConnection = std::move(bucket->idleConnections.back());
+                bucket->idleConnections.pop_back();
+                if (bucket->handleCount > 0)
+                {
+                    --bucket->handleCount;
+                }
+
+                handleCount = bucket->handleCount;
+                inUseCount = bucket->inUseCount;
+                idleCount = bucket->idleConnections.size();
+                connectionKey = bucket->connectionKey;
+                bucket->cv.notify_all();
+            }
+
+            FinalizeConnection(std::move(idleConnection));
+            ReleaseLiveHandleSlot();
+            native_logging::Logf(
+                native_logging::Level::Warning,
+                "Pool",
+                requestId,
+                "evicted idle connection for global capacity key=%s handleCount=%zu inUse=%zu idle=%zu",
+                connectionKey.c_str(),
+                handleCount,
+                inUseCount,
+                idleCount);
+            return true;
+        }
+
+        return false;
+    }
+
     bool ReserveGlobalHandleSlot(const PendingRequest& request)
     {
         std::unique_lock<std::mutex> capacityLock(capacityMutex);
         while (!shutdown && !request.cancelled.load() && (liveHandleCount + reservedHandleCount) >= MaxTotalHandles)
         {
+            capacityLock.unlock();
+            bool evictedIdleConnection = EvictOneIdleConnectionForCapacity(request.requestId);
+            capacityLock.lock();
+            if (evictedIdleConnection)
+            {
+                continue;
+            }
+
             native_logging::Logf(
                 native_logging::Level::Debug,
                 "Pool",

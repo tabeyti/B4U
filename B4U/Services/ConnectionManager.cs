@@ -206,6 +206,9 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
 
         string previousClient = ActiveConnection.Client;
         string? previousServiceClient = _perforceService.Client;
+        using IDisposable commandGroup = _perforceService.BeginCommandGroup(
+            $"Switch Workspace To {workspaceName}",
+            $"switch-workspace/{workspaceName}");
 
         try
         {
