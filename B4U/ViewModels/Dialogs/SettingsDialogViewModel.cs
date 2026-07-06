@@ -193,6 +193,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private double _originalFontScale;
     private ShellBarLocation _originalLayoutListLocation;
     private ShellBarLocation _originalToolListLocation;
+    private ShellBarLocation _originalExternalToolListLocation;
     private bool _originalTrayEnabled;
     private bool _originalStartMinimizedToTray;
     private TrayCloseBehavior _originalTrayCloseBehavior;
@@ -356,6 +357,11 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// Selected shell location for the dockable tool list.
     /// </summary>
     [Reactive] private ShellBarLocation _toolListLocation = ShellBarLocation.Right;
+
+    /// <summary>
+    /// Selected shell location for the external tool list.
+    /// </summary>
+    [Reactive] private ShellBarLocation _externalToolListLocation = ShellBarLocation.Right;
 
     /// <summary>
     /// Minimum page size.
@@ -683,6 +689,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalFontScale = userSettings.FontScale;
         _originalLayoutListLocation = userSettings.LayoutListLocation;
         _originalToolListLocation = userSettings.ToolListLocation;
+        _originalExternalToolListLocation = userSettings.ExternalToolListLocation;
         CaptureOriginalAnimationSettings(userSettings.TopBarAnimation);
         _originalTrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
         _originalStartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
@@ -724,6 +731,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         FontScale = userSettings.FontScale;
         LayoutListLocation = userSettings.LayoutListLocation;
         ToolListLocation = userSettings.ToolListLocation;
+        ExternalToolListLocation = userSettings.ExternalToolListLocation;
         LoadAnimationSettings(userSettings.TopBarAnimation);
         TrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
         StartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
@@ -805,7 +813,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
 
-        this.WhenAnyValue(x => x.LayoutListLocation, x => x.ToolListLocation)
+        this.WhenAnyValue(x => x.LayoutListLocation, x => x.ToolListLocation, x => x.ExternalToolListLocation)
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
 
@@ -864,6 +872,7 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      Math.Abs(FontScale - _originalFontScale) > 0.0001 ||
                      (LayoutListLocation != _originalLayoutListLocation) ||
                      (ToolListLocation != _originalToolListLocation) ||
+                     (ExternalToolListLocation != _originalExternalToolListLocation) ||
                      HasAnimationChanges() ||
                      (UseExternalDiff != _originalUseExternalDiff) ||
                      (ExternalDiffApplication != _originalExternalDiffApplication) ||
@@ -1067,8 +1076,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalFontScale = FontScale;
         _userSettings.LayoutListLocation = LayoutListLocation;
         _userSettings.ToolListLocation = ToolListLocation;
+        _userSettings.ExternalToolListLocation = ExternalToolListLocation;
         _originalLayoutListLocation = LayoutListLocation;
         _originalToolListLocation = ToolListLocation;
+        _originalExternalToolListLocation = ExternalToolListLocation;
 
         CommitOriginalAnimationSettings();
 
@@ -1119,8 +1130,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalFontScale = FontScale;
         _userSettings.LayoutListLocation = LayoutListLocation;
         _userSettings.ToolListLocation = ToolListLocation;
+        _userSettings.ExternalToolListLocation = ExternalToolListLocation;
         _originalLayoutListLocation = LayoutListLocation;
         _originalToolListLocation = ToolListLocation;
+        _originalExternalToolListLocation = ExternalToolListLocation;
 
         CommitOriginalAnimationSettings();
 

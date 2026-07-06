@@ -193,6 +193,11 @@ namespace B4U.Configuration
         [Reactive] private ShellBarLocation _toolListLocation = ShellBarLocation.Right;
 
         /// <summary>
+        /// Location used for user-configured external tool launchers.
+        /// </summary>
+        [Reactive] private ShellBarLocation _externalToolListLocation = ShellBarLocation.Right;
+
+        /// <summary>
         /// Default page size for paginated file lists across all tools.
         /// Individual tools may override this value in their own settings (future).
         /// </summary>
@@ -272,6 +277,7 @@ namespace B4U.Configuration
             FontScale = userSettings.FontScale;
             LayoutListLocation = userSettings.LayoutListLocation;
             ToolListLocation = userSettings.ToolListLocation;
+            ExternalToolListLocation = userSettings.ExternalToolListLocation;
             Bookmarks = [.. userSettings.Bookmarks];
             ExternalDiff = userSettings.ExternalDiff?.Clone() ?? new ExternalDiffSettings();
             ExternalMerge = userSettings.ExternalMerge?.Clone() ?? new ExternalMergeSettings();

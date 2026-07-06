@@ -105,6 +105,42 @@ public sealed class SettingsDialogViewModelTests
         }
     }
 
+    [Fact]
+    public async Task SavingSettings_PersistsShellBarLocationsIndependently()
+    {
+        string tempFile = Path.Combine(Path.GetTempPath(), $"b4u-settings-{Guid.NewGuid():N}.json");
+
+        try
+        {
+            var userSettings = new UserSettings(tempFile);
+            var perforceService = new PerforceService(new LoggerConfiguration().CreateLogger());
+            var viewModel = CreateViewModel(userSettings, perforceService);
+
+            viewModel.LayoutListLocation = ShellBarLocation.HeaderStatus;
+            viewModel.ToolListLocation = ShellBarLocation.Left;
+            viewModel.ExternalToolListLocation = ShellBarLocation.Right;
+
+            bool result = await InvokeOnOkAsync(viewModel);
+
+            Assert.True(result);
+            Assert.Equal(ShellBarLocation.HeaderStatus, userSettings.LayoutListLocation);
+            Assert.Equal(ShellBarLocation.Left, userSettings.ToolListLocation);
+            Assert.Equal(ShellBarLocation.Right, userSettings.ExternalToolListLocation);
+
+            string json = File.ReadAllText(tempFile);
+            Assert.Contains("\"LayoutListLocation\"", json, StringComparison.Ordinal);
+            Assert.Contains("\"ToolListLocation\"", json, StringComparison.Ordinal);
+            Assert.Contains("\"ExternalToolListLocation\"", json, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+            }
+        }
+    }
+
     private static async Task<bool> InvokeOnOkAsync(SettingsDialogViewModel viewModel)
     {
         var task = (Task<bool>)(OnOkAsyncMethod.Invoke(viewModel, []) ??

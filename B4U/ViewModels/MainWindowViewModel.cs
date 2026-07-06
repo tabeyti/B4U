@@ -16,6 +16,7 @@ using ReactiveUI.SourceGenerators;
 using Serilog;
 using Avalonia.Threading;
 using System.Linq;
+using System.Collections.Specialized;
 using System.Threading.Tasks;
 
 namespace B4U.ViewModels;
@@ -44,6 +45,9 @@ public partial class MainWindowViewModel : ViewModelBase
     public GoToSpecViewModel GoToSpec { get; }
     public LayoutSidebarViewModel LayoutSidebar { get; }
     public ToolSidebarViewModel ToolSidebar { get; }
+    public ShellBarSurfaceViewModel HeaderShellBar { get; } = new(ShellBarLocation.HeaderStatus, isHorizontal: true);
+    public ShellBarSurfaceViewModel LeftShellBar { get; } = new(ShellBarLocation.Left, isHorizontal: false);
+    public ShellBarSurfaceViewModel RightShellBar { get; } = new(ShellBarLocation.Right, isHorizontal: false);
 
     public Interaction<bool, bool> ApplicationShutdownInteraction { get; } = new();
 
@@ -134,34 +138,96 @@ public partial class MainWindowViewModel : ViewModelBase
         _commandLogService.ActiveCommandsChanged += OnActiveCommandsChanged;
         _swarmCommandLogService.ActiveRequestsChanged += OnActiveCommandsChanged;
         _userSettings.WhenAnyValue(settings => settings.LayoutListLocation)
-            .Subscribe(_ => RaiseShellBarLocationPropertiesChanged());
+            .Subscribe(_ => RebuildShellBars());
         _userSettings.WhenAnyValue(settings => settings.ToolListLocation)
-            .Subscribe(_ => RaiseShellBarLocationPropertiesChanged());
+            .Subscribe(_ => RebuildShellBars());
+        _userSettings.WhenAnyValue(settings => settings.ExternalToolListLocation)
+            .Subscribe(_ => RebuildShellBars());
+        _userSettings.WhenAnyValue(settings => settings.IsCompactMode)
+            .Subscribe(UpdateShellBarCompactMode);
+        LayoutSidebar.Layouts.CollectionChanged += OnShellBarItemsChanged;
+        ToolSidebar.ExternalTools.CollectionChanged += OnShellBarItemsChanged;
+        UpdateShellBarCompactMode(_userSettings.IsCompactMode);
+        RebuildShellBars();
 
         UpdateActiveCommandsState();
-    }
-
-    public bool IsLayoutListLeft => _userSettings.LayoutListLocation == ShellBarLocation.Left;
-    public bool IsLayoutListRight => _userSettings.LayoutListLocation == ShellBarLocation.Right;
-    public bool IsLayoutListHeaderStatus => _userSettings.LayoutListLocation == ShellBarLocation.HeaderStatus;
-    public bool IsToolListLeft => _userSettings.ToolListLocation == ShellBarLocation.Left;
-    public bool IsToolListRight => _userSettings.ToolListLocation == ShellBarLocation.Right;
-    public bool IsToolListHeaderStatus => _userSettings.ToolListLocation == ShellBarLocation.HeaderStatus;
-
-    private void RaiseShellBarLocationPropertiesChanged()
-    {
-        this.RaisePropertyChanged(nameof(IsLayoutListLeft));
-        this.RaisePropertyChanged(nameof(IsLayoutListRight));
-        this.RaisePropertyChanged(nameof(IsLayoutListHeaderStatus));
-        this.RaisePropertyChanged(nameof(IsToolListLeft));
-        this.RaisePropertyChanged(nameof(IsToolListRight));
-        this.RaisePropertyChanged(nameof(IsToolListHeaderStatus));
     }
 
     [ReactiveCommand]
     private void OpenCommandLog()
     {
         _dockFactory.ShowTool(CommandLogViewModel);
+    }
+
+    private void OnShellBarItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        RebuildShellBars();
+    }
+
+    private void UpdateShellBarCompactMode(bool isCompactMode)
+    {
+        HeaderShellBar.IsCompactMode = isCompactMode;
+        LeftShellBar.IsCompactMode = isCompactMode;
+        RightShellBar.IsCompactMode = isCompactMode;
+    }
+
+    private void RebuildShellBars()
+    {
+        HeaderShellBar.ReplaceGroups(BuildShellBarGroups(ShellBarLocation.HeaderStatus));
+        LeftShellBar.ReplaceGroups(BuildShellBarGroups(ShellBarLocation.Left));
+        RightShellBar.ReplaceGroups(BuildShellBarGroups(ShellBarLocation.Right));
+    }
+
+    private IReadOnlyList<ShellBarGroupViewModel> BuildShellBarGroups(ShellBarLocation location)
+    {
+        List<ShellBarGroupViewModel> groups = [];
+
+        if (_userSettings.LayoutListLocation == location)
+        {
+            List<ShellBarItemViewModel> items = [];
+            foreach (LayoutItemViewModel layout in LayoutSidebar.Layouts)
+            {
+                items.Add(new LayoutShellBarItemViewModel(
+                    layout,
+                    LayoutSidebar.SwitchLayoutCommand,
+                    LayoutSidebar.EditLayoutCommand,
+                    LayoutSidebar.SaveLayoutCommand,
+                    LayoutSidebar.DeleteLayoutCommand));
+            }
+
+            items.Add(new CreateLayoutShellBarItemViewModel(LayoutSidebar.CreateLayoutCommand));
+            groups.Add(new ShellBarGroupViewModel(ShellBarCategory.Layouts, "Layouts", items));
+        }
+
+        if (_userSettings.ToolListLocation == location)
+        {
+            List<ShellBarItemViewModel> items = [];
+            foreach (ToolViewModelBase tool in ToolSidebar.Tools)
+            {
+                items.Add(new ToolShellBarItemViewModel(tool, ToolSidebar.ActivateToolCommand));
+            }
+
+            if (items.Count > 0)
+            {
+                groups.Add(new ShellBarGroupViewModel(ShellBarCategory.Tools, "Tools", items));
+            }
+        }
+
+        if (_userSettings.ExternalToolListLocation == location)
+        {
+            List<ShellBarItemViewModel> items = [];
+            foreach (ToolSidebarExternalToolItemViewModel tool in ToolSidebar.ExternalTools)
+            {
+                items.Add(new ExternalToolShellBarItemViewModel(tool, ToolSidebar.ActivateExternalToolCommand));
+            }
+
+            if (items.Count > 0)
+            {
+                groups.Add(new ShellBarGroupViewModel(ShellBarCategory.ExternalTools, "External Tools", items));
+            }
+        }
+
+        return groups;
     }
 
     [ReactiveCommand]

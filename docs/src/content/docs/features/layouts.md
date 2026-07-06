@@ -133,8 +133,9 @@ This keeps layouts visually distinct without tying the feature to a broader appl
 | `ILayoutService` | Public API for create/edit/delete/switch/save |
 | `LayoutService` | Business logic, validation, persistence, and events |
 | `LayoutSidebarViewModel` | UI-facing layout list and commands |
+| `ShellBarSurfaceViewModel` | Shared shell surface model that groups layouts, built-in tools, and external tools by configured location |
 | `LayoutEditorDialogViewModel` | Create/edit dialog state and validation |
-| `MainWindowViewModel` | Applies the selected layout to the dock host |
+| `MainWindowViewModel` | Applies the selected layout to the dock host and composes shell bar category groups |
 
 ### Service Responsibilities
 
@@ -263,7 +264,8 @@ Restore behavior:
 |-----------|-------------|
 | `MainWindowViewModel` | Loads and swaps dock layouts |
 | `ToolSwitcherViewModel` | Shows layouts in keyboard switcher overlay |
-| `LayoutSidebarViewModel` | Primary layout management UI |
+| `LayoutSidebarViewModel` | Layout list and command source for shell bar layout items |
+| `ShellBarView` | Header, left rail, and right rail shell presentation with scroll/overflow access |
 | `DockFactory` | Builds fallback/default dock tree |
 | `IDockSerializer` / `IDockState` | Serialization and restore |
 | `IDialogService` | Create/edit/delete confirmation flows |

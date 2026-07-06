@@ -53,7 +53,7 @@
                                 HorizontalAlignment="Stretch">
                         <views:HeaderStatusView DataContext="{Binding HeaderStatusViewModel}">
                             <views:HeaderStatusView.HeaderContent>
-                                <views:HeaderShellBarsView DataContext="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext)}"/>
+                                <views:ShellBarView DataContext="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).HeaderShellBar}"/>
                             </views:HeaderStatusView.HeaderContent>
                         </views:HeaderStatusView>
                     </StackPanel>
@@ -136,10 +136,7 @@
                           Grid.Row="4">
                         <StackPanel Grid.Column="0"
                                     Orientation="Horizontal">
-                            <views:LayoutSidebarView DataContext="{Binding LayoutSidebar}"
-                                                     IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLayoutListLeft}" />
-                            <views:ToolSidebarView DataContext="{Binding ToolSidebar}"
-                                                   IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsToolListLeft}" />
+                            <views:ShellBarView DataContext="{Binding LeftShellBar}" />
                         </StackPanel>
                         <!-- Current Layout -->
                         <Grid Grid.Column="1"
@@ -203,10 +200,7 @@
                         </Grid>
                         <StackPanel Grid.Column="2"
                                     Orientation="Horizontal">
-                            <views:LayoutSidebarView DataContext="{Binding LayoutSidebar}"
-                                                     IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsLayoutListRight}" />
-                            <views:ToolSidebarView DataContext="{Binding ToolSidebar}"
-                                                   IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsToolListRight}" />
+                            <views:ShellBarView DataContext="{Binding RightShellBar}" />
                         </StackPanel>
                     </Grid>
                     <!-- Bottom bar -->

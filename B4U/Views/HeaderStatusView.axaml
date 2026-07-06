@@ -44,7 +44,8 @@
         <!-- Header layout -->
         <Grid RowDefinitions="Auto,Auto">
             <!-- Top spacer - controlled by styles -->
-            <Border x:Name="TopSpacer" Grid.Row="0" Background="{DynamicResource AppBrush.Surface.AppPrimary}"
+            <Border x:Name="TopSpacer" Grid.Row="0" 
+                    Background="{DynamicResource AppBrush.Surface.AppPrimary}"
 					IsHitTestVisible="False"/>
             
 			<!--Background Animation-->
@@ -126,6 +127,7 @@
                                         Grid.Column="2"
                                         Theme="{DynamicResource BorderlessButton}"
                                         VerticalAlignment="Top"
+                                        ToolTip.Tip="Change Connection"
                                         IsVisible="{Binding HasAvailableConnections}"
                                         HorizontalAlignment="Right">
 									<i:Icon Value="{DynamicResource AppIcon.ChevronDown}" FontWeight="ExtraLight"/>
