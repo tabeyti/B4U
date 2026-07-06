@@ -143,6 +143,12 @@ public partial class MainWindowViewModel : ViewModelBase
             .Subscribe(_ => RebuildShellBars());
         _userSettings.WhenAnyValue(settings => settings.ExternalToolListLocation)
             .Subscribe(_ => RebuildShellBars());
+        _userSettings.WhenAnyValue(settings => settings.ShowLayoutListIcons)
+            .Subscribe(_ => RebuildShellBars());
+        _userSettings.WhenAnyValue(settings => settings.ShowToolListIcons)
+            .Subscribe(_ => RebuildShellBars());
+        _userSettings.WhenAnyValue(settings => settings.ShowExternalToolListIcons)
+            .Subscribe(_ => RebuildShellBars());
         _userSettings.WhenAnyValue(settings => settings.IsCompactMode)
             .Subscribe(UpdateShellBarCompactMode);
         LayoutSidebar.Layouts.CollectionChanged += OnShellBarItemsChanged;
@@ -196,7 +202,7 @@ public partial class MainWindowViewModel : ViewModelBase
             }
 
             items.Add(new CreateLayoutShellBarItemViewModel(LayoutSidebar.CreateLayoutCommand));
-            groups.Add(new ShellBarGroupViewModel(ShellBarCategory.Layouts, "Layouts", items));
+            groups.Add(new ShellBarGroupViewModel(ShellBarCategory.Layouts, "Layouts", items, _userSettings.ShowLayoutListIcons));
         }
 
         if (_userSettings.ToolListLocation == location)
@@ -209,7 +215,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
             if (items.Count > 0)
             {
-                groups.Add(new ShellBarGroupViewModel(ShellBarCategory.Tools, "Tools", items));
+                groups.Add(new ShellBarGroupViewModel(ShellBarCategory.Tools, "Tools", items, _userSettings.ShowToolListIcons));
             }
         }
 
@@ -223,7 +229,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
             if (items.Count > 0)
             {
-                groups.Add(new ShellBarGroupViewModel(ShellBarCategory.ExternalTools, "External Tools", items));
+                groups.Add(new ShellBarGroupViewModel(ShellBarCategory.ExternalTools, "External Tools", items, _userSettings.ShowExternalToolListIcons));
             }
         }
 

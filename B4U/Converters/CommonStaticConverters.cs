@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
+using B4U.Common;
 using B4U.Core.Extensions;
 using B4U.ViewModels;
 
@@ -74,7 +75,7 @@ public class BoolToIconConverter : IValueConverter
 }
 
 /// <summary>
-/// Converts a hex color string (e.g., "#4472C4") to a SolidColorBrush.
+/// Converts a hex color string (e.g., "#4472C4") or AppBrush resource key to a brush.
 /// </summary>
 public class StringToBrushConverter : IValueConverter
 {
@@ -82,6 +83,11 @@ public class StringToBrushConverter : IValueConverter
     {
         if (value is not string colorString || string.IsNullOrWhiteSpace(colorString))
             return null;
+
+        if (colorString.StartsWith("AppBrush.", StringComparison.Ordinal))
+        {
+            return ThemeResourceResolver.ResolveBrush(colorString, Brushes.DodgerBlue);
+        }
 
         try
         {

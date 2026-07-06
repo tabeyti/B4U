@@ -41,12 +41,12 @@
             <StackPanel Spacing="8">
                 <StackPanel Spacing="4">
                     <TextBlock Text="Shell Bar Locations" Classes="Subtitle"/>
-                    <TextBlock Text="Choose where compact shell categories appear in the application shell."
+                    <TextBlock Text="Choose where compact shell categories appear in the application shell, or hide categories you access through switchers."
                                Classes="Tertiary"
                                TextWrapping="Wrap"
                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                 </StackPanel>
-                <Grid ColumnDefinitions="Auto,*"
+                <Grid ColumnDefinitions="Auto,*,Auto"
                       RowDefinitions="Auto,Auto,Auto"
                       RowSpacing="10"
                       ColumnSpacing="12"
@@ -59,6 +59,9 @@
                                 Grid.Column="1"
                                 Orientation="Horizontal"
                                 Spacing="12">
+                        <RadioButton Content="Hidden"
+                                     GroupName="LayoutListLocation"
+                                     IsChecked="{Binding LayoutListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=None}"/>
                         <RadioButton Content="Left"
                                      GroupName="LayoutListLocation"
                                      IsChecked="{Binding LayoutListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=Left}"/>
@@ -69,6 +72,10 @@
                                      GroupName="LayoutListLocation"
                                      IsChecked="{Binding LayoutListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=HeaderStatus}"/>
                     </StackPanel>
+                    <CheckBox Grid.Row="0"
+                              Grid.Column="2"
+                              Content="Show icons"
+                              IsChecked="{Binding ShowLayoutListIcons}"/>
 
                     <TextBlock Grid.Row="1"
                                Grid.Column="0"
@@ -78,6 +85,9 @@
                                 Grid.Column="1"
                                 Orientation="Horizontal"
                                 Spacing="12">
+                        <RadioButton Content="Hidden"
+                                     GroupName="ToolListLocation"
+                                     IsChecked="{Binding ToolListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=None}"/>
                         <RadioButton Content="Left"
                                      GroupName="ToolListLocation"
                                      IsChecked="{Binding ToolListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=Left}"/>
@@ -88,6 +98,10 @@
                                      GroupName="ToolListLocation"
                                      IsChecked="{Binding ToolListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=HeaderStatus}"/>
                     </StackPanel>
+                    <CheckBox Grid.Row="1"
+                              Grid.Column="2"
+                              Content="Show icons"
+                              IsChecked="{Binding ShowToolListIcons}"/>
 
                     <TextBlock Grid.Row="2"
                                Grid.Column="0"
@@ -97,6 +111,9 @@
                                 Grid.Column="1"
                                 Orientation="Horizontal"
                                 Spacing="12">
+                        <RadioButton Content="Hidden"
+                                     GroupName="ExternalToolListLocation"
+                                     IsChecked="{Binding ExternalToolListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=None}"/>
                         <RadioButton Content="Left"
                                      GroupName="ExternalToolListLocation"
                                      IsChecked="{Binding ExternalToolListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=Left}"/>
@@ -107,6 +124,10 @@
                                      GroupName="ExternalToolListLocation"
                                      IsChecked="{Binding ExternalToolListLocation, Mode=TwoWay, Converter={x:Static conv:EnumToBoolConverter.Instance}, ConverterParameter=HeaderStatus}"/>
                     </StackPanel>
+                    <CheckBox Grid.Row="2"
+                              Grid.Column="2"
+                              Content="Show icons"
+                              IsChecked="{Binding ShowExternalToolListIcons}"/>
                 </Grid>
             </StackPanel>
         </StackPanel>

@@ -2,8 +2,6 @@
 
 This guide gets a new user from first launch to a usable daily workflow in B4U.
 
-If you are trying to build B4U from source, use the internal maintainer guide: [Build And Run From Source](development/build-and-run-from-source.md).
-
 ## Before You Start
 
 - Make sure you have valid Perforce access (server, user, and workspace/client).

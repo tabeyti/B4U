@@ -116,21 +116,30 @@ public sealed class SettingsDialogViewModelTests
             var perforceService = new PerforceService(new LoggerConfiguration().CreateLogger());
             var viewModel = CreateViewModel(userSettings, perforceService);
 
-            viewModel.LayoutListLocation = ShellBarLocation.HeaderStatus;
+            viewModel.LayoutListLocation = ShellBarLocation.None;
             viewModel.ToolListLocation = ShellBarLocation.Left;
             viewModel.ExternalToolListLocation = ShellBarLocation.Right;
+            viewModel.ShowLayoutListIcons = false;
+            viewModel.ShowToolListIcons = false;
+            viewModel.ShowExternalToolListIcons = true;
 
             bool result = await InvokeOnOkAsync(viewModel);
 
             Assert.True(result);
-            Assert.Equal(ShellBarLocation.HeaderStatus, userSettings.LayoutListLocation);
+            Assert.Equal(ShellBarLocation.None, userSettings.LayoutListLocation);
             Assert.Equal(ShellBarLocation.Left, userSettings.ToolListLocation);
             Assert.Equal(ShellBarLocation.Right, userSettings.ExternalToolListLocation);
+            Assert.False(userSettings.ShowLayoutListIcons);
+            Assert.False(userSettings.ShowToolListIcons);
+            Assert.True(userSettings.ShowExternalToolListIcons);
 
             string json = File.ReadAllText(tempFile);
             Assert.Contains("\"LayoutListLocation\"", json, StringComparison.Ordinal);
             Assert.Contains("\"ToolListLocation\"", json, StringComparison.Ordinal);
             Assert.Contains("\"ExternalToolListLocation\"", json, StringComparison.Ordinal);
+            Assert.Contains("\"ShowLayoutListIcons\"", json, StringComparison.Ordinal);
+            Assert.Contains("\"ShowToolListIcons\"", json, StringComparison.Ordinal);
+            Assert.Contains("\"ShowExternalToolListIcons\"", json, StringComparison.Ordinal);
         }
         finally
         {

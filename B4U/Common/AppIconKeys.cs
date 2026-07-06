@@ -144,6 +144,7 @@ public static class AppIconKeys
     public const string EntityComments = "AppIcon.Entity.Comments";
     public const string ActionDeleteOutline = "AppIcon.Action.DeleteOutline";
     public const string ActionMore = "AppIcon.Action.More";
+    public const string ActionMoreVertical = "AppIcon.Action.MoreVertical";
     public const string ActionView = "AppIcon.Action.View";
     public const string ActionMarkRead = "AppIcon.Action.MarkRead";
     public const string ActionMarkReadDone = "AppIcon.Action.MarkReadDone";

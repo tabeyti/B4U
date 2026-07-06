@@ -30,19 +30,24 @@ namespace B4U.Configuration
     public enum ShellBarLocation
     {
         /// <summary>
+        /// Do not display the category in any shell bar.
+        /// </summary>
+        None = 3,
+
+        /// <summary>
         /// Display the bar in the left side rail.
         /// </summary>
-        Left,
+        Left = 0,
 
         /// <summary>
         /// Display the bar in the right side rail.
         /// </summary>
-        Right,
+        Right = 1,
 
         /// <summary>
         /// Display the bar in the header status area.
         /// </summary>
-        HeaderStatus
+        HeaderStatus = 2
     }
 
     public partial class UserSettings : ViewModelBase
@@ -198,6 +203,21 @@ namespace B4U.Configuration
         [Reactive] private ShellBarLocation _externalToolListLocation = ShellBarLocation.Right;
 
         /// <summary>
+        /// Whether saved layout launchers are shown inline on their assigned shell bar.
+        /// </summary>
+        [Reactive] private bool _showLayoutListIcons = true;
+
+        /// <summary>
+        /// Whether dockable tool launchers are shown inline on their assigned shell bar.
+        /// </summary>
+        [Reactive] private bool _showToolListIcons = true;
+
+        /// <summary>
+        /// Whether external tool launchers are shown inline on their assigned shell bar.
+        /// </summary>
+        [Reactive] private bool _showExternalToolListIcons = true;
+
+        /// <summary>
         /// Default page size for paginated file lists across all tools.
         /// Individual tools may override this value in their own settings (future).
         /// </summary>
@@ -278,6 +298,9 @@ namespace B4U.Configuration
             LayoutListLocation = userSettings.LayoutListLocation;
             ToolListLocation = userSettings.ToolListLocation;
             ExternalToolListLocation = userSettings.ExternalToolListLocation;
+            ShowLayoutListIcons = userSettings.ShowLayoutListIcons;
+            ShowToolListIcons = userSettings.ShowToolListIcons;
+            ShowExternalToolListIcons = userSettings.ShowExternalToolListIcons;
             Bookmarks = [.. userSettings.Bookmarks];
             ExternalDiff = userSettings.ExternalDiff?.Clone() ?? new ExternalDiffSettings();
             ExternalMerge = userSettings.ExternalMerge?.Clone() ?? new ExternalMergeSettings();

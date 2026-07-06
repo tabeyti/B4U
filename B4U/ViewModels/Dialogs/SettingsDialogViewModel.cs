@@ -194,6 +194,9 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     private ShellBarLocation _originalLayoutListLocation;
     private ShellBarLocation _originalToolListLocation;
     private ShellBarLocation _originalExternalToolListLocation;
+    private bool _originalShowLayoutListIcons;
+    private bool _originalShowToolListIcons;
+    private bool _originalShowExternalToolListIcons;
     private bool _originalTrayEnabled;
     private bool _originalStartMinimizedToTray;
     private TrayCloseBehavior _originalTrayCloseBehavior;
@@ -362,6 +365,21 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
     /// Selected shell location for the external tool list.
     /// </summary>
     [Reactive] private ShellBarLocation _externalToolListLocation = ShellBarLocation.Right;
+
+    /// <summary>
+    /// Whether saved layout launchers are shown inline on their assigned shell bar.
+    /// </summary>
+    [Reactive] private bool _showLayoutListIcons = true;
+
+    /// <summary>
+    /// Whether dockable tool launchers are shown inline on their assigned shell bar.
+    /// </summary>
+    [Reactive] private bool _showToolListIcons = true;
+
+    /// <summary>
+    /// Whether external tool launchers are shown inline on their assigned shell bar.
+    /// </summary>
+    [Reactive] private bool _showExternalToolListIcons = true;
 
     /// <summary>
     /// Minimum page size.
@@ -690,6 +708,9 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _originalLayoutListLocation = userSettings.LayoutListLocation;
         _originalToolListLocation = userSettings.ToolListLocation;
         _originalExternalToolListLocation = userSettings.ExternalToolListLocation;
+        _originalShowLayoutListIcons = userSettings.ShowLayoutListIcons;
+        _originalShowToolListIcons = userSettings.ShowToolListIcons;
+        _originalShowExternalToolListIcons = userSettings.ShowExternalToolListIcons;
         CaptureOriginalAnimationSettings(userSettings.TopBarAnimation);
         _originalTrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
         _originalStartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
@@ -732,6 +753,9 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         LayoutListLocation = userSettings.LayoutListLocation;
         ToolListLocation = userSettings.ToolListLocation;
         ExternalToolListLocation = userSettings.ExternalToolListLocation;
+        ShowLayoutListIcons = userSettings.ShowLayoutListIcons;
+        ShowToolListIcons = userSettings.ShowToolListIcons;
+        ShowExternalToolListIcons = userSettings.ShowExternalToolListIcons;
         LoadAnimationSettings(userSettings.TopBarAnimation);
         TrayEnabled = userSettings.SystemTray?.IsEnabled ?? false;
         StartMinimizedToTray = userSettings.SystemTray?.StartMinimizedToTray ?? false;
@@ -817,6 +841,10 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
             .Skip(1)
             .Subscribe(_ => UpdateHasChanges());
 
+        this.WhenAnyValue(x => x.ShowLayoutListIcons, x => x.ShowToolListIcons, x => x.ShowExternalToolListIcons)
+            .Skip(1)
+            .Subscribe(_ => UpdateHasChanges());
+
         // Track external diff changes
         this.WhenAnyValue(x => x.UseExternalDiff, x => x.ExternalDiffApplication, x => x.ExternalDiffArguments)
             .Skip(1)
@@ -873,6 +901,9 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
                      (LayoutListLocation != _originalLayoutListLocation) ||
                      (ToolListLocation != _originalToolListLocation) ||
                      (ExternalToolListLocation != _originalExternalToolListLocation) ||
+                     (ShowLayoutListIcons != _originalShowLayoutListIcons) ||
+                     (ShowToolListIcons != _originalShowToolListIcons) ||
+                     (ShowExternalToolListIcons != _originalShowExternalToolListIcons) ||
                      HasAnimationChanges() ||
                      (UseExternalDiff != _originalUseExternalDiff) ||
                      (ExternalDiffApplication != _originalExternalDiffApplication) ||
@@ -1077,9 +1108,15 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _userSettings.LayoutListLocation = LayoutListLocation;
         _userSettings.ToolListLocation = ToolListLocation;
         _userSettings.ExternalToolListLocation = ExternalToolListLocation;
+        _userSettings.ShowLayoutListIcons = ShowLayoutListIcons;
+        _userSettings.ShowToolListIcons = ShowToolListIcons;
+        _userSettings.ShowExternalToolListIcons = ShowExternalToolListIcons;
         _originalLayoutListLocation = LayoutListLocation;
         _originalToolListLocation = ToolListLocation;
         _originalExternalToolListLocation = ExternalToolListLocation;
+        _originalShowLayoutListIcons = ShowLayoutListIcons;
+        _originalShowToolListIcons = ShowToolListIcons;
+        _originalShowExternalToolListIcons = ShowExternalToolListIcons;
 
         CommitOriginalAnimationSettings();
 
@@ -1131,9 +1168,15 @@ public partial class SettingsDialogViewModel : DialogViewModelBase
         _userSettings.LayoutListLocation = LayoutListLocation;
         _userSettings.ToolListLocation = ToolListLocation;
         _userSettings.ExternalToolListLocation = ExternalToolListLocation;
+        _userSettings.ShowLayoutListIcons = ShowLayoutListIcons;
+        _userSettings.ShowToolListIcons = ShowToolListIcons;
+        _userSettings.ShowExternalToolListIcons = ShowExternalToolListIcons;
         _originalLayoutListLocation = LayoutListLocation;
         _originalToolListLocation = ToolListLocation;
         _originalExternalToolListLocation = ExternalToolListLocation;
+        _originalShowLayoutListIcons = ShowLayoutListIcons;
+        _originalShowToolListIcons = ShowToolListIcons;
+        _originalShowExternalToolListIcons = ShowExternalToolListIcons;
 
         CommitOriginalAnimationSettings();
 

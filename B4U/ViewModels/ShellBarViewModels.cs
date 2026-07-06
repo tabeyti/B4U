@@ -88,9 +88,12 @@ public partial class ShellBarSurfaceViewModel : ViewModelBase
 
         Groups.Clear();
 
+        bool hasPreviousInlineGroup = false;
         for (int i = 0; i < groups.Count; i++)
         {
             groups[i].ShowSeparator = i > 0;
+            groups[i].ShowInlineSeparator = hasPreviousInlineGroup && groups[i].ShowInlineItems;
+            hasPreviousInlineGroup |= groups[i].ShowInlineItems;
             Groups.Add(groups[i]);
         }
 
@@ -109,10 +112,12 @@ public partial class ShellBarGroupViewModel : ViewModelBase, IDisposable
     public ShellBarGroupViewModel(
         ShellBarCategory category,
         string title,
-        IEnumerable<ShellBarItemViewModel> items)
+        IEnumerable<ShellBarItemViewModel> items,
+        bool showInlineItems)
     {
         Category = category;
         Title = title;
+        ShowInlineItems = showInlineItems;
         foreach (ShellBarItemViewModel item in items)
         {
             Items.Add(item);
@@ -138,6 +143,16 @@ public partial class ShellBarGroupViewModel : ViewModelBase, IDisposable
     /// Gets whether this group contains visible items.
     /// </summary>
     public bool HasItems => Items.Count > 0;
+
+    /// <summary>
+    /// Gets whether this category's items should be rendered inline on the shell bar.
+    /// </summary>
+    public bool ShowInlineItems { get; }
+
+    /// <summary>
+    /// Gets or sets whether a separator should be shown before this group in the inline shell bar.
+    /// </summary>
+    [Reactive] private bool _showInlineSeparator;
 
     /// <summary>
     /// Gets or sets whether a separator should be shown before this group.
@@ -217,6 +232,11 @@ public abstract partial class ShellBarItemViewModel : ViewModelBase, IDisposable
     /// Gets the optional icon color.
     /// </summary>
     public virtual string? IconColor => null;
+
+    /// <summary>
+    /// Gets the icon color or app brush key used when rendering this item.
+    /// </summary>
+    public string EffectiveIconColor => IconColor ?? AppBrushKeys.AccentPrimary;
 
     /// <summary>
     /// Gets whether this item is currently active.
