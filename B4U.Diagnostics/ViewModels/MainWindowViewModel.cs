@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using Avalonia;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Avalonia.Threading;
@@ -52,6 +53,8 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     private bool _telemetryDrainScheduled;
     private bool _disposed;
     private long _selectedLogScrollRequest;
+    private long _telemetryScrollRequest;
+    private bool _followTelemetry = true;
 
     public MainWindowViewModel()
         : this(startListening: true)
@@ -262,12 +265,24 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         private set => SetProperty(ref _selectedLogScrollRequest, value);
     }
 
+    public long TelemetryScrollRequest
+    {
+        get => _telemetryScrollRequest;
+        private set => SetProperty(ref _telemetryScrollRequest, value);
+    }
+
     public int LogEventCount => _allLogEntries.Count(entry => !entry.IsContinuation);
 
     public bool FollowLog
     {
         get => _followLog;
         set => SetProperty(ref _followLog, value);
+    }
+
+    public bool FollowTelemetry
+    {
+        get => _followTelemetry;
+        set => SetProperty(ref _followTelemetry, value);
     }
 
     public bool SlowOperationsOnly
@@ -470,6 +485,13 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
             LogEntries.Add(entry);
         }
 
+        if (preferFollow && FollowLog && LogEntries.Count > 0)
+        {
+            SelectedLogEntry = LogEntries[^1];
+            SelectedLogScrollRequest++;
+            return;
+        }
+
         DiagnosticLogEntry? restoredSelection = null;
         if (selectedSequence.HasValue)
         {
@@ -479,13 +501,6 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         if (restoredSelection is not null)
         {
             SelectedLogEntry = restoredSelection;
-            SelectedLogScrollRequest++;
-            return;
-        }
-
-        if (preferFollow && FollowLog && LogEntries.Count > 0)
-        {
-            SelectedLogEntry = LogEntries[^1];
             SelectedLogScrollRequest++;
         }
     }
@@ -743,6 +758,23 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         HandlePacket(packet);
     }
 
+    internal void ProcessLogEntriesForTesting(IReadOnlyList<DiagnosticLogEntry> entries)
+    {
+        foreach (DiagnosticLogEntry entry in entries)
+        {
+            _allLogEntries.Add(entry);
+        }
+
+        while (_allLogEntries.Count > MaxLogEntries)
+        {
+            _allLogEntries.RemoveAt(0);
+        }
+
+        RebuildVisibleLogs(preferFollow: true);
+        OnPropertyChanged(nameof(LogEventCount));
+        RefreshSelectedLogText();
+    }
+
     private void UpdateSession(TelemetryHello hello)
     {
         if (!_sessionsById.TryGetValue(hello.SessionId, out TelemetrySessionViewModel? session))
@@ -778,6 +810,11 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         while (TelemetryRows.Count > MaxTelemetryRows)
         {
             TelemetryRows.RemoveAt(0);
+        }
+
+        if (FollowTelemetry)
+        {
+            TelemetryScrollRequest++;
         }
     }
 

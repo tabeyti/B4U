@@ -15,9 +15,7 @@
         Height="760"
         MinWidth="960"
         MinHeight="560"
-        Focusable="True"
-        TransparencyLevelHint="AcrylicBlur"
-        ExtendClientAreaToDecorationsHint="True">
+        Focusable="True">
     <Panel>
         <Grid RowDefinitions="35,*,Auto"
               Background="{DynamicResource AppBrush.Surface.Primary}">
@@ -54,15 +52,15 @@
                                           Content="Follow"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding FollowLog}" />
-                                <Button Grid.Column="7"
-                                        Content="Warn/Error"
-                                        Command="{Binding ShowWarningsAndErrorsCommand}" />
-                                <Button Grid.Column="8"
-                                        Content="Slow"
-                                        Command="{Binding ToggleSlowOperationsCommand}" />
-                                <Button Grid.Column="9"
-                                        Content="Payloads"
-                                        Command="{Binding ToggleNativePayloadsCommand}" />
+                                <ToggleButton Grid.Column="7"
+                                              Content="Warn/Error"
+                                              IsChecked="{Binding WarningsAndErrorsOnly}" />
+                                <ToggleButton Grid.Column="8"
+                                              Content="Slow"
+                                              IsChecked="{Binding SlowOperationsOnly}" />
+                                <ToggleButton Grid.Column="9"
+                                              Content="Payloads"
+                                              IsChecked="{Binding NativePayloadsOnly}" />
                                 <Button Grid.Column="10"
                                         Content="Clear Filters"
                                         Command="{Binding ClearLogFiltersCommand}" />
@@ -74,51 +72,37 @@
 
                         <Grid Grid.Row="1"
                               ColumnDefinitions="*,4,560">
-                            <ListBox Grid.Column="0"
-                                     x:Name="LogEntriesListBox"
-                                     ItemsSource="{Binding LogEntries}"
-                                     SelectedItem="{Binding SelectedLogEntry}"
-                                     Background="{DynamicResource AppBrush.Surface.Primary}"
-                                     BorderThickness="0">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="models:DiagnosticLogEntry">
-                                        <Grid ColumnDefinitions="105,82,230,*"
-                                              MinHeight="24"
-                                              ColumnSpacing="8"
-                                              Margin="4,0">
-                                            <TextBlock Grid.Column="0"
-                                                       Text="{Binding TimeText}"
-                                                       Foreground="{DynamicResource AppBrush.Text.Secondary}"
-                                                       FontFamily="Consolas, Cascadia Mono, monospace"
-                                                       FontSize="13"
-                                                       VerticalAlignment="Center" />
-                                            <Border Grid.Column="1"
-                                                    CornerRadius="3"
-                                                    Padding="5,1"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Center"
-                                                    Background="{Binding Level, Converter={x:Static conv:LogLevelBrushConverter.Background}}">
-                                                <TextBlock Text="{Binding LevelText}"
-                                                           FontWeight="SemiBold"
-                                                           FontSize="12"
-                                                           Foreground="{Binding Level, Converter={x:Static conv:LogLevelBrushConverter.Foreground}}" />
-                                            </Border>
-                                            <TextBlock Grid.Column="2"
-                                                       Text="{Binding SourceContext}"
-                                                       Foreground="{DynamicResource AppBrush.Info}"
-                                                       FontSize="12"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="3"
-                                                       Text="{Binding Message}"
-                                                       Foreground="{DynamicResource AppBrush.Text.Primary}"
-                                                       FontSize="13"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       VerticalAlignment="Center" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
+                            <TreeDataGrid Grid.Column="0"
+                                          x:Name="LogTreeDataGrid"
+                                          ItemsSource="{Binding LogEntries}"
+                                          CanUserSortColumns="True">
+                                <TreeDataGridTextColumn x:DataType="models:DiagnosticLogEntry"
+                                                        Header="Time"
+                                                        Binding="{Binding TimeText}"
+                                                        Width="105" />
+                                <TreeDataGridTextColumn x:DataType="models:DiagnosticLogEntry"
+                                                        Header="Level"
+                                                        Binding="{Binding LevelText}"
+                                                        Width="82" />
+                                <TreeDataGridTextColumn x:DataType="models:DiagnosticLogEntry"
+                                                        Header="Source"
+                                                        Binding="{Binding SourceContext}"
+                                                        Width="230" />
+                                <TreeDataGridTextColumn x:DataType="models:DiagnosticLogEntry"
+                                                        Header="Message"
+                                                        Binding="{Binding Message}"
+                                                        Width="*" />
+                                <TreeDataGrid.Styles>
+                                    <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
+                                        <Setter Property="Background"
+                                                Value="{DynamicResource AppBrush.Surface.Sunken}" />
+                                    </Style>
+                                    <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+                                        <Setter Property="Background"
+                                                Value="{DynamicResource AppBrush.Fill.Subtle}"/>
+                                    </Style>
+                                </TreeDataGrid.Styles>
+                            </TreeDataGrid>
 
                             <GridSplitter Grid.Column="1"
                                           Width="4"
@@ -198,7 +182,7 @@
                                 Background="{DynamicResource AppBrush.Surface.Raised}"
                                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                                 BorderThickness="0,0,0,1">
-                            <Grid ColumnDefinitions="Auto,96,Auto,Auto,*"
+                            <Grid ColumnDefinitions="Auto,96,Auto,Auto,Auto,*"
                                   ColumnSpacing="6">
                                 <Button Grid.Column="0"
                                         Content="{Binding ListeningButtonText}"
@@ -209,7 +193,11 @@
                                 <Button Grid.Column="2"
                                         Content="Clear"
                                         Command="{Binding ClearTelemetryCommand}" />
-                                <TextBlock Grid.Column="3"
+                                <CheckBox Grid.Column="3"
+                                          Content="Follow"
+                                          VerticalAlignment="Center"
+                                          IsChecked="{Binding FollowTelemetry}" />
+                                <TextBlock Grid.Column="4"
                                            Text="{Binding TelemetryStatus}"
                                            Foreground="{DynamicResource AppBrush.Text.Secondary}"
                                            VerticalAlignment="Center" />
@@ -476,6 +464,7 @@
                                       ResizeDirection="Rows" />
 
                         <ListBox Grid.Row="5"
+                                 x:Name="TelemetryRowsListBox"
                                  ItemsSource="{Binding TelemetryRows}"
                                  Background="{DynamicResource AppBrush.Surface.Primary}"
                                  BorderThickness="0">
