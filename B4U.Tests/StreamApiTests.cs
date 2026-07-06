@@ -218,8 +218,8 @@ CustomField: keep-me
             IncludeUnloadedTaskStreams = true
         }, TestContext.Current.CancellationToken);
 
-        Assert.Equal("streams", service.LastAsyncCommand);
-        Assert.Equal(["--viewmatch", "-a", "-U", "//Ace/main/src/file.cs", "//Ace/..."], service.LastAsyncArgs);
+        Assert.Equal("streams", service.LastRecordsCommand);
+        Assert.Equal(["--viewmatch", "-a", "-U", "//Ace/main/src/file.cs", "//Ace/..."], service.LastRecordsArgs);
     }
 
     [Fact]
@@ -234,8 +234,8 @@ CustomField: keep-me
             reverse: true,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal("istat", service.LastAsyncCommand);
-        Assert.Equal(["-a", "-r", "-As", "//Ace/dev"], service.LastAsyncArgs);
+        Assert.Equal("istat", service.LastRecordsCommand);
+        Assert.Equal(["-a", "-r", "-As", "//Ace/dev"], service.LastRecordsArgs);
     }
 
     [Fact]
@@ -286,12 +286,21 @@ CustomField: keep-me
         public string[] LastAsyncArgs { get; private set; } = [];
         public string? LastRawCommand { get; private set; }
         public string[] LastRawArgs { get; private set; } = [];
+        public string? LastRecordsCommand { get; private set; }
+        public string[] LastRecordsArgs { get; private set; } = [];
 
         public override Task<string?> RunAsync(string command, params string[] args)
         {
             LastAsyncCommand = command;
             LastAsyncArgs = args;
             return Task.FromResult<string?>(string.Empty);
+        }
+
+        public override Task<IReadOnlyList<System.Text.Json.JsonElement>> RunRecordsAsync(string command, params string[] args)
+        {
+            LastRecordsCommand = command;
+            LastRecordsArgs = args;
+            return Task.FromResult<IReadOnlyList<System.Text.Json.JsonElement>>([]);
         }
 
         public override Task<string?> RunRawAsync(string command, params string[] args)

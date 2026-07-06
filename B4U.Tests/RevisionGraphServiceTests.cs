@@ -72,6 +72,12 @@ public sealed class RevisionGraphServiceTests
 
         public List<string> Commands { get; } = [];
 
+        private static System.Text.Json.JsonElement ParseElement(string json)
+        {
+            using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
+            return document.RootElement.Clone();
+        }
+
         public override Task<string?> RunAsync(string command, params string[] args)
         {
             Commands.Add($"{command} {string.Join(' ', args)}");
@@ -119,6 +125,45 @@ public sealed class RevisionGraphServiceTests
             }
 
             return Task.FromResult<string?>(null);
+        }
+
+        public override Task<IReadOnlyList<System.Text.Json.JsonElement>> RunRecordsAsync(string command, params string[] args)
+        {
+            Commands.Add($"{command} {string.Join(' ', args)}");
+            string path = args.Length == 0 ? string.Empty : args[^1];
+            if (command == "filelog" && path == "//depot/main/file.cpp")
+            {
+                return Task.FromResult<IReadOnlyList<System.Text.Json.JsonElement>>(
+                    [ParseElement("""
+                    {"depotFile":"//depot/main/file.cpp","rev0":"5","action0":"edit","change0":"500","time0":"2000","user0":"main_user","desc0":"main edit","type0":"text","file0,0":"//depot/release/file.cpp","how0,0":"branch from","srev0,0":"#none","erev0,0":"#3"}
+                    """)]);
+            }
+
+            if (command == "filelog" && path == "//depot/project/main/TraversalPolicy.cs")
+            {
+                return Task.FromResult<IReadOnlyList<System.Text.Json.JsonElement>>(
+                    [ParseElement("""
+                    {"depotFile":"//depot/project/main/TraversalPolicy.cs","rev0":"2","action0":"edit","change0":"1016","time0":"2000","user0":"main_user","desc0":"main edit","type0":"text","rev1":"1","action1":"add","change1":"1015","time1":"1900","user1":"main_user","desc1":"main add","type1":"text","file0,0":"//depot/project/dev/TraversalPolicy.cs","how0,0":"branch into","srev0,0":"#none","erev0,0":"#1"}
+                    """)]);
+            }
+
+            if (command == "filelog" && path == "//depot/release/file.cpp#3")
+            {
+                return Task.FromResult<IReadOnlyList<System.Text.Json.JsonElement>>(
+                    [ParseElement("""
+                    {"depotFile":"//depot/release/file.cpp","rev0":"3","action0":"branch","change0":"300","time0":"1500","user0":"rel_user","desc0":"release branch","type0":"text"}
+                    """)]);
+            }
+
+            if (command == "filelog" && path == "//depot/project/dev/TraversalPolicy.cs#1")
+            {
+                return Task.FromResult<IReadOnlyList<System.Text.Json.JsonElement>>(
+                    [ParseElement("""
+                    {"depotFile":"//depot/project/dev/TraversalPolicy.cs","rev0":"1","action0":"branch","change0":"1019","time0":"1950","user0":"dev_user","desc0":"dev branch","type0":"text"}
+                    """)]);
+            }
+
+            return Task.FromResult<IReadOnlyList<System.Text.Json.JsonElement>>([]);
         }
     }
 }
