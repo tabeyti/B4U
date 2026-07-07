@@ -10,6 +10,7 @@
              xmlns:conv="using:B4U.Converters"
              xmlns:model="using:B4U.Models"
              xmlns:u="https://irihi.tech/ursa"
+             xmlns:ui="using:B4U.UI.Controls"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="1000"
@@ -52,7 +53,7 @@
 				  Header="Filter"
                   Padding="5">
             <StackPanel Orientation="Vertical" Spacing="8">
-                <u:ToolBar HorizontalAlignment="Stretch"
+                <ui:ToolBar HorizontalAlignment="Stretch"
                            Orientation="Horizontal">
                     <TextBox Classes="Bordered Small ClearButton"
                              Width="360"
@@ -60,7 +61,7 @@
                              VerticalAlignment="Center"
                              PlaceholderText="Filter by command, status, or connection"
                              Text="{Binding TextFilter}"/>
-                </u:ToolBar>
+                </ui:ToolBar>
                 <TextBlock Text="{Binding ResultTotals}"
                            FontSize="{DynamicResource AppVar.FontSize.Small}"
                            Margin="2"/>
@@ -344,4 +345,6 @@
         </Expander>
     </Grid>
 </UserControl>
+
+
 

@@ -8,6 +8,7 @@
              xmlns:conv="using:B4U.Converters"
              xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:u="https://irihi.tech/ursa"
+             xmlns:ui="using:B4U.UI.Controls"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="1100"
@@ -55,7 +56,7 @@
                                    Maximum="5000"
                                    Increment="50"
                                    Value="{Binding MaxRevisions}" />
-                    <u:ToolBarSeparator />
+                    <ui:ToolBarSeparator />
                     <ctrls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
                                       ToolTip.Tip="Refresh"
                                       Command="{Binding RefreshCommand}"/>
@@ -68,7 +69,7 @@
                     <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Remove}"
                                       Click="OnZoomOutClick"
                                       ToolTip.Tip="Zoom out"/>
-                    <u:ToolBarSeparator />
+                    <ui:ToolBarSeparator />
                     <StackPanel Orientation="Horizontal">
                         <ToggleButton Classes="Small"
                                       IsChecked="{Binding ShowRevisionListPanel}"
@@ -112,7 +113,7 @@
                              Width="180"
                              Watermark="path1;path2"
                              Text="{Binding ExcludePathFilterText}" />
-                    <u:ToolBarSeparator />
+                    <ui:ToolBarSeparator />
                     <CheckBox VerticalAlignment="Center"
                               IsChecked="{Binding ShowDebugOverlay}"
                               Content="Debug routes" />
@@ -318,3 +319,5 @@
         </Grid>
     </Grid>
 </UserControl>
+
+

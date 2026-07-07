@@ -10,6 +10,7 @@
              xmlns:model="using:B4U.Models"
              xmlns:controls="using:B4U.Controls"
              xmlns:u="https://irihi.tech/ursa"
+             xmlns:ui="using:B4U.UI.Controls"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="800"
@@ -23,7 +24,7 @@
                   Header="Options"
                   Padding="5">
             <StackPanel Orientation="Vertical" Spacing="8">
-                <u:ToolBar HorizontalAlignment="Stretch"
+                <ui:ToolBar HorizontalAlignment="Stretch"
                            Orientation="Horizontal">
                     <TextBox Classes="Bordered Small ClearButton"
                              Width="360"
@@ -35,7 +36,7 @@
                                          IconSize="{DynamicResource AppVar.FontSize.Regular}"
                                          ToolTip.Tip="Refresh bookmarks"
                                          Command="{Binding RefreshCommand}"/>
-                </u:ToolBar>
+                </ui:ToolBar>
                 <TextBlock Text="{Binding ResultTotals}"
                            FontSize="{DynamicResource AppVar.FontSize.Small}"
                            Margin="2"/>
@@ -112,3 +113,5 @@
         </TreeDataGrid>
     </Grid>
 </UserControl>
+
+

@@ -1,0 +1,161 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:B4U.UI.Controls">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <StreamGeometry x:Key="B4UToolBarHorizontalMoreGlyph">M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z</StreamGeometry>
+            <StreamGeometry x:Key="B4UToolBarVerticalMoreGlyph">M16,12A2,2 0 0,1 18,10A2,2 0 0,1 20,12A2,2 0 0,1 18,14A2,2 0 0,1 16,12M10,12A2,2 0 0,1 12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12M4,12A2,2 0 0,1 6,10A2,2 0 0,1 8,12A2,2 0 0,1 6,14A2,2 0 0,1 4,12Z</StreamGeometry>
+
+            <ControlTheme x:Key="B4UToolBarOverflowToggleButton"
+                          TargetType="ToggleButton">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Secondary}" />
+                <Setter Property="Template">
+                    <ControlTemplate TargetType="ToggleButton">
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Padding="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          Background="{TemplateBinding Background}"
+                                          BorderBrush="{TemplateBinding BorderBrush}"
+                                          BorderThickness="{TemplateBinding BorderThickness}"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          CornerRadius="{TemplateBinding CornerRadius}"
+                                          Foreground="{TemplateBinding Foreground}" />
+                    </ControlTemplate>
+                </Setter>
+
+                <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}" />
+                </Style>
+
+                <Style Selector="^:checked /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Subtle}" />
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ui:ToolBar}"
+                          TargetType="ui:ToolBar">
+                <Setter Property="HorizontalAlignment" Value="Left" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="ItemsPanel">
+                    <ItemsPanelTemplate>
+                        <ui:ToolBarPanel Spacing="5" />
+                    </ItemsPanelTemplate>
+                </Setter>
+                <Setter Property="Template">
+                    <ControlTemplate TargetType="ui:ToolBar">
+                        <Border Name="PART_BackgroundBorder"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalAlignment}"
+                                CornerRadius="{DynamicResource AppVar.BorderRadius.Small}">
+                            <DockPanel LastChildFill="True">
+                                <ContentPresenter Name="PART_Header"
+                                                  Margin="{DynamicResource AppVar.Thickness.Tight}"
+                                                  HorizontalAlignment="Left"
+                                                  VerticalAlignment="Center"
+                                                  Content="{TemplateBinding Header}"
+                                                  ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                                  DockPanel.Dock="Left"
+                                                  Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                                  IsVisible="{TemplateBinding Header,
+                                                                      Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <Panel Name="PART_PopupButtonPanel"
+                                       DockPanel.Dock="Right">
+                                    <ToggleButton Name="PART_OverflowButton"
+                                                  Width="{DynamicResource AppVar.ControlHeight.Small}"
+                                                  MinWidth="{DynamicResource AppVar.ControlHeight.Small}"
+                                                  Padding="{DynamicResource AppVar.Thickness.SuperTight}"
+                                                  VerticalAlignment="Stretch"
+                                                  IsVisible="False"
+                                                  Theme="{DynamicResource B4UToolBarOverflowToggleButton}">
+                                        <PathIcon Name="PART_OverflowIcon"
+                                                  Width="{DynamicResource AppVar.IconSize.Small}"
+                                                  Height="{DynamicResource AppVar.IconSize.Small}"
+                                                  Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                                  Data="{DynamicResource B4UToolBarHorizontalMoreGlyph}" />
+                                    </ToggleButton>
+                                    <Popup IsLightDismissEnabled="True"
+                                           IsOpen="{Binding #PART_OverflowButton.IsChecked, Mode=TwoWay}"
+                                           Placement="{TemplateBinding PopupPlacement}"
+                                           PlacementTarget="{Binding #PART_OverflowButton}">
+                                        <Border Padding="{DynamicResource AppVar.Thickness.Base}"
+                                                MinWidth="120"
+                                                Background="{DynamicResource AppBrush.Surface.Raised}"
+                                                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                                BorderThickness="1"
+                                                CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                                            <StackPanel Name="{x:Static ui:ToolBar.OverflowPanelPartName}"
+                                                        Spacing="5" />
+                                        </Border>
+                                    </Popup>
+                                </Panel>
+                                <ItemsPresenter HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                ItemsPanel="{TemplateBinding ItemsPanel}" />
+                            </DockPanel>
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+
+                <Style Selector="^[Orientation=Horizontal]">
+                    <Setter Property="PopupPlacement" Value="BottomEdgeAlignedLeft" />
+                </Style>
+
+                <Style Selector="^[Orientation=Vertical]">
+                    <Setter Property="PopupPlacement" Value="RightEdgeAlignedTop" />
+
+                    <Style Selector="^ /template/ ContentPresenter#PART_Header">
+                        <Setter Property="DockPanel.Dock" Value="Top" />
+                        <Setter Property="HorizontalAlignment" Value="Center" />
+                        <Setter Property="VerticalAlignment" Value="Top" />
+                    </Style>
+
+                    <Style Selector="^ /template/ Panel#PART_PopupButtonPanel">
+                        <Setter Property="DockPanel.Dock" Value="Bottom" />
+                    </Style>
+
+                    <Style Selector="^ /template/ PathIcon#PART_OverflowIcon">
+                        <Setter Property="Data" Value="{DynamicResource B4UToolBarVerticalMoreGlyph}" />
+                    </Style>
+                </Style>
+
+                <Style Selector="^:overflow /template/ ToggleButton#PART_OverflowButton">
+                    <Setter Property="IsVisible" Value="True" />
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ui:ToolBarSeparator}"
+                          TargetType="ui:ToolBarSeparator">
+                <Setter Property="Template">
+                    <ControlTemplate TargetType="ui:ToolBarSeparator">
+                        <Rectangle Name="PART_Rect"
+                                   Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                   Fill="{DynamicResource AppBrush.Separator}" />
+                    </ControlTemplate>
+                </Setter>
+
+                <Style Selector="^ /template/ Rectangle#PART_Rect">
+                    <Setter Property="Width" Value="1" />
+                    <Setter Property="VerticalAlignment" Value="Stretch" />
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                </Style>
+
+                <Style Selector="^:vertical /template/ Rectangle#PART_Rect">
+                    <Setter Property="Height" Value="1" />
+                    <Setter Property="Width" Value="{x:Static x:Double.NaN}" />
+                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                </Style>
+            </ControlTheme>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+</Styles>

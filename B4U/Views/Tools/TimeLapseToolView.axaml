@@ -4,11 +4,11 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vmt="using:B4U.ViewModels.Tools"
              xmlns:controls="using:B4U.Controls"
+             xmlns:ui="using:B4U.UI.Controls"
              xmlns:code="using:B4U.Controls.CodeEditor"
              xmlns:behav="using:B4U.Behaviors"
              xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
-             xmlns:u="https://irihi.tech/ursa"
              mc:Ignorable="d"
              d:DesignWidth="1200"
              d:DesignHeight="720"
@@ -27,87 +27,91 @@
                 <TextBlock Text="{Binding CurrentPath}"
                            TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                <WrapPanel Grid.Row="1"
-                           Orientation="Horizontal"
-                           ItemSpacing="{DynamicResource AppVar.Spacing.Tight}"
-                           LineSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <TextBlock Text="Mode:"
-                               VerticalAlignment="Center" />
-                    <ComboBox Classes="Small"
-                              MinWidth="150"
-                              ItemsSource="{Binding ModeOptions}"
-                              SelectedItem="{Binding Mode}" />
-                    <TextBlock Text="Content range:"
-                               VerticalAlignment="Center" />
-                    <NumericUpDown Classes="Small"
-                                   Minimum="0"
-                                   Maximum="50000"
-                                   Increment="1"
-                                   Value="{Binding ContentRangeStart}" />
-                    <TextBlock Text="to"
-                               VerticalAlignment="Center" />
-                    <NumericUpDown Classes="Small"
-                                   Minimum="0"
-                                   Maximum="50000"
-                                   Increment="1"
-                                   Value="{Binding ContentRangeEnd}" />
-                    <TextBlock Text="Scale:"
-                               VerticalAlignment="Center" />
-                    <ComboBox Classes="Small"
-                              MinWidth="130"
-                              ItemsSource="{Binding ScaleOptions}"
-                              SelectedItem="{Binding Scale}" />
-                    <TextBlock Text="Max:"
-                               VerticalAlignment="Center" />
-                    <NumericUpDown Classes="Small"
-                                   Minimum="1"
-                                   Maximum="5000"
-                                   Increment="50"
-                                   Value="{Binding MaxRevisions}" />
-                    <CheckBox VerticalAlignment="Center"
-                              Content="Users"
-                              IsChecked="{Binding ShowUserInformation}" />
-                    <CheckBox VerticalAlignment="Center"
-                              Content="Aging"
-                              x:Name="AgingCheckBox"
-                              IsChecked="{Binding ShowAging}" />
-                    <StackPanel Orientation="Horizontal" 
-                                IsVisible="{Binding #AgingCheckBox.IsChecked}"
-                                Spacing="{DynamicResource AppVar.Spacing.Tight}">
-                        <controls:GradientColorPickerControl StartColor="{Binding AgingStartColor, Mode=TwoWay}"
-                                                             EndColor="{Binding AgingEndColor, Mode=TwoWay}"
-                                                             MaxHeight="20"
-                                                             StartToolTip="Aging gradient start color"
-                                                             EndToolTip="Aging gradient end color" />
+                <ui:ToolBar Grid.Row="1" Orientation="Horizontal">
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Text="Mode:"
+                                   VerticalAlignment="Center" />
+                        <ComboBox Classes="Small"
+                                  MinWidth="150"
+                                  ItemsSource="{Binding ModeOptions}"
+                                  SelectedItem="{Binding Mode}" />
+                    </ui:ToolBarItemContainer>
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Text="Content range:" VerticalAlignment="Center" />
+                        <NumericUpDown Classes="Small"
+                                       Minimum="0"
+                                       Maximum="50000"
+                                       Increment="1"
+                                       Value="{Binding ContentRangeStart}" />
+                        <TextBlock Text="to" VerticalAlignment="Center" />
+                        <NumericUpDown Classes="Small"
+                                       Minimum="0"
+                                       Maximum="50000"
+                                       Increment="1"
+                                       Value="{Binding ContentRangeEnd}" />
+                    </ui:ToolBarItemContainer>
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Text="Scale:" VerticalAlignment="Center" />
+                        <ComboBox Classes="Small"
+                                  MinWidth="130"
+                                  ItemsSource="{Binding ScaleOptions}"
+                                  SelectedItem="{Binding Scale}" />
+                        <TextBlock Text="Max:" VerticalAlignment="Center" />
+                        <NumericUpDown Classes="Small"
+                                       Minimum="1"
+                                       Maximum="5000"
+                                       Increment="50"
+                                       Value="{Binding MaxRevisions}" />
+                    </ui:ToolBarItemContainer>
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.Tight}">
                         <CheckBox VerticalAlignment="Center"
-                                  Content="Wrap"
-                                  IsChecked="{Binding WordWrapEnabled}" />
-                    </StackPanel>
-                    <u:ToolBarSeparator />
-                    <TextBlock Text="Font:"
-                               VerticalAlignment="Center" />
-                    <NumericUpDown Classes="Small"
-                                   Minimum="8"
-                                   Maximum="32"
-                                   Increment="1"
-                                   Value="{Binding FontSize}" />
-                    <u:ToolBarSeparator />
-                    <controls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
-                                         Command="{Binding RefreshCommand}"
-                                         ToolTip.Tip="Refresh"/>
-                    <controls:IconButton Icon="{DynamicResource AppIcon.Entity.Commit}"
-                                         Command="{Binding OpenChangelistCommand}"
-                                         ToolTip.Tip="Open changelist"/>
-                    <controls:IconButton Icon="{DynamicResource AppIcon.Action.Diff}"
-                                         Command="{Binding DiffPreviousCommand}"
-                                         ToolTip.Tip="Diff previous revision"/>
-                    <controls:IconButton Icon="{DynamicResource AppIcon.Tool.Blame}"
-                                         Command="{Binding BlameRevisionCommand}"
-                                         ToolTip.Tip="Open blame for selected revision"/>
-                    <controls:IconButton Icon="{DynamicResource AppIcon.Action.Copy}"
-                                         Command="{Binding CopyRevisionSpecCommand}"
-                                         ToolTip.Tip="Copy revision spec"/>
-                </WrapPanel>
+                                  Content="Users"
+                                  IsChecked="{Binding ShowUserInformation}" />
+                        <CheckBox VerticalAlignment="Center"
+                                  Content="Aging"
+                                  x:Name="AgingCheckBox"
+                                  IsChecked="{Binding ShowAging}" />
+                        <ui:ToolBarItemContainer Margin="0"
+                                                 IsVisible="{Binding #AgingCheckBox.IsChecked}"
+                                                 Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <controls:GradientColorPickerControl StartColor="{Binding AgingStartColor, Mode=TwoWay}"
+                                                                 EndColor="{Binding AgingEndColor, Mode=TwoWay}"
+                                                                 MaxHeight="20"
+                                                                 StartToolTip="Aging gradient start color"
+                                                                 EndToolTip="Aging gradient end color" />
+                            <CheckBox VerticalAlignment="Center"
+                                      Content="Wrap"
+                                      IsChecked="{Binding WordWrapEnabled}" />
+                        </ui:ToolBarItemContainer>
+                    </ui:ToolBarItemContainer>
+                    <ui:ToolBarSeparator />
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Text="Font:" VerticalAlignment="Center" />
+                        <NumericUpDown Classes="Small"
+                                       Minimum="8"
+                                       Maximum="32"
+                                       Increment="1"
+                                       Value="{Binding FontSize}" />
+                    </ui:ToolBarItemContainer>
+                    <ui:ToolBarSeparator />
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                        <controls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
+                                             Command="{Binding RefreshCommand}"
+                                             ToolTip.Tip="Refresh" />
+                        <controls:IconButton Icon="{DynamicResource AppIcon.Entity.Commit}"
+                                             Command="{Binding OpenChangelistCommand}"
+                                             ToolTip.Tip="Open changelist" />
+                        <controls:IconButton Icon="{DynamicResource AppIcon.Action.Diff}"
+                                             Command="{Binding DiffPreviousCommand}"
+                                             ToolTip.Tip="Diff previous revision" />
+                        <controls:IconButton Icon="{DynamicResource AppIcon.Tool.Blame}"
+                                             Command="{Binding BlameRevisionCommand}"
+                                             ToolTip.Tip="Open blame for selected revision" />
+                        <controls:IconButton Icon="{DynamicResource AppIcon.Action.Copy}"
+                                             Command="{Binding CopyRevisionSpecCommand}"
+                                             ToolTip.Tip="Copy revision spec" />
+                    </ui:ToolBarItemContainer>
+                </ui:ToolBar>
             </Grid>
         </Border>
 

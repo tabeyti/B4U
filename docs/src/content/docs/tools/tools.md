@@ -1,6 +1,6 @@
 # Tools Overview
 
-B4U tools are persistent dockable panels. The default layout creates a primary dock for workflow tools and a secondary dock for document-style tools such as Diff, Blame, Change Details, and Code Review. Tools can be pinned and restored, but they cannot float into separate native windows.
+B4U tools are persistent dockable panels. The default layout creates a primary dock for workflow tools and a secondary dock for document-style tools such as Diff, Blame, Change Details, and Code Review. Tools can be pinned, restored, and broken out into separate windows.
 
 ## How Tools Open
 

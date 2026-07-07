@@ -8,6 +8,7 @@
              xmlns:behav="using:B4U.Behaviors"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:u="https://irihi.tech/ursa"
+             xmlns:ui="using:B4U.UI.Controls"
              mc:Ignorable="d"
              d:DesignWidth="800"
              d:DesignHeight="450"
@@ -52,7 +53,7 @@
                       Background="{DynamicResource AppBrush.Surface.Primary}"
                       Padding="5">
                 <StackPanel Orientation="Vertical">
-                    <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
+                    <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                         <TextBox Classes="Bordered Small ClearButton"
                                     Width="300"
                                     Text="{Binding TextFilter}"
@@ -230,7 +231,7 @@
                                 <TextBlock Text="Clear" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                    </u:ToolBar>
+                    </ui:ToolBar>
                 </StackPanel>
             </Expander>
 
@@ -305,4 +306,6 @@
 
     </Grid>
 </UserControl>
+
+
 

@@ -11,6 +11,7 @@
              xmlns:ctrls="using:B4U.Controls"
              xmlns:records="using:B4U.Perforce.Records"
              xmlns:u="https://irihi.tech/ursa"
+             xmlns:ui="using:B4U.UI.Controls"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="1000"
@@ -127,7 +128,7 @@
         <Expander Grid.Row="0" Header="Filter" Padding="{DynamicResource AppVar.Thickness.Tight}"
                   Background="{DynamicResource AppBrush.Surface.Primary}">
             <StackPanel Orientation="Vertical">
-                <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
+                <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                     <TextBox Classes="Bordered Small ClearButton"
                              Width="300"
                              Text="{Binding TextFilter}"
@@ -136,7 +137,7 @@
                              PlaceholderText="Filter by user, name, email or type"/>
                     <ctrls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
                                       Command="{Binding RefreshCommand}"/>
-                </u:ToolBar>
+                </ui:ToolBar>
                 <TextBlock Text="{Binding ResultTotals}"
                            FontSize="{DynamicResource AppVar.FontSize.Small}"
                            Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
@@ -224,4 +225,6 @@
                      TotalCount="{Binding TotalCount}" />
     </Grid>
 </UserControl>
+
+
 

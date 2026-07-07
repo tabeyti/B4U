@@ -9,6 +9,7 @@
                      xmlns:conv="using:B4U.Converters"
                      xmlns:ctrls="using:B4U.Controls"
                      xmlns:u="https://irihi.tech/ursa"
+             xmlns:ui="using:B4U.UI.Controls"
                      xmlns:tools="using:B4U.ViewModels.Tools"
                      x:Class="B4U.Views.Tools.WorkspacesToolView"
                      x:DataType="tools:WorkspacesToolViewModel"
@@ -17,7 +18,7 @@
                      d:DesignHeight="700">
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
           Background="{DynamicResource AppBrush.Surface.Primary}">
-        <u:ToolBar Grid.Row="0"
+        <ui:ToolBar Grid.Row="0"
                    HorizontalAlignment="Stretch"
                    Orientation="Horizontal"
                    Background="{DynamicResource AppBrush.Surface.Raised}">
@@ -27,12 +28,12 @@
             <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Add}"
                               Command="{Binding CreateWorkspaceCommand}"
                               ToolTip.Tip="Create Workspace"/>
-        </u:ToolBar>
+        </ui:ToolBar>
 
         <Expander Grid.Row="1" Header="Filter" Padding="5"
                   Background="{DynamicResource AppBrush.Surface.Primary}">
             <StackPanel Orientation="Vertical">
-                <u:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
+                <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                     <AutoCompleteBox Width="260"
                                      Margin="0,0,5,0"
                                      Text="{Binding UserFilter}"
@@ -40,7 +41,7 @@
                                      ItemsSource="{Binding UserSuggestions}"
                                      MinimumPrefixLength="0"
                                      IsTextCompletionEnabled="True"/>
-                </u:ToolBar>
+                </ui:ToolBar>
                 <TextBlock Text="{Binding ResultTotals}" FontSize="{DynamicResource AppVar.FontSize.Small}" Margin="2"/>
             </StackPanel>
         </Expander>
@@ -83,4 +84,6 @@
                       TotalCount="{Binding TotalCount}" />
     </Grid>
 </UserControl>
+
+
 

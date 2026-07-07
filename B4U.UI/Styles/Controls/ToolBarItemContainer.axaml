@@ -1,0 +1,14 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:B4U.UI.Controls">
+    <Style Selector="ui|ToolBarItemContainer">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,5,0" />
+        <Setter Property="Spacing" Value="5" />
+    </Style>
+
+    <Style Selector="ui|ToolBarItemContainer:overflow">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+</Styles>
