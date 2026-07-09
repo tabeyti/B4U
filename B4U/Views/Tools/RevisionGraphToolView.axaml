@@ -26,51 +26,77 @@
             <Grid RowDefinitions="Auto,Auto,Auto"
                   RowSpacing="{DynamicResource AppVar.Spacing.Tight}"
                   HorizontalAlignment="Stretch">
-                <TextBlock Classes="Small"
-                           Text="{Binding CurrentPath}" />
-                <WrapPanel Grid.Row="1"
-                           Orientation="Horizontal"
-                           ItemSpacing="{DynamicResource AppVar.Spacing.Tight}"
-                           LineSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <TextBlock Text="Mode:"
-                               VerticalAlignment="Center" />
-                    <ComboBox Width="170"
-                              SelectedItem="{Binding HistoryMode}"
-                              ItemsSource="{Binding HistoryModeOptions}" />
-                    <TextBlock Text="Direction:"
-                               VerticalAlignment="Center" />
-                    <ComboBox Width="200"
-                              SelectedItem="{Binding Direction}"
-                              ItemsSource="{Binding DirectionOptions}" />
-                    <TextBlock Text="Scale:"
-                               VerticalAlignment="Center" />
-                    <ComboBox Width="130"
-                              SelectedItem="{Binding LaneGraphDateMode}"
-                              ItemsSource="{Binding LaneGraphDateModeOptions}" />
-                    <TextBlock Text="Max Revisions:"
-                               VerticalAlignment="Center"
-                               Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
-                               Background="{DynamicResource AppBrush.FillSubtle}" />
-                    <NumericUpDown Classes="Small"
-                                   Minimum="10"
-                                   Maximum="5000"
-                                   Increment="50"
-                                   Value="{Binding MaxRevisions}" />
+                <Grid ColumnDefinitions="*,Auto"
+                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock Grid.Column="0"
+                               Classes="Small"
+                               Text="{Binding CurrentPath}"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock VerticalAlignment="Center"
+                                   Text="{Binding ResultTotals}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <TextBlock VerticalAlignment="Center"
+                                   Text="{Binding QueryCostText}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                    </StackPanel>
+                </Grid>
+
+                <ui:ToolBar Grid.Row="1"
+                            HorizontalAlignment="Stretch"
+                            Orientation="Horizontal">
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Text="Mode"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <ComboBox Classes="Small"
+                                  SelectedItem="{Binding HistoryMode}"
+                                  ItemsSource="{Binding HistoryModeOptions}" />
+                    </ui:ToolBarItemContainer>
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Text="Direction"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <ComboBox Classes="Small"
+                                  SelectedItem="{Binding Direction}"
+                                  ItemsSource="{Binding DirectionOptions}" />
+                    </ui:ToolBarItemContainer>
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Text="Scale"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <ComboBox Classes="Small"
+                                  SelectedItem="{Binding LaneGraphDateMode}"
+                                  ItemsSource="{Binding LaneGraphDateModeOptions}" />
+                        <TextBlock Text="Max"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                        <NumericUpDown Classes="Small"
+                                       Minimum="10"
+                                       Maximum="5000"
+                                       Increment="50"
+                                       Value="{Binding MaxRevisions}" />
+                    </ui:ToolBarItemContainer>
                     <ui:ToolBarSeparator />
-                    <ctrls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
-                                      ToolTip.Tip="Refresh"
-                                      Command="{Binding RefreshCommand}"/>
-                    <ctrls:IconButton Icon="{DynamicResource AppIcon.Graph.Focus}"
-                                      Click="OnBringSelectedIntoViewClick"
-                                      ToolTip.Tip="Bring selected revision into view"/>
-                    <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Add}"
-                                      Click="OnZoomInClick"
-                                      ToolTip.Tip="Zoom in"/>
-                    <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Remove}"
-                                      Click="OnZoomOutClick"
-                                      ToolTip.Tip="Zoom out"/>
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                        <ctrls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
+                                          ToolTip.Tip="Refresh"
+                                          Command="{Binding RefreshCommand}"/>
+                        <ctrls:IconButton Icon="{DynamicResource AppIcon.Graph.Focus}"
+                                          Click="OnBringSelectedIntoViewClick"
+                                          ToolTip.Tip="Bring selected revision into view"/>
+                        <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Add}"
+                                          Click="OnZoomInClick"
+                                          ToolTip.Tip="Zoom in"/>
+                        <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Remove}"
+                                          Click="OnZoomOutClick"
+                                          ToolTip.Tip="Zoom out"/>
+                    </ui:ToolBarItemContainer>
                     <ui:ToolBarSeparator />
-                    <StackPanel Orientation="Horizontal">
+                    <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.None}">
                         <ToggleButton Classes="Small"
                                       IsChecked="{Binding ShowRevisionListPanel}"
                                       Content="Revisions"
@@ -81,55 +107,52 @@
                                       Content="Details"
                                       CornerRadius="0 4 4 0"
                                       ToolTip.Tip="Show or hide the selected revision details" />
-                    </StackPanel>
+                    </ui:ToolBarItemContainer>
                     <CheckBox VerticalAlignment="Center"
                               IsChecked="{Binding ShowOnlyRelatedToSelection}"
                               Content="Related only" />
-                    <TextBlock VerticalAlignment="Center"
-                               Text="{Binding ResultTotals}"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                    <TextBlock VerticalAlignment="Center"
-                               Text="{Binding QueryCostText}"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                </WrapPanel>
-                <WrapPanel Grid.Row="2"
-                           Orientation="Horizontal"
-                           ItemSpacing="{DynamicResource AppVar.Spacing.Tight}"
-                           LineSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <TextBlock Text="Filters:"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                    <TextBlock Text="Include"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                    <TextBox Classes="Small ClearButton"
-                             Width="180"
-                             Watermark="path1;path2"
-                             Text="{Binding IncludePathFilterText}" />
-                    <TextBlock Text="Exclude"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                    <TextBox Classes="Small ClearButton"
-                             Width="180"
-                             Watermark="path1;path2"
-                             Text="{Binding ExcludePathFilterText}" />
-                    <ui:ToolBarSeparator />
-                    <CheckBox VerticalAlignment="Center"
-                              IsChecked="{Binding ShowDebugOverlay}"
-                              Content="Debug routes" />
-                    <CheckBox VerticalAlignment="Center"
-                              IsChecked="{Binding UseCurvedGraphEdges}"
-                              Content="Curved edges" />
-                    <TextBlock Text="Node gap"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}" />
-                    <NumericUpDown Classes="Small"
-                                   Minimum="0"
-                                   Maximum="48"
-                                   Increment="2"
-                                   Width="72"
-                                   Value="{Binding RevisionGraphNodeGap}" />
-                </WrapPanel>
+                </ui:ToolBar>
+
+                <Expander Grid.Row="2"
+                          HorizontalAlignment="Stretch"
+                          Header="Filters and graph options">
+                    <ui:ToolBar Margin="{DynamicResource AppVar.Thickness.Tight}"
+                                HorizontalAlignment="Stretch"
+                                Orientation="Horizontal">
+                        <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <TextBlock Text="Include"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                            <TextBox Classes="Small ClearButton"
+                                     Watermark="path1;path2"
+                                     Text="{Binding IncludePathFilterText}" />
+                            <TextBlock Text="Exclude"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                            <TextBox Classes="Small ClearButton"
+                                     Watermark="path1;path2"
+                                     Text="{Binding ExcludePathFilterText}" />
+                        </ui:ToolBarItemContainer>
+                        <ui:ToolBarSeparator />
+                        <ui:ToolBarItemContainer Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <CheckBox VerticalAlignment="Center"
+                                      IsChecked="{Binding UseCurvedGraphEdges}"
+                                      Content="Curved edges" />
+                            <TextBlock Text="Node gap"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                            <NumericUpDown Classes="Small"
+                                           Minimum="0"
+                                           Maximum="48"
+                                           Increment="2"
+                                           Value="{Binding RevisionGraphNodeGap}" />
+                        </ui:ToolBarItemContainer>
+                        <ui:ToolBarSeparator />
+                        <CheckBox VerticalAlignment="Center"
+                                  IsChecked="{Binding ShowDebugOverlay}"
+                                  Content="Debug routes" />
+                    </ui:ToolBar>
+                </Expander>
             </Grid>
         </Border>
 
