@@ -67,6 +67,11 @@ public partial class ShellBarSurfaceViewModel : ViewModelBase
     public ObservableCollection<ShellBarGroupViewModel> Groups { get; } = [];
 
     /// <summary>
+    /// Gets the flattened shell entries, including overflow-only separators.
+    /// </summary>
+    public ObservableCollection<ShellBarSurfaceEntryViewModel> Entries { get; } = [];
+
+    /// <summary>
     /// Gets whether this surface has at least one visible category.
     /// </summary>
     public bool HasGroups => Groups.Count > 0;
@@ -87,18 +92,71 @@ public partial class ShellBarSurfaceViewModel : ViewModelBase
         }
 
         Groups.Clear();
+        Entries.Clear();
 
         bool hasPreviousInlineGroup = false;
         for (int i = 0; i < groups.Count; i++)
         {
-            groups[i].ShowSeparator = i > 0;
-            groups[i].ShowInlineSeparator = hasPreviousInlineGroup && groups[i].ShowInlineItems;
-            hasPreviousInlineGroup |= groups[i].ShowInlineItems;
-            Groups.Add(groups[i]);
+            ShellBarGroupViewModel group = groups[i];
+            group.ShowSeparator = i > 0;
+            group.ShowInlineSeparator = hasPreviousInlineGroup && group.ShowInlineItems;
+
+            if (i > 0)
+            {
+                Entries.Add(ShellBarSurfaceEntryViewModel.Separator(!group.ShowInlineItems));
+            }
+
+            foreach (ShellBarItemViewModel item in group.Items)
+            {
+                Entries.Add(ShellBarSurfaceEntryViewModel.FromItem(item, !group.ShowInlineItems));
+            }
+
+            hasPreviousInlineGroup |= group.ShowInlineItems;
+            Groups.Add(group);
         }
 
         this.RaisePropertyChanged(nameof(HasGroups));
     }
+}
+
+/// <summary>
+/// Flattened shell bar entry for surfaces that need item and separator metadata in one sequence.
+/// </summary>
+public sealed class ShellBarSurfaceEntryViewModel
+{
+    private ShellBarSurfaceEntryViewModel(ShellBarItemViewModel? item, bool isSeparator, bool isOverflowOnly)
+    {
+        Item = item;
+        IsSeparator = isSeparator;
+        IsOverflowOnly = isOverflowOnly;
+    }
+
+    /// <summary>
+    /// Gets the shell item when this entry represents an item.
+    /// </summary>
+    public ShellBarItemViewModel? Item { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether this entry is a separator.
+    /// </summary>
+    public bool IsSeparator { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether this entry should only appear in overflow UI.
+    /// </summary>
+    public bool IsOverflowOnly { get; }
+
+    /// <summary>
+    /// Creates an item entry.
+    /// </summary>
+    public static ShellBarSurfaceEntryViewModel FromItem(ShellBarItemViewModel item, bool isOverflowOnly) =>
+        new(item, isSeparator: false, isOverflowOnly);
+
+    /// <summary>
+    /// Creates a separator entry.
+    /// </summary>
+    public static ShellBarSurfaceEntryViewModel Separator(bool isOverflowOnly) =>
+        new(null, isSeparator: true, isOverflowOnly);
 }
 
 /// <summary>
