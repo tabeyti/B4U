@@ -9,7 +9,7 @@ B4U sync supports:
 - Get Latest from supported file/path contexts.
 - Get Revision dialog for targeted revision and changelist syncs.
 - Shared flat file-grid preview UI for targeted sync result review.
-- Preview-first planning before UI-triggered live sync operations.
+- Preview-first planning before UI-triggered live sync operations, with a bounded fallback when server-side preview is too slow.
 - Progress queue integration with scanning, deleting, and transferring phases.
 - Native Perforce progress callbacks through the managed/native bridge.
 - Cancellation for active native sync requests.
@@ -21,7 +21,8 @@ Date/time revision selection, generic label revision selection, and queued sched
 
 - UI sync flows should use one orchestration path through `SyncWorkflowService`.
 - Preview and live sync must use the same effective paths, revision, and options.
-- Preview-derived totals are authoritative for operation-level file and byte counts.
+- Changelist-filtered syncs resolve the changelist file list first and intersect it with the requested sync paths.
+- Preview-derived totals are authoritative for operation-level file and byte counts when the preview completes before the workflow timeout.
 - Native progress callbacks drive activity and phase changes, but do not replace preview totals.
 - ViewModels should route sync actions through workflow services instead of calling `PerforceService` directly.
 - Refresh behavior should be expressed as a `RefreshPlan` rather than hard-coded tool fan-out.
@@ -31,12 +32,13 @@ Date/time revision selection, generic label revision selection, and queued sched
 1. A context menu, dialog, or tool action requests a sync.
 2. `SyncWorkflowService` creates a progress item in scanning mode.
 3. The Perforce layer runs a preview and returns `SyncPreviewSummary`.
-4. If the summary is empty, B4U reports that the workspace is already current and skips the live sync.
-5. The workflow seeds `SyncProgressAccumulator` with preview totals.
-6. The live sync runs through `PerforceServiceExtensions.Sync`.
-7. Native callbacks update the accumulator from worker threads.
-8. The workflow samples progress and posts UI updates.
-9. On completion or failure, the workflow refreshes affected tools and records diagnostics.
+4. If the automatic workflow preview exceeds the bounded timeout, B4U cancels the preview and continues to live sync without preview totals.
+5. If the summary is empty, B4U reports that the workspace is already current and skips the live sync.
+6. The workflow seeds `SyncProgressAccumulator` with preview totals when a preview summary is available.
+7. The live sync runs through `PerforceServiceExtensions.Sync`.
+8. Native callbacks update the accumulator from worker threads.
+9. The workflow samples progress and posts UI updates.
+10. On completion or failure, the workflow refreshes affected tools and records diagnostics.
 
 ## Components
 

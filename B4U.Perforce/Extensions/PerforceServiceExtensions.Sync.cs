@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using B4U.Perforce.Models;
 using B4U.Perforce.Native;
 using B4U.Perforce.Parsing;
@@ -80,29 +81,11 @@ public static partial class PerforceServiceExtensions
             return results;
         }
 
-        var args = new List<string>();
-
-        // Add option flags
-        if (options?.Force == true)
+        List<string>? args = await BuildSyncArgsAsync(svc, paths, revision, options, cancellationToken)
+            .ConfigureAwait(false);
+        if (args is null)
         {
-            args.Add("-f");
-        }
-
-        if (options?.SafeUpdate == true)
-        {
-            args.Add("-s");
-        }
-
-        if (options?.Preview == true)
-        {
-            args.Add("-n");
-        }
-
-        // Add paths with optional revision specifier
-        foreach (var path in paths)
-        {
-            var pathWithRev = string.IsNullOrEmpty(revision) ? path : $"{path}{revision}";
-            args.Add(pathWithRev);
+            return results;
         }
 
         // Report initial scanning phase
@@ -179,21 +162,12 @@ public static partial class PerforceServiceExtensions
             return results;
         }
 
-        var args = new List<string>();
-
-        if (options?.Force == true)
-            args.Add("-f");
-
-        if (options?.SafeUpdate == true)
-            args.Add("-s");
-
-        if (options?.Preview == true)
-            args.Add("-n");
-
-        foreach (var path in paths)
+        List<string>? args = await BuildSyncArgsAsync(svc, paths, revision, options, cancellationToken)
+            .ConfigureAwait(false);
+        if (args is null)
         {
-            var pathWithRev = string.IsNullOrEmpty(revision) ? path : $"{path}{revision}";
-            args.Add(pathWithRev);
+            accumulator.MarkCompleted();
+            return results;
         }
 
         int seededFilesTotal = previewSummary?.TotalFiles ?? 0;
@@ -683,22 +657,11 @@ public static partial class PerforceServiceExtensions
                 Preview = true
             };
 
-        var args = new List<string>();
-        if (previewOptions.Force)
+        List<string>? args = await BuildSyncArgsAsync(svc, paths, revision, previewOptions, cancellationToken)
+            .ConfigureAwait(false);
+        if (args is null)
         {
-            args.Add("-f");
-        }
-
-        if (previewOptions.SafeUpdate)
-        {
-            args.Add("-s");
-        }
-
-        args.Add("-n");
-
-        foreach (string path in paths)
-        {
-            args.Add(string.IsNullOrEmpty(revision) ? path : $"{path}{revision}");
+            return new SyncPreviewSummary();
         }
 
         var previewRecords = new List<SyncRecord>();
@@ -786,6 +749,120 @@ public static partial class PerforceServiceExtensions
         }
 
         return $"Planning sync: found {plannedCount} file(s).";
+    }
+
+    private static async Task<List<string>?> BuildSyncArgsAsync(
+        PerforceService svc,
+        IReadOnlyList<string> paths,
+        string? revision,
+        SyncOptions? options,
+        CancellationToken cancellationToken)
+    {
+        List<string> targetPaths = await ResolveSyncTargetPathsAsync(svc, paths, options, cancellationToken)
+            .ConfigureAwait(false);
+        if (targetPaths.Count == 0)
+        {
+            return null;
+        }
+
+        var args = new List<string>(targetPaths.Count + 3);
+        if (options?.Force == true)
+        {
+            args.Add("-f");
+        }
+
+        if (options?.SafeUpdate == true)
+        {
+            args.Add("-s");
+        }
+
+        if (options?.Preview == true)
+        {
+            args.Add("-n");
+        }
+
+        foreach (string path in targetPaths)
+        {
+            args.Add(string.IsNullOrEmpty(revision) ? path : $"{path}{revision}");
+        }
+
+        return args;
+    }
+
+    private static async Task<List<string>> ResolveSyncTargetPathsAsync(
+        PerforceService svc,
+        IReadOnlyList<string> paths,
+        SyncOptions? options,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(options?.ChangelistFilter))
+        {
+            return [.. paths];
+        }
+
+        IReadOnlyList<DescribeRecord> describeRecords = await svc.DescribeAsync(
+            [options.ChangelistFilter],
+            numFiles: 0,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (describeRecords.Count == 0)
+        {
+            return [];
+        }
+
+        var filtered = new List<string>();
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        foreach (DescribeFile file in describeRecords.SelectMany(static record => record.Files))
+        {
+            if (string.IsNullOrWhiteSpace(file.DepotFile))
+            {
+                continue;
+            }
+
+            bool matchesRequestedPath = paths.Any(path => SyncTargetContainsDepotFile(path, file.DepotFile));
+            if (matchesRequestedPath && seen.Add(file.DepotFile))
+            {
+                filtered.Add(file.DepotFile);
+            }
+        }
+
+        return filtered;
+    }
+
+    internal static bool SyncTargetContainsDepotFile(string targetPath, string depotFile)
+    {
+        if (string.IsNullOrWhiteSpace(targetPath) || string.IsNullOrWhiteSpace(depotFile))
+        {
+            return false;
+        }
+
+        string normalizedTarget = StripRevisionSpecifier(targetPath).Replace('\\', '/');
+        string normalizedDepotFile = StripRevisionSpecifier(depotFile).Replace('\\', '/');
+        if (string.Equals(normalizedTarget, normalizedDepotFile, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        int recursiveWildcardIndex = normalizedTarget.IndexOf("...", StringComparison.Ordinal);
+        if (recursiveWildcardIndex >= 0)
+        {
+            string prefix = normalizedTarget[..recursiveWildcardIndex];
+            return normalizedDepotFile.StartsWith(prefix, StringComparison.Ordinal);
+        }
+
+        if (normalizedTarget.Contains('*', StringComparison.Ordinal))
+        {
+            string pattern = "^" + Regex.Escape(normalizedTarget)
+                .Replace("\\*", "[^/]*", StringComparison.Ordinal) + "$";
+            return Regex.IsMatch(normalizedDepotFile, pattern, RegexOptions.CultureInvariant);
+        }
+
+        return false;
+    }
+
+    private static string StripRevisionSpecifier(string path)
+    {
+        int revisionIndex = path.IndexOfAny(['#', '@']);
+        return revisionIndex > 0 ? path[..revisionIndex] : path;
     }
 
     /// <summary>

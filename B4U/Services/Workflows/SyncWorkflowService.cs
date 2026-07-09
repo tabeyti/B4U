@@ -13,6 +13,7 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace B4U.Services.Workflows;
@@ -22,6 +23,8 @@ namespace B4U.Services.Workflows;
 /// </summary>
 public class SyncWorkflowService : ISyncWorkflowService
 {
+    private static readonly TimeSpan SyncPreviewTimeout = TimeSpan.FromMinutes(2);
+
     private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
     private readonly NavToolViewModel _navToolViewModel;
@@ -311,33 +314,61 @@ public class SyncWorkflowService : ISyncWorkflowService
                 {
                     if (previewBeforeSync)
                     {
-                        previewSummary = await _perforceService.GetSyncPreviewSummaryWithAccumulatorAsync(
-                            queuedPaths,
-                            revision,
-                            executionOptions,
-                            accumulator,
-                            progressViewModel.CancellationToken);
+                        using var previewTimeoutSource = CancellationTokenSource.CreateLinkedTokenSource(progressViewModel.CancellationToken);
+                        previewTimeoutSource.CancelAfter(SyncPreviewTimeout);
 
-                        _logger.Debug(
-                            "Sync preview summary: total={TotalFiles} transfer={TransferFiles} delete={DeleteFiles} bytes={TotalBytes}",
-                            previewSummary.TotalFiles,
-                            previewSummary.TransferFiles,
-                            previewSummary.DeleteFiles,
-                            previewSummary.TotalTransferBytes);
-
-                        if (previewSummary.TotalFiles == 0)
+                        try
                         {
-                            await _notificationService.NotifyInfo(alreadyCurrentMessage);
-                            taskSource.TrySetResult(new CommandResult { Success = true, Message = alreadyCurrentMessage });
-                            return;
+                            previewSummary = await _perforceService.GetSyncPreviewSummaryWithAccumulatorAsync(
+                                queuedPaths,
+                                revision,
+                                executionOptions,
+                                accumulator,
+                                previewTimeoutSource.Token);
+                        }
+                        catch (OperationCanceledException) when (!progressViewModel.CancellationToken.IsCancellationRequested
+                            && previewTimeoutSource.IsCancellationRequested)
+                        {
+                            _logger.Warning(
+                                "Sync preview did not complete within {TimeoutSeconds} seconds; continuing sync without preview totals",
+                                SyncPreviewTimeout.TotalSeconds);
+
+                            accumulator.Update(
+                                SyncPhase.Scanning,
+                                filesTotal: 0,
+                                filesCompleted: 0,
+                                bytesTotal: 0,
+                                bytesTransferred: 0,
+                                currentFileBytesTransferred: 0,
+                                currentFileBytesTotal: 0,
+                                currentFile: null,
+                                currentAction: "Sync plan timed out; starting file sync.",
+                                deletesCompleted: 0);
                         }
 
-                        accumulator.SeedTotals(
-                            previewSummary.TotalFiles,
-                            previewSummary.TotalTransferBytes,
-                            BuildSyncPlanReadyDetails(previewSummary));
+                        if (previewSummary is not null)
+                        {
+                            _logger.Debug(
+                                "Sync preview summary: total={TotalFiles} transfer={TransferFiles} delete={DeleteFiles} bytes={TotalBytes}",
+                                previewSummary.TotalFiles,
+                                previewSummary.TransferFiles,
+                                previewSummary.DeleteFiles,
+                                previewSummary.TotalTransferBytes);
 
-                        WorkflowProgressPresenter.ApplySyncProgress(progressViewModel, accumulator.GetSnapshot());
+                            if (previewSummary.TotalFiles == 0)
+                            {
+                                await _notificationService.NotifyInfo(alreadyCurrentMessage);
+                                taskSource.TrySetResult(new CommandResult { Success = true, Message = alreadyCurrentMessage });
+                                return;
+                            }
+
+                            accumulator.SeedTotals(
+                                previewSummary.TotalFiles,
+                                previewSummary.TotalTransferBytes,
+                                BuildSyncPlanReadyDetails(previewSummary));
+
+                            WorkflowProgressPresenter.ApplySyncProgress(progressViewModel, accumulator.GetSnapshot());
+                        }
                     }
 
                     if (!previewBeforeSync)

@@ -41,4 +41,21 @@ public sealed class SyncPreviewSummaryTests
         PerforceServiceExtensions.SyncActionKind result = PerforceServiceExtensions.ClassifySyncAction(action);
         Assert.Equal(expected, (int)result);
     }
+
+    [Theory]
+    [InlineData("//depot/main/...", "//depot/main/a.txt", true)]
+    [InlineData("//depot/main/...", "//depot/main/sub/a.txt", true)]
+    [InlineData("//depot/main/*.txt", "//depot/main/a.txt", true)]
+    [InlineData("//depot/main/*.txt", "//depot/main/sub/a.txt", false)]
+    [InlineData("//depot/main/a.txt@123", "//depot/main/a.txt", true)]
+    [InlineData("//depot/main/a.txt", "//depot/main/a.txt#4", true)]
+    [InlineData("//depot/main/...", "//depot/other/a.txt", false)]
+    public void SyncTargetContainsDepotFile_HandlesDepotPathPatterns(
+        string targetPath,
+        string depotFile,
+        bool expected)
+    {
+        bool result = PerforceServiceExtensions.SyncTargetContainsDepotFile(targetPath, depotFile);
+        Assert.Equal(expected, result);
+    }
 }

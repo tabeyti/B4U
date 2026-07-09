@@ -362,7 +362,7 @@ public static partial class PerforceServiceExtensions
         if (shelfOnly) args.Add("-S");
         args.AddRange(changeIds.Select(id => id.ToString()).ToList());
 
-        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("describe", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("describe", args, cancellationToken).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<DescribeRecord>(
             records,
             svc.SerializerOptions,
