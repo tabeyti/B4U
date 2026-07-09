@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <Product>B4U Splash Preview</Product>
+    <AssemblyTitle>B4U Splash Preview</AssemblyTitle>
+    <ApplicationIcon>..\B4U\Assets\icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.0.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.0.3" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.3" />
+    <PackageReference Include="Irihi.Ursa" Version="2.0.0" />
+    <PackageReference Include="Irihi.Ursa.Themes.Semi" Version="2.0.0" />
+    <PackageReference Include="Semi.Avalonia" Version="12.0.1" />
+    <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.11" />
+    <PackageReference Include="Svg.Skia" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\B4U.UI\B4U.UI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\B4U\Assets\icon.svg" Link="Assets\icon.svg" />
+    <AvaloniaXaml Include="..\B4U\Animations\SplashScreen.axaml" Link="Animations\SplashScreen.axaml" />
+    <AvaloniaXaml Include="..\B4U\Controls\SplashScreenControl.axaml" Link="Controls\SplashScreenControl.axaml" />
+    <Compile Include="..\B4U\Animations\SplashAnimationSettings.cs" Link="Animations\SplashAnimationSettings.cs" />
+    <Compile Include="..\B4U\Animations\SplashScreenAnimator.cs" Link="Animations\SplashScreenAnimator.cs" />
+    <Compile Include="..\B4U\Controls\SplashScreenControl.axaml.cs" Link="Controls\SplashScreenControl.axaml.cs" />
+    <Content Include="..\B4U\Assets\icon.ico" Link="Assets\icon.ico" />
+  </ItemGroup>
+</Project>

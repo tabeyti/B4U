@@ -15,6 +15,12 @@
     <!-- ================================================================ -->
 
     <!-- Surface brushes -->
+    <LinearGradientBrush x:Key="AppBrush.Splash.Background" StartPoint="0%,100%" EndPoint="100%,0%" Opacity="1">
+        <GradientStop Offset="0" Color="{StaticResource SemiBackground0Color}" />
+        <GradientStop Offset=".25" Color="{StaticResource SemiRed0Color}" />
+        <GradientStop Offset=".75" Color="{StaticResource SemiPurple0Color}" />
+        <GradientStop Offset="1" Color="{StaticResource SemiBackground0Color}" />
+    </LinearGradientBrush>
     <StaticResource x:Key="AppBrush.Surface.Base" ResourceKey="SemiColorBackground0" />
     <StaticResource x:Key="AppBrush.Surface.Primary" ResourceKey="SemiColorBackground1" />
     <StaticResource x:Key="AppBrush.Surface.Secondary" ResourceKey="SemiColorBackground2" />

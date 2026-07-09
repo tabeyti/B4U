@@ -5,7 +5,7 @@
 			 <!-- Fade in main window -->
             <Style Selector="Panel.mainContent">
                 <Style.Animations>
-                    <Animation Delay="0:0:3" Duration="0:0:0.5" Easing="QuadraticEaseInOut" FillMode="Both">
+                    <Animation Delay="0:0:0" Duration="0:0:0.5" Easing="QuadraticEaseInOut" FillMode="Both">
                         <KeyFrame Cue="0%">
                             <Setter Property="Opacity" Value="0" />
                         </KeyFrame>

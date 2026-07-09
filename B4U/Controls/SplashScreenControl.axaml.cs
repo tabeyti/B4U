@@ -1,24 +1,28 @@
-using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
+using B4U.Animations;
 
 namespace B4U.Controls;
 
 public partial class SplashScreenControl : UserControl
 {
+    private readonly SplashScreenAnimator animator;
+
     public SplashScreenControl()
     {
         InitializeComponent();
+        animator = new SplashScreenAnimator(
+            RootPanel,
+            LogoImage,
+            [LetterB, Letter4, LetterU, WordSubmit],
+            SplashAnimationSettings.Default);
     }
-        
+
     public async Task StartSplashAnimationAsync(CancellationToken cancellationToken = default)
     {
-        RootPanel.Classes.Add("splashContent");
-        await Task.Delay(TimeSpan.FromSeconds(4), cancellationToken);
-        RootPanel.Classes.Remove("splashContent");
+        IsVisible = true;
+        await animator.PlayAsync(cancellationToken);
         IsVisible = false;
     }
 }

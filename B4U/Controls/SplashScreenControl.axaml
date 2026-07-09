@@ -5,202 +5,63 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              Width="400"
              Height="800"
-             Classes="splashContent"
              x:Class="B4U.Controls.SplashScreenControl">
-    
-    <UserControl.Styles> 
-        <!-- Fade in and out animations for the entire splash screen -->
-        <Style Selector="Panel.splashContent">
-            <Style.Animations>
-                <Animation Delay="0:0:0" Duration="0:0:5" Easing="QuadraticEaseInOut" FillMode="Both">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="IsVisible" Value="True" />
-                        <Setter Property="Opacity" Value="0" />
-                    </KeyFrame>
-                    <KeyFrame Cue="10%">
-                        <Setter Property="Opacity" Value="1" />
-                    </KeyFrame>
-                    <KeyFrame Cue="90%">
-                        <Setter Property="Opacity" Value="1" />
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="Opacity" Value="0" />
-                        <Setter Property="IsVisible" Value="False" />
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-        
-        <!-- Transform animations for the logo -->
-        <Style Selector="Panel.splashContent Image">
-            <Style.Animations>
-                <!-- Expand in and then chill, then stretch vertically as we disappear -->
-                <Animation Delay="0:0:0" Duration="0:0:5" Easing="QuadraticEaseInOut" FillMode="Both">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="(ScaleTransform.ScaleX)" Value="0.0" />
-                        <Setter Property="(ScaleTransform.ScaleY)" Value="0.0" />
-                    </KeyFrame>
-                    <KeyFrame Cue="20%">
-                        <Setter Property="(ScaleTransform.ScaleX)" Value="1" />
-                        <Setter Property="(ScaleTransform.ScaleY)" Value="1" />
-                    </KeyFrame>
-                    <KeyFrame Cue="87%">
-                        <Setter Property="(ScaleTransform.ScaleX)" Value="1" />
-                        <Setter Property="(ScaleTransform.ScaleY)" Value="1" />
-                        <Setter Property="Opacity" Value="1" />
-                    </KeyFrame>
-                    <KeyFrame Cue="90%">
-                        <Setter Property="(ScaleTransform.ScaleX)" Value="0" />
-                        <Setter Property="(ScaleTransform.ScaleY)" Value="700" />
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="(ScaleTransform.ScaleX)" Value="-.2" />
-                        <Setter Property="(ScaleTransform.ScaleY)" Value="900" />
-                        <Setter Property="Opacity" Value="0" />
-                    </KeyFrame>
-                </Animation>
-                <!-- Super spin in at beginning with slow down at end -->
-                <Animation Delay="0:0:0" Duration="0:0:2" Easing="QuadraticEaseOut" FillMode="Forward" >
-                    <KeyFrame Cue="0%">
-                        <Setter Property="(Rotate3DTransform.AngleY)" Value="0"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="(Rotate3DTransform.AngleY)" Value="2880"/>
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-        
-        <!-- Text animation for ARC -->
-        <Style Selector="Panel.splashContent TextBlock.b">
-            <Style.Animations>
-            <Animation Delay="0:0:1.55" Duration="0:0:5.5" Easing="QuarticEaseOut" FillMode="Both">
-                <KeyFrame Cue="0%">
-                    <Setter Property="Opacity" Value="0"/>
-                </KeyFrame>
-                <KeyFrame Cue="25%">
-                    <Setter Property="Opacity" Value="1"/>
-                </KeyFrame>
-                <KeyFrame Cue="75%">
-                    <Setter Property="(ScaleTransform.ScaleY)" Value="1"/>
-                    <Setter Property="(ScaleTransform.ScaleX)" Value="1"/>
-                    <Setter Property="Opacity" Value="1"/>
-                </KeyFrame>
-                <KeyFrame Cue="85%">
-                    <Setter Property="(ScaleTransform.ScaleY)" Value="500"/>
-                    <Setter Property="(ScaleTransform.ScaleX)" Value="0"/>
-                    <Setter Property="Opacity" Value="0"></Setter>
-                </KeyFrame>
-                <KeyFrame Cue="100%">
-                    <Setter Property="Opacity" Value="0"/>
-                </KeyFrame>
-            </Animation>
-        </Style.Animations>
-        </Style>
-        <Style Selector="Panel.splashContent TextBlock.f">
-            <Style.Animations>
-                <Animation Delay="0:0:1.75" Duration="0:0:5.5" Easing="QuarticEaseOut" FillMode="Both">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="Opacity" Value="0"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="25%">
-                        <Setter Property="Opacity" Value="1"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="75%">
-                        <Setter Property="(ScaleTransform.ScaleY)" Value="1"/>
-                        <Setter Property="(ScaleTransform.ScaleX)" Value="1"/>
-                        <Setter Property="Opacity" Value="1"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="85%">
-                        <Setter Property="(ScaleTransform.ScaleY)" Value="500"/>
-                        <Setter Property="(ScaleTransform.ScaleX)" Value="0"/>
-                        <Setter Property="Opacity" Value="0"></Setter>
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="Opacity" Value="0"/>
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-        <Style Selector="Panel.splashContent TextBlock.p">
-            <Style.Animations>
-                <Animation Delay="0:0:1.95" Duration="0:0:5.5"  Easing="QuarticEaseOut" FillMode="Both">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="Opacity" Value="0"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="25%">
-                        <Setter Property="Opacity" Value="1"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="75%">
-                        <Setter Property="(ScaleTransform.ScaleY)" Value="1"/>
-                        <Setter Property="(ScaleTransform.ScaleX)" Value="1"/>
-                        <Setter Property="Opacity" Value="1"/>
-                    </KeyFrame>
-                    <KeyFrame Cue="85%">
-                        <Setter Property="(ScaleTransform.ScaleY)" Value="500"/>
-                        <Setter Property="(ScaleTransform.ScaleX)" Value="0"/>
-                        <Setter Property="Opacity" Value="0"></Setter>
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="Opacity" Value="0"/>
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>  
-    </UserControl.Styles>    
-    
-        <Panel x:Name="RootPanel"> 
-            <Panel.Background>
-                <LinearGradientBrush StartPoint="0%,100%" EndPoint="100%,0%" Opacity="1">
-                    <GradientStop Offset="0" Color="{DynamicResource AppColor.Surface.Base}"/>
-                    <GradientStop Offset=".25" Color="{ DynamicResource AppColor.Danger.Subtle }"/>
-                    <GradientStop Offset=".75" Color="{ DynamicResource AppColor.Border.Emphasis.Subtle }"/>
-                    <GradientStop Offset="1" Color="{DynamicResource AppColor.Surface.Base}"/>
-                </LinearGradientBrush>
-            </Panel.Background>
-            <Border BorderBrush="{DynamicResource AppBrush.Border.Emphasis}" BorderThickness="1"/>
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <Image Height="64" Width="64"
-                       Source="{SvgImage /Assets/icon.svg}"
-                       VerticalAlignment="Center" HorizontalAlignment="Center">
-                    
-                    <Image.RenderTransform>
-                        <TransformGroup>
-                            <Rotate3DTransform/>
-                            <ScaleTransform />
-                            <TranslateTransform />
-                        </TransformGroup>
-                    </Image.RenderTransform> 
-                </Image>
-            </StackPanel>
-            
-            <TextBlock Text="B" Classes="b" VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock.RenderTransform>
-                    <TransformGroup>
-                        <ScaleTransform/>
-                        <TranslateTransform X="-15" Y="45"/>
-                    </TransformGroup>
-                </TextBlock.RenderTransform>
-            </TextBlock>
-            <TextBlock Text="4" Classes="f" VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock.RenderTransform>
-                    <TransformGroup>
-                        <ScaleTransform/>
-                        <TranslateTransform X="5" Y="45"/>
-                    </TransformGroup>
-                </TextBlock.RenderTransform>
-            </TextBlock>
-            <TextBlock Text="P" Classes="p" VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock.RenderTransform>
-                    <TransformGroup>
-                        <ScaleTransform/>
-                        <TranslateTransform X="25" Y="45"/>
-                    </TransformGroup>
-                </TextBlock.RenderTransform>
-            </TextBlock>
-            
-            
-            
-        </Panel>    
-</UserControl>
 
+    <Panel x:Name="RootPanel"
+           Background="{DynamicResource AppBrush.Splash.Background}">
+        <Border BorderBrush="{DynamicResource AppBrush.Border.Emphasis}" BorderThickness="1"/>
+
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <Image x:Name="LogoImage"
+                   Height="64"
+                   Width="64"
+                   Source="{SvgImage /Assets/icon.svg}"
+                   VerticalAlignment="Center"
+                   HorizontalAlignment="Center">
+                <Image.RenderTransform>
+                    <TransformGroup>
+                        <Rotate3DTransform/>
+                        <ScaleTransform/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Image.RenderTransform>
+            </Image>
+        </StackPanel>
+
+        <TextBlock x:Name="LetterB" Text="B" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform/>
+                    <TranslateTransform X="-15" Y="45"/>
+                </TransformGroup>
+            </TextBlock.RenderTransform>
+        </TextBlock>
+
+        <TextBlock x:Name="Letter4" Text="4" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform/>
+                    <TranslateTransform X="5" Y="45"/>
+                </TransformGroup>
+            </TextBlock.RenderTransform>
+        </TextBlock>
+
+        <TextBlock x:Name="LetterU" Text="U" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform/>
+                    <TranslateTransform X="25" Y="45"/>
+                </TransformGroup>
+            </TextBlock.RenderTransform>
+        </TextBlock>
+
+        <TextBlock x:Name="WordSubmit" Text="Submit" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform/>
+                    <TranslateTransform X="-15" Y="75"/>
+                </TransformGroup>
+            </TextBlock.RenderTransform>
+        </TextBlock>
+    </Panel>
+</UserControl>
