@@ -633,6 +633,12 @@ public class PerforceConnectionPool : IDisposable
                 return mapCapturedException(captured, callback.Warnings);
             }
 
+            if (captured is PerforceException perforceException &&
+                PerforceAuthenticationErrorClassifier.IsAuthenticationError(perforceException.Message))
+            {
+                return CreateAuthenticationFailureResult(perforceException.Message, callback.Warnings);
+            }
+
             if (ignoreCapturedException?.Invoke(captured) != true)
             {
                 ExceptionDispatchInfo.Capture(captured).Throw();
@@ -643,6 +649,18 @@ public class PerforceConnectionPool : IDisposable
         {
             Records = callback.Results,
             WarningMessages = callback.Warnings
+        };
+    }
+
+    private static PerforceCommandResult CreateAuthenticationFailureResult(
+        string message,
+        IReadOnlyList<string> warnings)
+    {
+        return new PerforceCommandResult
+        {
+            Success = false,
+            ErrorOutput = message,
+            WarningMessages = warnings
         };
     }
 
