@@ -47,6 +47,9 @@ namespace B4U.ViewModels.Dialogs
         {
         }
 
+        [ReactiveCommand]
+        private void ClearPassword() => Password = string.Empty;
+
         protected override Task<bool> ValidateAsync()
         {
             ValidationError = null;
