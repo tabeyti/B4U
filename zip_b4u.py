@@ -6,13 +6,13 @@ the rename is performed on the copy, then the copy is zipped and placed
 inside the original project folder (or wherever --out points).
 
 Usage:
-    python rename_project.py <project_path> <old_name> <new_name> [--out DIR] [--file-list FILE]
+    python zip_b4u.py -p <project_path> -o <old_name> -n <new_name> [--out DIR] [--file-list FILE]
 
 Example:
-    python rename_project.py C:\\src\\BaconBit BaconBit Ham
+    python zip_b4u.py -p C:\\src\\BaconBit -o BaconBit -n Ham
     -> produces C:\\src\\BaconBit\\Ham.zip
 
-    python rename_project.py C:\\src\\BaconBit BaconBit Ham --file-list files.txt
+    python zip_b4u.py -p C:\\src\\BaconBit -o BaconBit -n Ham --file-list files.txt
     -> produces C:\\src\\BaconBit\\Ham.zip containing only the listed files
 
 Exclusions
@@ -48,15 +48,17 @@ from pathlib import Path
 
 COPY_EXCLUDES = [
     # VCS / IDE
-    ".git", ".vs", ".idea", ".vscode",
+    ".git", ".vs", ".idea", ".vscode", ".github",
     # .NET build output
     "bin", "obj",
+    # Docs aren't needed
+    "docs",
     # Seeding stuffs
     ".*-seeding",
     # Other dev artifacts
-    "site", "_site", ".scratch", 
+    "site", "_site", ".scratch", "_docs",
     "artifacts", "infra", "tmp", ".localappdata",
-    "__pycache__", ".dotnet-home",
+    "__pycache__", ".dotnet-home", "tmp",
     "*.user",
     # Dependencies / test output
     "node_modules", "TestResults",
@@ -300,12 +302,15 @@ def main() -> int:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    ap.add_argument("project_path", type=Path, help="Path to the project folder to rename")
-    ap.add_argument("old_name", help="Existing project name (e.g. BaconBit)")
-    ap.add_argument("new_name", help="Replacement project name (e.g. Ham)")
-    ap.add_argument("--out", type=Path, default=None,
+    ap.add_argument("-p", dest="project_path", required=True, type=Path,
+                    help="Path to the project folder to rename")
+    ap.add_argument("-o", dest="old_name", required=True,
+                    help="Existing project name (e.g. BaconBit)")
+    ap.add_argument("-n", dest="new_name", required=True,
+                    help="Replacement project name (e.g. Ham)")
+    ap.add_argument("--out_dir", dest="out", type=Path, default=None,
                     help="Directory to write the zip into (default: inside project_path)")
-    ap.add_argument("--file-list", type=Path, default=None,
+    ap.add_argument("--file-list", dest="file_list", type=Path, default=None,
                     help="Newline-delimited list of files to include in the zip after renaming")
     args = ap.parse_args()
 

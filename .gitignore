@@ -153,8 +153,8 @@ native/openssl*
 *.tmp
 *.temp
 tmp/
+.scratch/
 images/tmp
-scratch/
 temp/
 images/
 
@@ -176,10 +176,9 @@ native/p4api/
 
 # Local seeding configuration
 B4U.Seeding/seedsettings.json
+B4U.Seeding/.b4u-seeding/
 
 # TEMP
 native/perforce_native.pdb
 
-B4U.Seeding/.b4u-seeding/
-infra/
-.scratch/
+B4U.SplashPreview/
