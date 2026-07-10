@@ -123,29 +123,13 @@ public sealed class WorkflowProgressPresenterCharacterizationTests
     }
 
     [Fact]
-    public void BuildSyncPlanDetails_DescribesPreviewBeforeTransfer()
+    public void BuildSyncStartDetails_DescribesLiveSyncStart()
     {
         string result = InvokeSyncWorkflowPrivateStatic<string>(
-            "BuildSyncPlanDetails",
+            "BuildSyncStartDetails",
             new List<string> { "//depot/main/..." });
 
-        Assert.Equal("Previewing //depot/main/... before file transfer starts.", result);
-    }
-
-    [Fact]
-    public void BuildSyncPlanReadyDetails_WithDeleteAndTransferCounts_ReturnsActionSummary()
-    {
-        string result = InvokeSyncWorkflowPrivateStatic<string>(
-            "BuildSyncPlanReadyDetails",
-            new SyncPreviewSummary
-            {
-                TotalFiles = 12,
-                DeleteFiles = 5,
-                TransferFiles = 7,
-                TotalTransferBytes = 1536
-            });
-
-        Assert.Equal("Plan ready: 5 remove, 7 copy.", result);
+        Assert.Equal("Syncing //depot/main/...", result);
     }
 
     [Theory]

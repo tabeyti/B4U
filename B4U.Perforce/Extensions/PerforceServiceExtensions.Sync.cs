@@ -29,6 +29,10 @@ public static partial class PerforceServiceExtensions
         public string? CurrentAction { get; set; }
         public string? ActiveTransferKey { get; set; }
         public bool ActiveTransferDoneCounted { get; set; }
+        public int PlannedTransferFiles { get; set; }
+        public int PlannedDeleteFiles { get; set; }
+        public int PlannedFiles => PlannedTransferFiles + PlannedDeleteFiles;
+        public int LiveOutputRecords { get; set; }
 
         /// <summary>
         /// Tracks file deletions incrementally since P4 API sends one callback per deleted file
@@ -201,6 +205,18 @@ public static partial class PerforceServiceExtensions
             };
 
             object progressStateGate = new();
+            var streamedResults = new List<SyncRecord>();
+
+            void PublishLiveSyncRecord(JsonElement element)
+            {
+                lock (progressStateGate)
+                {
+                    if (TryApplyLiveSyncOutput(svc, element, progressState, accumulator, out SyncRecord? record))
+                    {
+                        streamedResults.Add(record!);
+                    }
+                }
+            }
 
             // Direct callback - runs on worker thread, updates accumulator without UI marshaling
             Action<PerforceProgressUpdate> directCallback = update =>
@@ -212,10 +228,25 @@ public static partial class PerforceServiceExtensions
             };
 
             string? output = await svc
-                .RunNativeWithProgressCallbackAsync("sync", syncArgs, directCallback, cancellationToken: cancellationToken)
+                .RunNativeWithProgressCallbackAsync(
+                    "sync",
+                    syncArgs,
+                    directCallback,
+                    PublishLiveSyncRecord,
+                    collectOutput: false,
+                    cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
-            results = ParseSyncOutputInternal(svc, output);
+            lock (progressStateGate)
+            {
+                results = [.. streamedResults];
+            }
+
+            if (results.Count == 0)
+            {
+                results = ParseSyncOutputInternal(svc, output);
+            }
+
             if (results.Count > 0)
             {
                 progressState.FilesTotal = Math.Max(progressState.FilesTotal, results.Count);
@@ -250,6 +281,96 @@ public static partial class PerforceServiceExtensions
 
         accumulator.MarkCompleted();
         return results;
+    }
+
+    internal static bool TryApplyLiveSyncOutput(
+        PerforceService svc,
+        JsonElement element,
+        SyncProgressState state,
+        SyncProgressAccumulator accumulator,
+        out SyncRecord? record)
+    {
+        record = null;
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty("depotFile", out _))
+        {
+            return false;
+        }
+
+        record = JsonSerializer.Deserialize<SyncRecord>(element.GetRawText(), svc.SerializerOptions);
+        if (record is null)
+        {
+            return false;
+        }
+
+        state.LiveOutputRecords++;
+        SyncActionKind actionKind = ClassifySyncAction(record.Action);
+        if (actionKind == SyncActionKind.Delete)
+        {
+            state.PlannedDeleteFiles++;
+        }
+        else if (actionKind == SyncActionKind.Transfer)
+        {
+            state.PlannedTransferFiles++;
+            state.TransferFilesTotal = Math.Max(state.TransferFilesTotal, state.PlannedTransferFiles);
+            if (!state.TotalsSeededFromPreview && record.FileSize > 0)
+            {
+                state.BytesTotal += record.FileSize;
+            }
+        }
+
+        int filesTotal = state.Phase switch
+        {
+            SyncPhase.Deleting => Math.Max(state.PlannedDeleteFiles, state.DeletesCompleted),
+            SyncPhase.Transferring => Math.Max(state.TransferFilesTotal, state.TransferFilesCompleted),
+            _ => state.PlannedFiles
+        };
+
+        int filesCompleted = state.Phase switch
+        {
+            SyncPhase.Deleting => state.DeletesCompleted,
+            SyncPhase.Transferring => state.TransferFilesCompleted,
+            _ => state.PlannedFiles
+        };
+
+        int accumulatorFilesTotal = filesTotal;
+        int accumulatorFilesCompleted = filesCompleted;
+        if (state.Phase == SyncPhase.Scanning)
+        {
+            state.CurrentAction = BuildLiveSyncPlanningAction(state.PlannedFiles, state.PlannedDeleteFiles, state.PlannedTransferFiles);
+            state.CurrentFile = record.DepotFile;
+            accumulatorFilesTotal = 0;
+            accumulatorFilesCompleted = 0;
+        }
+        else
+        {
+            state.FilesTotal = Math.Max(state.FilesTotal, filesTotal);
+        }
+
+        accumulator.Update(
+            state.Phase,
+            accumulatorFilesTotal,
+            accumulatorFilesCompleted,
+            state.BytesTotal,
+            state.BytesTransferred,
+            state.CurrentFileBytesTransferred,
+            state.CurrentFileBytesTotal,
+            state.CurrentFile,
+            state.CurrentAction,
+            state.DeletesCompleted);
+
+        if (state.LiveOutputRecords <= 10 || state.LiveOutputRecords % 1000 == 0)
+        {
+            svc.Logger.Debug(
+                "Live sync output records={OutputRecords}; latest {Action} {DepotFile}; planned delete={DeleteFiles} transfer={TransferFiles} bytes={BytesTotal}",
+                state.LiveOutputRecords,
+                record.Action,
+                record.DepotFile,
+                state.PlannedDeleteFiles,
+                state.PlannedTransferFiles,
+                state.BytesTotal);
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -392,7 +513,7 @@ public static partial class PerforceServiceExtensions
                 }
                 else
                 {
-                    state.FilesTotal = state.TransferFilesTotal;
+                    state.FilesTotal = Math.Max(state.TransferFilesTotal, state.PlannedTransferFiles);
                     state.FilesCompleted = state.TransferFilesCompleted;
                 }
             }
@@ -401,7 +522,7 @@ public static partial class PerforceServiceExtensions
                 state.FilesCompleted = state.DeletesCompleted;
                 if (!state.TotalsSeededFromPreview)
                 {
-                    state.FilesTotal = Math.Max(state.FilesTotal, state.DeletesCompleted);
+                    state.FilesTotal = Math.Max(state.PlannedDeleteFiles, state.DeletesCompleted);
                 }
             }
         }
@@ -439,7 +560,7 @@ public static partial class PerforceServiceExtensions
                     }
                     else
                     {
-                        state.FilesTotal = state.TransferFilesTotal;
+                        state.FilesTotal = Math.Max(state.TransferFilesTotal, state.PlannedTransferFiles);
                         state.FilesCompleted = state.TransferFilesCompleted;
                     }
                 }
@@ -498,7 +619,7 @@ public static partial class PerforceServiceExtensions
             }
             else
             {
-                state.FilesTotal = state.TransferFilesTotal;
+                state.FilesTotal = Math.Max(state.TransferFilesTotal, state.PlannedTransferFiles);
                 state.FilesCompleted = state.TransferFilesCompleted;
             }
         }
@@ -515,7 +636,9 @@ public static partial class PerforceServiceExtensions
                 else
                 {
                     state.FilesCompleted = state.TransferFilesCompleted;
-                    state.FilesTotal = Math.Max(state.FilesTotal, state.TransferFilesCompleted);
+                    state.FilesTotal = Math.Max(
+                        Math.Max(state.FilesTotal, state.PlannedTransferFiles),
+                        state.TransferFilesCompleted);
                 }
             }
         }
@@ -533,7 +656,7 @@ public static partial class PerforceServiceExtensions
                 state.FilesCompleted = state.DeletesCompleted;
                 if (!state.TotalsSeededFromPreview)
                 {
-                    state.FilesTotal = Math.Max(state.FilesTotal, state.DeletesCompleted);
+                    state.FilesTotal = Math.Max(state.PlannedDeleteFiles, state.DeletesCompleted);
                 }
             }
         }
@@ -749,6 +872,26 @@ public static partial class PerforceServiceExtensions
         }
 
         return $"Planning sync: found {plannedCount} file(s).";
+    }
+
+    private static string BuildLiveSyncPlanningAction(int plannedCount, int deleteFiles, int transferFiles)
+    {
+        if (deleteFiles > 0 && transferFiles > 0)
+        {
+            return $"Preparing sync: found {plannedCount} file(s), {deleteFiles} remove, {transferFiles} copy.";
+        }
+
+        if (deleteFiles > 0)
+        {
+            return $"Preparing sync: found {plannedCount} file(s), {deleteFiles} remove.";
+        }
+
+        if (transferFiles > 0)
+        {
+            return $"Preparing sync: found {plannedCount} file(s), {transferFiles} copy.";
+        }
+
+        return $"Preparing sync: found {plannedCount} file(s).";
     }
 
     private static async Task<List<string>?> BuildSyncArgsAsync(
