@@ -60,11 +60,41 @@ function rewriteDocMarkdownLinks() {
   };
 }
 
+function renderMermaidCodeBlocks() {
+  function escapeHtml(value) {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function visitChildren(parent) {
+    if (!parent || !Array.isArray(parent.children)) return;
+
+    for (let index = 0; index < parent.children.length; index++) {
+      const child = parent.children[index];
+      if (child?.type === 'code' && child.lang === 'mermaid') {
+        parent.children[index] = {
+          type: 'html',
+          value: `<pre class="mermaid" data-mermaid-diagram>${escapeHtml(child.value)}</pre>`,
+        };
+        continue;
+      }
+
+      visitChildren(child);
+    }
+  }
+
+  return (tree) => {
+    visitChildren(tree);
+  };
+}
+
 export default defineConfig({
   base: basePath,
   site,
   output: 'static',
   markdown: {
-    remarkPlugins: [rewriteDocMarkdownLinks],
+    remarkPlugins: [rewriteDocMarkdownLinks, renderMermaidCodeBlocks],
   },
 });

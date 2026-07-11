@@ -9,9 +9,10 @@ B4U sync supports:
 - Get Latest from supported file/path contexts.
 - Get Revision dialog for targeted revision and changelist syncs.
 - Shared flat file-grid preview UI for targeted sync result review.
-- Preview-first planning before UI-triggered live sync operations, with a bounded fallback when server-side preview is too slow.
+- Live sync by default for UI-triggered sync operations; preview runs only when the user explicitly requests it.
 - Progress queue integration with scanning, deleting, and transferring phases.
 - Native Perforce progress callbacks through the managed/native bridge.
+- Streamed live sync output records for delete/copy totals during non-preview sync.
 - Cancellation for active native sync requests.
 - Post-sync refresh plans for affected tools.
 
@@ -20,10 +21,10 @@ Date/time revision selection, generic label revision selection, and queued sched
 ## Design Principles
 
 - UI sync flows should use one orchestration path through `SyncWorkflowService`.
-- Preview and live sync must use the same effective paths, revision, and options.
+- Explicit preview and live sync must use the same effective paths, revision, and options.
 - Changelist-filtered syncs resolve the changelist file list first and intersect it with the requested sync paths.
-- Preview-derived totals are authoritative for operation-level file and byte counts when the preview completes before the workflow timeout.
-- Native progress callbacks drive activity and phase changes, but do not replace preview totals.
+- Live sync output records are counted as they arrive so transfer/delete denominators are available before the native copy/delete phase advances.
+- Native progress callbacks drive activity, phase changes, and progress totals during live sync.
 - ViewModels should route sync actions through workflow services instead of calling `PerforceService` directly.
 - Refresh behavior should be expressed as a `RefreshPlan` rather than hard-coded tool fan-out.
 
@@ -31,21 +32,18 @@ Date/time revision selection, generic label revision selection, and queued sched
 
 1. A context menu, dialog, or tool action requests a sync.
 2. `SyncWorkflowService` creates a progress item in scanning mode.
-3. The Perforce layer runs a preview and returns `SyncPreviewSummary`.
-4. If the automatic workflow preview exceeds the bounded timeout, B4U cancels the preview and continues to live sync without preview totals.
-5. If the summary is empty, B4U reports that the workspace is already current and skips the live sync.
-6. The workflow seeds `SyncProgressAccumulator` with preview totals when a preview summary is available.
-7. The live sync runs through `PerforceServiceExtensions.Sync`.
-8. Native callbacks update the accumulator from worker threads.
-9. The workflow samples progress and posts UI updates.
-10. On completion or failure, the workflow refreshes affected tools and records diagnostics.
+3. The live sync runs through `PerforceServiceExtensions.Sync`.
+4. Streamed sync output records update planned delete/copy counts as files are discovered.
+5. Native callbacks update the accumulator from worker threads.
+6. The workflow samples progress and posts UI updates.
+7. On completion or failure, the workflow refreshes affected tools and records diagnostics.
 
 ## Components
 
 | Component | Responsibility |
 |-----------|----------------|
 | `SyncWorkflowService` | UI-facing sync orchestration, progress queue updates, cancellation, notifications, and refresh. |
-| `PerforceServiceExtensions.Sync` | Perforce preview/live sync command construction, action classification, parsing, and native progress mapping. |
+| `PerforceServiceExtensions.Sync` | Perforce preview/live sync command construction, streamed output counting, action classification, parsing, and native progress mapping. |
 | `SyncRecord` | Per-file sync result. |
 | `SyncPreviewSummary` | Preview-derived file totals, transfer totals, delete totals, bytes, and records. |
 | `SyncProgress` | Immutable progress snapshot consumed by UI code. |
@@ -69,8 +67,8 @@ Date/time revision selection, generic label revision selection, and queued sched
 
 Progress phases are intentionally user-facing and stable:
 
-- scanning: preview and request setup;
-- deleting: local removals discovered by preview/native progress;
+- scanning: explicit preview and live sync request setup;
+- deleting: local removals discovered by explicit preview or native progress;
 - transferring: content transfer callbacks;
 - complete, failed, or cancelled: terminal states.
 

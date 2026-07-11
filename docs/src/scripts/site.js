@@ -4,6 +4,135 @@ const SHOWCASE_CAROUSEL_TRANSITION_MS = 500;
 const SHOWCASE_AUTOPLAY_INTERVAL_MS = 6000;
 const SHOWCASE_AUTOPLAY_RESUME_DELAY_MS = 6000;
 
+const mermaidDiagrams = document.querySelectorAll("[data-mermaid-diagram]");
+
+if (mermaidDiagrams.length > 0) {
+  const { default: mermaid } = await import("mermaid");
+
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "base",
+    themeVariables: {
+      background: "#09040f",
+      primaryColor: "#15101f",
+      primaryBorderColor: "rgba(255, 255, 255, 0.18)",
+      primaryTextColor: "rgba(255, 250, 245, 0.86)",
+      secondaryColor: "#1b1427",
+      secondaryBorderColor: "rgba(123, 92, 255, 0.58)",
+      secondaryTextColor: "rgba(255, 250, 245, 0.78)",
+      tertiaryColor: "#100818",
+      tertiaryBorderColor: "rgba(240, 160, 32, 0.42)",
+      tertiaryTextColor: "rgba(255, 250, 245, 0.78)",
+      lineColor: "rgba(255, 250, 245, 0.52)",
+      textColor: "rgba(255, 250, 245, 0.82)",
+      actorBkg: "#15101f",
+      actorBorder: "rgba(240, 160, 32, 0.42)",
+      actorTextColor: "rgba(255, 250, 245, 0.88)",
+      actorLineColor: "rgba(255, 250, 245, 0.28)",
+      signalColor: "rgba(255, 250, 245, 0.72)",
+      signalTextColor: "rgba(255, 250, 245, 0.86)",
+      noteBkgColor: "#1b1427",
+      noteTextColor: "rgba(255, 250, 245, 0.84)",
+      noteBorderColor: "rgba(240, 160, 32, 0.42)",
+      loopTextColor: "rgba(255, 250, 245, 0.82)",
+    },
+  });
+
+  await mermaid.run({ nodes: mermaidDiagrams });
+  setupDiagramLightbox(mermaidDiagrams);
+}
+
+function setupDiagramLightbox(diagrams) {
+  let restoreFocus = null;
+  let modal = null;
+
+  const closeModal = () => {
+    if (!modal) {
+      return;
+    }
+
+    modal.remove();
+    modal = null;
+    document.body.classList.remove("modal-open");
+
+    if (restoreFocus instanceof HTMLElement) {
+      restoreFocus.focus();
+    }
+
+    restoreFocus = null;
+  };
+
+  const openModal = (diagram) => {
+    const svg = diagram.querySelector("svg");
+    if (!svg) {
+      return;
+    }
+
+    closeModal();
+    restoreFocus = diagram;
+
+    const clone = svg.cloneNode(true);
+    clone.setAttribute("aria-hidden", "true");
+
+    modal = document.createElement("div");
+    modal.className = "diagram-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", "Expanded diagram");
+
+    const backdrop = document.createElement("button");
+    backdrop.className = "diagram-modal__backdrop";
+    backdrop.type = "button";
+    backdrop.setAttribute("aria-label", "Close expanded diagram");
+
+    const panel = document.createElement("div");
+    panel.className = "diagram-modal__panel";
+
+    const closeButton = document.createElement("button");
+    closeButton.className = "diagram-modal__close";
+    closeButton.type = "button";
+    closeButton.textContent = "Close";
+
+    const canvas = document.createElement("div");
+    canvas.className = "diagram-modal__canvas";
+    canvas.appendChild(clone);
+
+    panel.append(closeButton, canvas);
+    modal.append(backdrop, panel);
+    document.body.appendChild(modal);
+    document.body.classList.add("modal-open");
+
+    closeButton.addEventListener("click", closeModal);
+    backdrop.addEventListener("click", closeModal);
+    closeButton.focus();
+  };
+
+  for (const diagram of diagrams) {
+    diagram.setAttribute("tabindex", "0");
+    diagram.setAttribute("role", "button");
+    diagram.setAttribute("aria-label", "Open expanded diagram");
+    diagram.classList.add("is-expandable");
+
+    diagram.addEventListener("click", () => openModal(diagram));
+    diagram.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") {
+        return;
+      }
+
+      event.preventDefault();
+      openModal(diagram);
+    });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && modal) {
+      event.preventDefault();
+      closeModal();
+    }
+  });
+}
+
 if ("IntersectionObserver" in window) {
   const observer = new IntersectionObserver(
     (entries) => {

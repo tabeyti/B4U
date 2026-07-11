@@ -1243,6 +1243,131 @@ select {
   padding: 0;
 }
 
+.docs-content .mermaid {
+  align-items: center;
+  background:
+    radial-gradient(circle at 50% 0, rgba(123, 92, 255, 0.11), transparent 28rem),
+    #09040f;
+  border: 1px solid var(--cell-border);
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  margin: 1.1rem 0 1.5rem;
+  overflow-x: auto;
+  padding: 1rem;
+}
+
+.docs-content .mermaid.is-expandable {
+  cursor: zoom-in;
+  position: relative;
+}
+
+.docs-content .mermaid.is-expandable::after {
+  background: rgba(9, 4, 15, 0.72);
+  border: 1px solid var(--cell-border);
+  border-radius: 999px;
+  color: var(--strong-text);
+  content: "Click to expand";
+  font-size: 0.72rem;
+  font-weight: 800;
+  opacity: 0;
+  padding: 0.32rem 0.58rem;
+  pointer-events: none;
+  position: absolute;
+  right: 0.75rem;
+  top: 0.75rem;
+  transition: opacity 0.18s ease;
+}
+
+.docs-content .mermaid.is-expandable:hover::after,
+.docs-content .mermaid.is-expandable:focus-visible::after {
+  opacity: 1;
+}
+
+.docs-content .mermaid.is-expandable:focus-visible {
+  border-color: rgba(240, 160, 32, 0.58);
+  outline: none;
+}
+
+.docs-content .mermaid svg {
+  display: block;
+  height: auto;
+  max-width: none;
+  min-width: min(100%, 42rem);
+}
+
+.diagram-modal {
+  align-items: stretch;
+  display: grid;
+  inset: 0;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  position: fixed;
+  z-index: 60;
+}
+
+.diagram-modal__backdrop {
+  appearance: none;
+  background: rgba(5, 4, 9, 0.86);
+  border: 0;
+  cursor: zoom-out;
+  inset: 0;
+  padding: 0;
+  position: absolute;
+}
+
+.diagram-modal__panel {
+  background:
+    radial-gradient(circle at 50% 0, rgba(123, 92, 255, 0.13), transparent 34rem),
+    #09040f;
+  border: 1px solid var(--cell-border);
+  border-radius: 8px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.62);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.diagram-modal__close {
+  justify-self: end;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--cell-border);
+  border-radius: 8px;
+  color: var(--strong-text);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 800;
+  margin: 0.75rem;
+  padding: 0.42rem 0.68rem;
+}
+
+.diagram-modal__close:hover,
+.diagram-modal__close:focus-visible {
+  background: rgba(255, 255, 255, 0.13);
+  color: var(--title);
+  outline: none;
+}
+
+.diagram-modal__canvas {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 1rem 1rem;
+}
+
+.diagram-modal__canvas svg {
+  display: block;
+  flex: 0 1 auto;
+  height: auto;
+  max-height: calc(100vh - 7rem);
+  max-width: 100%;
+  min-width: 0;
+  width: auto;
+}
+
 .docs-content blockquote {
   border-left: 3px solid var(--tint);
   color: var(--strong-text);

@@ -139,6 +139,58 @@ graph TB
     Progress --> Workflows
 ```
 
+## Sync Progress Flow
+
+Sync progress is intentionally split between the UI workflow and the Perforce integration layer. The workflow owns queueing, cancellation, UI sampling, notifications, and refresh. The Perforce layer owns command execution, streamed sync output records, native progress callbacks, and mapping those events into a thread-safe accumulator.
+
+```mermaid
+sequenceDiagram
+    participant User as User action
+    participant Workflow as SyncWorkflowService
+    participant Queue as ProgressQueueViewModel
+    participant ProgressItem as ProgressViewModel
+    participant P4 as PerforceService
+    participant SyncExt as PerforceServiceExtensions.Sync
+    participant Native as Native P4 API
+    participant Accumulator as SyncProgressAccumulator
+    participant Presenter as WorkflowProgressPresenter
+    participant Refresh as RefreshCoordinator/tools
+
+    User->>Workflow: Get Latest / Sync Revision
+    Workflow->>Queue: enqueue progress work item
+    Queue->>ProgressItem: create active progress item
+    Workflow->>ProgressItem: Start("Starting sync")
+    Workflow->>Accumulator: initialize scanning state
+    Workflow->>Workflow: start 100ms sampling timer
+
+    Workflow->>P4: SyncWithAccumulatorAsync(paths, revision, options, accumulator)
+    P4->>SyncExt: build sync args and run native command
+    SyncExt->>Native: p4 sync with progress + output callbacks
+
+    par Live output records
+        Native-->>SyncExt: output stat { depotFile, action, fileSize, ... }
+        SyncExt->>SyncExt: classify action as delete / transfer
+        SyncExt->>Accumulator: update planned delete/copy totals
+    and Native progress callbacks
+        Native-->>SyncExt: progress { type, units, current, total, description }
+        SyncExt->>SyncExt: map native callback to sync phase/counts
+        SyncExt->>Accumulator: update active phase and completed counts
+    and UI sampling
+        Workflow->>Accumulator: GetSnapshot()
+        Accumulator-->>Workflow: SyncProgress snapshot
+        Workflow->>Presenter: ApplySyncProgress(progress item, snapshot)
+        Presenter->>ProgressItem: title/details/progress percent
+    end
+
+    Native-->>SyncExt: command complete
+    SyncExt-->>P4: IReadOnlyList<SyncRecord>
+    P4-->>Workflow: sync results
+    Workflow->>Accumulator: final snapshot / completed state
+    Workflow->>Presenter: apply final progress
+    Workflow->>Refresh: refresh statuses, pending, diffs
+    Workflow->>ProgressItem: Stop()
+```
+
 ## Swarm And Code Review Slice
 
 Swarm is split by capability so callers do not have to depend on the full API surface. `ISwarmService` remains as a compatibility facade, but new code should prefer the focused contracts.
