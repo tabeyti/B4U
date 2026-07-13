@@ -5,30 +5,34 @@ precision mediump int;
 
 uniform vec2 u_resolution;
 uniform float u_time;
-uniform float u_ribbon_count;
-uniform float u_edge_glow_strength;
-uniform float u_animation_speed;
-uniform float u_wave_amplitude;
-uniform float u_wave_frequency;
-uniform float u_wave_detail;
-uniform float u_ribbon_thickness;
-uniform float u_layer_spacing;
-uniform float u_shadow_strength;
-uniform float u_edge_fade_width;
-uniform float u_edge_fade_strength;
+uniform vec3 u_background_color;
+uniform vec3 u_palette_0;
+uniform vec3 u_palette_1;
+uniform vec3 u_palette_2;
+uniform vec3 u_palette_3;
+uniform vec3 u_palette_4;
+uniform float u_ribbon_count;       // ~5.0; range(1.0, 8.0)
+uniform float u_edge_glow_strength; // ~0.08; range(0.0, 0.35)
+uniform float u_animation_speed;    // ~0.08; range(0.0, 0.2)
+uniform float u_wave_amplitude;     // ~0.22; range(0.04, 0.38)
+uniform float u_wave_frequency;     // ~1.6; range(0.4, 3.2)
+uniform float u_wave_detail;        // ~2.4; range(0.6, 4.0)
+uniform float u_ribbon_thickness;   // ~0.78; range(0.25, 1.25)
+uniform float u_layer_spacing;      // ~0.22; range(0.0, 0.45)
+uniform float u_shadow_strength;    // ~16.0; range(4.0, 28.0)
+uniform float u_edge_fade_width;    // ~0.08; range(0.0, 0.3)
+uniform float u_edge_fade_strength; // ~0.45; range(0.0, 1.0)
 
 // Ribbon-local effects
-uniform float u_parallax_strength;       // 0 = off, ~0.02 typical, per-layer x offset
-uniform float u_parallax_speed;          // ~0.2 typical
-uniform float u_sheen_strength;          // 0 = off, ~0.25 typical
-uniform float u_sheen_width;             // band width in uv, ~0.04 typical
-uniform float u_sheen_speed;             // sweep speed, ~0.1 typical
-uniform float u_sheen_frequency;         // sweeps across ribbons, ~0.3 typical
+uniform float u_parallax_strength;  // ~0.02; range(0.0, 0.08), per-layer x offset
+uniform float u_parallax_speed;     // ~0.2; range(0.0, 1.0)
+uniform float u_sheen_strength;     // ~1.0; range(0.0, 1.0)
+uniform float u_sheen_width;        // ~0.17; range(0.01, 0.2)
+uniform float u_sheen_speed;        // ~0.1; range(0.0, 1.0)
+uniform float u_sheen_frequency;    // ~0.3; range(0.0, 1.0)
 
 #define iResolution vec3(u_resolution, 1.0)
 #define iTime u_time
-
-const vec3 BACKGROUND_COLOR = vec3(22.0, 22.0, 26.0) / 255.0; // SemiBackground0Color
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord);
 
@@ -39,12 +43,13 @@ void main() {
 }
 
 vec3 paletteColor(float index) {
-    // Muted palette based on the app's dark surfaces with a slight cool-violet lift.
-    if (index < 0.5) return vec3(35.0, 36.0, 41.0) / 255.0; // SemiBackground1Color
-    if (index < 1.5) return vec3(44.0, 45.0, 53.0) / 255.0;
-    if (index < 2.5) return vec3(53.0, 54.0, 60.0) / 255.0; // SemiBackground2Color
-    if (index < 3.5) return vec3(67.0, 68.0, 74.0) / 255.0; // SemiBackground3Color
-    return vec3(79.0, 81.0, 89.0) / 255.0;                  // SemiBackground4Color
+    vec3 color = u_palette_0;
+    if (index < 0.5) color = u_palette_0;
+    else if (index < 1.5) color = u_palette_1;
+    else if (index < 2.5) color = u_palette_2;
+    else if (index < 3.5) color = u_palette_3;
+    vec3 themedColor = mix(color, u_palette_4, 0.18);
+    return mix(u_background_color, themedColor, 0.72);
 }
 
 const int MAX_LINE_COUNT = 8;
@@ -55,7 +60,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     uv.x *= aspect;
 
     float t = iTime * u_animation_speed;
-    vec3 color = BACKGROUND_COLOR;
+    vec3 color = u_background_color;
 
     float ribbonCount = clamp(floor(u_ribbon_count + 0.5), 1.0, float(MAX_LINE_COUNT));
     float nearestEdgeDistance = 1e6;
@@ -91,19 +96,19 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             insideAnyRibbon = 1.0;
             color = paletteColor(i);
             float edgeGlow = 1.0 - smoothstep(0.0, width * 0.35, -dist);
-            color = mix(color, paletteColor(4.0), edgeGlow * u_edge_glow_strength);
+            color = mix(color, u_palette_4, edgeGlow * u_edge_glow_strength);
             // Specular sheen: narrow band sweeping horizontally across ribbons.
             float sheenPhase = fract(layerX * u_sheen_frequency - iTime * u_sheen_speed + i * 0.17);
             float sheen = smoothstep(0.5 + u_sheen_width, 0.5, sheenPhase)
                         * smoothstep(0.5 - u_sheen_width, 0.5, sheenPhase);
-            color += paletteColor(4.0) * sheen * u_sheen_strength;
+            color += u_palette_4 * sheen * u_sheen_strength;
         }
     }
 
     if (insideAnyRibbon > 0.5) {
         float fade = smoothstep(0.0, max(u_edge_fade_width, 0.0001), nearestEdgeDistance);
         float keep = mix(1.0, fade, u_edge_fade_strength);
-        color = mix(BACKGROUND_COLOR, color, keep);
+        color = mix(u_background_color, color, keep);
     }
 
 

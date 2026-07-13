@@ -8,6 +8,10 @@ precision mediump int;
 
 uniform vec2 u_resolution;
 uniform float u_time;
+uniform vec3 u_background_color;
+uniform vec3 u_low_color;
+uniform vec3 u_mid_color;
+uniform vec3 u_high_color;
 
 uniform float u_com_speed;           // overall time scale, ~1.0
 uniform float u_com_flow_speed;      // drift rate along comet axis, ~7.0
@@ -18,6 +22,7 @@ uniform float u_com_stretch;         // tail elongation, ~0.02 (smaller = longer
 uniform float u_com_swirl;           // swirl amplitude, ~5.0
 uniform float u_com_brightness;      // output multiplier, ~1.0
 uniform float u_com_gamma;           // tone curve, ~1.5
+uniform float u_com_theme_mix;       // ~1.0; range(0.0, 1.0), B4U palette influence
 
 uniform float u_com_band_height;     // fraction of screen height shown, ~0.6
 uniform float u_com_band_softness;   // band edge fade width, ~0.15
@@ -26,7 +31,6 @@ uniform float u_com_band_softness;   // band edge fade width, ~0.15
 #define iTime u_time
 
 const int MAX_COMETS = 80;
-const vec3 BACKGROUND_COLOR = vec3(22.0, 22.0, 26.0) / 255.0;
 
 float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -85,6 +89,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
 
     vec3 comets = tanh4(pow(max(o, 0.0) / 100.0, vec4(u_com_gamma))).rgb * u_com_brightness;
+    float cometEnergy = max(max(comets.r, comets.g), comets.b);
+    float channelTotal = max(comets.r + comets.g + comets.b, 0.0001);
+    vec3 themedComets = (u_low_color * comets.r + u_mid_color * comets.g + u_high_color * comets.b)
+        / channelTotal * cometEnergy * 2.0;
+    comets = mix(comets, themedComets, u_com_theme_mix);
 
     // Center-band mask keeps top & bottom of the title bar clean.
     float distFromCenter = abs(screenUV.y - 0.5);
@@ -92,5 +101,5 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
                                       u_com_band_height * 0.5 + u_com_band_softness,
                                       distFromCenter);
 
-    fragColor = vec4(BACKGROUND_COLOR + comets * bandMask, 1.0);
+    fragColor = vec4(u_background_color + comets * bandMask, 1.0);
 }

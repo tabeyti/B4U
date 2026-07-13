@@ -1,0 +1,85 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:B4U.ShaderWorkbench"
+        x:Class="B4U.ShaderWorkbench.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="B4U Shader Workbench" Width="1500" Height="900" MinWidth="1050" MinHeight="650"
+        Background="{DynamicResource AppBrush.Surface.Primary}">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+  </Window.KeyBindings>
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Border Grid.Row="0" Padding="12,8" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,180,Auto,Auto,Auto,*,Auto,130,Auto,130,Auto,100">
+        <TextBlock VerticalAlignment="Center" Text="SHADER" Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+        <ComboBox Grid.Column="1" Margin="8,0,16,0" ItemsSource="{Binding Shaders}" SelectedItem="{Binding SelectedShader}">
+          <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:ShaderFile"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Grid.Column="2" Margin="0,0,8,0" Content="Reload" Command="{Binding ReloadCommand}" />
+        <Button Grid.Column="3" Margin="0,0,8,0" Content="Save GLSL" Command="{Binding SaveCommand}" />
+        <Button Grid.Column="4" Content="Export preset" Command="{Binding ExportPresetCommand}" />
+        <TextBlock Grid.Column="6" Margin="0,0,8,0" VerticalAlignment="Center" Text="View" Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+        <ComboBox Grid.Column="7" Margin="0,0,16,0" ItemsSource="{Binding PreviewModes}" SelectedItem="{Binding SelectedPreviewMode}">
+          <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:PreviewModeOption"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Grid.Column="8" Margin="0,0,8,0" VerticalAlignment="Center" Text="Theme" Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+        <ComboBox Grid.Column="9" Margin="0,0,16,0" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}">
+          <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:WorkbenchThemeOption"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Grid.Column="10" Margin="0,0,8,0" VerticalAlignment="Center" Text="Bar height" IsVisible="{Binding IsTopBarPreview}" Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+        <NumericUpDown Grid.Column="11" Minimum="48" Maximum="240" Increment="2" Value="{Binding PreviewHeight}" IsVisible="{Binding IsTopBarPreview}" />
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" ColumnDefinitions="2*,5,3*,5,300">
+      <Grid Grid.Column="0" RowDefinitions="Auto,*">
+        <Border Padding="10,7" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1">
+          <TextBlock Text="GLSL / SKSL SOURCE · Ctrl+S saves" FontWeight="SemiBold" />
+        </Border>
+        <vm:ShaderCodeEditor x:Name="SourceEditor" Grid.Row="1"
+                             SourceText="{Binding Source, Mode=TwoWay}"
+                             FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                             Background="{DynamicResource AppBrush.Surface.Primary}"
+                             Foreground="{DynamicResource AppBrush.Text.Primary}" />
+      </Grid>
+      <GridSplitter Grid.Column="1" Width="5" Background="{DynamicResource AppBrush.Border.Subtle}" Opacity="0.45" />
+      <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*" IsVisible="{Binding IsTopBarPreview}">
+        <Border Padding="10,7" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1">
+          <TextBlock Text="PRODUCTION TOP-BAR PREVIEW" FontWeight="SemiBold" />
+        </Border>
+        <Border Grid.Row="1" Height="{Binding PreviewHeight}" Background="{DynamicResource AppBrush.Surface.AppPrimary}" ClipToBounds="True">
+          <Grid>
+            <vm:ShaderPreviewControl x:Name="Preview" Source="{Binding Source}" Uniforms="{Binding Uniforms}" IsVisible="{Binding IsTopBarPreview}" />
+            <Border Margin="10,8" Padding="8,5" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource AppBrush.Surface.ConnectionPanel}" BorderBrush="{DynamicResource AppBrush.Border.Emphasis}" BorderThickness="0.5" CornerRadius="5">
+              <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto,Auto">
+                <TextBlock Text="User" Margin="0,0,8,0" /><TextBlock Grid.Column="1" Text="shader.artist" />
+                <TextBlock Grid.Row="1" Text="Client" Margin="0,0,8,0" /><TextBlock Grid.Row="1" Grid.Column="1" Text="B4U-workbench" />
+                <TextBlock Grid.Row="2" Text="Server" Margin="0,0,8,0" /><TextBlock Grid.Row="2" Grid.Column="1" Text="production-preview" />
+              </Grid>
+            </Border>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10" Spacing="8">
+              <Button Content="Submitted"/><Button Content="Pending"/><Button Content="Settings"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Border Grid.Row="2" Margin="12" Padding="18" Background="{DynamicResource AppBrush.Surface.Sunken}">
+          <StackPanel Spacing="8"><TextBlock Text="Judge the shader behind real header density—not on an empty canvas." FontSize="18" FontWeight="SemiBold"/><TextBlock TextWrapping="Wrap" Foreground="{DynamicResource AppBrush.Text.Secondary}" Text="Adjust height and uniforms at right. The preview uses the same Skia runtime-effect rendering path and theme surfaces as B4U proper."/></StackPanel>
+        </Border>
+      </Grid>
+      <Grid Grid.Column="2" RowDefinitions="Auto,*" IsVisible="{Binding IsFullCanvasPreview}">
+        <Border Padding="10,7" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1">
+          <TextBlock Text="FULL-CANVAS SHADER PREVIEW" FontWeight="SemiBold" />
+        </Border>
+        <Border Grid.Row="1" Background="{DynamicResource AppBrush.Surface.AppPrimary}" ClipToBounds="True">
+          <vm:ShaderPreviewControl Source="{Binding Source}" Uniforms="{Binding Uniforms}" IsVisible="{Binding IsFullCanvasPreview}" />
+        </Border>
+      </Grid>
+      <GridSplitter Grid.Column="3" Width="5" Background="{DynamicResource AppBrush.Border.Subtle}" Opacity="0.45" />
+      <Grid Grid.Column="4" RowDefinitions="Auto,*">
+        <Border Padding="10,7" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1"><TextBlock Text="LIVE NUMERIC UNIFORMS" FontWeight="SemiBold" /></Border>
+        <ScrollViewer Grid.Row="1"><ItemsControl Margin="10" ItemsSource="{Binding Uniforms}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ShaderUniformViewModel"><StackPanel Margin="0,0,0,12"><Grid ColumnDefinitions="*,70"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBox Grid.Column="1" Text="{Binding Value, Mode=TwoWay, StringFormat=0.####}"/></Grid><Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding Value, Mode=TwoWay}" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+      </Grid>
+    </Grid>
+    <Border Grid.Row="2" Height="30" Padding="10,5" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,1,0,0"><Grid ColumnDefinitions="*,2*"><TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding #Preview.Error}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AppBrush.Text.Secondary}" /></Grid></Border>
+  </Grid>
+</Window>

@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ae="https://github.com/avaloniaui/avaloniaedit"
+             x:Class="B4U.ShaderWorkbench.ShaderCodeEditor">
+  <ae:TextEditor x:Name="PART_Editor"
+                 ShowLineNumbers="True"
+                 WordWrap="False"
+                 HorizontalScrollBarVisibility="Auto"
+                 VerticalScrollBarVisibility="Visible"
+                 Background="{DynamicResource AppBrush.Surface.Primary}"
+                 Foreground="{DynamicResource AppBrush.Text.Primary}" />
+</UserControl>
