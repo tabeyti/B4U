@@ -77,6 +77,32 @@ public sealed class PendingFileWorkflowServiceTests
     }
 
     [Fact]
+    public async Task MarkForAddAsync_WithPaths_DelegatesToFileOperations()
+    {
+        var fileOperations = new FakeFileOperationService();
+        var service = CreateService(fileOperations, new FakePendingChangelistPicker());
+
+        CommandResult result = await service.MarkForAddAsync(["C:\\workspace\\new.txt"], "24680");
+
+        Assert.True(result.Success);
+        Assert.Single(fileOperations.MarkForAddCalls);
+        Assert.Equal("24680", fileOperations.MarkForAddCalls[0].ChangeId);
+    }
+
+    [Fact]
+    public async Task MarkForDeleteAsync_WithPaths_DelegatesToFileOperations()
+    {
+        var fileOperations = new FakeFileOperationService();
+        var service = CreateService(fileOperations, new FakePendingChangelistPicker());
+
+        CommandResult result = await service.MarkForDeleteAsync(["//depot/main/delete.txt"], "24680");
+
+        Assert.True(result.Success);
+        Assert.Single(fileOperations.MarkForDeleteCalls);
+        Assert.Equal("24680", fileOperations.MarkForDeleteCalls[0].ChangeId);
+    }
+
+    [Fact]
     public void GetSelectedPendingChangeId_ReturnsSelectedValue()
     {
         var fileOperations = new FakeFileOperationService
@@ -117,6 +143,8 @@ public sealed class PendingFileWorkflowServiceTests
         public string? SelectedChangeId { get; set; }
         public List<(IReadOnlyList<string> DepotFiles, string? ChangeId)> ShelveCalls { get; } = [];
         public List<(IReadOnlyList<string> DepotFiles, string? SourceChangeId, string? TargetChangeId)> UnshelveCalls { get; } = [];
+        public List<(IReadOnlyList<string> LocalPaths, string? ChangeId)> MarkForAddCalls { get; } = [];
+        public List<(IReadOnlyList<string> DepotPaths, string? ChangeId)> MarkForDeleteCalls { get; } = [];
 
         public Task<CommandResult> ShelveFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null)
         {
@@ -138,6 +166,18 @@ public sealed class PendingFileWorkflowServiceTests
 
         public Task<CommandResult> CheckoutFilesAsync(IReadOnlyList<string> depotPaths, string? changeId = null) =>
             Task.FromResult(new CommandResult { Success = true, Message = "Checked out" });
+
+        public Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null)
+        {
+            MarkForAddCalls.Add((localPaths, changeId));
+            return Task.FromResult(new CommandResult { Success = true, Message = "Marked for add" });
+        }
+
+        public Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null)
+        {
+            MarkForDeleteCalls.Add((depotPaths, changeId));
+            return Task.FromResult(new CommandResult { Success = true, Message = "Marked for delete" });
+        }
 
         public Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) =>
             Task.FromResult(new CommandResult { Success = true, Message = "Deleted shelved" });

@@ -7,8 +7,6 @@ using B4U.Perforce.Records;
 using B4U.Services.Base;
 using B4U.ViewModels;
 using B4U.ViewModels.Dialogs;
-using B4U.ViewModels.Tools;
-using B4U.ViewModels.Tools.Pending;
 using Serilog;
 using System;
 using System.Collections.Generic;
@@ -19,16 +17,12 @@ using System.Threading.Tasks;
 namespace B4U.Services.Workflows;
 
 /// <summary>
-/// Handles sync and workspace mutation workflows.
+/// Handles sync workflows.
 /// </summary>
 public class SyncWorkflowService : ISyncWorkflowService
 {
-    private static readonly TimeSpan SyncPreviewTimeout = TimeSpan.FromMinutes(2);
-
     private readonly ILogger _logger;
     private readonly PerforceService _perforceService;
-    private readonly NavToolViewModel _navToolViewModel;
-    private readonly PendingViewModel _pendingViewModel;
     private readonly ProgressQueueViewModel _progressQueue;
     private readonly INotificationService _notificationService;
     private readonly IDialogService _dialogService;
@@ -41,8 +35,6 @@ public class SyncWorkflowService : ISyncWorkflowService
     public SyncWorkflowService(
         ILogger logger,
         PerforceService perforceService,
-        NavToolViewModel navToolViewModel,
-        PendingViewModel pendingViewModel,
         ProgressQueueViewModel progressQueue,
         INotificationService notificationService,
         IDialogService dialogService,
@@ -51,8 +43,6 @@ public class SyncWorkflowService : ISyncWorkflowService
     {
         _logger = logger;
         _perforceService = perforceService;
-        _navToolViewModel = navToolViewModel;
-        _pendingViewModel = pendingViewModel;
         _progressQueue = progressQueue;
         _notificationService = notificationService;
         _dialogService = dialogService;
@@ -91,8 +81,7 @@ public class SyncWorkflowService : ISyncWorkflowService
             revision: "#head",
             options: null,
             progressTitle: "Get Latest",
-            alreadyCurrentMessage: "Get Latest completed",
-            previewBeforeSync: false);
+            alreadyCurrentMessage: "Get Latest completed");
     }
 
     /// <inheritdoc />
@@ -101,109 +90,6 @@ public class SyncWorkflowService : ISyncWorkflowService
             depotPaths,
             revision: "#0",
             options: null);
-
-    /// <inheritdoc />
-    public async Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null)
-    {
-        if (localPaths == null || localPaths.Count == 0)
-        {
-            return new CommandResult { Success = false, Message = "No paths specified" };
-        }
-
-        string targetChange = string.IsNullOrWhiteSpace(changeId) ? "default" : changeId;
-        string? changeForCommand = string.Equals(targetChange, "default", StringComparison.OrdinalIgnoreCase)
-            ? null
-            : targetChange;
-
-        try
-        {
-            using IDisposable commandGroup = _perforceService.BeginCommandGroup("Mark Files For Add");
-            string? output = await _perforceService.ReconcileAsync(
-                localPaths,
-                includeEdits: false,
-                includeAdds: true,
-                includeDeletes: false,
-                useIgnoreFile: true,
-                detectMoves: false,
-                minimizeDigest: true,
-                changeId: changeForCommand,
-                parallelism: 4);
-
-            int affectedCount = CountNonEmptyLines(output);
-            IReadOnlyList<string> mappedDepotPaths = await GetDepotPathsAsync(localPaths);
-            if (mappedDepotPaths.Count > 0)
-            {
-                await _navToolViewModel.RefreshFileStatusesAsync(mappedDepotPaths);
-            }
-
-            return new CommandResult
-            {
-                Success = true,
-                Message = affectedCount == 0
-                    ? "No files were marked for add."
-                    : $"Marked {affectedCount} file(s) for add.",
-                AffectedCount = affectedCount,
-                TargetChangeId = targetChange,
-                Refresh = new RefreshPlan().AddOpened(targetChange).AddPendingList(targetChange)
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Failed to mark files for add");
-            return new CommandResult
-            {
-                Success = false,
-                Message = "Mark for add failed",
-                Exception = ex,
-                TargetChangeId = targetChange
-            };
-        }
-    }
-
-    /// <inheritdoc />
-    public async Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null)
-    {
-        if (depotPaths == null || depotPaths.Count == 0)
-        {
-            return new CommandResult { Success = false, Message = "No paths specified" };
-        }
-
-        string targetChange = string.IsNullOrWhiteSpace(changeId) ? "default" : changeId;
-        string? changeForCommand = string.Equals(targetChange, "default", StringComparison.OrdinalIgnoreCase)
-            ? null
-            : targetChange;
-
-        try
-        {
-            using IDisposable commandGroup = _perforceService.BeginCommandGroup("Mark Files For Delete");
-            string? output = await _perforceService.DeleteAsync(depotPaths, changeForCommand);
-            int affectedCount = CountNonEmptyLines(output);
-
-            await _navToolViewModel.RefreshFileStatusesAsync(depotPaths);
-
-            return new CommandResult
-            {
-                Success = true,
-                Message = affectedCount == 0
-                    ? "No files were marked for delete."
-                    : $"Marked {affectedCount} file(s) for delete.",
-                AffectedCount = affectedCount,
-                TargetChangeId = targetChange,
-                Refresh = new RefreshPlan().AddOpened(targetChange).AddPendingList(targetChange)
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Failed to mark files for delete");
-            return new CommandResult
-            {
-                Success = false,
-                Message = "Mark for delete failed",
-                Exception = ex,
-                TargetChangeId = targetChange
-            };
-        }
-    }
 
     /// <inheritdoc />
     public async Task<CommandResult> SyncToRevisionAsync(
@@ -244,8 +130,7 @@ public class SyncWorkflowService : ISyncWorkflowService
         string? revision,
         SyncOptions? options,
         string progressTitle,
-        string alreadyCurrentMessage,
-        bool previewBeforeSync = true)
+        string alreadyCurrentMessage)
     {
         var taskSource = new TaskCompletionSource<CommandResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         string commandGroupId = BuildSyncCommandGroupId(progressTitle);
@@ -255,7 +140,7 @@ public class SyncWorkflowService : ISyncWorkflowService
             using IDisposable commandGroup = _perforceService.BeginCommandGroup(progressTitle, commandGroupId);
             try
             {
-                progressViewModel.Start("Building sync plan", BuildSyncPlanDetails(queuedPaths), indeterminate: true);
+                progressViewModel.Start("Starting sync", BuildSyncStartDetails(queuedPaths), indeterminate: true);
 
                 SyncOptions executionOptions = options is null
                     ? new SyncOptions()
@@ -308,82 +193,16 @@ public class SyncWorkflowService : ISyncWorkflowService
                 samplingTimer.Start();
                 var startTime = DateTime.Now;
 
-                SyncPreviewSummary? previewSummary = null;
                 IReadOnlyList<SyncRecord> results;
                 try
                 {
-                    if (previewBeforeSync)
-                    {
-                        using var previewTimeoutSource = CancellationTokenSource.CreateLinkedTokenSource(progressViewModel.CancellationToken);
-                        previewTimeoutSource.CancelAfter(SyncPreviewTimeout);
-
-                        try
-                        {
-                            previewSummary = await _perforceService.GetSyncPreviewSummaryWithAccumulatorAsync(
-                                queuedPaths,
-                                revision,
-                                executionOptions,
-                                accumulator,
-                                previewTimeoutSource.Token);
-                        }
-                        catch (OperationCanceledException) when (!progressViewModel.CancellationToken.IsCancellationRequested
-                            && previewTimeoutSource.IsCancellationRequested)
-                        {
-                            _logger.Warning(
-                                "Sync preview did not complete within {TimeoutSeconds} seconds; continuing sync without preview totals",
-                                SyncPreviewTimeout.TotalSeconds);
-
-                            accumulator.Update(
-                                SyncPhase.Scanning,
-                                filesTotal: 0,
-                                filesCompleted: 0,
-                                bytesTotal: 0,
-                                bytesTransferred: 0,
-                                currentFileBytesTransferred: 0,
-                                currentFileBytesTotal: 0,
-                                currentFile: null,
-                                currentAction: "Sync plan timed out; starting file sync.",
-                                deletesCompleted: 0);
-                        }
-
-                        if (previewSummary is not null)
-                        {
-                            _logger.Debug(
-                                "Sync preview summary: total={TotalFiles} transfer={TransferFiles} delete={DeleteFiles} bytes={TotalBytes}",
-                                previewSummary.TotalFiles,
-                                previewSummary.TransferFiles,
-                                previewSummary.DeleteFiles,
-                                previewSummary.TotalTransferBytes);
-
-                            if (previewSummary.TotalFiles == 0)
-                            {
-                                await _notificationService.NotifyInfo(alreadyCurrentMessage);
-                                taskSource.TrySetResult(new CommandResult { Success = true, Message = alreadyCurrentMessage });
-                                return;
-                            }
-
-                            accumulator.SeedTotals(
-                                previewSummary.TotalFiles,
-                                previewSummary.TotalTransferBytes,
-                                BuildSyncPlanReadyDetails(previewSummary));
-
-                            WorkflowProgressPresenter.ApplySyncProgress(progressViewModel, accumulator.GetSnapshot());
-                        }
-                    }
-
-                    if (!previewBeforeSync)
-                    {
-                        progressViewModel.Start("Syncing opened files", BuildQueuedPathSummary(queuedPaths), indeterminate: true);
-                    }
-
                     results = await _perforceService
                         .SyncWithAccumulatorAsync(
                             queuedPaths,
                             revision,
                             executionOptions,
                             accumulator,
-                            progressViewModel.CancellationToken,
-                            previewSummary);
+                            progressViewModel.CancellationToken);
                 }
                 finally
                 {
@@ -402,25 +221,13 @@ public class SyncWorkflowService : ISyncWorkflowService
 
                 if (results.Count == 0)
                 {
-                    if (!previewBeforeSync)
-                    {
-                        await RefreshSyncedPathsAsync(queuedPaths);
-                    }
-
-                    if (previewBeforeSync)
-                    {
-                        await _notificationService.NotifyInfo(alreadyCurrentMessage);
-                    }
-                    else
-                    {
-                        await _notificationService.NotifySuccess(alreadyCurrentMessage);
-                    }
-
+                    await RefreshSyncStateAsync(queuedPaths);
+                    await _notificationService.NotifyInfo(alreadyCurrentMessage);
                     taskSource.TrySetResult(new CommandResult { Success = true, Message = alreadyCurrentMessage });
                     return;
                 }
 
-                await RefreshAfterSyncAsync(results);
+                await RefreshSyncStateAsync(results.Select(r => r.DepotFile).ToList());
 
                 await _notificationService.NotifyAsync(new AppNotificationRequest
                 {
@@ -479,27 +286,7 @@ public class SyncWorkflowService : ISyncWorkflowService
         return $"{Guid.NewGuid():N}/{slug}";
     }
 
-    private async Task RefreshAfterSyncAsync(IReadOnlyList<SyncRecord> results)
-    {
-        if (results.Count == 0)
-        {
-            return;
-        }
-
-        try
-        {
-            List<string> depotFiles = results.Select(r => r.DepotFile).ToList();
-            await _navToolViewModel.RefreshFileStatusesAsync(depotFiles);
-            await _pendingViewModel.Initialize();
-            _diffCoordinatorService.InvalidateDiffsForFiles(depotFiles);
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(ex, "Error refreshing UI after sync");
-        }
-    }
-
-    private async Task RefreshSyncedPathsAsync(IReadOnlyList<string> depotFiles)
+    private async Task RefreshSyncStateAsync(IReadOnlyList<string> depotFiles)
     {
         if (depotFiles.Count == 0)
         {
@@ -508,59 +295,26 @@ public class SyncWorkflowService : ISyncWorkflowService
 
         try
         {
-            await _navToolViewModel.RefreshFileStatusesAsync(depotFiles);
-            await _pendingViewModel.Initialize();
+            await _refreshCoordinator.ApplyRefreshPlanAsync(new RefreshPlan().AddNavDepotFiles(depotFiles));
+            await _refreshCoordinator.RefreshVisibleToolsAsync();
             _diffCoordinatorService.InvalidateDiffsForFiles(depotFiles);
         }
         catch (Exception ex)
         {
-            _logger.Warning(ex, "Error refreshing UI after opened-file sync");
+            _logger.Warning(ex, "Error refreshing UI after sync");
         }
     }
 
     private static string BuildQueuedPathSummary(IReadOnlyList<string> paths) =>
         WorkflowProgressPresenter.BuildQueuedPathSummary(paths);
 
-    private static string BuildSyncPlanDetails(IReadOnlyList<string> paths)
+    private static string BuildSyncStartDetails(IReadOnlyList<string> paths)
     {
         string pathSummary = WorkflowProgressPresenter.BuildQueuedPathSummary(paths);
-        return $"Previewing {pathSummary} before file transfer starts.";
-    }
-
-    private static string BuildSyncPlanReadyDetails(SyncPreviewSummary previewSummary)
-    {
-        if (previewSummary.DeleteFiles > 0 && previewSummary.TransferFiles > 0)
-        {
-            return $"Plan ready: {previewSummary.DeleteFiles} remove, {previewSummary.TransferFiles} copy.";
-        }
-
-        if (previewSummary.DeleteFiles > 0)
-        {
-            return $"Plan ready: {previewSummary.DeleteFiles} file(s) to remove.";
-        }
-
-        if (previewSummary.TransferFiles > 0)
-        {
-            return $"Plan ready: {previewSummary.TransferFiles} file(s) to copy.";
-        }
-
-        return $"Plan ready: {previewSummary.TotalFiles} file(s).";
+        return $"Syncing {pathSummary}";
     }
 
     private static int CountNonEmptyLines(string? output) =>
         WorkflowProgressPresenter.CountNonEmptyLines(output);
 
-    private async Task<IReadOnlyList<string>> GetDepotPathsAsync(IReadOnlyList<string> localPaths)
-    {
-        if (localPaths.Count == 0)
-        {
-            return [];
-        }
-
-        IReadOnlyList<WhereRecord> whereRecords = await _perforceService.WhereAsync(localPaths);
-        return whereRecords
-            .Where(r => !r.Unmap && !string.IsNullOrWhiteSpace(r.DepotFile))
-            .Select(r => r.DepotFile)
-            .ToList();
-    }
 }

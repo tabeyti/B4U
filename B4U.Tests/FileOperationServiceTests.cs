@@ -161,6 +161,54 @@ public class FileOperationServiceTests
 
     #endregion
 
+    #region MarkForAddAsync Validation Tests
+
+    [Fact]
+    public async Task MarkForAddAsync_WithEmptyFiles_ReturnsFailure()
+    {
+        var service = CreateServiceWithNullSelection();
+        var result = await service.MarkForAddAsync(new List<string>());
+
+        Assert.False(result.Success);
+        Assert.Equal("No files provided", result.Message);
+    }
+
+    [Fact]
+    public async Task MarkForAddAsync_WithNullFiles_ReturnsFailure()
+    {
+        var service = CreateServiceWithNullSelection();
+        var result = await service.MarkForAddAsync(null!);
+
+        Assert.False(result.Success);
+        Assert.Equal("No files provided", result.Message);
+    }
+
+    #endregion
+
+    #region MarkForDeleteAsync Validation Tests
+
+    [Fact]
+    public async Task MarkForDeleteAsync_WithEmptyFiles_ReturnsFailure()
+    {
+        var service = CreateServiceWithNullSelection();
+        var result = await service.MarkForDeleteAsync(new List<string>());
+
+        Assert.False(result.Success);
+        Assert.Equal("No files provided", result.Message);
+    }
+
+    [Fact]
+    public async Task MarkForDeleteAsync_WithNullFiles_ReturnsFailure()
+    {
+        var service = CreateServiceWithNullSelection();
+        var result = await service.MarkForDeleteAsync(null!);
+
+        Assert.False(result.Success);
+        Assert.Equal("No files provided", result.Message);
+    }
+
+    #endregion
+
     #region DeleteShelvedFilesAsync Validation Tests
 
     [Fact]

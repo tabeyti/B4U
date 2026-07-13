@@ -30,6 +30,16 @@ public interface IPendingFileWorkflowService
     Task<CommandResult> CheckoutFilesAsync(IReadOnlyList<string> depotPaths, string? changeId = null);
 
     /// <summary>
+    /// Marks local files as open for add by reconciling add candidates only.
+    /// </summary>
+    Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null);
+
+    /// <summary>
+    /// Marks depot files as open for delete.
+    /// </summary>
+    Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null);
+
+    /// <summary>
     /// Deletes shelved files from a changelist.
     /// </summary>
     Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null);

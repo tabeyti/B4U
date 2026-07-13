@@ -245,6 +245,107 @@ public class FileOperationService : IFileOperationService
         }
     }
 
+    public async Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null)
+    {
+        if (localPaths == null || localPaths.Count == 0)
+        {
+            return new CommandResult { Success = false, Message = "No files provided" };
+        }
+
+        string targetChange = string.IsNullOrWhiteSpace(changeId) ? "default" : changeId;
+        string? changeForCommand = string.Equals(targetChange, "default", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : targetChange;
+
+        try
+        {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup("Mark Files For Add");
+            string? output = await _perforceService.ReconcileAsync(
+                localPaths,
+                includeEdits: false,
+                includeAdds: true,
+                includeDeletes: false,
+                useIgnoreFile: true,
+                detectMoves: false,
+                minimizeDigest: true,
+                changeId: changeForCommand,
+                parallelism: 4);
+
+            int affectedCount = CountNonEmptyLines(output);
+            RefreshPlan plan = new RefreshPlan()
+                .AddOpened(targetChange)
+                .AddPendingList(targetChange)
+                .AddNavDepotFiles(await GetDepotPathsAsync(localPaths));
+
+            return new CommandResult
+            {
+                Success = true,
+                Message = affectedCount == 0
+                    ? "No files were marked for add."
+                    : $"Marked {affectedCount} file(s) for add.",
+                AffectedCount = affectedCount,
+                TargetChangeId = targetChange,
+                Refresh = plan
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to mark files for add");
+            return new CommandResult
+            {
+                Success = false,
+                Message = "Mark for add failed",
+                Exception = ex,
+                TargetChangeId = targetChange
+            };
+        }
+    }
+
+    public async Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null)
+    {
+        if (depotPaths == null || depotPaths.Count == 0)
+        {
+            return new CommandResult { Success = false, Message = "No files provided" };
+        }
+
+        string targetChange = string.IsNullOrWhiteSpace(changeId) ? "default" : changeId;
+        string? changeForCommand = string.Equals(targetChange, "default", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : targetChange;
+
+        try
+        {
+            using IDisposable commandGroup = _perforceService.BeginCommandGroup("Mark Files For Delete");
+            string? output = await _perforceService.DeleteAsync(depotPaths, changeForCommand);
+            int affectedCount = CountNonEmptyLines(output);
+
+            return new CommandResult
+            {
+                Success = true,
+                Message = affectedCount == 0
+                    ? "No files were marked for delete."
+                    : $"Marked {affectedCount} file(s) for delete.",
+                AffectedCount = affectedCount,
+                TargetChangeId = targetChange,
+                Refresh = new RefreshPlan()
+                    .AddOpened(targetChange)
+                    .AddPendingList(targetChange)
+                    .AddNavDepotFiles(depotPaths)
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to mark files for delete");
+            return new CommandResult
+            {
+                Success = false,
+                Message = "Mark for delete failed",
+                Exception = ex,
+                TargetChangeId = targetChange
+            };
+        }
+    }
+
     public async Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null)
     {
         if (depotFiles == null || depotFiles.Count == 0)
@@ -584,5 +685,29 @@ public class FileOperationService : IFileOperationService
         }
 
         return hasShelveValidationFailed && hasSwarmValidationFailed;
+    }
+
+    private static int CountNonEmptyLines(string? output)
+    {
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return 0;
+        }
+
+        return output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Length;
+    }
+
+    private async Task<IReadOnlyList<string>> GetDepotPathsAsync(IReadOnlyList<string> localPaths)
+    {
+        if (localPaths.Count == 0)
+        {
+            return [];
+        }
+
+        IReadOnlyList<WhereRecord> whereRecords = await _perforceService.WhereAsync(localPaths);
+        return whereRecords
+            .Where(record => !record.Unmap && !string.IsNullOrWhiteSpace(record.DepotFile))
+            .Select(record => record.DepotFile)
+            .ToList();
     }
 }

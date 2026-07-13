@@ -5,7 +5,7 @@ using B4U.Models;
 namespace B4U.Services.Base;
 
 /// <summary>
-/// Handles sync and workspace mutation workflows.
+/// Handles sync workflows.
 /// </summary>
 public interface ISyncWorkflowService
 {
@@ -23,16 +23,6 @@ public interface ISyncWorkflowService
     /// Removes files from the local workspace by syncing to revision <c>#0</c>.
     /// </summary>
     Task<CommandResult> RemoveFromWorkspaceAsync(IReadOnlyList<string> depotPaths);
-
-    /// <summary>
-    /// Marks local files as open for add by reconciling add candidates only.
-    /// </summary>
-    Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null);
-
-    /// <summary>
-    /// Marks depot files as open for delete.
-    /// </summary>
-    Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null);
 
     /// <summary>
     /// Sync files to a specific revision with options.

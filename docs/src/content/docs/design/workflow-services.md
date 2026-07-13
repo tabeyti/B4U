@@ -10,8 +10,8 @@ Phase 5/6 of the command relay cleanup removed `CommandRelayManager` from the ap
 | Tool navigation and activation | `IToolNavigationService`, `ToolNavigationService` |
 | P4V-style Ctrl+G spec lookup | `IGoToSpecService`, `GoToSpecService` |
 | Depot/local file opening | `IFileOpenService`, `FileOpenService` |
-| Pending file prompts and file-state operations | `IPendingFileWorkflowService`, `PendingFileWorkflowService` |
-| Sync, get revision, add/delete workspace mutation | `ISyncWorkflowService`, `SyncWorkflowService` |
+| Pending file prompts, checkout, add/delete, and file-state operations | `IPendingFileWorkflowService`, `PendingFileWorkflowService` |
+| Sync, get revision, and remove from workspace | `ISyncWorkflowService`, `SyncWorkflowService` |
 | Submit | `ISubmitWorkflowService`, `SubmitWorkflowService` |
 | Reconcile apply | `IReconcileWorkflowService`, `ReconcileWorkflowService` |
 | Undo submitted changes or file revisions | `IUndoWorkflowService`, `UndoWorkflowService` |

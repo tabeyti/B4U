@@ -225,11 +225,11 @@ public sealed class FileContextMenuCommandRelay : IFileContextMenuCommandRelay
 
     /// <inheritdoc />
     public Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null) =>
-        _syncWorkflowService.MarkForAddAsync(localPaths, changeId);
+        _pendingFileWorkflowService.MarkForAddAsync(localPaths, changeId);
 
     /// <inheritdoc />
     public Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null) =>
-        _syncWorkflowService.MarkForDeleteAsync(depotPaths, changeId);
+        _pendingFileWorkflowService.MarkForDeleteAsync(depotPaths, changeId);
 
     /// <inheritdoc />
     public Task ShowInSwarmAsync(string depotPath) =>

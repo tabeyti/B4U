@@ -84,6 +84,7 @@ Context-menu mutations must not perform Perforce work directly in the view layer
 
 - File/depot menus depend on `IFileContextMenuCommandRelay`.
 - `FileContextMenuCommandRelay` implements `IFileContextMenuCommandRelay` and delegates to workflow services.
+- Mark for Add and Mark for Delete route through `IPendingFileWorkflowService` and the shared `IFileOperationService`, keeping workspace file-state mutations out of the sync workflow.
 - Changelist/history menus depend directly on narrow workflow interfaces such as submit, resolve, undo, and tool navigation.
 
 This keeps ViewModels and behaviors thin and preserves the project rule that cross-tool mutations flow through the owning workflow service.

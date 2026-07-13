@@ -133,6 +133,18 @@ public class PendingFileWorkflowService : IPendingFileWorkflowService
             : _fileOperationService.CheckoutFilesAsync(depotPaths, changeId);
 
     /// <inheritdoc />
+    public Task<CommandResult> MarkForAddAsync(IReadOnlyList<string> localPaths, string? changeId = null) =>
+        localPaths == null || localPaths.Count == 0
+            ? Task.FromResult(new CommandResult { Success = false, Message = "No files provided" })
+            : _fileOperationService.MarkForAddAsync(localPaths, changeId);
+
+    /// <inheritdoc />
+    public Task<CommandResult> MarkForDeleteAsync(IReadOnlyList<string> depotPaths, string? changeId = null) =>
+        depotPaths == null || depotPaths.Count == 0
+            ? Task.FromResult(new CommandResult { Success = false, Message = "No files provided" })
+            : _fileOperationService.MarkForDeleteAsync(depotPaths, changeId);
+
+    /// <inheritdoc />
     public Task<CommandResult> DeleteShelvedFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) =>
         depotFiles == null || depotFiles.Count == 0
             ? Task.FromResult(new CommandResult { Success = false, Message = "No files provided" })
