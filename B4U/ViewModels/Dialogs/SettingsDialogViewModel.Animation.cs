@@ -63,6 +63,39 @@ public partial class SettingsDialogViewModel
     private double _originalEtherealTintRed;
     private double _originalEtherealTintGreen;
     private double _originalEtherealTintBlue;
+    private int _originalFlippingGlassOrbCount;
+    private double _originalFlippingGlassZoom;
+    private double _originalFlippingGlassAnimationSpeed;
+    private double _originalFlippingGlassShearStrength;
+    private double _originalFlippingGlassWarpIndexDivisor;
+    private double _originalFlippingGlassWarpStrength;
+    private double _originalFlippingGlassWarpXFrequency;
+    private double _originalFlippingGlassWarpYFrequency;
+    private double _originalFlippingGlassWarpTimeDivisor;
+    private double _originalFlippingGlassOrbScale;
+    private double _originalFlippingGlassOrbDepth;
+    private double _originalFlippingGlassPathMultiplier;
+    private double _originalFlippingGlassPathFrequency;
+    private double _originalFlippingGlassPathYFrequency;
+    private double _originalFlippingGlassFieldFrequency;
+    private double _originalFlippingGlassPathTimeDivisor;
+    private double _originalFlippingGlassColorPhase;
+    private double _originalFlippingGlassColorCycle;
+    private double _originalFlippingGlassColorSpread;
+    private double _originalFlippingGlassColorAxisRed;
+    private double _originalFlippingGlassColorAxisGreen;
+    private double _originalFlippingGlassColorAxisBlue;
+    private double _originalFlippingGlassBrightness;
+    private double _originalFlippingGlassGamma;
+    private double _originalFlippingGlassRotation;
+    private double _originalFlowCanvasSpeed;
+    private int _originalFlowCanvasRaySteps;
+    private int _originalFlowCanvasTurbulenceSteps;
+    private double _originalFlowCanvasTurbulenceStrength;
+    private double _originalFlowCanvasBrightness;
+    private double _originalFlowCanvasBandHeight;
+    private double _originalFlowCanvasBandSoftness;
+    private double _originalFlowCanvasHorizontalDetail;
 
     /// <summary>
     /// Available top-bar animation pattern options.
@@ -72,6 +105,8 @@ public partial class SettingsDialogViewModel
         new AnimationPatternOption("None", TopBarAnimationPattern.None, "No animated top bar background"),
         new AnimationPatternOption("Ribbon", TopBarAnimationPattern.Ribbon, "Layered wave ribbons"),
         new AnimationPatternOption("Ethereal", TopBarAnimationPattern.Ethereal, "Volumetric horizontal light streaks"),
+        new AnimationPatternOption("Flipping Glass", TopBarAnimationPattern.FlippingGlass, "Orbiting contoured glass field"),
+        new AnimationPatternOption("Flow Canvas", TopBarAnimationPattern.FlowCanvas, "Horizontal turbulent firewall stream"),
     ];
 
     /// <summary>
@@ -88,6 +123,14 @@ public partial class SettingsDialogViewModel
     /// True when the ethereal animation pattern is selected.
     /// </summary>
     public bool IsEtherealPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.Ethereal;
+
+    /// <summary>
+    /// True when the flipping-glass animation pattern is selected.
+    /// </summary>
+    public bool IsFlippingGlassPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.FlippingGlass;
+
+    /// <summary>True when the Flow Canvas animation pattern is selected.</summary>
+    public bool IsFlowCanvasPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.FlowCanvas;
 
     /// <summary>
     /// True when no animation pattern is selected.
@@ -225,6 +268,126 @@ public partial class SettingsDialogViewModel
     public double MinEtherealTintBlue => TopBarAnimationSettings.MinEtherealTintBlue;
     public double MaxEtherealTintBlue => TopBarAnimationSettings.MaxEtherealTintBlue;
 
+    [Reactive] private int _flippingGlassOrbCount = TopBarAnimationSettings.DefaultFlippingGlassOrbCount;
+    public int MinFlippingGlassOrbCount => TopBarAnimationSettings.MinFlippingGlassOrbCount;
+    public int MaxFlippingGlassOrbCount => TopBarAnimationSettings.MaxFlippingGlassOrbCount;
+
+    [Reactive] private double _flippingGlassZoom = TopBarAnimationSettings.DefaultFlippingGlassZoom;
+    public double MinFlippingGlassZoom => TopBarAnimationSettings.MinFlippingGlassZoom;
+    public double MaxFlippingGlassZoom => TopBarAnimationSettings.MaxFlippingGlassZoom;
+
+    [Reactive] private double _flippingGlassAnimationSpeed = TopBarAnimationSettings.DefaultFlippingGlassAnimationSpeed;
+    public double MinFlippingGlassAnimationSpeed => TopBarAnimationSettings.MinFlippingGlassAnimationSpeed;
+    public double MaxFlippingGlassAnimationSpeed => TopBarAnimationSettings.MaxFlippingGlassAnimationSpeed;
+
+    [Reactive] private double _flippingGlassShearStrength = TopBarAnimationSettings.DefaultFlippingGlassShearStrength;
+    public double MinFlippingGlassShearStrength => TopBarAnimationSettings.MinFlippingGlassShearStrength;
+    public double MaxFlippingGlassShearStrength => TopBarAnimationSettings.MaxFlippingGlassShearStrength;
+
+    [Reactive] private double _flippingGlassWarpIndexDivisor = TopBarAnimationSettings.DefaultFlippingGlassWarpIndexDivisor;
+    public double MinFlippingGlassWarpIndexDivisor => TopBarAnimationSettings.MinFlippingGlassWarpIndexDivisor;
+    public double MaxFlippingGlassWarpIndexDivisor => TopBarAnimationSettings.MaxFlippingGlassWarpIndexDivisor;
+
+    [Reactive] private double _flippingGlassWarpStrength = TopBarAnimationSettings.DefaultFlippingGlassWarpStrength;
+    public double MinFlippingGlassWarpStrength => TopBarAnimationSettings.MinFlippingGlassWarpStrength;
+    public double MaxFlippingGlassWarpStrength => TopBarAnimationSettings.MaxFlippingGlassWarpStrength;
+
+    [Reactive] private double _flippingGlassWarpXFrequency = TopBarAnimationSettings.DefaultFlippingGlassWarpXFrequency;
+    public double MinFlippingGlassWarpXFrequency => TopBarAnimationSettings.MinFlippingGlassWarpXFrequency;
+    public double MaxFlippingGlassWarpXFrequency => TopBarAnimationSettings.MaxFlippingGlassWarpXFrequency;
+
+    [Reactive] private double _flippingGlassWarpYFrequency = TopBarAnimationSettings.DefaultFlippingGlassWarpYFrequency;
+    public double MinFlippingGlassWarpYFrequency => TopBarAnimationSettings.MinFlippingGlassWarpYFrequency;
+    public double MaxFlippingGlassWarpYFrequency => TopBarAnimationSettings.MaxFlippingGlassWarpYFrequency;
+
+    [Reactive] private double _flippingGlassWarpTimeDivisor = TopBarAnimationSettings.DefaultFlippingGlassWarpTimeDivisor;
+    public double MinFlippingGlassWarpTimeDivisor => TopBarAnimationSettings.MinFlippingGlassWarpTimeDivisor;
+    public double MaxFlippingGlassWarpTimeDivisor => TopBarAnimationSettings.MaxFlippingGlassWarpTimeDivisor;
+
+    [Reactive] private double _flippingGlassOrbScale = TopBarAnimationSettings.DefaultFlippingGlassOrbScale;
+    public double MinFlippingGlassOrbScale => TopBarAnimationSettings.MinFlippingGlassOrbScale;
+    public double MaxFlippingGlassOrbScale => TopBarAnimationSettings.MaxFlippingGlassOrbScale;
+
+    [Reactive] private double _flippingGlassOrbDepth = TopBarAnimationSettings.DefaultFlippingGlassOrbDepth;
+    public double MinFlippingGlassOrbDepth => TopBarAnimationSettings.MinFlippingGlassOrbDepth;
+    public double MaxFlippingGlassOrbDepth => TopBarAnimationSettings.MaxFlippingGlassOrbDepth;
+
+    [Reactive] private double _flippingGlassPathMultiplier = TopBarAnimationSettings.DefaultFlippingGlassPathMultiplier;
+    public double MinFlippingGlassPathMultiplier => TopBarAnimationSettings.MinFlippingGlassPathMultiplier;
+    public double MaxFlippingGlassPathMultiplier => TopBarAnimationSettings.MaxFlippingGlassPathMultiplier;
+
+    [Reactive] private double _flippingGlassPathFrequency = TopBarAnimationSettings.DefaultFlippingGlassPathFrequency;
+    public double MinFlippingGlassPathFrequency => TopBarAnimationSettings.MinFlippingGlassPathFrequency;
+    public double MaxFlippingGlassPathFrequency => TopBarAnimationSettings.MaxFlippingGlassPathFrequency;
+
+    [Reactive] private double _flippingGlassPathYFrequency = TopBarAnimationSettings.DefaultFlippingGlassPathYFrequency;
+    public double MinFlippingGlassPathYFrequency => TopBarAnimationSettings.MinFlippingGlassPathYFrequency;
+    public double MaxFlippingGlassPathYFrequency => TopBarAnimationSettings.MaxFlippingGlassPathYFrequency;
+
+    [Reactive] private double _flippingGlassFieldFrequency = TopBarAnimationSettings.DefaultFlippingGlassFieldFrequency;
+    public double MinFlippingGlassFieldFrequency => TopBarAnimationSettings.MinFlippingGlassFieldFrequency;
+    public double MaxFlippingGlassFieldFrequency => TopBarAnimationSettings.MaxFlippingGlassFieldFrequency;
+
+    [Reactive] private double _flippingGlassPathTimeDivisor = TopBarAnimationSettings.DefaultFlippingGlassPathTimeDivisor;
+    public double MinFlippingGlassPathTimeDivisor => TopBarAnimationSettings.MinFlippingGlassPathTimeDivisor;
+    public double MaxFlippingGlassPathTimeDivisor => TopBarAnimationSettings.MaxFlippingGlassPathTimeDivisor;
+
+    [Reactive] private double _flippingGlassColorPhase = TopBarAnimationSettings.DefaultFlippingGlassColorPhase;
+    public double MinFlippingGlassColorPhase => TopBarAnimationSettings.MinFlippingGlassColorPhase;
+    public double MaxFlippingGlassColorPhase => TopBarAnimationSettings.MaxFlippingGlassColorPhase;
+
+    [Reactive] private double _flippingGlassColorCycle = TopBarAnimationSettings.DefaultFlippingGlassColorCycle;
+    public double MinFlippingGlassColorCycle => TopBarAnimationSettings.MinFlippingGlassColorCycle;
+    public double MaxFlippingGlassColorCycle => TopBarAnimationSettings.MaxFlippingGlassColorCycle;
+
+    [Reactive] private double _flippingGlassColorSpread = TopBarAnimationSettings.DefaultFlippingGlassColorSpread;
+    public double MinFlippingGlassColorSpread => TopBarAnimationSettings.MinFlippingGlassColorSpread;
+    public double MaxFlippingGlassColorSpread => TopBarAnimationSettings.MaxFlippingGlassColorSpread;
+
+    [Reactive] private double _flippingGlassColorAxisRed = TopBarAnimationSettings.DefaultFlippingGlassColorAxisRed;
+    public double MinFlippingGlassColorAxis => TopBarAnimationSettings.MinFlippingGlassColorAxis;
+    public double MaxFlippingGlassColorAxis => TopBarAnimationSettings.MaxFlippingGlassColorAxis;
+
+    [Reactive] private double _flippingGlassColorAxisGreen = TopBarAnimationSettings.DefaultFlippingGlassColorAxisGreen;
+    [Reactive] private double _flippingGlassColorAxisBlue = TopBarAnimationSettings.DefaultFlippingGlassColorAxisBlue;
+
+    [Reactive] private double _flippingGlassBrightness = TopBarAnimationSettings.DefaultFlippingGlassBrightness;
+    public double MinFlippingGlassBrightness => TopBarAnimationSettings.MinFlippingGlassBrightness;
+    public double MaxFlippingGlassBrightness => TopBarAnimationSettings.MaxFlippingGlassBrightness;
+
+    [Reactive] private double _flippingGlassGamma = TopBarAnimationSettings.DefaultFlippingGlassGamma;
+    public double MinFlippingGlassGamma => TopBarAnimationSettings.MinFlippingGlassGamma;
+    public double MaxFlippingGlassGamma => TopBarAnimationSettings.MaxFlippingGlassGamma;
+
+    [Reactive] private double _flippingGlassRotation = TopBarAnimationSettings.DefaultFlippingGlassRotation;
+    public double MinFlippingGlassRotation => TopBarAnimationSettings.MinFlippingGlassRotation;
+    public double MaxFlippingGlassRotation => TopBarAnimationSettings.MaxFlippingGlassRotation;
+
+    [Reactive] private double _flowCanvasSpeed = TopBarAnimationSettings.DefaultFlowCanvasSpeed;
+    public double MinFlowCanvasSpeed => TopBarAnimationSettings.MinFlowCanvasSpeed;
+    public double MaxFlowCanvasSpeed => TopBarAnimationSettings.MaxFlowCanvasSpeed;
+    [Reactive] private int _flowCanvasRaySteps = TopBarAnimationSettings.DefaultFlowCanvasRaySteps;
+    public int MinFlowCanvasRaySteps => TopBarAnimationSettings.MinFlowCanvasRaySteps;
+    public int MaxFlowCanvasRaySteps => TopBarAnimationSettings.MaxFlowCanvasRaySteps;
+    [Reactive] private int _flowCanvasTurbulenceSteps = TopBarAnimationSettings.DefaultFlowCanvasTurbulenceSteps;
+    public int MinFlowCanvasTurbulenceSteps => TopBarAnimationSettings.MinFlowCanvasTurbulenceSteps;
+    public int MaxFlowCanvasTurbulenceSteps => TopBarAnimationSettings.MaxFlowCanvasTurbulenceSteps;
+    [Reactive] private double _flowCanvasTurbulenceStrength = TopBarAnimationSettings.DefaultFlowCanvasTurbulenceStrength;
+    public double MinFlowCanvasTurbulenceStrength => TopBarAnimationSettings.MinFlowCanvasTurbulenceStrength;
+    public double MaxFlowCanvasTurbulenceStrength => TopBarAnimationSettings.MaxFlowCanvasTurbulenceStrength;
+    [Reactive] private double _flowCanvasBrightness = TopBarAnimationSettings.DefaultFlowCanvasBrightness;
+    public double MinFlowCanvasBrightness => TopBarAnimationSettings.MinFlowCanvasBrightness;
+    public double MaxFlowCanvasBrightness => TopBarAnimationSettings.MaxFlowCanvasBrightness;
+    [Reactive] private double _flowCanvasBandHeight = TopBarAnimationSettings.DefaultFlowCanvasBandHeight;
+    public double MinFlowCanvasBandHeight => TopBarAnimationSettings.MinFlowCanvasBandHeight;
+    public double MaxFlowCanvasBandHeight => TopBarAnimationSettings.MaxFlowCanvasBandHeight;
+    [Reactive] private double _flowCanvasBandSoftness = TopBarAnimationSettings.DefaultFlowCanvasBandSoftness;
+    public double MinFlowCanvasBandSoftness => TopBarAnimationSettings.MinFlowCanvasBandSoftness;
+    public double MaxFlowCanvasBandSoftness => TopBarAnimationSettings.MaxFlowCanvasBandSoftness;
+    [Reactive] private double _flowCanvasHorizontalDetail = TopBarAnimationSettings.DefaultFlowCanvasHorizontalDetail;
+    public double MinFlowCanvasHorizontalDetail => TopBarAnimationSettings.MinFlowCanvasHorizontalDetail;
+    public double MaxFlowCanvasHorizontalDetail => TopBarAnimationSettings.MaxFlowCanvasHorizontalDetail;
+
     private void CaptureOriginalAnimationSettings(TopBarAnimationSettings settings)
     {
         _originalAnimationPattern = settings.Pattern;
@@ -260,6 +423,39 @@ public partial class SettingsDialogViewModel
         _originalEtherealTintRed = settings.EtherealTintRed;
         _originalEtherealTintGreen = settings.EtherealTintGreen;
         _originalEtherealTintBlue = settings.EtherealTintBlue;
+        _originalFlippingGlassOrbCount = settings.FlippingGlassOrbCount;
+        _originalFlippingGlassZoom = settings.FlippingGlassZoom;
+        _originalFlippingGlassAnimationSpeed = settings.FlippingGlassAnimationSpeed;
+        _originalFlippingGlassShearStrength = settings.FlippingGlassShearStrength;
+        _originalFlippingGlassWarpIndexDivisor = settings.FlippingGlassWarpIndexDivisor;
+        _originalFlippingGlassWarpStrength = settings.FlippingGlassWarpStrength;
+        _originalFlippingGlassWarpXFrequency = settings.FlippingGlassWarpXFrequency;
+        _originalFlippingGlassWarpYFrequency = settings.FlippingGlassWarpYFrequency;
+        _originalFlippingGlassWarpTimeDivisor = settings.FlippingGlassWarpTimeDivisor;
+        _originalFlippingGlassOrbScale = settings.FlippingGlassOrbScale;
+        _originalFlippingGlassOrbDepth = settings.FlippingGlassOrbDepth;
+        _originalFlippingGlassPathMultiplier = settings.FlippingGlassPathMultiplier;
+        _originalFlippingGlassPathFrequency = settings.FlippingGlassPathFrequency;
+        _originalFlippingGlassPathYFrequency = settings.FlippingGlassPathYFrequency;
+        _originalFlippingGlassFieldFrequency = settings.FlippingGlassFieldFrequency;
+        _originalFlippingGlassPathTimeDivisor = settings.FlippingGlassPathTimeDivisor;
+        _originalFlippingGlassColorPhase = settings.FlippingGlassColorPhase;
+        _originalFlippingGlassColorCycle = settings.FlippingGlassColorCycle;
+        _originalFlippingGlassColorSpread = settings.FlippingGlassColorSpread;
+        _originalFlippingGlassColorAxisRed = settings.FlippingGlassColorAxisRed;
+        _originalFlippingGlassColorAxisGreen = settings.FlippingGlassColorAxisGreen;
+        _originalFlippingGlassColorAxisBlue = settings.FlippingGlassColorAxisBlue;
+        _originalFlippingGlassBrightness = settings.FlippingGlassBrightness;
+        _originalFlippingGlassGamma = settings.FlippingGlassGamma;
+        _originalFlippingGlassRotation = settings.FlippingGlassRotation;
+        _originalFlowCanvasSpeed = settings.FlowCanvasSpeed;
+        _originalFlowCanvasRaySteps = settings.FlowCanvasRaySteps;
+        _originalFlowCanvasTurbulenceSteps = settings.FlowCanvasTurbulenceSteps;
+        _originalFlowCanvasTurbulenceStrength = settings.FlowCanvasTurbulenceStrength;
+        _originalFlowCanvasBrightness = settings.FlowCanvasBrightness;
+        _originalFlowCanvasBandHeight = settings.FlowCanvasBandHeight;
+        _originalFlowCanvasBandSoftness = settings.FlowCanvasBandSoftness;
+        _originalFlowCanvasHorizontalDetail = settings.FlowCanvasHorizontalDetail;
     }
 
     private void LoadAnimationSettings(TopBarAnimationSettings settings)
@@ -298,6 +494,39 @@ public partial class SettingsDialogViewModel
         EtherealTintRed = settings.EtherealTintRed;
         EtherealTintGreen = settings.EtherealTintGreen;
         EtherealTintBlue = settings.EtherealTintBlue;
+        FlippingGlassOrbCount = settings.FlippingGlassOrbCount;
+        FlippingGlassZoom = settings.FlippingGlassZoom;
+        FlippingGlassAnimationSpeed = settings.FlippingGlassAnimationSpeed;
+        FlippingGlassShearStrength = settings.FlippingGlassShearStrength;
+        FlippingGlassWarpIndexDivisor = settings.FlippingGlassWarpIndexDivisor;
+        FlippingGlassWarpStrength = settings.FlippingGlassWarpStrength;
+        FlippingGlassWarpXFrequency = settings.FlippingGlassWarpXFrequency;
+        FlippingGlassWarpYFrequency = settings.FlippingGlassWarpYFrequency;
+        FlippingGlassWarpTimeDivisor = settings.FlippingGlassWarpTimeDivisor;
+        FlippingGlassOrbScale = settings.FlippingGlassOrbScale;
+        FlippingGlassOrbDepth = settings.FlippingGlassOrbDepth;
+        FlippingGlassPathMultiplier = settings.FlippingGlassPathMultiplier;
+        FlippingGlassPathFrequency = settings.FlippingGlassPathFrequency;
+        FlippingGlassPathYFrequency = settings.FlippingGlassPathYFrequency;
+        FlippingGlassFieldFrequency = settings.FlippingGlassFieldFrequency;
+        FlippingGlassPathTimeDivisor = settings.FlippingGlassPathTimeDivisor;
+        FlippingGlassColorPhase = settings.FlippingGlassColorPhase;
+        FlippingGlassColorCycle = settings.FlippingGlassColorCycle;
+        FlippingGlassColorSpread = settings.FlippingGlassColorSpread;
+        FlippingGlassColorAxisRed = settings.FlippingGlassColorAxisRed;
+        FlippingGlassColorAxisGreen = settings.FlippingGlassColorAxisGreen;
+        FlippingGlassColorAxisBlue = settings.FlippingGlassColorAxisBlue;
+        FlippingGlassBrightness = settings.FlippingGlassBrightness;
+        FlippingGlassGamma = settings.FlippingGlassGamma;
+        FlippingGlassRotation = settings.FlippingGlassRotation;
+        FlowCanvasSpeed = settings.FlowCanvasSpeed;
+        FlowCanvasRaySteps = settings.FlowCanvasRaySteps;
+        FlowCanvasTurbulenceSteps = settings.FlowCanvasTurbulenceSteps;
+        FlowCanvasTurbulenceStrength = settings.FlowCanvasTurbulenceStrength;
+        FlowCanvasBrightness = settings.FlowCanvasBrightness;
+        FlowCanvasBandHeight = settings.FlowCanvasBandHeight;
+        FlowCanvasBandSoftness = settings.FlowCanvasBandSoftness;
+        FlowCanvasHorizontalDetail = settings.FlowCanvasHorizontalDetail;
     }
 
     private void SubscribeAnimationSettingsChanges()
@@ -313,6 +542,8 @@ public partial class SettingsDialogViewModel
 
                 this.RaisePropertyChanged(nameof(IsRibbonPatternSelected));
                 this.RaisePropertyChanged(nameof(IsEtherealPatternSelected));
+                this.RaisePropertyChanged(nameof(IsFlippingGlassPatternSelected));
+                this.RaisePropertyChanged(nameof(IsFlowCanvasPatternSelected));
                 this.RaisePropertyChanged(nameof(IsNoAnimationPatternSelected));
                 ApplyTopBarAnimation();
                 UpdateHasChanges();
@@ -350,7 +581,40 @@ public partial class SettingsDialogViewModel
                 this.WhenAnyValue(x => x.EtherealLightCenterX).Select(_ => Unit.Default),
                 this.WhenAnyValue(x => x.EtherealTintRed).Select(_ => Unit.Default),
                 this.WhenAnyValue(x => x.EtherealTintGreen).Select(_ => Unit.Default),
-                this.WhenAnyValue(x => x.EtherealTintBlue).Select(_ => Unit.Default))
+                this.WhenAnyValue(x => x.EtherealTintBlue).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassOrbCount).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassZoom).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassAnimationSpeed).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassShearStrength).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassWarpIndexDivisor).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassWarpStrength).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassWarpXFrequency).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassWarpYFrequency).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassWarpTimeDivisor).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassOrbScale).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassOrbDepth).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassPathMultiplier).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassPathFrequency).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassPathYFrequency).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassFieldFrequency).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassPathTimeDivisor).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassColorPhase).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassColorCycle).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassColorSpread).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassColorAxisRed).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassColorAxisGreen).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassColorAxisBlue).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassBrightness).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassGamma).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlippingGlassRotation).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlowCanvasSpeed).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlowCanvasRaySteps).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlowCanvasTurbulenceSteps).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlowCanvasTurbulenceStrength).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlowCanvasBrightness).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlowCanvasBandHeight).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlowCanvasBandSoftness).Select(_ => Unit.Default),
+                this.WhenAnyValue(x => x.FlowCanvasHorizontalDetail).Select(_ => Unit.Default))
             .Subscribe(_ =>
             {
                 if (_isApplyingAnimationSnapshot)
@@ -397,7 +661,40 @@ public partial class SettingsDialogViewModel
                HasChanged(EtherealLightCenterX, _originalEtherealLightCenterX) ||
                HasChanged(EtherealTintRed, _originalEtherealTintRed) ||
                HasChanged(EtherealTintGreen, _originalEtherealTintGreen) ||
-               HasChanged(EtherealTintBlue, _originalEtherealTintBlue);
+               HasChanged(EtherealTintBlue, _originalEtherealTintBlue) ||
+               (FlippingGlassOrbCount != _originalFlippingGlassOrbCount) ||
+               HasChanged(FlippingGlassZoom, _originalFlippingGlassZoom) ||
+               HasChanged(FlippingGlassAnimationSpeed, _originalFlippingGlassAnimationSpeed) ||
+               HasChanged(FlippingGlassShearStrength, _originalFlippingGlassShearStrength) ||
+               HasChanged(FlippingGlassWarpIndexDivisor, _originalFlippingGlassWarpIndexDivisor) ||
+               HasChanged(FlippingGlassWarpStrength, _originalFlippingGlassWarpStrength) ||
+               HasChanged(FlippingGlassWarpXFrequency, _originalFlippingGlassWarpXFrequency) ||
+               HasChanged(FlippingGlassWarpYFrequency, _originalFlippingGlassWarpYFrequency) ||
+               HasChanged(FlippingGlassWarpTimeDivisor, _originalFlippingGlassWarpTimeDivisor) ||
+               HasChanged(FlippingGlassOrbScale, _originalFlippingGlassOrbScale) ||
+               HasChanged(FlippingGlassOrbDepth, _originalFlippingGlassOrbDepth) ||
+               HasChanged(FlippingGlassPathMultiplier, _originalFlippingGlassPathMultiplier) ||
+               HasChanged(FlippingGlassPathFrequency, _originalFlippingGlassPathFrequency) ||
+               HasChanged(FlippingGlassPathYFrequency, _originalFlippingGlassPathYFrequency) ||
+               HasChanged(FlippingGlassFieldFrequency, _originalFlippingGlassFieldFrequency) ||
+               HasChanged(FlippingGlassPathTimeDivisor, _originalFlippingGlassPathTimeDivisor) ||
+               HasChanged(FlippingGlassColorPhase, _originalFlippingGlassColorPhase) ||
+               HasChanged(FlippingGlassColorCycle, _originalFlippingGlassColorCycle) ||
+               HasChanged(FlippingGlassColorSpread, _originalFlippingGlassColorSpread) ||
+               HasChanged(FlippingGlassColorAxisRed, _originalFlippingGlassColorAxisRed) ||
+               HasChanged(FlippingGlassColorAxisGreen, _originalFlippingGlassColorAxisGreen) ||
+               HasChanged(FlippingGlassColorAxisBlue, _originalFlippingGlassColorAxisBlue) ||
+               HasChanged(FlippingGlassBrightness, _originalFlippingGlassBrightness) ||
+               HasChanged(FlippingGlassGamma, _originalFlippingGlassGamma) ||
+               HasChanged(FlippingGlassRotation, _originalFlippingGlassRotation) ||
+               HasChanged(FlowCanvasSpeed, _originalFlowCanvasSpeed) ||
+               (FlowCanvasRaySteps != _originalFlowCanvasRaySteps) ||
+               (FlowCanvasTurbulenceSteps != _originalFlowCanvasTurbulenceSteps) ||
+               HasChanged(FlowCanvasTurbulenceStrength, _originalFlowCanvasTurbulenceStrength) ||
+               HasChanged(FlowCanvasBrightness, _originalFlowCanvasBrightness) ||
+               HasChanged(FlowCanvasBandHeight, _originalFlowCanvasBandHeight) ||
+               HasChanged(FlowCanvasBandSoftness, _originalFlowCanvasBandSoftness) ||
+               HasChanged(FlowCanvasHorizontalDetail, _originalFlowCanvasHorizontalDetail);
     }
 
     private void ApplyTopBarAnimation()
@@ -436,6 +733,39 @@ public partial class SettingsDialogViewModel
         settings.EtherealTintRed = Math.Clamp(EtherealTintRed, TopBarAnimationSettings.MinEtherealTintRed, TopBarAnimationSettings.MaxEtherealTintRed);
         settings.EtherealTintGreen = Math.Clamp(EtherealTintGreen, TopBarAnimationSettings.MinEtherealTintGreen, TopBarAnimationSettings.MaxEtherealTintGreen);
         settings.EtherealTintBlue = Math.Clamp(EtherealTintBlue, TopBarAnimationSettings.MinEtherealTintBlue, TopBarAnimationSettings.MaxEtherealTintBlue);
+        settings.FlippingGlassOrbCount = Math.Clamp(FlippingGlassOrbCount, TopBarAnimationSettings.MinFlippingGlassOrbCount, TopBarAnimationSettings.MaxFlippingGlassOrbCount);
+        settings.FlippingGlassZoom = Math.Clamp(FlippingGlassZoom, TopBarAnimationSettings.MinFlippingGlassZoom, TopBarAnimationSettings.MaxFlippingGlassZoom);
+        settings.FlippingGlassAnimationSpeed = Math.Clamp(FlippingGlassAnimationSpeed, TopBarAnimationSettings.MinFlippingGlassAnimationSpeed, TopBarAnimationSettings.MaxFlippingGlassAnimationSpeed);
+        settings.FlippingGlassShearStrength = Math.Clamp(FlippingGlassShearStrength, TopBarAnimationSettings.MinFlippingGlassShearStrength, TopBarAnimationSettings.MaxFlippingGlassShearStrength);
+        settings.FlippingGlassWarpIndexDivisor = Math.Clamp(FlippingGlassWarpIndexDivisor, TopBarAnimationSettings.MinFlippingGlassWarpIndexDivisor, TopBarAnimationSettings.MaxFlippingGlassWarpIndexDivisor);
+        settings.FlippingGlassWarpStrength = Math.Clamp(FlippingGlassWarpStrength, TopBarAnimationSettings.MinFlippingGlassWarpStrength, TopBarAnimationSettings.MaxFlippingGlassWarpStrength);
+        settings.FlippingGlassWarpXFrequency = Math.Clamp(FlippingGlassWarpXFrequency, TopBarAnimationSettings.MinFlippingGlassWarpXFrequency, TopBarAnimationSettings.MaxFlippingGlassWarpXFrequency);
+        settings.FlippingGlassWarpYFrequency = Math.Clamp(FlippingGlassWarpYFrequency, TopBarAnimationSettings.MinFlippingGlassWarpYFrequency, TopBarAnimationSettings.MaxFlippingGlassWarpYFrequency);
+        settings.FlippingGlassWarpTimeDivisor = Math.Clamp(FlippingGlassWarpTimeDivisor, TopBarAnimationSettings.MinFlippingGlassWarpTimeDivisor, TopBarAnimationSettings.MaxFlippingGlassWarpTimeDivisor);
+        settings.FlippingGlassOrbScale = Math.Clamp(FlippingGlassOrbScale, TopBarAnimationSettings.MinFlippingGlassOrbScale, TopBarAnimationSettings.MaxFlippingGlassOrbScale);
+        settings.FlippingGlassOrbDepth = Math.Clamp(FlippingGlassOrbDepth, TopBarAnimationSettings.MinFlippingGlassOrbDepth, TopBarAnimationSettings.MaxFlippingGlassOrbDepth);
+        settings.FlippingGlassPathMultiplier = Math.Clamp(FlippingGlassPathMultiplier, TopBarAnimationSettings.MinFlippingGlassPathMultiplier, TopBarAnimationSettings.MaxFlippingGlassPathMultiplier);
+        settings.FlippingGlassPathFrequency = Math.Clamp(FlippingGlassPathFrequency, TopBarAnimationSettings.MinFlippingGlassPathFrequency, TopBarAnimationSettings.MaxFlippingGlassPathFrequency);
+        settings.FlippingGlassPathYFrequency = Math.Clamp(FlippingGlassPathYFrequency, TopBarAnimationSettings.MinFlippingGlassPathYFrequency, TopBarAnimationSettings.MaxFlippingGlassPathYFrequency);
+        settings.FlippingGlassFieldFrequency = Math.Clamp(FlippingGlassFieldFrequency, TopBarAnimationSettings.MinFlippingGlassFieldFrequency, TopBarAnimationSettings.MaxFlippingGlassFieldFrequency);
+        settings.FlippingGlassPathTimeDivisor = Math.Clamp(FlippingGlassPathTimeDivisor, TopBarAnimationSettings.MinFlippingGlassPathTimeDivisor, TopBarAnimationSettings.MaxFlippingGlassPathTimeDivisor);
+        settings.FlippingGlassColorPhase = Math.Clamp(FlippingGlassColorPhase, TopBarAnimationSettings.MinFlippingGlassColorPhase, TopBarAnimationSettings.MaxFlippingGlassColorPhase);
+        settings.FlippingGlassColorCycle = Math.Clamp(FlippingGlassColorCycle, TopBarAnimationSettings.MinFlippingGlassColorCycle, TopBarAnimationSettings.MaxFlippingGlassColorCycle);
+        settings.FlippingGlassColorSpread = Math.Clamp(FlippingGlassColorSpread, TopBarAnimationSettings.MinFlippingGlassColorSpread, TopBarAnimationSettings.MaxFlippingGlassColorSpread);
+        settings.FlippingGlassColorAxisRed = Math.Clamp(FlippingGlassColorAxisRed, TopBarAnimationSettings.MinFlippingGlassColorAxis, TopBarAnimationSettings.MaxFlippingGlassColorAxis);
+        settings.FlippingGlassColorAxisGreen = Math.Clamp(FlippingGlassColorAxisGreen, TopBarAnimationSettings.MinFlippingGlassColorAxis, TopBarAnimationSettings.MaxFlippingGlassColorAxis);
+        settings.FlippingGlassColorAxisBlue = Math.Clamp(FlippingGlassColorAxisBlue, TopBarAnimationSettings.MinFlippingGlassColorAxis, TopBarAnimationSettings.MaxFlippingGlassColorAxis);
+        settings.FlippingGlassBrightness = Math.Clamp(FlippingGlassBrightness, TopBarAnimationSettings.MinFlippingGlassBrightness, TopBarAnimationSettings.MaxFlippingGlassBrightness);
+        settings.FlippingGlassGamma = Math.Clamp(FlippingGlassGamma, TopBarAnimationSettings.MinFlippingGlassGamma, TopBarAnimationSettings.MaxFlippingGlassGamma);
+        settings.FlippingGlassRotation = Math.Clamp(FlippingGlassRotation, TopBarAnimationSettings.MinFlippingGlassRotation, TopBarAnimationSettings.MaxFlippingGlassRotation);
+        settings.FlowCanvasSpeed = Math.Clamp(FlowCanvasSpeed, TopBarAnimationSettings.MinFlowCanvasSpeed, TopBarAnimationSettings.MaxFlowCanvasSpeed);
+        settings.FlowCanvasRaySteps = Math.Clamp(FlowCanvasRaySteps, TopBarAnimationSettings.MinFlowCanvasRaySteps, TopBarAnimationSettings.MaxFlowCanvasRaySteps);
+        settings.FlowCanvasTurbulenceSteps = Math.Clamp(FlowCanvasTurbulenceSteps, TopBarAnimationSettings.MinFlowCanvasTurbulenceSteps, TopBarAnimationSettings.MaxFlowCanvasTurbulenceSteps);
+        settings.FlowCanvasTurbulenceStrength = Math.Clamp(FlowCanvasTurbulenceStrength, TopBarAnimationSettings.MinFlowCanvasTurbulenceStrength, TopBarAnimationSettings.MaxFlowCanvasTurbulenceStrength);
+        settings.FlowCanvasBrightness = Math.Clamp(FlowCanvasBrightness, TopBarAnimationSettings.MinFlowCanvasBrightness, TopBarAnimationSettings.MaxFlowCanvasBrightness);
+        settings.FlowCanvasBandHeight = Math.Clamp(FlowCanvasBandHeight, TopBarAnimationSettings.MinFlowCanvasBandHeight, TopBarAnimationSettings.MaxFlowCanvasBandHeight);
+        settings.FlowCanvasBandSoftness = Math.Clamp(FlowCanvasBandSoftness, TopBarAnimationSettings.MinFlowCanvasBandSoftness, TopBarAnimationSettings.MaxFlowCanvasBandSoftness);
+        settings.FlowCanvasHorizontalDetail = Math.Clamp(FlowCanvasHorizontalDetail, TopBarAnimationSettings.MinFlowCanvasHorizontalDetail, TopBarAnimationSettings.MaxFlowCanvasHorizontalDetail);
     }
 
     private void CommitOriginalAnimationSettings()
@@ -479,7 +809,40 @@ public partial class SettingsDialogViewModel
             _originalEtherealLightCenterX,
             _originalEtherealTintRed,
             _originalEtherealTintGreen,
-            _originalEtherealTintBlue);
+            _originalEtherealTintBlue,
+            _originalFlippingGlassOrbCount,
+            _originalFlippingGlassZoom,
+            _originalFlippingGlassAnimationSpeed,
+            _originalFlippingGlassShearStrength,
+            _originalFlippingGlassWarpIndexDivisor,
+            _originalFlippingGlassWarpStrength,
+            _originalFlippingGlassWarpXFrequency,
+            _originalFlippingGlassWarpYFrequency,
+            _originalFlippingGlassWarpTimeDivisor,
+            _originalFlippingGlassOrbScale,
+            _originalFlippingGlassOrbDepth,
+            _originalFlippingGlassPathMultiplier,
+            _originalFlippingGlassPathFrequency,
+            _originalFlippingGlassPathYFrequency,
+            _originalFlippingGlassFieldFrequency,
+            _originalFlippingGlassPathTimeDivisor,
+            _originalFlippingGlassColorPhase,
+            _originalFlippingGlassColorCycle,
+            _originalFlippingGlassColorSpread,
+            _originalFlippingGlassColorAxisRed,
+            _originalFlippingGlassColorAxisGreen,
+            _originalFlippingGlassColorAxisBlue,
+            _originalFlippingGlassBrightness,
+            _originalFlippingGlassGamma,
+            _originalFlippingGlassRotation,
+            _originalFlowCanvasSpeed,
+            _originalFlowCanvasRaySteps,
+            _originalFlowCanvasTurbulenceSteps,
+            _originalFlowCanvasTurbulenceStrength,
+            _originalFlowCanvasBrightness,
+            _originalFlowCanvasBandHeight,
+            _originalFlowCanvasBandSoftness,
+            _originalFlowCanvasHorizontalDetail);
     }
 
     private void ApplyTopBarAnimation(
@@ -515,7 +878,40 @@ public partial class SettingsDialogViewModel
         double etherealLightCenterX,
         double etherealTintRed,
         double etherealTintGreen,
-        double etherealTintBlue)
+        double etherealTintBlue,
+        int flippingGlassOrbCount,
+        double flippingGlassZoom,
+        double flippingGlassAnimationSpeed,
+        double flippingGlassShearStrength,
+        double flippingGlassWarpIndexDivisor,
+        double flippingGlassWarpStrength,
+        double flippingGlassWarpXFrequency,
+        double flippingGlassWarpYFrequency,
+        double flippingGlassWarpTimeDivisor,
+        double flippingGlassOrbScale,
+        double flippingGlassOrbDepth,
+        double flippingGlassPathMultiplier,
+        double flippingGlassPathFrequency,
+        double flippingGlassPathYFrequency,
+        double flippingGlassFieldFrequency,
+        double flippingGlassPathTimeDivisor,
+        double flippingGlassColorPhase,
+        double flippingGlassColorCycle,
+        double flippingGlassColorSpread,
+        double flippingGlassColorAxisRed,
+        double flippingGlassColorAxisGreen,
+        double flippingGlassColorAxisBlue,
+        double flippingGlassBrightness,
+        double flippingGlassGamma,
+        double flippingGlassRotation,
+        double flowCanvasSpeed,
+        int flowCanvasRaySteps,
+        int flowCanvasTurbulenceSteps,
+        double flowCanvasTurbulenceStrength,
+        double flowCanvasBrightness,
+        double flowCanvasBandHeight,
+        double flowCanvasBandSoftness,
+        double flowCanvasHorizontalDetail)
     {
         _isApplyingAnimationSnapshot = true;
         try
@@ -554,6 +950,39 @@ public partial class SettingsDialogViewModel
             EtherealTintRed = etherealTintRed;
             EtherealTintGreen = etherealTintGreen;
             EtherealTintBlue = etherealTintBlue;
+            FlippingGlassOrbCount = flippingGlassOrbCount;
+            FlippingGlassZoom = flippingGlassZoom;
+            FlippingGlassAnimationSpeed = flippingGlassAnimationSpeed;
+            FlippingGlassShearStrength = flippingGlassShearStrength;
+            FlippingGlassWarpIndexDivisor = flippingGlassWarpIndexDivisor;
+            FlippingGlassWarpStrength = flippingGlassWarpStrength;
+            FlippingGlassWarpXFrequency = flippingGlassWarpXFrequency;
+            FlippingGlassWarpYFrequency = flippingGlassWarpYFrequency;
+            FlippingGlassWarpTimeDivisor = flippingGlassWarpTimeDivisor;
+            FlippingGlassOrbScale = flippingGlassOrbScale;
+            FlippingGlassOrbDepth = flippingGlassOrbDepth;
+            FlippingGlassPathMultiplier = flippingGlassPathMultiplier;
+            FlippingGlassPathFrequency = flippingGlassPathFrequency;
+            FlippingGlassPathYFrequency = flippingGlassPathYFrequency;
+            FlippingGlassFieldFrequency = flippingGlassFieldFrequency;
+            FlippingGlassPathTimeDivisor = flippingGlassPathTimeDivisor;
+            FlippingGlassColorPhase = flippingGlassColorPhase;
+            FlippingGlassColorCycle = flippingGlassColorCycle;
+            FlippingGlassColorSpread = flippingGlassColorSpread;
+            FlippingGlassColorAxisRed = flippingGlassColorAxisRed;
+            FlippingGlassColorAxisGreen = flippingGlassColorAxisGreen;
+            FlippingGlassColorAxisBlue = flippingGlassColorAxisBlue;
+            FlippingGlassBrightness = flippingGlassBrightness;
+            FlippingGlassGamma = flippingGlassGamma;
+            FlippingGlassRotation = flippingGlassRotation;
+            FlowCanvasSpeed = flowCanvasSpeed;
+            FlowCanvasRaySteps = flowCanvasRaySteps;
+            FlowCanvasTurbulenceSteps = flowCanvasTurbulenceSteps;
+            FlowCanvasTurbulenceStrength = flowCanvasTurbulenceStrength;
+            FlowCanvasBrightness = flowCanvasBrightness;
+            FlowCanvasBandHeight = flowCanvasBandHeight;
+            FlowCanvasBandSoftness = flowCanvasBandSoftness;
+            FlowCanvasHorizontalDetail = flowCanvasHorizontalDetail;
         }
         finally
         {
@@ -562,6 +991,8 @@ public partial class SettingsDialogViewModel
 
         this.RaisePropertyChanged(nameof(IsRibbonPatternSelected));
         this.RaisePropertyChanged(nameof(IsEtherealPatternSelected));
+        this.RaisePropertyChanged(nameof(IsFlippingGlassPatternSelected));
+        this.RaisePropertyChanged(nameof(IsFlowCanvasPatternSelected));
         this.RaisePropertyChanged(nameof(IsNoAnimationPatternSelected));
         ApplyTopBarAnimation();
     }

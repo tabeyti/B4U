@@ -61,6 +61,8 @@
                 <Panel IsHitTestVisible="False">
                     <ctrls:RibbonBackground/>
                     <ctrls:EtherealBackground/>
+                    <ctrls:FlippingGlassBackground/>
+                    <ctrls:FlowCanvasBackground/>
                 </Panel>
             </Border>
 
@@ -75,7 +77,7 @@
                             BorderThickness="1"
                             CornerRadius="8"
                             Padding="12">
-                        <TextBlock Text="Top bar animation is disabled. Select Ribbon or Ethereal to enable and tune animation."
+                        <TextBlock Text="Top bar animation is disabled. Select a pattern to enable and tune animation."
                                    Classes="Tertiary"
                                    TextWrapping="Wrap"
                                    FontSize="{DynamicResource AppVar.FontSize.Small}"/>
@@ -703,6 +705,222 @@
                     </StackPanel>
                 </Border>
             </WrapPanel>
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsFlippingGlassPatternSelected}">
+                        <Border Background="{DynamicResource AppBrush.Surface.Primary}"
+                                CornerRadius="8"
+                                Padding="12"
+                                Margin="0,0,12,12"
+                                Width="250">
+                            <StackPanel Spacing="12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Flipping Glass Shape" Classes="Subtitle"/>
+                                    <TextBlock Text="Controls the orb field scale, contour depth, and path symmetry."
+                                                Classes="Tertiary"
+                                                TextWrapping="Wrap"
+                                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Orb Count" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassOrbCount, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassOrbCount, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassOrbCount}" Maximum="{Binding MaxFlippingGlassOrbCount}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Zoom" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassZoom, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassZoom, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassZoom}" Maximum="{Binding MaxFlippingGlassZoom}" TickFrequency="50" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Rotation (deg)" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassRotation, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassRotation, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassRotation}" Maximum="{Binding MaxFlippingGlassRotation}" TickFrequency="90" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Orb Scale" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassOrbScale, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassOrbScale, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassOrbScale}" Maximum="{Binding MaxFlippingGlassOrbScale}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Orb Depth" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassOrbDepth, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassOrbDepth, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassOrbDepth}" Maximum="{Binding MaxFlippingGlassOrbDepth}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Path Frequency" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassPathFrequency, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassPathFrequency, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassPathFrequency}" Maximum="{Binding MaxFlippingGlassPathFrequency}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Path Multiplier" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassPathMultiplier, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassPathMultiplier, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassPathMultiplier}" Maximum="{Binding MaxFlippingGlassPathMultiplier}" TickFrequency="0.5" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Path Y Frequency" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassPathYFrequency, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassPathYFrequency, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassPathYFrequency}" Maximum="{Binding MaxFlippingGlassPathYFrequency}" TickFrequency="0.5" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource AppBrush.Surface.Primary}"
+                                CornerRadius="8"
+                                Padding="12"
+                                Margin="0,0,12,12"
+                                Width="250">
+                            <StackPanel Spacing="12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Flipping Glass Motion" Classes="Subtitle"/>
+                                    <TextBlock Text="Controls animation timing and the layered warp applied to the field."
+                                                Classes="Tertiary"
+                                                TextWrapping="Wrap"
+                                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Animation Speed" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassAnimationSpeed, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassAnimationSpeed, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassAnimationSpeed}" Maximum="{Binding MaxFlippingGlassAnimationSpeed}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Shear Strength" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassShearStrength, StringFormat='{}{0:N3}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassShearStrength, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassShearStrength}" Maximum="{Binding MaxFlippingGlassShearStrength}" TickFrequency="0.001" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Warp Divisor" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassWarpIndexDivisor, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassWarpIndexDivisor, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassWarpIndexDivisor}" Maximum="{Binding MaxFlippingGlassWarpIndexDivisor}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Warp Strength" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassWarpStrength, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassWarpStrength, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassWarpStrength}" Maximum="{Binding MaxFlippingGlassWarpStrength}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Warp X Frequency" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassWarpXFrequency, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassWarpXFrequency, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassWarpXFrequency}" Maximum="{Binding MaxFlippingGlassWarpXFrequency}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Warp Y Frequency" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassWarpYFrequency, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassWarpYFrequency, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassWarpYFrequency}" Maximum="{Binding MaxFlippingGlassWarpYFrequency}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Warp Time Divisor" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassWarpTimeDivisor, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassWarpTimeDivisor, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassWarpTimeDivisor}" Maximum="{Binding MaxFlippingGlassWarpTimeDivisor}" TickFrequency="5" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Field Frequency" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassFieldFrequency, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassFieldFrequency, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassFieldFrequency}" Maximum="{Binding MaxFlippingGlassFieldFrequency}" TickFrequency="25" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Path Time Divisor" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassPathTimeDivisor, StringFormat='{}{0:N0}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassPathTimeDivisor, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassPathTimeDivisor}" Maximum="{Binding MaxFlippingGlassPathTimeDivisor}" TickFrequency="10" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource AppBrush.Surface.Primary}"
+                                CornerRadius="8"
+                                Padding="12"
+                                Margin="0,0,12,12"
+                                Width="250">
+                            <StackPanel Spacing="12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Flipping Glass Color" Classes="Subtitle"/>
+                                    <TextBlock Text="Controls the RGB phase palette and final tone curve."
+                                                Classes="Tertiary"
+                                                TextWrapping="Wrap"
+                                                FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Color Phase" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassColorPhase, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassColorPhase, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassColorPhase}" Maximum="{Binding MaxFlippingGlassColorPhase}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Color Cycle" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassColorCycle, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassColorCycle, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassColorCycle}" Maximum="{Binding MaxFlippingGlassColorCycle}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Color Spread" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassColorSpread, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassColorSpread, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassColorSpread}" Maximum="{Binding MaxFlippingGlassColorSpread}" TickFrequency="0.05" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Axis Red" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassColorAxisRed, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassColorAxisRed, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassColorAxis}" Maximum="{Binding MaxFlippingGlassColorAxis}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Axis Green" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassColorAxisGreen, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassColorAxisGreen, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassColorAxis}" Maximum="{Binding MaxFlippingGlassColorAxis}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Axis Blue" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassColorAxisBlue, StringFormat='{}{0:N1}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassColorAxisBlue, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassColorAxis}" Maximum="{Binding MaxFlippingGlassColorAxis}" TickFrequency="1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Brightness" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassBrightness, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassBrightness, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassBrightness}" Maximum="{Binding MaxFlippingGlassBrightness}" TickFrequency="0.1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Gamma" Classes="Subtitle"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding FlippingGlassGamma, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassGamma, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassGamma}" Maximum="{Binding MaxFlippingGlassGamma}" TickFrequency="0.1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsFlowCanvasPatternSelected}">
+                        <Border Background="{DynamicResource AppBrush.Surface.Primary}" CornerRadius="8" Padding="12" Margin="0,0,12,12" Width="250">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Flow &amp; Detail" Classes="Subtitle"/>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Speed" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasSpeed, StringFormat='{}{0:N2}'}" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasSpeed, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasSpeed}" Maximum="{Binding MaxFlowCanvasSpeed}" TickFrequency="0.1" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Horizontal Detail" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasHorizontalDetail, StringFormat='{}{0:N1}x'}" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasHorizontalDetail, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasHorizontalDetail}" Maximum="{Binding MaxFlowCanvasHorizontalDetail}" TickFrequency="0.5" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Ray Steps" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasRaySteps}" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasRaySteps, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasRaySteps}" Maximum="{Binding MaxFlowCanvasRaySteps}" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Turbulence Layers" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasTurbulenceSteps}" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasTurbulenceSteps, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasTurbulenceSteps}" Maximum="{Binding MaxFlowCanvasTurbulenceSteps}" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Turbulence Strength" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasTurbulenceStrength, StringFormat='{}{0:N2}'}" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasTurbulenceStrength, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasTurbulenceStrength}" Maximum="{Binding MaxFlowCanvasTurbulenceStrength}" TickFrequency="0.1" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource AppBrush.Surface.Primary}" CornerRadius="8" Padding="12" Margin="0,0,12,12" Width="250">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Tone &amp; Framing" Classes="Subtitle"/>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Brightness" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasBrightness, StringFormat='{}{0:N2}'}" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasBrightness, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasBrightness}" Maximum="{Binding MaxFlowCanvasBrightness}" TickFrequency="0.1" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Band Height" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasBandHeight, StringFormat='{}{0:P0}'}" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasBandHeight, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasBandHeight}" Maximum="{Binding MaxFlowCanvasBandHeight}" TickFrequency="0.05" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="Band Softness" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasBandSoftness, StringFormat='{}{0:P0}'}" FontWeight="SemiBold"/>
+                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasBandSoftness, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasBandSoftness}" Maximum="{Binding MaxFlowCanvasBandSoftness}" TickFrequency="0.02" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

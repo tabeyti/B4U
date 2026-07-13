@@ -21,7 +21,17 @@ public enum TopBarAnimationPattern
     /// <summary>
     /// No animated top-bar background.
     /// </summary>
-    None = 2
+    None = 2,
+
+    /// <summary>
+    /// Animated flipping-glass orb field.
+    /// </summary>
+    FlippingGlass = 3,
+
+    /// <summary>
+    /// Animated horizontal firewall flow field.
+    /// </summary>
+    FlowCanvas = 4
 }
 
 /// <summary>
@@ -515,6 +525,386 @@ public partial class TopBarAnimationSettings : ViewModelBase
     public const double MaxEtherealTintBlue = 4.0;
 
     /// <summary>
+    /// Default number of orbiting flipping-glass orbs.
+    /// </summary>
+    public const int DefaultFlippingGlassOrbCount = 20;
+
+    /// <summary>
+    /// Minimum number of orbiting flipping-glass orbs.
+    /// </summary>
+    public const int MinFlippingGlassOrbCount = 1;
+
+    /// <summary>
+    /// Maximum number of orbiting flipping-glass orbs.
+    /// </summary>
+    public const int MaxFlippingGlassOrbCount = 64;
+
+    /// <summary>
+    /// Default flipping-glass field zoom.
+    /// </summary>
+    public const double DefaultFlippingGlassZoom = 1079.27;
+
+    /// <summary>
+    /// Minimum flipping-glass field zoom.
+    /// </summary>
+    public const double MinFlippingGlassZoom = 1.0;
+
+    /// <summary>
+    /// Maximum flipping-glass field zoom.
+    /// </summary>
+    public const double MaxFlippingGlassZoom = 3000.0;
+
+    /// <summary>
+    /// Default flipping-glass animation speed.
+    /// </summary>
+    public const double DefaultFlippingGlassAnimationSpeed = 0.50;
+
+    /// <summary>
+    /// Minimum flipping-glass animation speed.
+    /// </summary>
+    public const double MinFlippingGlassAnimationSpeed = 0.0;
+
+    /// <summary>
+    /// Maximum flipping-glass animation speed.
+    /// </summary>
+    public const double MaxFlippingGlassAnimationSpeed = 2.0;
+
+    /// <summary>
+    /// Default vertical shear applied between flipping-glass orbs.
+    /// </summary>
+    public const double DefaultFlippingGlassShearStrength = 0.001;
+
+    /// <summary>
+    /// Minimum flipping-glass vertical shear.
+    /// </summary>
+    public const double MinFlippingGlassShearStrength = 0.0;
+
+    /// <summary>
+    /// Maximum flipping-glass vertical shear.
+    /// </summary>
+    public const double MaxFlippingGlassShearStrength = 0.02;
+
+    /// <summary>
+    /// Default per-orb warp divisor.
+    /// </summary>
+    public const double DefaultFlippingGlassWarpIndexDivisor = 0.2;
+
+    /// <summary>
+    /// Minimum per-orb warp divisor.
+    /// </summary>
+    public const double MinFlippingGlassWarpIndexDivisor = 0.001;
+
+    /// <summary>
+    /// Maximum per-orb warp divisor.
+    /// </summary>
+    public const double MaxFlippingGlassWarpIndexDivisor = 1.0;
+
+    /// <summary>
+    /// Default flipping-glass warp strength.
+    /// </summary>
+    public const double DefaultFlippingGlassWarpStrength = 0.21;
+
+    /// <summary>
+    /// Minimum flipping-glass warp strength.
+    /// </summary>
+    public const double MinFlippingGlassWarpStrength = 0.0;
+
+    /// <summary>
+    /// Maximum flipping-glass warp strength.
+    /// </summary>
+    public const double MaxFlippingGlassWarpStrength = 1.0;
+
+    /// <summary>
+    /// Default horizontal warp frequency.
+    /// </summary>
+    public const double DefaultFlippingGlassWarpXFrequency = 9.32;
+
+    /// <summary>
+    /// Minimum horizontal warp frequency.
+    /// </summary>
+    public const double MinFlippingGlassWarpXFrequency = 0.1;
+
+    /// <summary>
+    /// Maximum horizontal warp frequency.
+    /// </summary>
+    public const double MaxFlippingGlassWarpXFrequency = 50.0;
+
+    /// <summary>
+    /// Default vertical warp frequency.
+    /// </summary>
+    public const double DefaultFlippingGlassWarpYFrequency = 16.92;
+
+    /// <summary>
+    /// Minimum vertical warp frequency.
+    /// </summary>
+    public const double MinFlippingGlassWarpYFrequency = 0.1;
+
+    /// <summary>
+    /// Maximum vertical warp frequency.
+    /// </summary>
+    public const double MaxFlippingGlassWarpYFrequency = 50.0;
+
+    /// <summary>
+    /// Default time divisor for vertical warp motion.
+    /// </summary>
+    public const double DefaultFlippingGlassWarpTimeDivisor = 30.0;
+
+    /// <summary>
+    /// Minimum time divisor for vertical warp motion.
+    /// </summary>
+    public const double MinFlippingGlassWarpTimeDivisor = 0.1;
+
+    /// <summary>
+    /// Maximum time divisor for vertical warp motion.
+    /// </summary>
+    public const double MaxFlippingGlassWarpTimeDivisor = 200.0;
+
+    /// <summary>
+    /// Default scale of the orb distance field along its path.
+    /// </summary>
+    public const double DefaultFlippingGlassOrbScale = 8.0;
+
+    /// <summary>
+    /// Minimum scale of the orb distance field along its path.
+    /// </summary>
+    public const double MinFlippingGlassOrbScale = 0.1;
+
+    /// <summary>
+    /// Maximum scale of the orb distance field along its path.
+    /// </summary>
+    public const double MaxFlippingGlassOrbScale = 100.0;
+
+    /// <summary>
+    /// Default depth multiplier for orb contours.
+    /// </summary>
+    public const double DefaultFlippingGlassOrbDepth = 10.9;
+
+    /// <summary>
+    /// Minimum depth multiplier for orb contours.
+    /// </summary>
+    public const double MinFlippingGlassOrbDepth = 0.0;
+
+    /// <summary>
+    /// Maximum depth multiplier for orb contours.
+    /// </summary>
+    public const double MaxFlippingGlassOrbDepth = 20.0;
+
+    /// <summary>
+    /// Default orbit path phase multiplier.
+    /// </summary>
+    public const double DefaultFlippingGlassPathMultiplier = 3.0;
+
+    /// <summary>
+    /// Minimum orbit path phase multiplier.
+    /// </summary>
+    public const double MinFlippingGlassPathMultiplier = 0.1;
+
+    /// <summary>
+    /// Maximum orbit path phase multiplier.
+    /// </summary>
+    public const double MaxFlippingGlassPathMultiplier = 20.0;
+
+    /// <summary>
+    /// Default orbit path frequency.
+    /// </summary>
+    public const double DefaultFlippingGlassPathFrequency = 23.1;
+
+    /// <summary>
+    /// Minimum orbit path frequency.
+    /// </summary>
+    public const double MinFlippingGlassPathFrequency = 0.1;
+
+    /// <summary>
+    /// Maximum orbit path frequency.
+    /// </summary>
+    public const double MaxFlippingGlassPathFrequency = 100.0;
+
+    /// <summary>
+    /// Default vertical orbit path frequency.
+    /// </summary>
+    public const double DefaultFlippingGlassPathYFrequency = 3.5795;
+
+    /// <summary>
+    /// Minimum vertical orbit path frequency.
+    /// </summary>
+    public const double MinFlippingGlassPathYFrequency = 0.1;
+
+    /// <summary>
+    /// Maximum vertical orbit path frequency.
+    /// </summary>
+    public const double MaxFlippingGlassPathYFrequency = 20.0;
+
+    /// <summary>
+    /// Default field wave frequency.
+    /// </summary>
+    public const double DefaultFlippingGlassFieldFrequency = 203.28;
+
+    /// <summary>
+    /// Minimum field wave frequency.
+    /// </summary>
+    public const double MinFlippingGlassFieldFrequency = 0.1;
+
+    /// <summary>
+    /// Maximum field wave frequency.
+    /// </summary>
+    public const double MaxFlippingGlassFieldFrequency = 1000.0;
+
+    /// <summary>
+    /// Default path time divisor.
+    /// </summary>
+    public const double DefaultFlippingGlassPathTimeDivisor = 100.0;
+
+    /// <summary>
+    /// Minimum path time divisor.
+    /// </summary>
+    public const double MinFlippingGlassPathTimeDivisor = 0.1;
+
+    /// <summary>
+    /// Maximum path time divisor.
+    /// </summary>
+    public const double MaxFlippingGlassPathTimeDivisor = 300.0;
+
+    /// <summary>
+    /// Default palette phase.
+    /// </summary>
+    public const double DefaultFlippingGlassColorPhase = 5.0;
+
+    /// <summary>
+    /// Minimum palette phase.
+    /// </summary>
+    public const double MinFlippingGlassColorPhase = -20.0;
+
+    /// <summary>
+    /// Maximum palette phase.
+    /// </summary>
+    public const double MaxFlippingGlassColorPhase = 20.0;
+
+    /// <summary>
+    /// Default palette cycle divisor.
+    /// </summary>
+    public const double DefaultFlippingGlassColorCycle = 5.0;
+
+    /// <summary>
+    /// Minimum palette cycle divisor.
+    /// </summary>
+    public const double MinFlippingGlassColorCycle = 0.1;
+
+    /// <summary>
+    /// Maximum palette cycle divisor.
+    /// </summary>
+    public const double MaxFlippingGlassColorCycle = 50.0;
+
+    /// <summary>
+    /// Default RGB phase spread.
+    /// </summary>
+    public const double DefaultFlippingGlassColorSpread = 0.6666667;
+
+    /// <summary>
+    /// Minimum RGB phase spread.
+    /// </summary>
+    public const double MinFlippingGlassColorSpread = 0.0;
+
+    /// <summary>
+    /// Maximum RGB phase spread.
+    /// </summary>
+    public const double MaxFlippingGlassColorSpread = 2.0;
+
+    /// <summary>
+    /// Default red phase axis value.
+    /// </summary>
+    public const double DefaultFlippingGlassColorAxisRed = 0.0;
+
+    /// <summary>
+    /// Default green phase axis value.
+    /// </summary>
+    public const double DefaultFlippingGlassColorAxisGreen = 10.0;
+
+    /// <summary>
+    /// Default blue phase axis value.
+    /// </summary>
+    public const double DefaultFlippingGlassColorAxisBlue = -1.0;
+
+    /// <summary>
+    /// Minimum RGB phase axis value.
+    /// </summary>
+    public const double MinFlippingGlassColorAxis = -10.0;
+
+    /// <summary>
+    /// Maximum RGB phase axis value.
+    /// </summary>
+    public const double MaxFlippingGlassColorAxis = 10.0;
+
+    /// <summary>
+    /// Default flipping-glass brightness multiplier.
+    /// </summary>
+    public const double DefaultFlippingGlassBrightness = 1.0;
+
+    /// <summary>
+    /// Minimum flipping-glass brightness multiplier.
+    /// </summary>
+    public const double MinFlippingGlassBrightness = 0.0;
+
+    /// <summary>
+    /// Maximum flipping-glass brightness multiplier.
+    /// </summary>
+    public const double MaxFlippingGlassBrightness = 5.0;
+
+    /// <summary>
+    /// Default flipping-glass output gamma.
+    /// </summary>
+    public const double DefaultFlippingGlassGamma = 3.57;
+
+    /// <summary>
+    /// Minimum flipping-glass output gamma.
+    /// </summary>
+    public const double MinFlippingGlassGamma = 0.1;
+
+    /// <summary>
+    /// Maximum flipping-glass output gamma.
+    /// </summary>
+    public const double MaxFlippingGlassGamma = 8.0;
+
+    /// <summary>
+    /// Default flipping-glass rotation in degrees.
+    /// </summary>
+    public const double DefaultFlippingGlassRotation = 90.0;
+
+    /// <summary>
+    /// Minimum flipping-glass rotation in degrees.
+    /// </summary>
+    public const double MinFlippingGlassRotation = 0.0;
+
+    /// <summary>
+    /// Maximum flipping-glass rotation in degrees.
+    /// </summary>
+    public const double MaxFlippingGlassRotation = 360.0;
+
+    public const double DefaultFlowCanvasSpeed = 1.0;
+    public const double MinFlowCanvasSpeed = 0.0;
+    public const double MaxFlowCanvasSpeed = 3.0;
+    public const int DefaultFlowCanvasRaySteps = 20;
+    public const int MinFlowCanvasRaySteps = 6;
+    public const int MaxFlowCanvasRaySteps = 32;
+    public const int DefaultFlowCanvasTurbulenceSteps = 7;
+    public const int MinFlowCanvasTurbulenceSteps = 1;
+    public const int MaxFlowCanvasTurbulenceSteps = 10;
+    public const double DefaultFlowCanvasTurbulenceStrength = 1.0;
+    public const double MinFlowCanvasTurbulenceStrength = 0.0;
+    public const double MaxFlowCanvasTurbulenceStrength = 2.0;
+    public const double DefaultFlowCanvasBrightness = 1.0;
+    public const double MinFlowCanvasBrightness = 0.0;
+    public const double MaxFlowCanvasBrightness = 3.0;
+    public const double DefaultFlowCanvasBandHeight = 0.78;
+    public const double MinFlowCanvasBandHeight = 0.1;
+    public const double MaxFlowCanvasBandHeight = 1.0;
+    public const double DefaultFlowCanvasBandSoftness = 0.14;
+    public const double MinFlowCanvasBandSoftness = 0.0;
+    public const double MaxFlowCanvasBandSoftness = 0.5;
+    public const double DefaultFlowCanvasHorizontalDetail = 4.0;
+    public const double MinFlowCanvasHorizontalDetail = 1.0;
+    public const double MaxFlowCanvasHorizontalDetail = 12.0;
+
+    /// <summary>
     /// Selected animated top-bar background pattern.
     /// </summary>
     [Reactive] private TopBarAnimationPattern _pattern = DefaultPattern;
@@ -620,6 +1010,41 @@ public partial class TopBarAnimationSettings : ViewModelBase
     [Reactive] private double _etherealTintGreen = DefaultEtherealTintGreen;
     [Reactive] private double _etherealTintBlue = DefaultEtherealTintBlue;
 
+    [Reactive] private int _flippingGlassOrbCount = DefaultFlippingGlassOrbCount;
+    [Reactive] private double _flippingGlassZoom = DefaultFlippingGlassZoom;
+    [Reactive] private double _flippingGlassAnimationSpeed = DefaultFlippingGlassAnimationSpeed;
+    [Reactive] private double _flippingGlassShearStrength = DefaultFlippingGlassShearStrength;
+    [Reactive] private double _flippingGlassWarpIndexDivisor = DefaultFlippingGlassWarpIndexDivisor;
+    [Reactive] private double _flippingGlassWarpStrength = DefaultFlippingGlassWarpStrength;
+    [Reactive] private double _flippingGlassWarpXFrequency = DefaultFlippingGlassWarpXFrequency;
+    [Reactive] private double _flippingGlassWarpYFrequency = DefaultFlippingGlassWarpYFrequency;
+    [Reactive] private double _flippingGlassWarpTimeDivisor = DefaultFlippingGlassWarpTimeDivisor;
+    [Reactive] private double _flippingGlassOrbScale = DefaultFlippingGlassOrbScale;
+    [Reactive] private double _flippingGlassOrbDepth = DefaultFlippingGlassOrbDepth;
+    [Reactive] private double _flippingGlassPathMultiplier = DefaultFlippingGlassPathMultiplier;
+    [Reactive] private double _flippingGlassPathFrequency = DefaultFlippingGlassPathFrequency;
+    [Reactive] private double _flippingGlassPathYFrequency = DefaultFlippingGlassPathYFrequency;
+    [Reactive] private double _flippingGlassFieldFrequency = DefaultFlippingGlassFieldFrequency;
+    [Reactive] private double _flippingGlassPathTimeDivisor = DefaultFlippingGlassPathTimeDivisor;
+    [Reactive] private double _flippingGlassColorPhase = DefaultFlippingGlassColorPhase;
+    [Reactive] private double _flippingGlassColorCycle = DefaultFlippingGlassColorCycle;
+    [Reactive] private double _flippingGlassColorSpread = DefaultFlippingGlassColorSpread;
+    [Reactive] private double _flippingGlassColorAxisRed = DefaultFlippingGlassColorAxisRed;
+    [Reactive] private double _flippingGlassColorAxisGreen = DefaultFlippingGlassColorAxisGreen;
+    [Reactive] private double _flippingGlassColorAxisBlue = DefaultFlippingGlassColorAxisBlue;
+    [Reactive] private double _flippingGlassBrightness = DefaultFlippingGlassBrightness;
+    [Reactive] private double _flippingGlassGamma = DefaultFlippingGlassGamma;
+    [Reactive] private double _flippingGlassRotation = DefaultFlippingGlassRotation;
+
+    [Reactive] private double _flowCanvasSpeed = DefaultFlowCanvasSpeed;
+    [Reactive] private int _flowCanvasRaySteps = DefaultFlowCanvasRaySteps;
+    [Reactive] private int _flowCanvasTurbulenceSteps = DefaultFlowCanvasTurbulenceSteps;
+    [Reactive] private double _flowCanvasTurbulenceStrength = DefaultFlowCanvasTurbulenceStrength;
+    [Reactive] private double _flowCanvasBrightness = DefaultFlowCanvasBrightness;
+    [Reactive] private double _flowCanvasBandHeight = DefaultFlowCanvasBandHeight;
+    [Reactive] private double _flowCanvasBandSoftness = DefaultFlowCanvasBandSoftness;
+    [Reactive] private double _flowCanvasHorizontalDetail = DefaultFlowCanvasHorizontalDetail;
+
     /// <summary>
     /// Creates a copy of the settings.
     /// </summary>
@@ -659,7 +1084,40 @@ public partial class TopBarAnimationSettings : ViewModelBase
             EtherealLightCenterX = EtherealLightCenterX,
             EtherealTintRed = EtherealTintRed,
             EtherealTintGreen = EtherealTintGreen,
-            EtherealTintBlue = EtherealTintBlue
+            EtherealTintBlue = EtherealTintBlue,
+            FlippingGlassOrbCount = FlippingGlassOrbCount,
+            FlippingGlassZoom = FlippingGlassZoom,
+            FlippingGlassAnimationSpeed = FlippingGlassAnimationSpeed,
+            FlippingGlassShearStrength = FlippingGlassShearStrength,
+            FlippingGlassWarpIndexDivisor = FlippingGlassWarpIndexDivisor,
+            FlippingGlassWarpStrength = FlippingGlassWarpStrength,
+            FlippingGlassWarpXFrequency = FlippingGlassWarpXFrequency,
+            FlippingGlassWarpYFrequency = FlippingGlassWarpYFrequency,
+            FlippingGlassWarpTimeDivisor = FlippingGlassWarpTimeDivisor,
+            FlippingGlassOrbScale = FlippingGlassOrbScale,
+            FlippingGlassOrbDepth = FlippingGlassOrbDepth,
+            FlippingGlassPathMultiplier = FlippingGlassPathMultiplier,
+            FlippingGlassPathFrequency = FlippingGlassPathFrequency,
+            FlippingGlassPathYFrequency = FlippingGlassPathYFrequency,
+            FlippingGlassFieldFrequency = FlippingGlassFieldFrequency,
+            FlippingGlassPathTimeDivisor = FlippingGlassPathTimeDivisor,
+            FlippingGlassColorPhase = FlippingGlassColorPhase,
+            FlippingGlassColorCycle = FlippingGlassColorCycle,
+            FlippingGlassColorSpread = FlippingGlassColorSpread,
+            FlippingGlassColorAxisRed = FlippingGlassColorAxisRed,
+            FlippingGlassColorAxisGreen = FlippingGlassColorAxisGreen,
+            FlippingGlassColorAxisBlue = FlippingGlassColorAxisBlue,
+            FlippingGlassBrightness = FlippingGlassBrightness,
+            FlippingGlassGamma = FlippingGlassGamma,
+            FlippingGlassRotation = FlippingGlassRotation,
+            FlowCanvasSpeed = FlowCanvasSpeed,
+            FlowCanvasRaySteps = FlowCanvasRaySteps,
+            FlowCanvasTurbulenceSteps = FlowCanvasTurbulenceSteps,
+            FlowCanvasTurbulenceStrength = FlowCanvasTurbulenceStrength,
+            FlowCanvasBrightness = FlowCanvasBrightness,
+            FlowCanvasBandHeight = FlowCanvasBandHeight,
+            FlowCanvasBandSoftness = FlowCanvasBandSoftness,
+            FlowCanvasHorizontalDetail = FlowCanvasHorizontalDetail
         };
     }
 }
