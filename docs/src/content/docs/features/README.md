@@ -18,6 +18,7 @@ This section documents behavior that spans multiple tools, including authenticat
 | [Refresh](refresh.md) | Manual refresh, auto-refresh, and refresh coordination |
 | [Reconcile Offline Work](reconcile.md) | Detecting and reconciling local changes |
 | [Scheduled Sync](scheduled-sync.md) | Current non-shipped scheduled-sync state and planning notes |
+| [Splash Screen](splash-screen.md) | Startup splash animation and timing |
 | [Submit](submit.md) | Native submit flow, safety policy, confirmation, and submit override |
 | [Syncing](syncing.md) | Get latest and revision sync behavior |
 | [Swarm Integration](swarm.md) | Review and Swarm integration behavior |

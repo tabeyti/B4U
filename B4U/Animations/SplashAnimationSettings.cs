@@ -6,7 +6,7 @@ internal sealed record SplashAnimationSettings
 {
     public static SplashAnimationSettings Default { get; } = new();
 
-    public TimeSpan TotalDuration { get; init; } = TimeSpan.FromSeconds(5);
+    public TimeSpan TotalDuration { get; init; } = TimeSpan.FromSeconds(6);
     public TimeSpan FrameInterval { get; init; } = TimeSpan.FromMilliseconds(16);
     public TimeSpan LogoSpinDuration { get; init; } = TimeSpan.FromSeconds(2);
     public TimeSpan TextBaseDelay { get; init; } = TimeSpan.FromSeconds(1.55);

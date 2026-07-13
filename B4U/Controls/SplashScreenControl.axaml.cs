@@ -16,6 +16,7 @@ public partial class SplashScreenControl : UserControl
             RootPanel,
             LogoImage,
             [LetterB, Letter4, LetterU, WordSubmit],
+            WordAcquit,
             SplashAnimationSettings.Default);
     }
 

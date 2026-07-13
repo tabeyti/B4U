@@ -28,7 +28,7 @@
             </Image>
         </StackPanel>
 
-        <TextBlock x:Name="LetterB" Text="B" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock x:Name="LetterB" Text="B" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="{DynamicResource AppVar.FontWeight.Bold}">
             <TextBlock.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform/>
@@ -37,7 +37,7 @@
             </TextBlock.RenderTransform>
         </TextBlock>
 
-        <TextBlock x:Name="Letter4" Text="4" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock x:Name="Letter4" Text="4" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="{DynamicResource AppVar.FontWeight.Bold}">
             <TextBlock.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform/>
@@ -46,7 +46,10 @@
             </TextBlock.RenderTransform>
         </TextBlock>
 
-        <TextBlock x:Name="LetterU" Text="U" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock x:Name="LetterU"
+                   Text="U"
+                   VerticalAlignment="Center" HorizontalAlignment="Center"
+                   FontWeight="{DynamicResource AppVar.FontWeight.Bold}">
             <TextBlock.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform/>
@@ -55,13 +58,32 @@
             </TextBlock.RenderTransform>
         </TextBlock>
 
-        <TextBlock x:Name="WordSubmit" Text="Submit" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock x:Name="WordSubmit"
+                   Text="SUBMIT"
+                   FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                   VerticalAlignment="Center" HorizontalAlignment="Center">
             <TextBlock.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform/>
-                    <TranslateTransform X="-15" Y="75"/>
+                    <TranslateTransform X="5" Y="65"/>
                 </TransformGroup>
             </TextBlock.RenderTransform>
         </TextBlock>
+        <TextBlock x:Name="WordAcquit"
+                   Text="(you must acquit)"
+                   VerticalAlignment="Center"
+                   HorizontalAlignment="Center"
+                   FontSize="{DynamicResource AppVar.FontSize.Small}"
+                   Opacity="0"
+                   RenderTransformOrigin="50%,50%">
+            <TextBlock.RenderTransform>
+                <TransformGroup>
+                    <RotateTransform/>
+                    <ScaleTransform/>
+                    <TranslateTransform X="5" Y="95"/>
+                </TransformGroup>
+            </TextBlock.RenderTransform>
+        </TextBlock>
+
     </Panel>
 </UserControl>
