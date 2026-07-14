@@ -144,7 +144,10 @@ void main()
     mat2 v = rot(u_rad_pitch),
          h = rot(u_rad_yaw);
 
-    for (float i = 0.; i < 50.; i++)
+    // Keep the compile-time ray-march bound modest so Skia's generated
+    // RuntimeEffect stays below its program-size limit when this loop nests
+    // the configurable orbital-segment loop in map().
+    for (float i = 0.; i < 24.; i++)
     {
         p = u * d + o;
         p.yz *= v;

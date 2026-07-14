@@ -29,22 +29,31 @@ It is designed as a faster, more connected daily workflow than P4V, with dockabl
   Reconcile preview/apply flow and submitted changelist/file undo flows with shared preview grids and progress plumbing.
 - **Bounded parallel refresh behavior**
   Visible-tool refresh, in-place updates, and throttled grid/filter updates to keep large sessions responsive.
+- **Built-in visual and support tooling**
+  Shader Workbench previews, configurable startup animation, native notifications, and a companion diagnostics viewer for investigating command and telemetry behavior.
 
-## Core Tools
+## Tool Catalog
 
-- Nav
-- Pending
-- History
-- Diff
-- Blame
-- Change Details
-- Resolve
-- Search
-- Users
-- Workspaces
-- Bookmarks
-- Command Log
-- Code Review
+The current dockable tool catalog includes:
+
+- [Nav](docs/src/content/docs/tools/nav.md) — browse depot and workspace paths.
+- [Bookmarks](docs/src/content/docs/tools/bookmarks.md) — save files, folders, and changelists.
+- [Pending](docs/src/content/docs/tools/pending.md) — manage pending changelists, opened files, shelves, and local change groups.
+- [Users](docs/src/content/docs/tools/users.md) — browse users and route user context to related tools.
+- [Streams](docs/src/content/docs/tools/streams.md) — browse stream specifications and relationships.
+- [Labels](docs/src/content/docs/tools/labels.md) — manage labels and labeled files.
+- [Workspaces](docs/src/content/docs/tools/workspaces.md) — browse and switch client workspaces.
+- [Search](docs/src/content/docs/tools/search.md) — find submitted changelists with structured filters.
+- [History](docs/src/content/docs/tools/history.md) — inspect submitted file and folder history.
+- [Resolve](docs/src/content/docs/tools/resolve.md) — resolve file conflicts and hand off to merge tools.
+- [Command Log](docs/src/content/docs/tools/command-log.md) — inspect Perforce and Swarm traffic.
+- [Revision Graph](docs/src/content/docs/tools/revision-graph.md) — visualize file revision relationships.
+- [Time-lapse](docs/src/content/docs/tools/time-lapse.md) — inspect line history for a file.
+- [Diff](docs/src/content/docs/tools/diff.md) — compare files, revisions, shelves, and review content.
+- [Blame](docs/src/content/docs/tools/blame.md) — show line attribution.
+- [Change Details](docs/src/content/docs/tools/change-details.md) — inspect submitted changelists.
+- [Code Review](docs/src/content/docs/tools/code-review.md) — work with Swarm/P4 Code Review in-client.
+- [Merge and Copy](docs/src/content/docs/tools/merge-copy.md) — run branch, integrate, and copy workflows.
 
 See the full tool docs at [docs/src/content/docs/tools/README.md](docs/src/content/docs/tools/README.md).
 
@@ -63,6 +72,8 @@ See the full tool docs at [docs/src/content/docs/tools/README.md](docs/src/conte
 - [Perforce Command-Line Client (p4)](https://www.perforce.com/downloads/helix-command-line-client-p4) installed and in PATH
 
 ### Build from Source
+
+The native Perforce bridge must be built before the managed projects. The commands below set up the native dependencies, build the bridge, and then build the managed solution.
 
 #### Linux / WSL
 
@@ -111,6 +122,14 @@ dotnet build B4U.slnx -nologo -m:1 --disable-build-servers -p:UsedAvaloniaProduc
 dotnet run --project B4U\B4U.csproj
 ```
 
+For day-to-day development with Visual Studio open, use the isolated build and test wrapper instead:
+
+```powershell
+.\scripts\b4u.ps1 -Task Build -Project App
+.\scripts\b4u.ps1 -Task Test
+.\scripts\b4u.ps1 -Task Run
+```
+
 ### Publishing / Packaging
 
 For app release builds:
@@ -151,13 +170,32 @@ The signing private key is generated under `.scratch/access-keys/b4u-access-priv
 
 ## Project Structure
 
-```text
-B4U/              Main Avalonia application
-B4U.Core/         Shared utilities
-B4U.Perforce/     Perforce integration library + native bridge integration
-B4U.Seeding/      Repository seeding and verification tool
-B4U.Tests/        Unit and integration tests
-```
+The solution is organized into the following projects:
+
+| Project | Role |
+|---------|------|
+| [B4U](B4U/B4U.csproj) | Main Avalonia desktop application. |
+| [B4U.UI](B4U.UI/B4U.UI.csproj) | Shared UI controls, themes, and resources used by the app and companion tools. |
+| [B4U.Core](B4U.Core/B4U.Core.csproj) | Shared domain-independent core types and utilities. |
+| [B4U.Perforce](B4U.Perforce/B4U.Perforce.csproj) | Managed Perforce integration and native bridge interop. |
+| [B4U.NativeNotifications.Abstractions](B4U.NativeNotifications.Abstractions/B4U.NativeNotifications.Abstractions.csproj) | Cross-platform contracts for native notifications. |
+| [B4U.Platform.Windows](B4U.Platform.Windows/B4U.Platform.Windows.csproj) | Windows-specific native notification implementation. |
+| [B4U.Diagnostics.Core](B4U.Diagnostics.Core/B4U.Diagnostics.Core.csproj) | Shared diagnostics and telemetry types. |
+| [B4U.Diagnostics](B4U.Diagnostics/B4U.Diagnostics.csproj) | Companion diagnostics viewer for captured app telemetry and command behavior. |
+| [B4U.ShaderWorkbench](B4U.ShaderWorkbench/B4U.ShaderWorkbench.csproj) | Shader editing and preview workbench for the app’s visual effects. |
+| [B4U.SplashPreview](B4U.SplashPreview/B4U.SplashPreview.csproj) | Preview application for startup splash animation work. |
+| [B4U.ExternalToolsProbe](B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj) | Diagnostic executable for validating external-tool argument substitution. |
+| [B4U.Seeding](B4U.Seeding/B4U.Seeding.csproj) | Perforce repository seeding and verification utility. |
+| [B4U.Tests](B4U.Tests/B4U.Tests.csproj) | Unit, UI, and integration test suite. |
+
+Native bridge sources and build scripts live in [native/](native/), while user-facing documentation is maintained in [docs/](docs/).
+
+## Development and Contribution
+
+- [Contributing Guide](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+- [Native Perforce Bridge](native/README.md)
 
 ## License
 
