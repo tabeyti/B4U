@@ -93,13 +93,21 @@ public static partial class ShaderSourceAdapter
             string comment = match.Groups[3].Value;
             double[] initialValues = ParseSuggestedValues(comment, componentCount, name);
             (double? suggestedMinimum, double? suggestedMaximum) = ParseSuggestedRange(comment);
+            bool hasExplicitRange = suggestedMinimum.HasValue && suggestedMaximum.HasValue;
             for (int componentIndex = 0; componentIndex < componentCount; componentIndex++)
             {
                 double initial = initialValues[componentIndex];
                 double maximum = suggestedMaximum ?? Math.Max(2d, Math.Abs(initial) * 4d);
                 double minimum = suggestedMinimum ?? (initial < 0 ? -maximum : 0d);
+                if (minimum >= maximum)
+                {
+                    maximum = Math.Max(2d, Math.Abs(initial) * 4d);
+                    minimum = initial < 0 ? -maximum : 0d;
+                    hasExplicitRange = false;
+                }
+                initial = Math.Clamp(initial, minimum, maximum);
                 string displayName = componentCount == 1 ? name : $"{name}.{"xyzw"[componentIndex]}";
-                uniforms.Add(new ShaderUniformViewModel(displayName, initial, minimum, maximum, name, componentIndex, componentCount));
+                uniforms.Add(new ShaderUniformViewModel(displayName, initial, minimum, maximum, name, componentIndex, componentCount, hasExplicitRange));
             }
         }
 
@@ -127,8 +135,19 @@ public static partial class ShaderSourceAdapter
     private static double[] ParseSuggestedValues(string comment, int componentCount, string name)
     {
         double[] values = Enumerable.Repeat(1d, componentCount).ToArray();
-        Match vector = SuggestedVector().Match(comment);
-        MatchCollection matches = SuggestedValue().Matches(vector.Success ? vector.Groups[1].Value : comment);
+        Match vector = DefaultVector().Match(comment);
+        if (!vector.Success) vector = LegacySuggestedVector().Match(comment);
+        MatchCollection matches;
+        if (vector.Success)
+        {
+            matches = Number().Matches(vector.Groups[1].Value);
+        }
+        else
+        {
+            Match scalar = DefaultScalar().Match(comment);
+            if (!scalar.Success) scalar = LegacySuggestedScalar().Match(comment);
+            matches = scalar.Success ? Number().Matches(scalar.Groups[1].Value) : Number().Matches(string.Empty);
+        }
         for (int index = 0; index < Math.Min(componentCount, matches.Count); index++)
         {
             if (double.TryParse(matches[index].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)) values[index] = value;
@@ -171,12 +190,18 @@ public static partial class ShaderSourceAdapter
     private static partial Regex PaletteFunction();
     [GeneratedRegex(@"(?m)^\s*uniform\s+(float|vec[234])\s+(\w+)\s*;\s*(?://\s*(.*))?$")]
     private static partial Regex NumericUniform();
-    [GeneratedRegex(@"vec[234]\s*\(([^)]+)\)")]
-    private static partial Regex SuggestedVector();
+    [GeneratedRegex(@"default\s*\(\s*vec[234]\s*\(([^)]+)\)\s*\)", RegexOptions.IgnoreCase)]
+    private static partial Regex DefaultVector();
+    [GeneratedRegex(@"~\s*vec[234]\s*\(([^)]+)\)")]
+    private static partial Regex LegacySuggestedVector();
+    [GeneratedRegex(@"default\s*\(\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*\)", RegexOptions.IgnoreCase)]
+    private static partial Regex DefaultScalar();
+    [GeneratedRegex(@"~\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)")]
+    private static partial Regex LegacySuggestedScalar();
     [GeneratedRegex(@"(?m)^\s*uniform\s+\w+\s+(\w+)\s*;")]
     private static partial Regex UniformDeclaration();
-    [GeneratedRegex(@"[-+]?(?:\d+\.?\d*|\.\d+)")]
-    private static partial Regex SuggestedValue();
+    [GeneratedRegex(@"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")]
+    private static partial Regex Number();
     [GeneratedRegex(@"range\(\s*([-+]?(?:\d+\.?\d*|\.\d+))\s*,\s*([-+]?(?:\d+\.?\d*|\.\d+))\s*\)")]
     private static partial Regex SuggestedRange();
 }

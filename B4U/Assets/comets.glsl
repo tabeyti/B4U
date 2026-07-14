@@ -13,19 +13,19 @@ uniform vec3 u_low_color;
 uniform vec3 u_mid_color;
 uniform vec3 u_high_color;
 
-uniform float u_com_speed;           // overall time scale, ~1.0
-uniform float u_com_flow_speed;      // drift rate along comet axis, ~7.0
-uniform float u_com_count;           // number of comets, ~50 (lower = faster)
-uniform float u_com_scale;           // zoom (higher = smaller comets), ~10.0
-uniform float u_com_angle;           // comet direction, radians (0 = horizontal)
-uniform float u_com_stretch;         // tail elongation, ~0.02 (smaller = longer tails)
-uniform float u_com_swirl;           // swirl amplitude, ~5.0
-uniform float u_com_brightness;      // output multiplier, ~1.0
-uniform float u_com_gamma;           // tone curve, ~1.5
-uniform float u_com_theme_mix;       // ~1.0; range(0.0, 1.0), B4U palette influence
+uniform float u_com_speed;           // default(1.0); range(0.0, 3.0); overall time scale
+uniform float u_com_flow_speed;      // default(7.0); range(-15.0, 15.0); drift rate along comet axis
+uniform float u_com_count;           // default(50.0); range(1.0, 80.0); number of comets
+uniform float u_com_scale;           // default(10.0); range(1.0, 30.0); zoom, higher = smaller comets
+uniform float u_com_angle;           // default(0.0); range(-3.1416, 3.1416); direction in radians
+uniform float u_com_stretch;         // default(0.02); range(0.005, 0.2); smaller = longer tails
+uniform float u_com_swirl;           // default(5.0); range(-12.0, 12.0); swirl amplitude
+uniform float u_com_brightness;      // default(1.0); range(0.0, 3.0); output multiplier
+uniform float u_com_gamma;           // default(1.5); range(0.1, 4.0); tone curve
+uniform float u_com_theme_mix;       // default(1.0); range(0.0, 1.0); B4U palette influence
 
-uniform float u_com_band_height;     // fraction of screen height shown, ~0.6
-uniform float u_com_band_softness;   // band edge fade width, ~0.15
+uniform float u_com_band_height;     // default(0.6); range(0.1, 1.0); fraction of screen height shown
+uniform float u_com_band_softness;   // default(0.15); range(0.0, 0.5); band edge fade width
 
 #define iResolution vec3(u_resolution, 1.0)
 #define iTime u_time

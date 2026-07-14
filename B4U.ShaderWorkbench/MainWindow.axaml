@@ -17,7 +17,7 @@
         </ComboBox>
         <Button Grid.Column="2" Margin="0,0,8,0" Content="Reload" Command="{Binding ReloadCommand}" />
         <Button Grid.Column="3" Margin="0,0,8,0" Content="Save GLSL" Command="{Binding SaveCommand}" />
-        <Button Grid.Column="4" Content="Export preset" Command="{Binding ExportPresetCommand}" />
+        <Button Grid.Column="4" Content="Export handoff" Command="{Binding ExportPresetCommand}" />
         <TextBlock Grid.Column="6" Margin="0,0,8,0" VerticalAlignment="Center" Text="View" Foreground="{DynamicResource AppBrush.Text.Secondary}" />
         <ComboBox Grid.Column="7" Margin="0,0,16,0" ItemsSource="{Binding PreviewModes}" SelectedItem="{Binding SelectedPreviewMode}">
           <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:PreviewModeOption"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
@@ -77,9 +77,15 @@
       <GridSplitter Grid.Column="3" Width="5" Background="{DynamicResource AppBrush.Border.Subtle}" Opacity="0.45" />
       <Grid Grid.Column="4" RowDefinitions="Auto,*">
         <Border Padding="10,7" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1"><TextBlock Text="LIVE NUMERIC UNIFORMS" FontWeight="SemiBold" /></Border>
-        <ScrollViewer Grid.Row="1"><ItemsControl Margin="10" ItemsSource="{Binding Uniforms}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ShaderUniformViewModel"><StackPanel Margin="0,0,0,12"><Grid ColumnDefinitions="*,70"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBox Grid.Column="1" Text="{Binding Value, Mode=TwoWay, StringFormat=0.####}"/></Grid><Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding Value, Mode=TwoWay}" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+        <ScrollViewer Grid.Row="1"><ItemsControl Margin="10" ItemsSource="{Binding Uniforms}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ShaderUniformViewModel"><StackPanel Margin="0,0,0,12"><Grid ColumnDefinitions="*,70"><StackPanel><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Definition}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="{DynamicResource AppBrush.Text.Secondary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Definition}"/></StackPanel><TextBox Grid.Column="1" VerticalAlignment="Top" Text="{Binding Value, Mode=TwoWay, StringFormat=0.####}"/></Grid><Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding Value, Mode=TwoWay}" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
       </Grid>
     </Grid>
-    <Border Grid.Row="2" Height="30" Padding="10,5" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,1,0,0"><Grid ColumnDefinitions="*,2*"><TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding #Preview.Error}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AppBrush.Text.Secondary}" /></Grid></Border>
+    <Border Grid.Row="2" MinHeight="34" Padding="10,4" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="2*,Auto,2*">
+        <TextBlock VerticalAlignment="Center" Text="{Binding Status}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LastExportPath}" />
+        <Button Grid.Column="1" Margin="8,0" Padding="8,2" Content="Open export folder" Command="{Binding RevealExportCommand}" IsVisible="{Binding HasExport}" />
+        <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding #Preview.Error}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+      </Grid>
+    </Border>
   </Grid>
 </Window>

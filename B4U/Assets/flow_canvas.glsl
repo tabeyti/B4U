@@ -16,14 +16,14 @@ uniform vec3  u_background_color;
 uniform vec3  u_low_color;
 uniform vec3  u_mid_color;
 uniform vec3  u_high_color;
-uniform float u_speed;
-uniform float u_ray_steps;
-uniform float u_turbulence_steps;
-uniform float u_turbulence_strength;
-uniform float u_brightness;
-uniform float u_band_height;
-uniform float u_band_softness;
-uniform float u_horizontal_detail;
+uniform float u_speed;               // default(1.0); range(0.0, 3.0); overall time scale
+uniform float u_ray_steps;           // default(20.0); range(6.0, 32.0); raymarch cost/detail
+uniform float u_turbulence_steps;    // default(7.0); range(1.0, 10.0); turbulence iterations
+uniform float u_turbulence_strength; // default(1.0); range(0.0, 2.0); turbulence displacement
+uniform float u_brightness;          // default(1.0); range(0.0, 3.0); output multiplier
+uniform float u_band_height;         // default(0.78); range(0.1, 1.0); visible center band
+uniform float u_band_softness;       // default(0.14); range(0.0, 0.5); band edge fade
+uniform float u_horizontal_detail;   // default(4.0); range(1.0, 12.0); wide-bar detail density
 
 // tanh is not available in GLSL ES 1.0 (WebGL1), so define it manually.
 vec4 tanh4(vec4 x)

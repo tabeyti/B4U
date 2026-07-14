@@ -11,6 +11,8 @@ namespace B4U.ShaderWorkbench;
 public sealed class MainWindowViewModel : INotifyPropertyChanged
 {
     private readonly IWorkbenchThemeService _themeService;
+    private readonly IShaderPresetExporter _presetExporter;
+    private readonly IWorkbenchShellService _shellService;
     private readonly Serilog.ILogger _logger = Log.ForContext<MainWindowViewModel>();
     private ShaderFile? _selectedShader;
     private string _source = string.Empty;
@@ -18,12 +20,18 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     private double _previewHeight = 118;
     private PreviewModeOption _selectedPreviewMode;
 
-    public MainWindowViewModel(IWorkbenchThemeService themeService)
+    public MainWindowViewModel(
+        IWorkbenchThemeService themeService,
+        IShaderPresetExporter presetExporter,
+        IWorkbenchShellService shellService)
     {
         _themeService = themeService;
+        _presetExporter = presetExporter;
+        _shellService = shellService;
         ReloadCommand = new WorkbenchCommand(Reload);
         SaveCommand = new WorkbenchCommand(Save);
         ExportPresetCommand = new WorkbenchCommand(ExportPreset);
+        RevealExportCommand = new WorkbenchCommand(RevealExport);
         RepositoryRoot = FindRepositoryRoot();
         _logger.Information("Initializing workbench ViewModel. RepositoryRoot={RepositoryRoot}", RepositoryRoot);
         ThemeOptions.Add(new WorkbenchThemeOption("Dark", WorkbenchTheme.Dark));
@@ -66,6 +74,12 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public ICommand ReloadCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand ExportPresetCommand { get; }
+    /// <summary>Reveals the most recently exported handoff in the platform file manager.</summary>
+    public ICommand RevealExportCommand { get; }
+    /// <summary>Absolute path of the most recent export for the selected shader.</summary>
+    public string? LastExportPath { get; private set; }
+    /// <summary>Whether an export is available to reveal.</summary>
+    public bool HasExport => !string.IsNullOrWhiteSpace(LastExportPath);
     public ShaderFile? SelectedShader
     {
         get => _selectedShader;
@@ -74,6 +88,9 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             if (ReferenceEquals(_selectedShader, value)) return;
             _selectedShader = value;
             Notify();
+            LastExportPath = null;
+            Notify(nameof(LastExportPath));
+            Notify(nameof(HasExport));
             if (value is not null) Load(value.Path);
         }
     }
@@ -110,22 +127,60 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public void ExportPreset()
     {
         if (SelectedShader is null) return;
-        string path = Path.ChangeExtension(SelectedShader.Path, ".b4u-preset.json");
-        StringBuilder json = new();
-        json.AppendLine("{");
-        json.AppendLine($"  \"shader\": \"{SelectedShader.Name}\",");
-        json.AppendLine($"  \"previewHeight\": {PreviewHeight:0.##},");
-        json.AppendLine("  \"uniforms\": {");
-        for (int index = 0; index < Uniforms.Count; index++)
+
+        try
         {
-            ShaderUniformViewModel uniform = Uniforms[index];
-            json.Append($"    \"{uniform.Name}\": {uniform.Value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
-            json.AppendLine(index == Uniforms.Count - 1 ? string.Empty : ",");
+            Dictionary<string, ShaderPresetUniform> uniforms = new(Uniforms.Count, StringComparer.Ordinal);
+            foreach (ShaderUniformViewModel uniform in Uniforms)
+            {
+                uniforms.Add(
+                    uniform.Name,
+                    new ShaderPresetUniform(uniform.Value, uniform.DefaultValue, uniform.Minimum, uniform.Maximum));
+            }
+
+            bool sourceMatchesAsset = File.Exists(SelectedShader.Path)
+                && string.Equals(File.ReadAllText(SelectedShader.Path), Source, StringComparison.Ordinal);
+            LastExportPath = _presetExporter.Export(new ShaderPresetRequest(
+                RepositoryRoot,
+                SelectedShader.Name,
+                SelectedShader.Path,
+                Source,
+                PreviewHeight,
+                SelectedPreviewMode.Name,
+                SelectedTheme.Name,
+                uniforms));
+            Notify(nameof(LastExportPath));
+            Notify(nameof(HasExport));
+            Status = sourceMatchesAsset
+                ? $"Exported handoff: {LastExportPath}"
+                : $"Exported handoff with unsaved GLSL edits: {LastExportPath}";
+            _logger.Information(
+                "Exported shader handoff. Shader={Shader} Path={Path} SourceMatchesAsset={SourceMatchesAsset}",
+                SelectedShader.Name,
+                LastExportPath,
+                sourceMatchesAsset);
         }
-        json.AppendLine("  }");
-        json.AppendLine("}");
-        File.WriteAllText(path, json.ToString(), new UTF8Encoding(false));
-        Status = $"Exported {Path.GetFileName(path)}";
+        catch (Exception exception)
+        {
+            Status = $"Export failed: {exception.Message}";
+            _logger.Error(exception, "Failed to export shader handoff. Shader={Shader}", SelectedShader.Name);
+        }
+    }
+
+    /// <summary>Reveals the most recently exported handoff.</summary>
+    public void RevealExport()
+    {
+        if (LastExportPath is null) return;
+
+        try
+        {
+            _shellService.RevealFile(LastExportPath);
+        }
+        catch (Exception exception)
+        {
+            Status = $"Could not open export folder: {exception.Message}";
+            _logger.Error(exception, "Failed to reveal exported shader handoff. Path={Path}", LastExportPath);
+        }
     }
 
     private void Load(string path)

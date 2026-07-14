@@ -6,7 +6,10 @@ namespace B4U.ShaderWorkbench;
 
 public sealed partial class MainWindow : Window
 {
-    private readonly MainWindowViewModel _viewModel = new(new AvaloniaWorkbenchThemeService());
+    private readonly MainWindowViewModel _viewModel = new(
+        new AvaloniaWorkbenchThemeService(),
+        new ShaderPresetExporter(),
+        new WorkbenchShellService());
     public MainWindow()
     {
         InitializeComponent();

@@ -6,20 +6,20 @@ precision mediump int;
 uniform vec2 u_resolution;
 uniform float u_time;
 
-uniform float u_eth_speed;           // overall time scale, ~0.4
-uniform float u_eth_flow_speed;      // horizontal drift rate, ~0.2
-uniform float u_eth_brightness;      // output multiplier, ~1.0
-uniform float u_eth_iterations;      // outer marching steps, ~40 (lower = faster)
-uniform float u_eth_step_base;       // base step size, ~0.03
-uniform float u_eth_step_growth;     // step growth from density, ~0.13
-uniform float u_eth_detail_strength; // inner detail contribution, ~1.0
-uniform float u_eth_vertical_squash; // >1 compresses vertical structure, ~1.0
-uniform float u_eth_falloff;         // center-to-edge falloff strength, ~1.0
-uniform vec3  u_eth_color_tint;      // rgb weighting, ~vec3(1.5, 0.5, 3.0)
+uniform float u_eth_speed;           // default(0.2); range(0.0, 1.2); overall time scale
+uniform float u_eth_flow_speed;      // default(0.2); range(0.0, 1.0); horizontal drift rate
+uniform float u_eth_brightness;      // default(1.0); range(0.0, 3.0); output multiplier
+uniform float u_eth_iterations;      // default(36.0); range(8.0, 80.0); outer marching steps
+uniform float u_eth_step_base;       // default(0.02); range(0.005, 0.08); base step size
+uniform float u_eth_step_growth;     // default(0.25); range(0.02, 0.35); step growth from density
+uniform float u_eth_detail_strength; // default(0.5); range(0.0, 2.0); inner detail contribution
+uniform float u_eth_vertical_squash; // default(1.0); range(0.4, 2.4); >1 compresses vertical structure
+uniform float u_eth_falloff;         // default(0.9); range(0.2, 3.0); center-to-edge falloff strength
+uniform vec3  u_eth_color_tint;      // default(vec3(2.2, 0.6, 3.6)); range(0.0, 4.0); RGB weighting
 
-uniform float u_eth_band_height;     // fraction of screen height shown, ~0.6
-uniform float u_eth_band_softness;   // band edge fade width, ~0.15
-uniform float u_eth_light_center_x;  // horizontal light center, 0=left, 1=right, ~0.5
+uniform float u_eth_band_height;     // default(1.0); range(0.1, 1.0); fraction of screen height shown
+uniform float u_eth_band_softness;   // default(0.2); range(0.0, 0.5); band edge fade width
+uniform float u_eth_light_center_x;  // default(0.5); range(0.0, 1.0); 0=left, 1=right
 
 #define iResolution vec3(u_resolution, 1.0)
 #define iTime u_time

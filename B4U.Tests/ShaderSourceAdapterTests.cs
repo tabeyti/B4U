@@ -1,6 +1,7 @@
 using B4U.ShaderWorkbench;
 using Avalonia.Headless.XUnit;
 using SkiaSharp;
+using System.Text.Json;
 
 namespace B4U.Tests;
 
@@ -63,13 +64,38 @@ public sealed class ShaderSourceAdapterTests
     }
 
     [Fact]
+    public void DiscoverScalarUniformsUsesExplicitMetadataInsteadOfNumbersInDescription()
+    {
+        ShaderUniformViewModel uniform = Assert.Single(ShaderSourceAdapter.DiscoverScalarUniforms(
+            "uniform float u_center; // horizontal center, 0=left, 1=right; default(0.5); range(0.0, 1.0)"));
+
+        Assert.Equal(0.5, uniform.DefaultValue);
+        Assert.Equal(0.0, uniform.Minimum);
+        Assert.Equal(1.0, uniform.Maximum);
+        Assert.True(uniform.HasExplicitRange);
+        Assert.Contains("(source)", uniform.Definition, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DiscoverScalarUniformsLabelsFallbackBoundsAsInferred()
+    {
+        ShaderUniformViewModel uniform = Assert.Single(ShaderSourceAdapter.DiscoverScalarUniforms(
+            "uniform float u_speed; // default(3.0); no authored range"));
+
+        Assert.Equal(0.0, uniform.Minimum);
+        Assert.Equal(12.0, uniform.Maximum);
+        Assert.False(uniform.HasExplicitRange);
+        Assert.Contains("(inferred)", uniform.Definition, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DiscoverScalarUniformsDoesNotExposeEngineManagedUniforms()
     {
         IReadOnlyList<ShaderUniformViewModel> uniforms = ShaderSourceAdapter.DiscoverScalarUniforms("""
             uniform vec2 u_resolution;
             uniform float u_time;
             uniform vec3 u_background_color;
-            uniform float u_speed; // 0.4
+            uniform float u_speed; // default(0.4); range(0.0, 2.0)
             """);
 
         ShaderUniformViewModel speed = Assert.Single(uniforms);
@@ -81,7 +107,7 @@ public sealed class ShaderSourceAdapterTests
     public void SelectedThemeAppliesThroughThemeService()
     {
         StubThemeService themeService = new();
-        MainWindowViewModel viewModel = new(themeService);
+        MainWindowViewModel viewModel = CreateViewModel(themeService);
 
         viewModel.SelectedTheme = Assert.Single(viewModel.ThemeOptions, option => option.Theme == WorkbenchTheme.Aquatic);
 
@@ -106,7 +132,7 @@ public sealed class ShaderSourceAdapterTests
     [Fact]
     public void SelectedPreviewModeUpdatesLayoutFlags()
     {
-        MainWindowViewModel viewModel = new(new StubThemeService());
+        MainWindowViewModel viewModel = CreateViewModel(new StubThemeService());
 
         viewModel.SelectedPreviewMode = Assert.Single(viewModel.PreviewModes, option => option.Mode == ShaderPreviewMode.FullCanvas);
 
@@ -142,6 +168,16 @@ public sealed class ShaderSourceAdapterTests
     }
 
     [Fact]
+    public void RadVortexUsesIndependentOrbitalGeometryInsteadOfRoundedBoxes()
+    {
+        string source = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "B4U", "Assets", "rad_vortex.glsl"));
+
+        Assert.DoesNotContain("sdRoundBox", source, StringComparison.Ordinal);
+        Assert.Contains("sdOrbitalGlyph", source, StringComparison.Ordinal);
+        Assert.Contains("sdTorus", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ThemeAwareAssetsDeclareProductionPaletteContracts()
     {
         string assets = Path.Combine(FindRepositoryRoot(), "B4U", "Assets");
@@ -163,6 +199,94 @@ public sealed class ShaderSourceAdapterTests
         Assert.Equal(1.0, Assert.Single(ribbonUniforms, value => value.Name == "u_sheen_strength").Value);
     }
 
+    [Fact]
+    public void WorkbenchCandidateAssetsDeclareExplicitSliderMetadata()
+    {
+        string assets = Path.Combine(FindRepositoryRoot(), "B4U", "Assets");
+        string[] candidates =
+        [
+            "bg-ribbon.glsl",
+            "comets.glsl",
+            "ethereal.glsl",
+            "flipping-glass.glsl",
+            "flow_canvas.glsl",
+            "groovy_seizure.glsl",
+            "rad_vortex.glsl"
+        ];
+
+        foreach (string candidate in candidates)
+        {
+            IReadOnlyList<ShaderUniformViewModel> uniforms = ShaderSourceAdapter.DiscoverScalarUniforms(
+                File.ReadAllText(Path.Combine(assets, candidate)));
+            Assert.NotEmpty(uniforms);
+            Assert.All(uniforms, uniform => Assert.True(uniform.HasExplicitRange, $"{candidate}: {uniform.Name}"));
+        }
+
+        IReadOnlyList<ShaderUniformViewModel> ethereal = ShaderSourceAdapter.DiscoverScalarUniforms(
+            File.ReadAllText(Path.Combine(assets, "ethereal.glsl")));
+        ShaderUniformViewModel speed = Assert.Single(ethereal, uniform => uniform.Name == "u_eth_speed");
+        Assert.Equal(0.2, speed.DefaultValue);
+        Assert.Equal(0.0, speed.Minimum);
+        Assert.Equal(1.2, speed.Maximum);
+    }
+
+    [Fact]
+    public void ShaderPresetExporterWritesVersionedProductionHandoff()
+    {
+        string directory = Directory.CreateTempSubdirectory("b4u-shader-preset-").FullName;
+        try
+        {
+            string shaderPath = Path.Combine(directory, "candidate.glsl");
+            const string source = "uniform float u_speed; // default(0.4); range(0.0, 2.0)";
+            File.WriteAllText(shaderPath, source);
+            ShaderPresetExporter exporter = new();
+
+            string path = exporter.Export(new ShaderPresetRequest(
+                directory,
+                "candidate",
+                shaderPath,
+                source,
+                118,
+                "Top bar",
+                "Aquatic",
+                new Dictionary<string, ShaderPresetUniform>
+                {
+                    ["u_speed"] = new ShaderPresetUniform(0.75, 0.4, 0.0, 2.0)
+                }));
+
+            using JsonDocument json = JsonDocument.Parse(File.ReadAllText(path));
+            Assert.Equal(2, json.RootElement.GetProperty("schemaVersion").GetInt32());
+            Assert.Equal("candidate.glsl", json.RootElement.GetProperty("asset").GetString());
+            Assert.True(json.RootElement.GetProperty("sourceMatchesAsset").GetBoolean());
+            JsonElement speed = json.RootElement.GetProperty("uniforms").GetProperty("u_speed");
+            Assert.Equal(0.75, speed.GetProperty("value").GetDouble());
+            Assert.Equal(0.4, speed.GetProperty("default").GetDouble());
+            Assert.Equal(0.0, speed.GetProperty("minimum").GetDouble());
+            Assert.Equal(2.0, speed.GetProperty("maximum").GetDouble());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ExportPresetPublishesPathAndRevealAction()
+    {
+        StubPresetExporter exporter = new();
+        StubShellService shell = new();
+        MainWindowViewModel viewModel = new(new StubThemeService(), exporter, shell);
+
+        viewModel.ExportPreset();
+        viewModel.RevealExport();
+
+        Assert.Equal(exporter.Path, viewModel.LastExportPath);
+        Assert.True(viewModel.HasExport);
+        Assert.Contains(exporter.Path, viewModel.Status, StringComparison.Ordinal);
+        Assert.Equal(exporter.Path, shell.RevealedPath);
+        Assert.NotNull(exporter.Request);
+    }
+
     private static string FindRepositoryRoot()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
@@ -170,9 +294,30 @@ public sealed class ShaderSourceAdapterTests
         return Assert.IsType<DirectoryInfo>(directory).FullName;
     }
 
+    private static MainWindowViewModel CreateViewModel(IWorkbenchThemeService themeService) =>
+        new(themeService, new StubPresetExporter(), new StubShellService());
+
     private sealed class StubThemeService : IWorkbenchThemeService
     {
         public WorkbenchTheme? AppliedTheme { get; private set; }
         public void Apply(WorkbenchTheme theme) => AppliedTheme = theme;
+    }
+
+    private sealed class StubPresetExporter : IShaderPresetExporter
+    {
+        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "candidate.b4u-preset.json");
+        public ShaderPresetRequest? Request { get; private set; }
+
+        public string Export(ShaderPresetRequest request)
+        {
+            Request = request;
+            return Path;
+        }
+    }
+
+    private sealed class StubShellService : IWorkbenchShellService
+    {
+        public string? RevealedPath { get; private set; }
+        public void RevealFile(string path) => RevealedPath = path;
     }
 }

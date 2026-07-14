@@ -7,37 +7,37 @@ uniform vec2 u_resolution;
 uniform float u_time;
 uniform vec3 u_background_color;
 uniform vec3 u_flip_smoke_color;
-uniform float u_flip_smoke_mix;
-uniform float u_flip_smoke_strength;
+uniform float u_flip_smoke_mix;          // default(0.0); range(0.0, 1.0); themed smoke blend
+uniform float u_flip_smoke_strength;     // default(0.65); range(0.0, 2.0); smoke density response
 
 // Geometry and animation.
-uniform float u_flip_orb_count;          // number of orbiting orbs, ~20
-uniform float u_flip_zoom;               // field zoom, ~1079.27
-uniform float u_flip_animation_speed;    // overall time scale, ~0.5
-uniform float u_flip_shear_strength;     // vertical shear, ~0.001
-uniform float u_flip_warp_index_divisor; // per-orb warp divisor, ~0.2
-uniform float u_flip_warp_strength;      // x-axis warp amount, ~0.21
-uniform float u_flip_warp_x_frequency;   // x-axis warp frequency, ~9.32
-uniform float u_flip_warp_y_frequency;   // y-axis warp frequency, ~16.92
-uniform float u_flip_warp_time_divisor;  // y-axis warp time divisor, ~30.0
-uniform float u_flip_orb_scale;          // orbit path scale, ~8.0
-uniform float u_flip_orb_depth;          // distance-field depth, ~10.9
-uniform float u_flip_field_frequency;    // field wave frequency, ~203.28
+uniform float u_flip_orb_count;          // default(20.0); range(1.0, 64.0); number of orbiting orbs
+uniform float u_flip_zoom;               // default(1079.27); range(1.0, 3000.0); field zoom
+uniform float u_flip_animation_speed;    // default(0.5); range(0.0, 2.0); overall time scale
+uniform float u_flip_shear_strength;     // default(0.001); range(0.0, 0.02); vertical shear
+uniform float u_flip_warp_index_divisor; // default(0.2); range(0.001, 1.0); per-orb warp divisor
+uniform float u_flip_warp_strength;      // default(0.21); range(0.0, 1.0); x-axis warp amount
+uniform float u_flip_warp_x_frequency;   // default(9.32); range(0.1, 50.0); x-axis warp frequency
+uniform float u_flip_warp_y_frequency;   // default(16.92); range(0.1, 50.0); y-axis warp frequency
+uniform float u_flip_warp_time_divisor;  // default(30.0); range(0.1, 200.0); y-axis warp time divisor
+uniform float u_flip_orb_scale;          // default(8.0); range(0.1, 100.0); orbit path scale
+uniform float u_flip_orb_depth;          // default(10.9); range(0.0, 20.0); distance-field depth
+uniform float u_flip_field_frequency;    // default(203.28); range(0.1, 1000.0); field wave frequency
 
 // Orb path and palette.
-uniform float u_flip_path_frequency;     // path frequency, ~23.1
-uniform float u_flip_path_multiplier;    // path multiplier, ~3.0
-uniform float u_flip_path_y_frequency;  // vertical path frequency, ~3.5795
-uniform float u_flip_path_time_divisor;  // path time divisor, ~100.0
-uniform float u_flip_color_phase;        // palette phase, ~5.0
-uniform float u_flip_color_cycle;        // palette cycle divisor, ~5.0
-uniform float u_flip_color_spread;       // RGB phase spread, ~0.6667
-uniform vec3 u_flip_color_axis;          // RGB phase axis, vec3(0, 1, -1)
+uniform float u_flip_path_frequency;     // default(23.1); range(0.1, 100.0); path frequency
+uniform float u_flip_path_multiplier;    // default(3.0); range(0.1, 20.0); path multiplier
+uniform float u_flip_path_y_frequency;   // default(3.5795); range(0.1, 20.0); vertical path frequency
+uniform float u_flip_path_time_divisor;  // default(100.0); range(0.1, 300.0); path time divisor
+uniform float u_flip_color_phase;        // default(5.0); range(-20.0, 20.0); palette phase
+uniform float u_flip_color_cycle;        // default(5.0); range(0.1, 50.0); palette cycle divisor
+uniform float u_flip_color_spread;       // default(0.6667); range(0.0, 2.0); RGB phase spread
+uniform vec3 u_flip_color_axis;          // default(vec3(0.0, 10.0, -1.0)); range(-10.0, 10.0); RGB phase axis
 
 // Output.
-uniform float u_flip_brightness;         // orb brightness, ~1.0
-uniform float u_flip_gamma;              // output tone curve, ~3.57
-uniform float u_flip_rotation;           // screen-space rotation in degrees, ~90.0
+uniform float u_flip_brightness;         // default(1.0); range(0.0, 5.0); orb brightness
+uniform float u_flip_gamma;              // default(3.57); range(0.1, 8.0); output tone curve
+uniform float u_flip_rotation;           // default(90.0); range(0.0, 360.0); screen-space rotation in degrees
 
 #define iResolution vec3(u_resolution, 1.0)
 #define iTime u_time

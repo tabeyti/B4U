@@ -17,7 +17,38 @@ Report runtime-effect compatibility for repository shaders without opening the G
 dotnet run --project B4U.ShaderWorkbench -- --validate
 ```
 
-The source editor saves directly to the selected asset. `Export preset` writes a sibling `.b4u-preset.json` containing the preview height and current scalar uniform values. Treat this file as the handoff specification when creating the production control and `TopBarAnimationSettings` defaults.
+The source editor saves directly to the selected asset. `Export handoff` writes a sibling `.b4u-preset.json`, reports its absolute path in the footer, and exposes an `Open export folder` action. For example, exporting `B4U/Assets/rad_vortex.glsl` creates `B4U/Assets/rad_vortex.b4u-preset.json`.
+
+## What The Handoff Contains
+
+The JSON document is a versioned implementation specification, not an installer. It records:
+
+- `schemaVersion`: the handoff contract version. Version 2 includes complete uniform definitions.
+- `shader` and `asset`: the shader name and repository-relative GLSL path.
+- `previewHeight`, `previewMode`, and `theme`: the conditions used for the final evaluation.
+- `sourceMatchesAsset`: whether the editor source exactly matched the saved GLSL at export time. Save the GLSL and export again when this is `false`.
+- `uniforms`: one object per editable component containing its current `value`, authored `default`, `minimum`, and `maximum`.
+
+Theme-managed uniforms are deliberately absent because production resolves them from the active `AppBrush.Surface.AppPrimary` palette. The handoff file remains visible to Git so it can be reviewed or committed with a shader promotion when useful.
+
+## Promote A Shader Into B4U
+
+Production controls currently embed their SkSL and explicitly bind settings and theme colors. The workbench therefore validates and captures the desired setup, while promotion remains an intentional code change:
+
+1. Save the GLSL, test it in Top bar and Full canvas views, and check every supported theme at representative header heights.
+2. Export the handoff and verify `sourceMatchesAsset` is `true`.
+3. Add a production control under `B4U/Controls/`, following the lifecycle, inactive-window throttling, theme resolution, effect ownership, and render-operation patterns in `RibbonBackground.cs`, `EtherealBackground.cs`, `FlippingGlassBackground.cs`, or `FlowCanvasBackground.cs`.
+4. Copy the final shader into the control's embedded SkSL and map each handoff uniform to a named setting. Do not parse the JSON at application startup.
+5. Extend `TopBarAnimationPattern` and `TopBarAnimationSettings` with documented defaults and ranges taken from the handoff. Include the values in `Clone()`.
+6. Add the option, selection flags, original-value restoration, and save/cancel behavior in `SettingsDialogViewModel.Animation.cs`.
+7. Add pattern-specific controls to `AnimationSettingsPageView.axaml`, then instantiate and bind the background in `HeaderStatusView.axaml`.
+8. Add settings/adapter tests, update `top-bar-animation.md`, and run the focused tests plus `dotnet run --project B4U.ShaderWorkbench -- --validate`.
+
+The standalone GLSL remains the editable reference after promotion. Keep its uniform names, defaults, theme contract, and production control copy synchronized.
+
+## Original-Work Provenance
+
+For shaders adapted from an unattributed or unclear source, treat visual transformation as an engineering requirement, not a substitute for licensing. Rad Vortex deliberately preserves the successful 3D vortex and camera composition while replacing the rounded-box artwork with a three-axis toroidal orbital glyph. Preserve any known attribution in source comments and repository notes, and obtain permission or replace the asset when the original license cannot be established. This workbench cannot provide a legal determination that a shader is safe to distribute.
 
 The theme selector applies B4U's Dark, Light, Aquatic, Desert, Dusk, and Night Sky resource schemes to the complete workbench. Theme-managed shader colors are supplied from `AppBrush.Surface.AppPrimary` and its five production palette colors; animation-specific numeric and tint-weight uniforms remain editable.
 
@@ -25,6 +56,39 @@ The source pane uses AvaloniaEdit with GLSL TextMate highlighting. The preview s
 
 Runtime diagnostics are written with Serilog to `%USERPROFILE%\.b4u\shader-workbench\logs\log<date>.txt`. Editor lifecycle entries include loaded source length, binding state, selected TextMate grammar, and AvaloniaEdit document length so startup and synchronization problems can be diagnosed after a reproduction.
 
-Shader assets expose live controls as `uniform float` declarations. A comment may specify both its initial value and slider bounds, for example `// ~0.0; range(-1.0, 1.0)`. Background and palette uniforms are engine-managed: Ribbon uses the production `u_background_color` plus `u_palette_0` through `u_palette_4` contract, while effects such as Comets, Rad Vortex, and Groovy Seizure consume the semantic low/mid/high palette roles and an editable theme-mix strength.
+## Define Editable Uniforms
+
+The canonical metadata syntax is a trailing comment on the uniform declaration:
+
+```glsl
+uniform float u_speed; // default(0.4); range(0.0, 2.0); overall time scale
+uniform vec3 u_tint;   // default(vec3(1.5, 0.5, 3.0)); range(0.0, 4.0); RGB weights
+```
+
+The rules are:
+
+- Supported editable types are `float`, `vec2`, `vec3`, and `vec4`.
+- Metadata must be on the same line after `//`. Descriptive prose may appear anywhere in the comment because only `default(...)` and `range(...)` are parsed.
+- `default(...)` is the value loaded when the shader is selected or reloaded. Vector defaults require `vecN(...)` with one value per component.
+- `range(minimum, maximum)` defines the slider and numeric-input bounds. For vectors, the same range currently applies to every component.
+- The default should fall inside the range. An out-of-range default is clamped, and an invalid range where minimum is not less than maximum is discarded.
+- The older `~0.4` and `~vec3(...)` default notation remains supported, but new and edited shaders should use `default(...)`.
+
+When no valid range is present, the workbench must invent one: maximum is `max(2, abs(default) * 4)`, while minimum is zero unless the default is negative, in which case it is the negative maximum. The uniform rail labels this as `(inferred)`; authored metadata is labeled `(source)`. Inferred bounds are exploratory only and should not be promoted into B4U without review.
+
+Changing metadata while editing updates the bounds immediately but preserves the current slider value when it remains valid. Use Reload when you want the newly authored default applied as the current value.
+
+The handoff distinguishes the current tuned value from the source default and range:
+
+```json
+"u_speed": {
+  "value": 0.72,
+  "default": 0.4,
+  "minimum": 0,
+  "maximum": 2
+}
+```
+
+Background and palette uniforms are engine-managed and do not appear in the editable rail or handoff. Ribbon uses the production `u_background_color` plus `u_palette_0` through `u_palette_4` contract, while effects such as Comets, Rad Vortex, and Groovy Seizure consume the semantic low/mid/high palette roles and an editable theme-mix strength.
 
 The adapter accepts B4U's conventional Shadertoy-style `mainImage` GLSL and removes WebGL precision/preprocessor wrappers for SkSL. Production remains the authority: a candidate is ready only when it compiles in the workbench, reads well beneath representative header controls at the intended height, and has acceptable motion and loop cost.

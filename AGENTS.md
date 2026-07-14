@@ -12,6 +12,7 @@ This is the always-loaded agent guide for the B4U project. Keep this file small.
 - `agents/AGENTS_TESTING_BUILD.md`: xUnit, Avalonia Headless, functional test rules, local build commands, known environment workarounds.
 - `agents/AGENTS_DIALOGS.md`: Ursa dialog system, dialog ViewModels, custom modal API rules.
 - `agents/AGENTS_CONFIGURATION_LOGGING.md`: appsettings/usersettings/layoutsettings, notifications, Serilog.
+- `agents/AGENTS_SHADER_WORKBENCH.md`: shader workbench architecture, GLSL contracts, preset handoff, production promotion.
 - `agents/AGENTS_CHECKLISTS.md`: practical implementation checklists and current Users tool notes.
 
 ## Build, run, and test entry point
