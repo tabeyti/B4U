@@ -18,16 +18,37 @@
     <File Path="native/ticket_utils.cpp" />
     <File Path="native/ticket_utils.h" />
   </Folder>
+  <Folder Name="/Shaders/">
+    <File Path="shaders/AGENTS.md" />
+    <File Path="shaders/README.md" />
+    <File Path="shaders/bg-ribbon.glsl" />
+    <File Path="shaders/ethereal.glsl" />
+    <File Path="shaders/flagellum-void.b4u-preset.json" />
+    <File Path="shaders/flagellum-void.glsl" />
+    <File Path="shaders/flipping-glass.b4u-preset.json" />
+    <File Path="shaders/flipping-glass.glsl" />
+    <File Path="shaders/groovy-seizure.b4u-preset.json" />
+    <File Path="shaders/groovy-seizure.glsl" />
+    <File Path="shaders/logo.glsl" />
+    <File Path="shaders/raz.glsl" />
+    <File Path="shaders/spirit-bomb.glsl" />
+    <File Path="shaders/uparrow.glsl" />
+    <File Path="shaders/vanity.glsl" />
+  </Folder>
+  <Folder Name="/Tools/">
+    <Project Path="B4U.Diagnostics.Core/B4U.Diagnostics.Core.csproj" />
+    <Project Path="B4U.Diagnostics/B4U.Diagnostics.csproj" />
+    <Project Path="B4U.ShaderWorkbench/B4U.ShaderWorkbench.csproj" />
+    <Project Path="B4U.SplashPreview/B4U.SplashPreview.csproj" />
+  </Folder>
   <Project Path="B4U.Core/B4U.Core.csproj" />
-  <Project Path="B4U.Diagnostics.Core/B4U.Diagnostics.Core.csproj" />
-  <Project Path="B4U.Diagnostics/B4U.Diagnostics.csproj" />
   <Project Path="B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj" />
   <Project Path="B4U.NativeNotifications.Abstractions/B4U.NativeNotifications.Abstractions.csproj" />
-  <Project Path="B4U.Platform.Windows/B4U.Platform.Windows.csproj" />
   <Project Path="B4U.Perforce/B4U.Perforce.csproj" />
+  <Project Path="B4U.Platform.Windows/B4U.Platform.Windows.csproj" />
   <Project Path="B4U.Seeding/B4U.Seeding.csproj" />
-  <Project Path="B4U.ShaderWorkbench/B4U.ShaderWorkbench.csproj" />
-  <Project Path="B4U.SplashPreview/B4U.SplashPreview.csproj" />
+  <Project Path="B4U.Shaders/B4U.Shaders.csproj" />
+  <Project Path="B4U.ShaderGenerator/B4U.ShaderGenerator.csproj" />
   <Project Path="B4U.Tests/B4U.Tests.csproj" />
   <Project Path="B4U.UI/B4U.UI.csproj" />
   <Project Path="B4U/B4U.csproj" />

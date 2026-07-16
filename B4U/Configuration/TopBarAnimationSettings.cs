@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using B4U.ViewModels;
+using B4U.Shaders;
 using ReactiveUI.SourceGenerators;
 
 namespace B4U.Configuration;
@@ -31,7 +34,18 @@ public enum TopBarAnimationPattern
     /// <summary>
     /// Animated horizontal firewall flow field.
     /// </summary>
-    FlowCanvas = 4
+    FlowCanvas = 4,
+
+    /// <summary>
+    /// Pulsating plasma ring with a shared field of ethereal sheets.
+    /// </summary>
+    FlagellumVoid = 5,
+
+    /// <summary>Animated kaleidoscopic spiral field.</summary>
+    GroovySeizure = 6,
+
+    /// <summary>Animated B4U perspective-column and logo field.</summary>
+    Vanity = 7
 }
 
 /// <summary>
@@ -1046,6 +1060,55 @@ public partial class TopBarAnimationSettings : ViewModelBase
     [Reactive] private double _flowCanvasHorizontalDetail = DefaultFlowCanvasHorizontalDetail;
 
     /// <summary>
+    /// Generated-shader values keyed by stable shader ID and uniform component name.
+    /// </summary>
+    [Reactive] private System.Collections.Generic.Dictionary<string, double> _shaderUniformValues = new(StringComparer.Ordinal);
+
+    /// <summary>Gets a persisted uniform value or its generated source default.</summary>
+    public double GetShaderUniformValue(string shaderId, ShaderUniformDefinition uniform)
+    {
+        string key = CreateShaderUniformKey(shaderId, uniform.DisplayName);
+        double value = ShaderUniformValues.TryGetValue(key, out double stored) ? stored : uniform.DefaultValue;
+        return Math.Clamp(value, uniform.Minimum, uniform.Maximum);
+    }
+
+    /// <summary>Updates one generated-shader uniform using copy-on-write reactive state.</summary>
+    public void SetShaderUniformValue(string shaderId, ShaderUniformDefinition uniform, double value)
+    {
+        Dictionary<string, double> updated = new(ShaderUniformValues, StringComparer.Ordinal)
+        {
+            [CreateShaderUniformKey(shaderId, uniform.DisplayName)] = Math.Clamp(value, uniform.Minimum, uniform.Maximum)
+        };
+        ShaderUniformValues = updated;
+    }
+
+    /// <summary>Updates a complete generated-shader parameter set with one reactive notification.</summary>
+    public void SetShaderUniformValues(
+        string shaderId,
+        IReadOnlyList<ShaderUniformDefinition> uniforms,
+        IReadOnlyList<double> values)
+    {
+        if (uniforms.Count != values.Count)
+            throw new ArgumentException("Uniform definitions and values must have matching counts.", nameof(values));
+
+        Dictionary<string, double> updated = new(ShaderUniformValues, StringComparer.Ordinal);
+        bool changed = false;
+        for (int index = 0; index < uniforms.Count; index++)
+        {
+            ShaderUniformDefinition uniform = uniforms[index];
+            string key = CreateShaderUniformKey(shaderId, uniform.DisplayName);
+            double next = Math.Clamp(values[index], uniform.Minimum, uniform.Maximum);
+            double current = updated.TryGetValue(key, out double stored) ? stored : uniform.DefaultValue;
+            if (Math.Abs(current - next) <= 0.000001d) continue;
+            updated[key] = next;
+            changed = true;
+        }
+        if (changed) ShaderUniformValues = updated;
+    }
+
+    private static string CreateShaderUniformKey(string shaderId, string uniformName) => shaderId + "/" + uniformName;
+
+    /// <summary>
     /// Creates a copy of the settings.
     /// </summary>
     public TopBarAnimationSettings Clone()
@@ -1117,7 +1180,8 @@ public partial class TopBarAnimationSettings : ViewModelBase
             FlowCanvasBrightness = FlowCanvasBrightness,
             FlowCanvasBandHeight = FlowCanvasBandHeight,
             FlowCanvasBandSoftness = FlowCanvasBandSoftness,
-            FlowCanvasHorizontalDetail = FlowCanvasHorizontalDetail
+            FlowCanvasHorizontalDetail = FlowCanvasHorizontalDetail,
+            ShaderUniformValues = new Dictionary<string, double>(ShaderUniformValues, StringComparer.Ordinal)
         };
     }
 }

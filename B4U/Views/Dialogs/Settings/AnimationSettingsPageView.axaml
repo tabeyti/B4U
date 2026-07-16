@@ -59,10 +59,8 @@
                     BorderBrush="{DynamicResource AppBrush.Border.Default}"
                     BorderThickness="1">
                 <Panel IsHitTestVisible="False">
-                    <ctrls:RibbonBackground/>
-                    <ctrls:EtherealBackground/>
-                    <ctrls:FlippingGlassBackground/>
                     <ctrls:FlowCanvasBackground/>
+                    <ctrls:RuntimeShaderBackground/>
                 </Panel>
             </Border>
 
@@ -83,7 +81,7 @@
                                    FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                     </Border>
 
-                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsRibbonPatternSelected}">
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsLegacyRibbonPatternSelected}">
                 <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
@@ -583,7 +581,7 @@
                     </StackPanel>
                 </Border>
             </WrapPanel>
-                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsEtherealPatternSelected}">
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsLegacyEtherealPatternSelected}">
                 <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                         CornerRadius="8"
                         Padding="12"
@@ -705,7 +703,7 @@
                     </StackPanel>
                 </Border>
             </WrapPanel>
-                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsFlippingGlassPatternSelected}">
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsLegacyFlippingGlassPatternSelected}">
                         <Border Background="{DynamicResource AppBrush.Surface.Primary}"
                                 CornerRadius="8"
                                 Padding="12"
@@ -921,10 +919,48 @@
                             </StackPanel>
                         </Border>
                     </WrapPanel>
+                    <ItemsControl ItemsSource="{Binding GeneratedShaderParameters}"
+                                  IsVisible="{Binding IsGeneratedShaderPatternSelected}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ShaderParameterViewModel">
+                                <Border Background="{DynamicResource AppBrush.Surface.Primary}"
+                                        CornerRadius="8"
+                                        Padding="12"
+                                        Margin="0,0,12,12"
+                                        Width="250">
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto,Auto"
+                                          ColumnSpacing="8">
+                                        <TextBlock Text="{Binding Name}" Classes="Subtitle"/>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Value, StringFormat='{}{0:0.####}'}"
+                                                   FontWeight="SemiBold"/>
+                                        <TextBlock Grid.Row="1"
+                                                   Grid.ColumnSpan="2"
+                                                   Text="{Binding Description}"
+                                                   Classes="Tertiary"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                        <Slider Grid.Row="2"
+                                                Grid.ColumnSpan="2"
+                                                Value="{Binding Value, Mode=TwoWay}"
+                                                Minimum="{Binding Minimum}"
+                                                Maximum="{Binding Maximum}"
+                                                TickFrequency="{Binding TickFrequency}"
+                                                IsSnapToTickEnabled="{Binding IsSnapToTickEnabled}"
+                                                Margin="0,8,0,0"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </ScrollViewer>
         </Grid>
     </Border>
 </UserControl>
-
-

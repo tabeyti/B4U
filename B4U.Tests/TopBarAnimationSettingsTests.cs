@@ -1,11 +1,30 @@
 using System.Text.Json;
 using B4U.Configuration;
 using B4U.Controls;
+using B4U.Generated.Shaders;
 
 namespace B4U.Tests;
 
 public sealed class TopBarAnimationSettingsTests
 {
+    [Fact]
+    public void GeneratedShaderSettings_CloneAndSerializeWithoutLoss()
+    {
+        var settings = new TopBarAnimationSettings { Pattern = TopBarAnimationPattern.FlagellumVoid };
+        var uniform = Assert.Single(FlagellumVoidShader.Definition.Uniforms,
+            value => value.UniformName == "u_sheet_count");
+        settings.SetShaderUniformValue(FlagellumVoidShader.Definition.Id, uniform, 11d);
+
+        TopBarAnimationSettings clone = settings.Clone();
+        string json = JsonSerializer.Serialize(settings);
+        TopBarAnimationSettings restored = JsonSerializer.Deserialize<TopBarAnimationSettings>(json)
+            ?? throw new InvalidOperationException("Generated shader settings failed to deserialize.");
+
+        Assert.Equal(11d, clone.GetShaderUniformValue(FlagellumVoidShader.Definition.Id, uniform));
+        Assert.Equal(11d, restored.GetShaderUniformValue(FlagellumVoidShader.Definition.Id, uniform));
+        Assert.NotSame(settings.ShaderUniformValues, clone.ShaderUniformValues);
+    }
+
     [Fact]
     public void FlowCanvasSettings_CloneAndSerializeWithoutLoss()
     {

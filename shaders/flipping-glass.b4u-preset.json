@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "shader": "flipping-glass",
-  "asset": "B4U/Assets/flipping-glass.glsl",
+  "asset": "shaders/flipping-glass.glsl",
   "previewHeight": 114,
   "previewMode": "Top bar",
   "theme": "Dark",

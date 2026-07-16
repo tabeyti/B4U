@@ -61,6 +61,8 @@ export const docsNavigation: DocsNavSection[] = [
       { title: 'Swarm Integration', slug: 'features/swarm' },
       { title: 'Syncing', slug: 'features/syncing' },
       { title: 'Tool Settings', slug: 'features/tool-settings' },
+      { title: 'Shader Workbench', slug: 'features/shader-workbench' },
+      { title: 'Shader Production Pipeline', slug: 'features/shader-pipeline' },
       { title: 'Top-Bar Animation', slug: 'features/top-bar-animation' },
       { title: 'User Icons', slug: 'features/user-icons' },
     ],

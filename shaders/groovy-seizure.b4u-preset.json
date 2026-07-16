@@ -1,5 +1,5 @@
 {
-  "shader": "groovy_seizure",
+  "shader": "groovy-seizure",
   "previewHeight": 118,
   "uniforms": {
     "u_groovy_spin_speed": 0,

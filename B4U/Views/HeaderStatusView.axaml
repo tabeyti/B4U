@@ -50,10 +50,8 @@
             
 			<!--Background Animation-->
 			<Panel Grid.Row="1" IsHitTestVisible="False" Background="{DynamicResource AppBrush.Surface.AppPrimary}">
-			    <ctrls:RibbonBackground Opacity="1"/>
-                <ctrls:EtherealBackground Opacity="1"/>
-                <ctrls:FlippingGlassBackground Opacity="1"/>
                 <ctrls:FlowCanvasBackground Opacity="1"/>
+                <ctrls:RuntimeShaderBackground Opacity="1"/>
 			</Panel>
 
             <Border Grid.Row="1"

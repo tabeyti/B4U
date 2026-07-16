@@ -3,7 +3,9 @@ title: Shader Workbench
 description: Iterate on top-bar shaders against production-faithful B4U chrome.
 ---
 
-`B4U.ShaderWorkbench` is a companion Avalonia application for vetting and tuning fragment shaders before integrating them into B4U proper. It reads every `.glsl` file in `B4U/Assets`, compiles edits live through Skia runtime effects, discovers scalar uniforms, and renders at the same short, wide dimensions and over the same semantic theme surfaces as the real header.
+`B4U.ShaderWorkbench` is a companion Avalonia application for vetting and tuning fragment shaders before integrating them into B4U proper. It reads every `.glsl` file in the repository-level `shaders/` workspace, compiles edits live through Skia runtime effects, discovers scalar uniforms, and renders at the same short, wide dimensions and over the same semantic theme surfaces as the real header.
+
+For the complete project boundaries, source contract, build-time generator, runtime host, persistence model, lifecycle diagrams, and extension procedure, see [Shader Production Pipeline](shader-pipeline.md).
 
 Run it from the repository root with:
 
@@ -17,7 +19,13 @@ Report runtime-effect compatibility for repository shaders without opening the G
 dotnet run --project B4U.ShaderWorkbench -- --validate
 ```
 
-The source editor saves directly to the selected asset. `Export handoff` writes a sibling `.b4u-preset.json`, reports its absolute path in the footer, and exposes an `Open export folder` action. For example, exporting `B4U/Assets/rad_vortex.glsl` creates `B4U/Assets/rad_vortex.b4u-preset.json`.
+Validate only named promotion candidates when unrelated exploratory assets are intentionally incomplete:
+
+```powershell
+dotnet run --project B4U.ShaderWorkbench -- --validate flagellum-void.glsl vanity.glsl
+```
+
+The source editor saves directly to the selected asset. `Export handoff` writes a sibling `.b4u-preset.json`, reports its absolute path in the footer, and exposes an `Open export folder` action. For example, exporting `shaders/vanity.glsl` creates `shaders/vanity.b4u-preset.json`.
 
 ## What The Handoff Contains
 
@@ -33,18 +41,22 @@ Theme-managed uniforms are deliberately absent because production resolves them 
 
 ## Promote A Shader Into B4U
 
-Production controls currently embed their SkSL and explicitly bind settings and theme colors. The workbench therefore validates and captures the desired setup, while promotion remains an intentional code change:
+Production shaders use the shared `B4U.Shaders` adapter and the `B4U.ShaderGenerator` incremental source generator. A production GLSL asset declared as a `B4UShader` `AdditionalFile` generates embedded SkSL plus strongly typed uniform descriptors during compilation. B4U never reads GLSL or handoff JSON at runtime.
+
+Generated shaders render through `RuntimeShaderBackground`, which owns the common Skia effect lifetime, theme uniforms, inactive-window throttling, animation clock, and generic persisted uniform bindings. Legacy hand-authored controls remain supported while they are migrated.
+
+Promotion remains an intentional product decision:
 
 1. Save the GLSL, test it in Top bar and Full canvas views, and check every supported theme at representative header heights.
 2. Export the handoff and verify `sourceMatchesAsset` is `true`.
-3. Add a production control under `B4U/Controls/`, following the lifecycle, inactive-window throttling, theme resolution, effect ownership, and render-operation patterns in `RibbonBackground.cs`, `EtherealBackground.cs`, `FlippingGlassBackground.cs`, or `FlowCanvasBackground.cs`.
-4. Copy the final shader into the control's embedded SkSL and map each handoff uniform to a named setting. Do not parse the JSON at application startup.
-5. Extend `TopBarAnimationPattern` and `TopBarAnimationSettings` with documented defaults and ranges taken from the handoff. Include the values in `Clone()`.
+3. Add the GLSL to the production `AdditionalFiles` in `B4U.csproj`, with stable ID, class name, and display-name metadata. Do not copy SkSL into a control.
+4. Map its pattern to the generated definition in `RuntimeShaderBackground`. Generated numeric uniforms use the generic persisted settings map and compiled-binding parameter UI until a deliberately smaller production surface is chosen.
+5. Extend `TopBarAnimationPattern`; preserve explicit numeric values because the enum is persisted.
 6. Add the option, selection flags, original-value restoration, and save/cancel behavior in `SettingsDialogViewModel.Animation.cs`.
 7. Add pattern-specific controls to `AnimationSettingsPageView.axaml`, then instantiate and bind the background in `HeaderStatusView.axaml`.
 8. Add settings/adapter tests, update `top-bar-animation.md`, and run the focused tests plus `dotnet run --project B4U.ShaderWorkbench -- --validate`.
 
-The standalone GLSL remains the editable reference after promotion. Keep its uniform names, defaults, theme contract, and production control copy synchronized.
+The standalone GLSL remains the sole editable shader reference after promotion. Generator diagnostics fail the application build when a production uniform lacks an explicit default or range.
 
 ## Original-Work Provenance
 

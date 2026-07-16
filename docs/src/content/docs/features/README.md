@@ -18,6 +18,7 @@ This section documents behavior that spans multiple tools, including authenticat
 | [Refresh](refresh.md) | Manual refresh, auto-refresh, and refresh coordination |
 | [Reconcile Offline Work](reconcile.md) | Detecting and reconciling local changes |
 | [Shader Workbench](shader-workbench.md) | Live GLSL editing and production top-bar previews |
+| [Shader Production Pipeline](shader-pipeline.md) | GLSL contracts, build-time generation, runtime hosting, and promotion architecture |
 | [Splash Screen](splash-screen.md) | Startup splash animation and timing |
 | [Submit](submit.md) | Native submit flow, safety policy, confirmation, and submit override |
 | [Syncing](syncing.md) | Get latest and revision sync behavior |

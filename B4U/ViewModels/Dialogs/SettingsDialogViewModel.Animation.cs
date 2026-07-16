@@ -1,9 +1,14 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
+using System.Reactive.Disposables;
 using B4U.Configuration;
+using B4U.Generated.Shaders;
+using B4U.Shaders;
+using B4U.Shaders.Runtime;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 
@@ -24,6 +29,49 @@ public class AnimationPatternOption
         Pattern = pattern;
         Description = description;
     }
+}
+
+/// <summary>Editable production setting generated from one shader uniform component.</summary>
+public partial class ShaderParameterViewModel : ViewModelBase
+{
+    /// <summary>Initializes a generated shader parameter.</summary>
+    public ShaderParameterViewModel(string shaderId, ShaderUniformDefinition definition, double value)
+    {
+        ShaderId = shaderId;
+        Definition = definition;
+        _value = value;
+    }
+
+    /// <summary>Stable owning shader ID.</summary>
+    public string ShaderId { get; }
+
+    /// <summary>Generated uniform metadata.</summary>
+    public ShaderUniformDefinition Definition { get; }
+
+    /// <summary>Readable label derived from the uniform name.</summary>
+    public string Name => string.Join(" ", Definition.DisplayName
+        .Replace("u_", string.Empty, StringComparison.Ordinal)
+        .Replace('_', ' ')
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
+
+    /// <summary>Authored help text.</summary>
+    public string Description => Definition.Description;
+
+    /// <summary>Minimum slider value.</summary>
+    public double Minimum => Definition.Minimum;
+
+    /// <summary>Maximum slider value.</summary>
+    public double Maximum => Definition.Maximum;
+
+    /// <summary>Slider increment inferred from authored intent and range.</summary>
+    public double TickFrequency => Definition.IsIntegral ? 1d : Math.Max((Maximum - Minimum) / 100d, 0.0001d);
+
+    /// <summary>Whether the value snaps to integral ticks.</summary>
+    public bool IsSnapToTickEnabled => Definition.IsIntegral;
+
+    /// <summary>Current staged value.</summary>
+    [Reactive] private double _value;
 }
 
 public partial class SettingsDialogViewModel
@@ -96,6 +144,8 @@ public partial class SettingsDialogViewModel
     private double _originalFlowCanvasBandHeight;
     private double _originalFlowCanvasBandSoftness;
     private double _originalFlowCanvasHorizontalDetail;
+    private Dictionary<string, double> _originalShaderUniformValues = new(StringComparer.Ordinal);
+    private CompositeDisposable _generatedShaderSubscriptions = new();
 
     /// <summary>
     /// Available top-bar animation pattern options.
@@ -107,6 +157,9 @@ public partial class SettingsDialogViewModel
         new AnimationPatternOption("Ethereal", TopBarAnimationPattern.Ethereal, "Volumetric horizontal light streaks"),
         new AnimationPatternOption("Flipping Glass", TopBarAnimationPattern.FlippingGlass, "Orbiting contoured glass field"),
         new AnimationPatternOption("Flow Canvas", TopBarAnimationPattern.FlowCanvas, "Horizontal turbulent firewall stream"),
+        new AnimationPatternOption("Flagellum Void", TopBarAnimationPattern.FlagellumVoid, "Pulsating plasma ring and ethereal sheets"),
+        new AnimationPatternOption("Groovy Seizure", TopBarAnimationPattern.GroovySeizure, "Kaleidoscopic animated spiral field"),
+        new AnimationPatternOption("Vanity", TopBarAnimationPattern.Vanity, "B4U perspective columns and animated logo"),
     ];
 
     /// <summary>
@@ -119,18 +172,33 @@ public partial class SettingsDialogViewModel
     /// </summary>
     public bool IsRibbonPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.Ribbon;
 
+    /// <summary>True when the retained legacy Ribbon editor should be shown.</summary>
+    public bool IsLegacyRibbonPatternSelected => IsRibbonPatternSelected && GetSelectedShaderDefinition() is null;
+
     /// <summary>
     /// True when the ethereal animation pattern is selected.
     /// </summary>
     public bool IsEtherealPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.Ethereal;
+
+    /// <summary>True when the retained legacy Ethereal editor should be shown.</summary>
+    public bool IsLegacyEtherealPatternSelected => IsEtherealPatternSelected && GetSelectedShaderDefinition() is null;
 
     /// <summary>
     /// True when the flipping-glass animation pattern is selected.
     /// </summary>
     public bool IsFlippingGlassPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.FlippingGlass;
 
+    /// <summary>True when the retained legacy Flipping Glass editor should be shown.</summary>
+    public bool IsLegacyFlippingGlassPatternSelected => IsFlippingGlassPatternSelected && GetSelectedShaderDefinition() is null;
+
     /// <summary>True when the Flow Canvas animation pattern is selected.</summary>
     public bool IsFlowCanvasPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.FlowCanvas;
+
+    /// <summary>True when the generated Flagellum Void shader is selected.</summary>
+    public bool IsFlagellumVoidPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.FlagellumVoid;
+
+    /// <summary>True when the selected pattern is backed by the generated shader pipeline.</summary>
+    public bool IsGeneratedShaderPatternSelected => GetSelectedShaderDefinition() is not null;
 
     /// <summary>
     /// True when no animation pattern is selected.
@@ -388,6 +456,9 @@ public partial class SettingsDialogViewModel
     public double MinFlowCanvasHorizontalDetail => TopBarAnimationSettings.MinFlowCanvasHorizontalDetail;
     public double MaxFlowCanvasHorizontalDetail => TopBarAnimationSettings.MaxFlowCanvasHorizontalDetail;
 
+    /// <summary>Generated parameters staged for the currently selected production shader.</summary>
+    public ObservableCollection<ShaderParameterViewModel> GeneratedShaderParameters { get; } = [];
+
     private void CaptureOriginalAnimationSettings(TopBarAnimationSettings settings)
     {
         _originalAnimationPattern = settings.Pattern;
@@ -456,6 +527,7 @@ public partial class SettingsDialogViewModel
         _originalFlowCanvasBandHeight = settings.FlowCanvasBandHeight;
         _originalFlowCanvasBandSoftness = settings.FlowCanvasBandSoftness;
         _originalFlowCanvasHorizontalDetail = settings.FlowCanvasHorizontalDetail;
+        _originalShaderUniformValues = new Dictionary<string, double>(settings.ShaderUniformValues, StringComparer.Ordinal);
     }
 
     private void LoadAnimationSettings(TopBarAnimationSettings settings)
@@ -527,6 +599,7 @@ public partial class SettingsDialogViewModel
         FlowCanvasBandHeight = settings.FlowCanvasBandHeight;
         FlowCanvasBandSoftness = settings.FlowCanvasBandSoftness;
         FlowCanvasHorizontalDetail = settings.FlowCanvasHorizontalDetail;
+        LoadGeneratedShaderParameters(settings);
     }
 
     private void SubscribeAnimationSettingsChanges()
@@ -541,13 +614,22 @@ public partial class SettingsDialogViewModel
                 }
 
                 this.RaisePropertyChanged(nameof(IsRibbonPatternSelected));
+                this.RaisePropertyChanged(nameof(IsLegacyRibbonPatternSelected));
                 this.RaisePropertyChanged(nameof(IsEtherealPatternSelected));
+                this.RaisePropertyChanged(nameof(IsLegacyEtherealPatternSelected));
                 this.RaisePropertyChanged(nameof(IsFlippingGlassPatternSelected));
+                this.RaisePropertyChanged(nameof(IsLegacyFlippingGlassPatternSelected));
                 this.RaisePropertyChanged(nameof(IsFlowCanvasPatternSelected));
+                this.RaisePropertyChanged(nameof(IsFlagellumVoidPatternSelected));
+                this.RaisePropertyChanged(nameof(IsGeneratedShaderPatternSelected));
                 this.RaisePropertyChanged(nameof(IsNoAnimationPatternSelected));
+                LoadGeneratedShaderParameters(_userSettings.TopBarAnimation);
+                SubscribeGeneratedShaderParameterChanges();
                 ApplyTopBarAnimation();
                 UpdateHasChanges();
             });
+
+        SubscribeGeneratedShaderParameterChanges();
 
         Observable.Merge(
                 this.WhenAnyValue(x => x.RibbonCount).Select(_ => Unit.Default),
@@ -630,6 +712,7 @@ public partial class SettingsDialogViewModel
     private bool HasAnimationChanges()
     {
         return (SelectedAnimationPattern?.Pattern != _originalAnimationPattern) ||
+               HasGeneratedShaderChanges() ||
                (RibbonCount != _originalRibbonCount) ||
                HasChanged(EdgeGlowStrength, _originalEdgeGlowStrength) ||
                HasChanged(AnimationSpeed, _originalAnimationSpeed) ||
@@ -766,6 +849,12 @@ public partial class SettingsDialogViewModel
         settings.FlowCanvasBandHeight = Math.Clamp(FlowCanvasBandHeight, TopBarAnimationSettings.MinFlowCanvasBandHeight, TopBarAnimationSettings.MaxFlowCanvasBandHeight);
         settings.FlowCanvasBandSoftness = Math.Clamp(FlowCanvasBandSoftness, TopBarAnimationSettings.MinFlowCanvasBandSoftness, TopBarAnimationSettings.MaxFlowCanvasBandSoftness);
         settings.FlowCanvasHorizontalDetail = Math.Clamp(FlowCanvasHorizontalDetail, TopBarAnimationSettings.MinFlowCanvasHorizontalDetail, TopBarAnimationSettings.MaxFlowCanvasHorizontalDetail);
+        ShaderDefinition? definition = GetSelectedShaderDefinition();
+        if (definition is not null)
+        {
+            double[] generatedValues = GeneratedShaderParameters.Select(parameter => parameter.Value).ToArray();
+            settings.SetShaderUniformValues(definition.Id, definition.Uniforms, generatedValues);
+        }
     }
 
     private void CommitOriginalAnimationSettings()
@@ -776,6 +865,23 @@ public partial class SettingsDialogViewModel
 
     private void RestoreOriginalAnimationSettings()
     {
+        _userSettings.TopBarAnimation.ShaderUniformValues =
+            new Dictionary<string, double>(_originalShaderUniformValues, StringComparer.Ordinal);
+        _isApplyingAnimationSnapshot = true;
+        try
+        {
+            foreach (ShaderParameterViewModel parameter in GeneratedShaderParameters)
+            {
+                string key = parameter.ShaderId + "/" + parameter.Definition.DisplayName;
+                parameter.Value = _originalShaderUniformValues.TryGetValue(key, out double value)
+                    ? value
+                    : parameter.Definition.DefaultValue;
+            }
+        }
+        finally
+        {
+            _isApplyingAnimationSnapshot = false;
+        }
         ApplyTopBarAnimation(
             _originalAnimationPattern,
             _originalRibbonCount,
@@ -990,12 +1096,67 @@ public partial class SettingsDialogViewModel
         }
 
         this.RaisePropertyChanged(nameof(IsRibbonPatternSelected));
+        this.RaisePropertyChanged(nameof(IsLegacyRibbonPatternSelected));
         this.RaisePropertyChanged(nameof(IsEtherealPatternSelected));
+        this.RaisePropertyChanged(nameof(IsLegacyEtherealPatternSelected));
         this.RaisePropertyChanged(nameof(IsFlippingGlassPatternSelected));
+        this.RaisePropertyChanged(nameof(IsLegacyFlippingGlassPatternSelected));
         this.RaisePropertyChanged(nameof(IsFlowCanvasPatternSelected));
+        this.RaisePropertyChanged(nameof(IsFlagellumVoidPatternSelected));
+        this.RaisePropertyChanged(nameof(IsGeneratedShaderPatternSelected));
         this.RaisePropertyChanged(nameof(IsNoAnimationPatternSelected));
+        LoadGeneratedShaderParameters(_userSettings.TopBarAnimation);
+        SubscribeGeneratedShaderParameterChanges();
         ApplyTopBarAnimation();
     }
 
     private static bool HasChanged(double current, double original) => Math.Abs(current - original) > 0.0001;
+
+    private bool HasGeneratedShaderChanges()
+    {
+        IReadOnlyDictionary<string, double> current = _userSettings.TopBarAnimation.ShaderUniformValues;
+        if (current.Count != _originalShaderUniformValues.Count) return true;
+        foreach (KeyValuePair<string, double> pair in current)
+        {
+            if (!_originalShaderUniformValues.TryGetValue(pair.Key, out double original) ||
+                HasChanged(pair.Value, original)) return true;
+        }
+        return false;
+    }
+
+    private ShaderDefinition? GetSelectedShaderDefinition() => SelectedAnimationPattern is null
+        ? null
+        : GeneratedShaderCatalog.GetDefinition(SelectedAnimationPattern.Pattern);
+
+    private void LoadGeneratedShaderParameters(TopBarAnimationSettings settings)
+    {
+        GeneratedShaderParameters.Clear();
+        ShaderDefinition? definition = GetSelectedShaderDefinition();
+        if (definition is null) return;
+        foreach (ShaderUniformDefinition uniform in definition.Uniforms)
+        {
+            GeneratedShaderParameters.Add(new ShaderParameterViewModel(
+                definition.Id,
+                uniform,
+                settings.GetShaderUniformValue(definition.Id, uniform)));
+        }
+    }
+
+    private void SubscribeGeneratedShaderParameterChanges()
+    {
+        _generatedShaderSubscriptions.Dispose();
+        _generatedShaderSubscriptions = new CompositeDisposable();
+        foreach (ShaderParameterViewModel parameter in GeneratedShaderParameters)
+        {
+            IDisposable subscription = parameter.WhenAnyValue(x => x.Value)
+                .Skip(1)
+                .Subscribe(_ =>
+                {
+                    if (_isApplyingAnimationSnapshot) return;
+                    ApplyTopBarAnimation();
+                    UpdateHasChanges();
+                });
+            _generatedShaderSubscriptions.Add(subscription);
+        }
+    }
 }

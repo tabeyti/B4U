@@ -20,5 +20,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\B4U.UI\B4U.UI.csproj" />
+    <ProjectReference Include="..\B4U.Shaders\B4U.Shaders.csproj" />
   </ItemGroup>
 </Project>

@@ -44,8 +44,8 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         PreviewModes.Add(new PreviewModeOption("Top bar", ShaderPreviewMode.TopBar));
         PreviewModes.Add(new PreviewModeOption("Full canvas", ShaderPreviewMode.FullCanvas));
         _selectedPreviewMode = PreviewModes[0];
-        string assetsPath = Path.Combine(RepositoryRoot, "B4U", "Assets");
-        foreach (string path in Directory.EnumerateFiles(assetsPath, "*.glsl").OrderBy(Path.GetFileName))
+        string shadersPath = Path.Combine(RepositoryRoot, "shaders");
+        foreach (string path in Directory.EnumerateFiles(shadersPath, "*.glsl").OrderBy(Path.GetFileName))
         {
             Shaders.Add(new ShaderFile(Path.GetFileNameWithoutExtension(path), path));
         }

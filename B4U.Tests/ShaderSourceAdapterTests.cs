@@ -2,11 +2,70 @@ using B4U.ShaderWorkbench;
 using Avalonia.Headless.XUnit;
 using SkiaSharp;
 using System.Text.Json;
+using B4U.Generated.Shaders;
+using B4U.Configuration;
+using B4U.Shaders.Runtime;
 
 namespace B4U.Tests;
 
 public sealed class ShaderSourceAdapterTests
 {
+    [Fact]
+    public void FlagellumVoidGeneratedDefinitionCompilesAndCarriesAuthoredMetadata()
+    {
+        B4U.Shaders.ShaderDefinition definition = FlagellumVoidShader.Definition;
+
+        using SKRuntimeEffect? effect = SKRuntimeEffect.CreateShader(definition.Source, out string? errors);
+
+        Assert.NotNull(effect);
+        Assert.True(string.IsNullOrWhiteSpace(errors), errors);
+        Assert.Equal("flagellum-void", definition.Id);
+        Assert.Equal(23, definition.Uniforms.Count);
+        Assert.All(definition.Uniforms, uniform => Assert.True(uniform.Minimum < uniform.Maximum));
+        Assert.Contains(definition.Uniforms, uniform => uniform.UniformName == "u_sheet_count" && uniform.IsIntegral);
+    }
+
+    [Fact]
+    public void EveryPromotedGeneratedDefinitionCompiles()
+    {
+        B4U.Shaders.ShaderDefinition[] definitions =
+        [
+            BgRibbonShader.Definition,
+            EtherealShader.Definition,
+            FlagellumVoidShader.Definition,
+            FlippingGlassShader.Definition,
+            GroovySeizureShader.Definition,
+            VanityShader.Definition
+        ];
+
+        Assert.Equal(6, definitions.Select(definition => definition.Id).Distinct().Count());
+        foreach (B4U.Shaders.ShaderDefinition definition in definitions)
+        {
+            using SKRuntimeEffect? effect = SKRuntimeEffect.CreateShader(definition.Source, out string? errors);
+            Assert.True(effect is not null, $"{definition.Id}: {errors}");
+            Assert.NotEmpty(definition.Uniforms);
+            Assert.All(definition.Uniforms, uniform => Assert.True(uniform.Minimum < uniform.Maximum));
+        }
+    }
+
+    [Fact]
+    public void ProductionCatalogMapsGeneratedPatternsAndLeavesLegacyFlowCanvasUnmapped()
+    {
+        TopBarAnimationPattern[] generatedPatterns =
+        [
+            TopBarAnimationPattern.Ribbon,
+            TopBarAnimationPattern.Ethereal,
+            TopBarAnimationPattern.FlippingGlass,
+            TopBarAnimationPattern.FlagellumVoid,
+            TopBarAnimationPattern.GroovySeizure,
+            TopBarAnimationPattern.Vanity
+        ];
+
+        Assert.All(generatedPatterns, pattern => Assert.NotNull(GeneratedShaderCatalog.GetDefinition(pattern)));
+        Assert.Null(GeneratedShaderCatalog.GetDefinition(TopBarAnimationPattern.FlowCanvas));
+        Assert.Null(GeneratedShaderCatalog.GetDefinition(TopBarAnimationPattern.None));
+    }
+
     [Fact]
     public void ToSkSlPreservesShaderAliasesAndMainImageDefinition()
     {
@@ -33,7 +92,7 @@ public sealed class ShaderSourceAdapterTests
     public void EveryRepositoryShaderAdaptsAndCompilesAsRuntimeEffect()
     {
         string repositoryRoot = FindRepositoryRoot();
-        string[] paths = Directory.GetFiles(Path.Combine(repositoryRoot, "B4U", "Assets"), "*.glsl")
+        string[] paths = Directory.GetFiles(Path.Combine(repositoryRoot, "shaders"), "*.glsl")
             .Where(path => !File.ReadAllText(path).Contains("sampler2D", StringComparison.Ordinal))
             .Where(path => !Path.GetFileName(path).Equals("spirit-bomb.glsl", StringComparison.OrdinalIgnoreCase))
             .ToArray();
@@ -154,41 +213,24 @@ public sealed class ShaderSourceAdapterTests
     }
 
     [Fact]
-    public void RadVortexAndGroovyExposeLiveTweakUniformsWithDeclaredRanges()
+    public void GroovySeizureExposesLiveTweakUniformsWithDeclaredRanges()
     {
-        string assets = Path.Combine(FindRepositoryRoot(), "B4U", "Assets");
-        IReadOnlyList<ShaderUniformViewModel> rad = ShaderSourceAdapter.DiscoverScalarUniforms(File.ReadAllText(Path.Combine(assets, "rad_vortex.glsl")));
-        IReadOnlyList<ShaderUniformViewModel> groovy = ShaderSourceAdapter.DiscoverScalarUniforms(File.ReadAllText(Path.Combine(assets, "groovy_seizure.glsl")));
+        string shaders = Path.Combine(FindRepositoryRoot(), "shaders");
+        IReadOnlyList<ShaderUniformViewModel> groovy = ShaderSourceAdapter.DiscoverScalarUniforms(
+            File.ReadAllText(Path.Combine(shaders, "groovy-seizure.glsl")));
 
-        Assert.True(rad.Count(value => value.Name.StartsWith("u_rad_", StringComparison.Ordinal)) >= 19);
         Assert.True(groovy.Count(value => value.Name.StartsWith("u_groovy_", StringComparison.Ordinal)) >= 17);
-        ShaderUniformViewModel yaw = Assert.Single(rad, value => value.Name == "u_rad_yaw");
-        Assert.Equal(-1.0, yaw.Minimum);
-        Assert.Equal(1.0, yaw.Maximum);
-    }
-
-    [Fact]
-    public void RadVortexUsesIndependentOrbitalGeometryInsteadOfRoundedBoxes()
-    {
-        string source = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "B4U", "Assets", "rad_vortex.glsl"));
-
-        Assert.DoesNotContain("sdRoundBox", source, StringComparison.Ordinal);
-        Assert.Contains("sdOrbitalGlyph", source, StringComparison.Ordinal);
-        Assert.Contains("sdTorus", source, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ThemeAwareAssetsDeclareProductionPaletteContracts()
     {
-        string assets = Path.Combine(FindRepositoryRoot(), "B4U", "Assets");
-        string ribbon = File.ReadAllText(Path.Combine(assets, "bg-ribbon.glsl"));
-        string comets = File.ReadAllText(Path.Combine(assets, "comets.glsl"));
-        string groovy = File.ReadAllText(Path.Combine(assets, "groovy_seizure.glsl"));
+        string shaders = Path.Combine(FindRepositoryRoot(), "shaders");
+        string ribbon = File.ReadAllText(Path.Combine(shaders, "bg-ribbon.glsl"));
+        string groovy = File.ReadAllText(Path.Combine(shaders, "groovy-seizure.glsl"));
 
         Assert.Contains("uniform vec3 u_palette_4;", ribbon, StringComparison.Ordinal);
         Assert.Contains("return mix(u_background_color, themedColor, 0.72);", ribbon, StringComparison.Ordinal);
-        Assert.Contains("uniform vec3 u_high_color;", comets, StringComparison.Ordinal);
-        Assert.Contains("uniform float u_com_theme_mix;", comets, StringComparison.Ordinal);
         Assert.Contains("uniform vec3 u_background_color;", groovy, StringComparison.Ordinal);
         Assert.Contains("uniform float u_groovy_theme_mix;", groovy, StringComparison.Ordinal);
 
@@ -202,29 +244,27 @@ public sealed class ShaderSourceAdapterTests
     [Fact]
     public void WorkbenchCandidateAssetsDeclareExplicitSliderMetadata()
     {
-        string assets = Path.Combine(FindRepositoryRoot(), "B4U", "Assets");
+        string shaders = Path.Combine(FindRepositoryRoot(), "shaders");
         string[] candidates =
         [
             "bg-ribbon.glsl",
-            "comets.glsl",
             "ethereal.glsl",
             "flipping-glass.glsl",
-            "flow_canvas.glsl",
-            "groovy_seizure.glsl",
-            "rad_vortex.glsl",
+            "groovy-seizure.glsl",
+            "flagellum-void.glsl",
             "vanity.glsl"
         ];
 
         foreach (string candidate in candidates)
         {
             IReadOnlyList<ShaderUniformViewModel> uniforms = ShaderSourceAdapter.DiscoverScalarUniforms(
-                File.ReadAllText(Path.Combine(assets, candidate)));
+                File.ReadAllText(Path.Combine(shaders, candidate)));
             Assert.NotEmpty(uniforms);
             Assert.All(uniforms, uniform => Assert.True(uniform.HasExplicitRange, $"{candidate}: {uniform.Name}"));
         }
 
         IReadOnlyList<ShaderUniformViewModel> ethereal = ShaderSourceAdapter.DiscoverScalarUniforms(
-            File.ReadAllText(Path.Combine(assets, "ethereal.glsl")));
+            File.ReadAllText(Path.Combine(shaders, "ethereal.glsl")));
         ShaderUniformViewModel speed = Assert.Single(ethereal, uniform => uniform.Name == "u_eth_speed");
         Assert.Equal(0.2, speed.DefaultValue);
         Assert.Equal(0.0, speed.Minimum);

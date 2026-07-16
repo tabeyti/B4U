@@ -1,45 +1,45 @@
 {
   "schemaVersion": 2,
-  "shader": "feelers",
-  "asset": "B4U/Assets/feelers.glsl",
+  "shader": "flagellum-void",
+  "asset": "shaders/flagellum-void.glsl",
   "previewHeight": 118,
   "previewMode": "Top bar",
   "theme": "Dark",
-  "sourceMatchesAsset": true,
+  "sourceMatchesAsset": false,
   "uniforms": {
     "u_orb_radius": {
       "value": 0.202,
-      "default": 0.17,
+      "default": 0.202,
       "minimum": 0.08,
       "maximum": 0.35
     },
     "u_orb_ring_width": {
       "value": 0.0397,
-      "default": 0.035,
+      "default": 0.0397,
       "minimum": 0.008,
       "maximum": 0.12
     },
     "u_orb_pulse_amount": {
       "value": 0.1105,
-      "default": 0.12,
+      "default": 0.1105,
       "minimum": 0,
       "maximum": 0.35
     },
     "u_orb_pulse_speed": {
       "value": 1.5083,
-      "default": 1.4,
+      "default": 1.5083,
       "minimum": 0.1,
       "maximum": 4
     },
     "u_orb_plasma_wobble": {
       "value": 2,
-      "default": 0.9,
+      "default": 2,
       "minimum": 0,
       "maximum": 2
     },
     "u_orb_plasma_detail": {
       "value": 9.4697,
-      "default": 5,
+      "default": 9.4697,
       "minimum": 1,
       "maximum": 14
     },
@@ -57,7 +57,7 @@
     },
     "u_sheet_count": {
       "value": 8,
-      "default": 7,
+      "default": 8,
       "minimum": 2,
       "maximum": 18
     },
@@ -75,19 +75,19 @@
     },
     "u_sheet_swirl": {
       "value": 2.6667,
-      "default": 2.4,
+      "default": 2.6667,
       "minimum": -6,
       "maximum": 6
     },
     "u_sheet_wobble": {
       "value": 0.8081,
-      "default": 0.7,
+      "default": 0.8081,
       "minimum": 0,
       "maximum": 2
     },
     "u_sheet_flow_speed": {
       "value": -1.6667,
-      "default": 0.8,
+      "default": -1.6667,
       "minimum": -3,
       "maximum": 3
     },
@@ -99,19 +99,19 @@
     },
     "u_sheet_glow": {
       "value": 1.2222,
-      "default": 1.2,
+      "default": 1.2222,
       "minimum": 0,
       "maximum": 4
     },
     "u_view_kaleido": {
       "value": 6.6263,
-      "default": 0,
+      "default": 6.6263,
       "minimum": 0,
       "maximum": 16
     },
     "u_view_kaleido_rotation": {
       "value": -0.1414,
-      "default": 0,
+      "default": -0.1414,
       "minimum": -1,
       "maximum": 1
     },
@@ -129,19 +129,19 @@
     },
     "u_camera_roll": {
       "value": -0.0505,
-      "default": 0,
+      "default": -0.0505,
       "minimum": -1,
       "maximum": 1
     },
     "u_camera_distance": {
       "value": 0.4393939393939428,
-      "default": 2,
+      "default": 0.4393939393939428,
       "minimum": 0,
       "maximum": 6
     },
     "u_camera_focal_length": {
       "value": 1.7083,
-      "default": 2,
+      "default": 1.7083,
       "minimum": 0.7,
       "maximum": 4
     }
