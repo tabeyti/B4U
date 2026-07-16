@@ -10,52 +10,53 @@
              d:DesignWidth="900"
              d:DesignHeight="60"
              x:Class="B4U.Controls.CodeEditor.CodeEditorToolBar"
-             x:DataType="controls:CodeEditorToolBar">
+             x:DataType="controls:CodeEditorToolBar"
+             x:Name="Root">
     <ui:ToolBar Margin="20,8">
-        <ContentPresenter Content="{Binding LeadingContent, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
+        <ContentPresenter Content="{Binding #Root.LeadingContent}"
                           VerticalAlignment="Center"
                           Margin="0,0,8,0"/>
         <CheckBox VerticalAlignment="Center"
-                  IsChecked="{Binding WordWrap, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}, Mode=TwoWay}"
+                  IsChecked="{Binding #Root.WordWrap, Mode=TwoWay}"
                   Content="Word wrap"/>
         <u:NumericIntUpDown AllowDrag="True"
                             Classes="Small"
                             InnerLeftContent="Font size: "
                             Step="1"
                             Minimum="1"
-                            Value="{Binding EditorFontSize, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}, Mode=TwoWay}"
+                            Value="{Binding #Root.EditorFontSize, Mode=TwoWay}"
                             PlaceholderText="Font Size"/>
         <ui:ToolBarSeparator />
         <ctl:IconButton Classes="Ghost"
                         Icon="{DynamicResource AppIcon.Action.OpenInNewTab}"
                         ToolTip.Tip="Open this document as a new tab"
-                        Command="{Binding OpenSnapshotCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
-                        IsEnabled="{Binding CanOpenSnapshot, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"/>
+                        Command="{Binding #Root.OpenSnapshotCommand}"
+                        IsEnabled="{Binding #Root.CanOpenSnapshot}"/>
         <ui:ToolBarSeparator />
         <ctl:IconButton Classes="Ghost"
                         Icon="{DynamicResource AppIcon.ChevronUp}"
                         ToolTip.Tip="Go to previous logical item"
-                        Command="{Binding PreviousCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"/>
+                        Command="{Binding #Root.PreviousCommand}"/>
         <ctl:IconButton Classes="Ghost"
                         Icon="{DynamicResource AppIcon.ChevronDown}"
                         ToolTip.Tip="Go to next logical item"
-                        Command="{Binding NextCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"/>
+                        Command="{Binding #Root.NextCommand}"/>
         <ui:ToolBarSeparator />
         <ctl:IconButton Classes="Ghost"
                         Icon="{DynamicResource AppIcon.Action.Copy}"
                         ToolTip.Tip="Copy current text to clipboard"
-                        Command="{Binding CopyCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"/>
+                        Command="{Binding #Root.CopyCommand}"/>
         <ctl:IconButton Classes="Ghost"
                         Icon="{DynamicResource AppIcon.Refresh}"
                         ToolTip.Tip="Refresh document"
-                        Command="{Binding RefreshCommand, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"/>
+                        Command="{Binding #Root.RefreshCommand}"/>
         <ui:ToolBarSeparator />
-        <TextBlock Text="{Binding StatusPrefix, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
+        <TextBlock Text="{Binding #Root.StatusPrefix}"
                    Margin="6,0,4,0"
                    VerticalAlignment="Center"
                    Foreground="{DynamicResource AppBrush.Accent.Primary}" />
-        <TextBlock Text="{Binding StatusText, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
-                   ToolTip.Tip="{Binding StatusTooltip, RelativeSource={RelativeSource AncestorType=controls:CodeEditorToolBar}}"
+        <TextBlock Text="{Binding #Root.StatusText}"
+                   ToolTip.Tip="{Binding #Root.StatusTooltip}"
                    TextTrimming="CharacterEllipsis"
                    MaxWidth="520"
                    VerticalAlignment="Center" />
