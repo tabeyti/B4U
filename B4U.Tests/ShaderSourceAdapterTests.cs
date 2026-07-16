@@ -20,10 +20,11 @@ public sealed class ShaderSourceAdapterTests
         Assert.NotNull(effect);
         Assert.True(string.IsNullOrWhiteSpace(errors), errors);
         Assert.Equal("flagellum-void", definition.Id);
-        Assert.Equal(23, definition.Uniforms.Count);
+        Assert.Equal(24, definition.Uniforms.Count);
         Assert.All(definition.Uniforms, uniform => Assert.True(uniform.Minimum < uniform.Maximum));
         Assert.Contains(definition.Uniforms, uniform => uniform.UniformName == "u_sheet_count" && uniform.IsIntegral);
         Assert.Contains(definition.Uniforms, uniform => uniform.UniformName == "u_camera_yaw" && uniform.Group == "Camera");
+        Assert.Contains(definition.Uniforms, uniform => uniform.UniformName == "u_orb_hot_core" && uniform.Group == "Plasma Ring");
     }
 
     [Fact]

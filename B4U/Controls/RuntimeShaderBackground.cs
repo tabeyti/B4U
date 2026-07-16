@@ -113,7 +113,11 @@ public sealed class RuntimeShaderBackground : Control
 
     private void ApplySettings(TopBarAnimationSettings settings)
     {
-        _pattern = settings.Pattern;
+        // Flow Canvas was a legacy embedded shader. Keep old settings readable,
+        // but route that removed pattern to the generated ribbon shader.
+        _pattern = settings.Pattern == TopBarAnimationPattern.FlowCanvas
+            ? TopBarAnimationPattern.Ribbon
+            : settings.Pattern;
         ShaderDefinition? nextDefinition = GeneratedShaderCatalog.GetDefinition(_pattern);
         if (!ReferenceEquals(nextDefinition, _definition))
         {

@@ -138,7 +138,7 @@ void main()
     col = pow(col, vec3(0.85));
 
     float energy = max(max(col.r, col.g), col.b);
-    float alpha = clamp(energy * 0.82, 0.0, 0.88);
+    float alpha = clamp(energy * 0.96, 0.0, 0.92);
     float lightTheme = smoothstep(0.55, 0.8, u_b4u_theme_luminance);
     vec3 effectColor = col / max(energy, 0.0001);
     effectColor = mix(effectColor, u_low_color, lightTheme * 0.85);

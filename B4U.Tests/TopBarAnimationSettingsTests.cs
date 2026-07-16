@@ -50,13 +50,6 @@ public sealed class TopBarAnimationSettingsTests
         AssertFlowCanvasSettingsEqual(settings, restored);
     }
 
-    [Avalonia.Headless.XUnit.AvaloniaFact]
-    public void FlowCanvasBackground_CompilesRuntimeShader()
-    {
-        var control = new FlowCanvasBackground();
-        Assert.NotNull(control);
-    }
-
     [Fact]
     public void FlippingGlassSettings_CloneAndSerializeWithoutLoss()
     {

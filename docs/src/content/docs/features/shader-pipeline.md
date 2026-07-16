@@ -5,7 +5,7 @@ description: Architecture, contracts, generation, runtime hosting, and promotion
 
 The shader production pipeline turns repository GLSL into a generated, theme-aware Skia runtime effect without copying shader source into a control or loading authoring files at runtime. GLSL remains the canonical source. The Shader Workbench and B4U production application share the same adapter contract, while an incremental source generator embeds the adapted SkSL and uniform metadata into B4U during compilation.
 
-All six canonical workspace shaders now use the generated path: Ribbon, Ethereal, Flagellum Void, Flipping Glass, Groovy Seizure, and Vanity. Flow Canvas is the only selectable legacy shader because no canonical source for it is currently present in `shaders/`. The retired Ribbon, Ethereal, and Flipping Glass controls remain in source temporarily as rollback references but are no longer instantiated by the header or settings preview.
+All six canonical workspace shaders now use the generated path: Ribbon, Ethereal, Flagellum Void, Flipping Glass, Groovy Seizure, and Vanity. Flow Canvas is no longer selectable or rendered; its old persisted enum value is retained only for compatibility and routes to Ribbon. The retired Ribbon, Ethereal, and Flipping Glass controls remain in source temporarily as rollback references but are no longer instantiated by the header or settings preview.
 
 ## Architectural Decision
 
@@ -281,7 +281,7 @@ When settings select a generated shader, the host:
 5. Starts the paused-aware animation clock and render invalidation timer.
 6. Creates custom draw operations that bind only uniforms actually declared by the effect.
 
-`GeneratedShaderCatalog` is the single application boundary that maps stable `TopBarAnimationPattern` values to generated definitions. Switching to Flow Canvas or the disabled pattern releases the host's effect reference and stops its timer. The effect is compiled only when its generated pattern becomes active.
+`GeneratedShaderCatalog` is the single application boundary that maps stable `TopBarAnimationPattern` values to generated definitions. Switching to the disabled pattern releases the host's effect reference and stops its timer; an old persisted Flow Canvas value is normalized to Ribbon. The effect is compiled only when its generated pattern becomes active.
 
 ### Effect ownership
 
@@ -441,8 +441,8 @@ The pipeline does not currently:
 | Flagellum Void | Generated `FlagellumVoidShader` through shared host | Generated descriptors |
 | Groovy Seizure | Generated `GroovySeizureShader` through shared host | Generated descriptors |
 | Vanity | Generated `VanityShader` through shared host | Generated descriptors |
-| Flow Canvas | Retained `FlowCanvasBackground` legacy control | Retained strongly typed controls |
+| Flow Canvas | Legacy serialized value normalized to Ribbon | No live settings entry |
 
-Explicit enum values preserve existing serialized patterns; Groovy Seizure and Vanity append values `6` and `7`. The three retired generated-pattern controls and their strongly typed properties are retained for rollback, but the live UI and renderer use generated descriptor values.
+Explicit enum values preserve existing serialized patterns; Groovy Seizure and Vanity append values `6` and `7`. The removed Flow Canvas value and the three retired generated-pattern controls are retained only as compatibility/rollback data, while the live UI and renderer use generated descriptor values.
 
 These boundaries keep generation deterministic while leaving product naming, exposure, migration, performance review, and licensing decisions explicit.

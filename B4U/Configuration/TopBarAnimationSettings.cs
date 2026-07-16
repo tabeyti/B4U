@@ -32,7 +32,7 @@ public enum TopBarAnimationPattern
     FlippingGlass = 3,
 
     /// <summary>
-    /// Animated horizontal firewall flow field.
+    /// Legacy serialized value for the removed horizontal firewall flow field; normalized to Ribbon.
     /// </summary>
     FlowCanvas = 4,
 

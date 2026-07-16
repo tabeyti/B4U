@@ -59,7 +59,6 @@
                     BorderBrush="{DynamicResource AppBrush.Border.Default}"
                     BorderThickness="1">
                 <Panel IsHitTestVisible="False">
-                    <ctrls:FlowCanvasBackground/>
                     <ctrls:RuntimeShaderBackground/>
                 </Panel>
             </Border>
@@ -871,50 +870,6 @@
                                     <TextBlock Text="Gamma" Classes="Subtitle"/>
                                     <TextBlock Grid.Column="1" Text="{Binding FlippingGlassGamma, StringFormat='{}{0:N2}'}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                                     <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlippingGlassGamma, Mode=TwoWay}" Minimum="{Binding MinFlippingGlassGamma}" Maximum="{Binding MaxFlippingGlassGamma}" TickFrequency="0.1" TickPlacement="Outside" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-                    </WrapPanel>
-                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch" IsVisible="{Binding IsFlowCanvasPatternSelected}">
-                        <Border Background="{DynamicResource AppBrush.Surface.Primary}" CornerRadius="8" Padding="12" Margin="0,0,12,12" Width="250">
-                            <StackPanel Spacing="12">
-                                <TextBlock Text="Flow &amp; Detail" Classes="Subtitle"/>
-                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="Speed" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasSpeed, StringFormat='{}{0:N2}'}" FontWeight="SemiBold"/>
-                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasSpeed, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasSpeed}" Maximum="{Binding MaxFlowCanvasSpeed}" TickFrequency="0.1" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="Horizontal Detail" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasHorizontalDetail, StringFormat='{}{0:N1}x'}" FontWeight="SemiBold"/>
-                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasHorizontalDetail, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasHorizontalDetail}" Maximum="{Binding MaxFlowCanvasHorizontalDetail}" TickFrequency="0.5" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="Ray Steps" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasRaySteps}" FontWeight="SemiBold"/>
-                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasRaySteps, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasRaySteps}" Maximum="{Binding MaxFlowCanvasRaySteps}" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="Turbulence Layers" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasTurbulenceSteps}" FontWeight="SemiBold"/>
-                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasTurbulenceSteps, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasTurbulenceSteps}" Maximum="{Binding MaxFlowCanvasTurbulenceSteps}" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="Turbulence Strength" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasTurbulenceStrength, StringFormat='{}{0:N2}'}" FontWeight="SemiBold"/>
-                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasTurbulenceStrength, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasTurbulenceStrength}" Maximum="{Binding MaxFlowCanvasTurbulenceStrength}" TickFrequency="0.1" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-                        <Border Background="{DynamicResource AppBrush.Surface.Primary}" CornerRadius="8" Padding="12" Margin="0,0,12,12" Width="250">
-                            <StackPanel Spacing="12">
-                                <TextBlock Text="Tone &amp; Framing" Classes="Subtitle"/>
-                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="Brightness" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasBrightness, StringFormat='{}{0:N2}'}" FontWeight="SemiBold"/>
-                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasBrightness, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasBrightness}" Maximum="{Binding MaxFlowCanvasBrightness}" TickFrequency="0.1" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="Band Height" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasBandHeight, StringFormat='{}{0:P0}'}" FontWeight="SemiBold"/>
-                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasBandHeight, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasBandHeight}" Maximum="{Binding MaxFlowCanvasBandHeight}" TickFrequency="0.05" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="Band Softness" Classes="Subtitle"/><TextBlock Grid.Column="1" Text="{Binding FlowCanvasBandSoftness, StringFormat='{}{0:P0}'}" FontWeight="SemiBold"/>
-                                    <Slider Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding FlowCanvasBandSoftness, Mode=TwoWay}" Minimum="{Binding MinFlowCanvasBandSoftness}" Maximum="{Binding MaxFlowCanvasBandSoftness}" TickFrequency="0.02" IsSnapToTickEnabled="True" Margin="0,8,0,0"/>
                                 </Grid>
                             </StackPanel>
                         </Border>

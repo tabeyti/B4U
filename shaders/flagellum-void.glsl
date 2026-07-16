@@ -21,9 +21,10 @@ uniform float u_orb_ring_width;   // default(0.0397); range(0.008, 0.12); group(
 uniform float u_orb_pulse_amount; // default(0.1105); range(0.0, 0.35); group(Plasma Ring); radial breathing amount
 uniform float u_orb_pulse_speed;  // default(1.5083); range(0.1, 4.0); group(Plasma Ring); pulse rate
 uniform float u_orb_plasma_wobble;// default(2.0); range(0.0, 2.0); group(Plasma Ring); unevenness of the plasma ring
-uniform float u_orb_plasma_detail;// default(9.4697); range(1.0, 14.0); group(Plasma Ring); rounded angular plasma complexity
-uniform float u_orb_plasma_flow;  // default(0.9); range(-3.0, 3.0); group(Plasma Ring); plasma rotation rate
-uniform float u_orb_glow;         // default(1.5); range(0.0, 4.0); group(Plasma Ring); ring energy and halo strength
+  uniform float u_orb_plasma_detail;// default(9.4697); range(1.0, 14.0); group(Plasma Ring); rounded angular plasma complexity
+  uniform float u_orb_plasma_flow;  // default(0.9); range(-3.0, 3.0); group(Plasma Ring); plasma rotation rate
+  uniform float u_orb_glow;         // default(1.5); range(0.0, 4.0); group(Plasma Ring); ring energy and halo strength
+  uniform float u_orb_hot_core;     // default(1.6); range(0.0, 4.0); group(Plasma Ring); white-hot inner core strength
 
 // Shared ethereal-sheet controls. These replace independent feeler paths with
 // one coherent field, so they are inexpensive and affect the whole formation.
@@ -48,6 +49,7 @@ uniform float u_camera_focal_length;   // default(1.7083); range(0.7, 4.0); grou
 
 const float PI = 3.14159265;
 const float TWO_PI = 6.28318530;
+const float PLASMA_RING_EMISSION = 1.6;
 
 vec2 centeredUv(vec2 fragCoord) {
     // Scaling by height keeps the ring circular on every window shape.
@@ -153,12 +155,18 @@ vec3 plasmaRingColor(vec2 point, float time) {
     float colorPhase = 0.5 + 0.5 * sin(angle * 2.0 + time * u_orb_plasma_flow + plasmaWave * 2.0);
     vec3 plasmaColor = mix(u_palette_2, u_palette_4, colorPhase);
     vec3 hotColor = mix(plasmaColor, u_palette_4, 0.5 + pulse * 0.5);
+    float lightTheme = smoothstep(0.55, 0.8, u_b4u_theme_luminance);
+    vec3 hotHighlight = mix(vec3(1.0), u_palette_4, lightTheme * 0.85);
     float knotWave = sin(angle * (detail + 2.0) - time * u_orb_plasma_flow * 4.0);
     float knots = smoothstep(0.65, 1.0, knotWave) * core;
 
-    return (plasmaColor * (body * 0.7 + halo * 0.5)
-          + hotColor * (core * 1.2 + knots * 0.8))
-         * u_orb_glow;
+    vec3 ringColor = plasmaColor * (body * 0.7 + halo * 0.5)
+                   + hotColor * (core * 1.2 + knots * 0.8);
+    // Keep the white-hot emission inside the band so increasing its strength
+    // does not bleach the purple contour all the way to its outer edge.
+    float hotCore = 1.0 - smoothstep(0.0, u_orb_ring_width * 0.30, distanceToBand);
+    ringColor += hotHighlight * (hotCore * 0.72 + knots * 0.25) * u_orb_hot_core;
+    return ringColor * u_orb_glow;
 }
 
 // -----------------------------------------------------------------------------
@@ -256,9 +264,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // The sheet field remains one fixed-cost evaluation per pixel. Camera and
     // kaleidoscope transforms only change the coordinates fed into it.
     vec3 effect = etherealSheets(point, time) * planeProjection.z;
-    effect += plasmaRingColor(point, time) * planeProjection.z;
+    effect += plasmaRingColor(point, time) * planeProjection.z * PLASMA_RING_EMISSION;
     float energy = max(max(effect.r, effect.g), effect.b);
-    float alpha = clamp(energy, 0.0, 0.92);
+    // This is coverage-like compositing, not framebuffer alpha: fragColor.a
+    // remains opaque below. Let high-energy plasma reach full brightness.
+    float alpha = clamp(energy, 0.0, 1.0);
     float lightTheme = smoothstep(0.55, 0.8, u_b4u_theme_luminance);
     vec3 effectColor = effect / max(energy, 0.0001);
     effectColor = mix(effectColor, u_palette_0, lightTheme * 0.82);

@@ -159,7 +159,6 @@ public partial class SettingsDialogViewModel
         new AnimationPatternOption("Ribbon", TopBarAnimationPattern.Ribbon, "Layered wave ribbons"),
         new AnimationPatternOption("Ethereal", TopBarAnimationPattern.Ethereal, "Volumetric horizontal light streaks"),
         new AnimationPatternOption("Flipping Glass", TopBarAnimationPattern.FlippingGlass, "Orbiting contoured glass field"),
-        new AnimationPatternOption("Flow Canvas", TopBarAnimationPattern.FlowCanvas, "Horizontal turbulent firewall stream"),
         new AnimationPatternOption("Flagellum Void", TopBarAnimationPattern.FlagellumVoid, "Pulsating plasma ring and ethereal sheets"),
         new AnimationPatternOption("Groovy Seizure", TopBarAnimationPattern.GroovySeizure, "Kaleidoscopic animated spiral field"),
         new AnimationPatternOption("Vanity", TopBarAnimationPattern.Vanity, "B4U perspective columns and animated logo"),
@@ -193,9 +192,6 @@ public partial class SettingsDialogViewModel
 
     /// <summary>True when the retained legacy Flipping Glass editor should be shown.</summary>
     public bool IsLegacyFlippingGlassPatternSelected => IsFlippingGlassPatternSelected && GetSelectedShaderDefinition() is null;
-
-    /// <summary>True when the Flow Canvas animation pattern is selected.</summary>
-    public bool IsFlowCanvasPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.FlowCanvas;
 
     /// <summary>True when the generated Flagellum Void shader is selected.</summary>
     public bool IsFlagellumVoidPatternSelected => SelectedAnimationPattern?.Pattern == TopBarAnimationPattern.FlagellumVoid;
@@ -539,7 +535,7 @@ public partial class SettingsDialogViewModel
     private void LoadAnimationSettings(TopBarAnimationSettings settings)
     {
         SelectedAnimationPattern = AnimationPatternOptions.FirstOrDefault(t => t.Pattern == settings.Pattern)
-                                   ?? AnimationPatternOptions[0];
+                                   ?? AnimationPatternOptions.First(t => t.Pattern == TopBarAnimationSettings.DefaultPattern);
         RibbonCount = settings.RibbonCount;
         EdgeGlowStrength = settings.EdgeGlowStrength;
         AnimationSpeed = settings.AnimationSpeed;
@@ -625,7 +621,6 @@ public partial class SettingsDialogViewModel
                 this.RaisePropertyChanged(nameof(IsLegacyEtherealPatternSelected));
                 this.RaisePropertyChanged(nameof(IsFlippingGlassPatternSelected));
                 this.RaisePropertyChanged(nameof(IsLegacyFlippingGlassPatternSelected));
-                this.RaisePropertyChanged(nameof(IsFlowCanvasPatternSelected));
                 this.RaisePropertyChanged(nameof(IsFlagellumVoidPatternSelected));
                 this.RaisePropertyChanged(nameof(IsGeneratedShaderPatternSelected));
                 this.RaisePropertyChanged(nameof(IsNoAnimationPatternSelected));
@@ -1107,7 +1102,6 @@ public partial class SettingsDialogViewModel
         this.RaisePropertyChanged(nameof(IsLegacyEtherealPatternSelected));
         this.RaisePropertyChanged(nameof(IsFlippingGlassPatternSelected));
         this.RaisePropertyChanged(nameof(IsLegacyFlippingGlassPatternSelected));
-        this.RaisePropertyChanged(nameof(IsFlowCanvasPatternSelected));
         this.RaisePropertyChanged(nameof(IsFlagellumVoidPatternSelected));
         this.RaisePropertyChanged(nameof(IsGeneratedShaderPatternSelected));
         this.RaisePropertyChanged(nameof(IsNoAnimationPatternSelected));
