@@ -211,7 +211,8 @@ public sealed class ShaderSourceAdapterTests
             "flipping-glass.glsl",
             "flow_canvas.glsl",
             "groovy_seizure.glsl",
-            "rad_vortex.glsl"
+            "rad_vortex.glsl",
+            "vanity.glsl"
         ];
 
         foreach (string candidate in candidates)

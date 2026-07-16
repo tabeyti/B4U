@@ -15,39 +15,50 @@ void main() {
     mainImage(color, gl_FragCoord.xy);
     gl_FragColor = color;
 }
-// Optimized constants
-#define INITIAL_ZOOM 10.5
-#define ZOOM_MULTIPLIER 3.0
-#define LAYER_FADE 0.33
-#define NUM_LAYERS 3
-#define SPEED_MULTIPLIER 8.0
-#define SPEED_ZOOM_FACTOR 0.1
-#define Y_OFFSET_RANGE 8.0
-#define GLOW_INTENSITY 0.02
-#define LAYER_BRIGHTNESS 10.0
-#define LINE_BLUR 10.01
-#define CONVERGENCE_START -1.928
-#define CONVERGENCE_STRENGTH 0.668
-#define CORNER_SPREAD 2.0
-#define CYCLE_MARGIN 0.1
-#define MIN_COLUMN_HEIGHT 1.0
-#define MAX_COLUMN_HEIGHT 0.5
-#define LINE_HUE_DRIFT 0.25
+// Theme colors are supplied by B4U and remain available as workbench knobs
+// only through the active theme selector.
+uniform vec3 u_background_color;
+uniform vec3 u_palette_0;
+uniform vec3 u_palette_1;
+uniform vec3 u_palette_2;
+uniform vec3 u_palette_3;
+uniform vec3 u_palette_4;
 
-// Logo constants
-#define LOGO_CIRCLE_RADIUS 0.105
-#define LOGO_SMOOTHNESS 0.0005
-#define LOGO_LINE_THICKNESS 0.09
-#define LOGO_HEX_ALPHA 0.6
-#define LOGO_HEXAGON_SIZE 0.75
-#define LOGO_GLOW_SPEED 0.1
-#define LOGO_GLOW_INTENSITY 1.9
-#define LOGO_GLOW_LINES 6
-#define LOGO_GLOW_WIDTH 0.059
-#define SWIRL_TURN 4.0
-#define SWIRL_COLUMN_PHASE 1.2566
-#define LOGO_LINE_HUE_DRIFT 0.1525
-#define LOGO_LINE_HUE_Y_FREQ 0.5
+// Column field controls.
+uniform float u_vanity_initial_zoom;       // default(10.5); range(1.0, 24.0); starting scale of the nearest column layer
+uniform float u_vanity_zoom_multiplier;    // default(3.0); range(1.0, 6.0); scale increase between layers
+uniform float u_vanity_layer_fade;         // default(0.33); range(0.0, 1.0); brightness retained by each deeper layer
+uniform float u_vanity_layer_count;        // default(3.0); range(1.0, 8.0); rounded number of animated column layers
+uniform float u_vanity_speed_multiplier;   // default(8.0); range(0.0, 20.0); base column motion speed
+uniform float u_vanity_speed_zoom_factor;  // default(0.1); range(0.0, 1.0); extra motion from layer zoom
+uniform float u_vanity_y_offset_range;     // default(8.0); range(0.0, 20.0); spread of each column's starting phase
+uniform float u_vanity_glow_intensity;     // default(0.02); range(0.0, 0.2); brightness of each column line
+uniform float u_vanity_layer_brightness;   // default(10.0); range(0.0, 30.0); brightness of the nearest layer
+uniform float u_vanity_line_blur;          // default(10.01); range(0.0, 30.0); animated line softness
+uniform float u_vanity_convergence_start;  // default(-1.928); range(-3.0, 1.0); vertical position where perspective convergence begins
+uniform float u_vanity_convergence_strength;// default(0.668); range(0.0, 2.0); amount of perspective convergence
+uniform float u_vanity_corner_spread;     // default(2.0); range(0.0, 6.0); lateral spread toward the lower corners
+uniform float u_vanity_cycle_margin;      // default(0.1); range(0.0, 1.0); padding between repeated column cycles
+uniform float u_vanity_column_height_min; // default(0.5); range(0.1, 2.0); shortest column height
+uniform float u_vanity_column_height_max; // default(1.0); range(0.1, 2.0); tallest column height
+uniform float u_vanity_line_hue_drift;    // default(0.25); range(-1.0, 1.0); color movement speed for column lines
+
+// Logo controls.
+uniform float u_vanity_logo_circle_radius; // default(0.105); range(0.03, 0.3); radius of the three logo rings
+uniform float u_vanity_logo_smoothness;    // default(0.0005); range(0.0001, 0.02); edge antialiasing width
+uniform float u_vanity_logo_line_thickness;// default(0.09); range(0.01, 0.2); thickness of logo strokes
+uniform float u_vanity_logo_hex_alpha;     // default(0.6); range(0.0, 1.0); opacity and pulse amount of the hexagon
+uniform float u_vanity_logo_hex_size;      // default(0.75); range(0.2, 1.5); size of the hexagon mark
+uniform float u_vanity_logo_glow_speed;    // default(0.1); range(-1.0, 1.0); travel speed of the hexagon glints
+uniform float u_vanity_logo_glow_intensity;// default(1.9); range(0.0, 6.0); brightness of each hexagon glint
+uniform float u_vanity_logo_glow_lines;    // default(6.0); range(1.0, 12.0); rounded number of moving glints
+uniform float u_vanity_logo_glow_width;    // default(0.059); range(0.005, 0.2); width of each glint halo
+uniform float u_vanity_logo_glow_scale;    // default(1.5); range(0.0, 4.0); overall hexagon glow scale
+uniform float u_vanity_logo_line_hue_drift; // default(0.1525); range(-1.0, 1.0); color movement speed for logo strokes
+uniform float u_vanity_logo_line_y_frequency;// default(0.5); range(-2.0, 2.0); vertical color variation across logo strokes
+
+const int MAX_VANITY_LAYERS = 8;
+const int MAX_VANITY_GLOW_LINES = 12;
 
 // ============================================================================
 // UTILITY FUNCTIONS
@@ -67,7 +78,11 @@ float sdSegment(vec2 p, vec2 a, vec2 b) {
 }
 
 vec3 palette(float t) {
-    return vec3(0.5, 0.16, 0.725) + vec3(0.32, 0.14, 0.275) * cos(6.28318 * t);
+    float palettePosition = fract(t) * 4.0;
+    if (palettePosition < 1.0) return mix(u_palette_0, u_palette_1, palettePosition);
+    if (palettePosition < 2.0) return mix(u_palette_1, u_palette_2, palettePosition - 1.0);
+    if (palettePosition < 3.0) return mix(u_palette_2, u_palette_3, palettePosition - 2.0);
+    return mix(u_palette_3, u_palette_4, palettePosition - 3.0);
 }
 
 // ============================================================================
@@ -132,19 +147,19 @@ float logoSdHexagon(vec2 p, float r) {
 }
 
 float logoSmoothRing(vec2 uv, vec2 center, float radius, float thickness) {
-    return 1.0 - smoothstep(-LOGO_SMOOTHNESS, LOGO_SMOOTHNESS, logoSdRing(uv - center, radius, thickness));
+    return 1.0 - smoothstep(-u_vanity_logo_smoothness, u_vanity_logo_smoothness, logoSdRing(uv - center, radius, thickness));
 }
 
 float logoSmoothLine(vec2 uv, vec2 start, vec2 end, float thickness) {
-    return 1.0 - smoothstep(-LOGO_SMOOTHNESS, LOGO_SMOOTHNESS, logoSdSegment(uv, start, end) - thickness * 0.5);
+    return 1.0 - smoothstep(-u_vanity_logo_smoothness, u_vanity_logo_smoothness, logoSdSegment(uv, start, end) - thickness * 0.5);
 }
 
 float logoSmoothBezier(vec2 uv, vec2 start, vec2 control, vec2 end, float thickness) {
-    return 1.0 - smoothstep(-LOGO_SMOOTHNESS, LOGO_SMOOTHNESS, logoSdBezier(uv, start, control, end) - thickness * 0.5);
+    return 1.0 - smoothstep(-u_vanity_logo_smoothness, u_vanity_logo_smoothness, logoSdBezier(uv, start, control, end) - thickness * 0.5);
 }
 
 float logoSmoothHexagon(vec2 uv, vec2 center, float size) {
-    return 1.0 - smoothstep(-LOGO_SMOOTHNESS, LOGO_SMOOTHNESS, logoSdHexagon(uv - center, size));
+    return 1.0 - smoothstep(-u_vanity_logo_smoothness, u_vanity_logo_smoothness, logoSdHexagon(uv - center, size));
 }
 
 vec2 logoPathLerp(float t, vec2 v0, vec2 v1, vec2 v2, vec2 v3) {
@@ -165,11 +180,13 @@ vec3 logoHexagonGlow(vec2 logoUV, vec2 hexagon_center, float hexagon_size) {
     
     vec3 totalGlow = vec3(0.0);
     
-    for (int i = 0; i < LOGO_GLOW_LINES; i++) {
+    float glowLineCount = clamp(floor(u_vanity_logo_glow_lines + 0.5), 1.0, float(MAX_VANITY_GLOW_LINES));
+    for (int i = 0; i < MAX_VANITY_GLOW_LINES; i++) {
+        if (float(i) >= glowLineCount) break;
         float fi = float(i);
         float side = mod(fi, 2.0);
         float sidePhase = step(1.0, side) * 0.5;
-        float t = fract(iTime * LOGO_GLOW_SPEED + fi * 0.166667 + sidePhase);
+        float t = fract(iTime * u_vanity_logo_glow_speed + fi * 0.166667 + sidePhase);
 
         float s = hexagon_size * 1.1547;
         float halfS = s * 0.5;
@@ -178,7 +195,7 @@ vec3 logoHexagonGlow(vec2 logoUV, vec2 hexagon_center, float hexagon_size) {
             : logoPathLerp(t, vec2(-s, 0.0), vec2(-halfS, hexagon_size), vec2(halfS, hexagon_size), vec2(s, 0.0));
         
         float distToGlow = length(pr - glowPos);
-        float pointGlow = LOGO_GLOW_INTENSITY / (distToGlow + LOGO_GLOW_WIDTH);
+        float pointGlow = u_vanity_logo_glow_intensity / (distToGlow + u_vanity_logo_glow_width);
         pointGlow *= exp(-distToGlow * 5.65);
         
         float borderMask = 1.0 - smoothstep(0.0, 0.0745, abs(hexDist));
@@ -210,41 +227,41 @@ vec4 renderLogo(vec2 logoUV) {
     float totalAlpha = 0.0;
     
     vec2 rotated_uv = vec2(logoUV.y, -logoUV.x);
-    float hexagon_mask = logoSmoothHexagon(rotated_uv, vec2(0.0), LOGO_HEXAGON_SIZE);
+    float hexagon_mask = logoSmoothHexagon(rotated_uv, vec2(0.0), u_vanity_logo_hex_size);
     
     float split_factor = step(0.0, logoUV.x);
-    vec3 hexagon_gradient = mix(vec3(0.2824, 0.0, 1.0), vec3(0.702, 0.2824, 1.0), split_factor);
+    vec3 hexagon_gradient = mix(u_palette_2, u_palette_4, split_factor);
 
-    float logoHexAlpha = clamp(sin(LOGO_HEX_ALPHA * iTime * 0.833) * 0.825, -0.0515, 1.0);
+    float logoHexAlpha = clamp(sin(u_vanity_logo_hex_alpha * iTime * 0.833) * 0.825, -0.0515, 1.0);
 
     color = mix(color, hexagon_gradient, hexagon_mask * logoHexAlpha);
-    totalAlpha = max(totalAlpha, hexagon_mask * LOGO_HEX_ALPHA);
+    totalAlpha = max(totalAlpha, hexagon_mask * u_vanity_logo_hex_alpha);
     
-    vec3 hexGlowColor = logoHexagonGlow(logoUV, vec2(0.0), LOGO_HEXAGON_SIZE) * 1.5;
+    vec3 hexGlowColor = logoHexagonGlow(logoUV, vec2(0.0), u_vanity_logo_hex_size) * u_vanity_logo_glow_scale;
     color += hexGlowColor * hexagon_mask;
     
-    float circle1 = logoSmoothRing(logoUV, vec2(-0.4, 0.0), LOGO_CIRCLE_RADIUS, LOGO_LINE_THICKNESS);
-    float circle2 = logoSmoothRing(logoUV, vec2(0.4, 0.0), LOGO_CIRCLE_RADIUS, LOGO_LINE_THICKNESS);
-    float circle3 = logoSmoothRing(logoUV, vec2(0.0, -0.4), LOGO_CIRCLE_RADIUS, LOGO_LINE_THICKNESS);
+    float circle1 = logoSmoothRing(logoUV, vec2(-0.4, 0.0), u_vanity_logo_circle_radius, u_vanity_logo_line_thickness);
+    float circle2 = logoSmoothRing(logoUV, vec2(0.4, 0.0), u_vanity_logo_circle_radius, u_vanity_logo_line_thickness);
+    float circle3 = logoSmoothRing(logoUV, vec2(0.0, -0.4), u_vanity_logo_circle_radius, u_vanity_logo_line_thickness);
 
     vec2 junction_point = vec2(0.0, 0.1);
     vec2 vertical_end = vec2(0.0, 0.63);
     
-    float left_curve = logoSmoothBezier(logoUV, vec2(-0.295, -0.01), vec2(-0.07, -0.054), junction_point, LOGO_LINE_THICKNESS);
-    float right_curve = logoSmoothBezier(logoUV, vec2(0.295, -0.01), vec2(0.07, -0.054), junction_point, LOGO_LINE_THICKNESS);
+    float left_curve = logoSmoothBezier(logoUV, vec2(-0.295, -0.01), vec2(-0.07, -0.054), junction_point, u_vanity_logo_line_thickness);
+    float right_curve = logoSmoothBezier(logoUV, vec2(0.295, -0.01), vec2(0.07, -0.054), junction_point, u_vanity_logo_line_thickness);
     
-    float vertical_line = logoSmoothLine(logoUV, junction_point, vertical_end, LOGO_LINE_THICKNESS);
+    float vertical_line = logoSmoothLine(logoUV, junction_point, vertical_end, u_vanity_logo_line_thickness);
     
     vec2 arrow_left = vertical_end + vec2(-0.189, -0.194);
     vec2 arrow_right = vertical_end + vec2(0.189, -0.194);
     
-    float arrow_left_line = logoSmoothLine(logoUV, vertical_end, arrow_left, LOGO_LINE_THICKNESS);
-    float arrow_right_line = logoSmoothLine(logoUV, vertical_end, arrow_right, LOGO_LINE_THICKNESS);
+    float arrow_left_line = logoSmoothLine(logoUV, vertical_end, arrow_left, u_vanity_logo_line_thickness);
+    float arrow_right_line = logoSmoothLine(logoUV, vertical_end, arrow_right, u_vanity_logo_line_thickness);
     
     float linesMask = max(max(circle1, circle2), max(circle3, max(left_curve, max(right_curve, max(vertical_line, max(arrow_left_line, arrow_right_line))))));
     
-    float lineHue = fract(iTime * LOGO_LINE_HUE_DRIFT - logoUV.y * LOGO_LINE_HUE_Y_FREQ);
-    vec3 lineTint = vec3(0.95, 0.85, 1.0) + vec3(-0.05, -0.15, 0.0) * cos(6.28318 * lineHue);
+    float lineHue = fract(iTime * u_vanity_logo_line_hue_drift - logoUV.y * u_vanity_logo_line_y_frequency);
+    vec3 lineTint = mix(u_palette_4, u_palette_3, 0.25 + 0.25 * cos(6.28318 * lineHue));
     color = mix(color, lineTint, linesMask);
     
     totalAlpha = max(totalAlpha, max(max(circle1, circle2), max(circle3, max(left_curve, max(right_curve, max(vertical_line, max(arrow_left_line, arrow_right_line)))))));
@@ -265,9 +282,9 @@ vec4 renderLogo(vec2 logoUV) {
  */
 vec3 columns(vec2 uv, float zoom, float layerShiftX) {
     vec2 originalUV = uv;
-    float convergenceFactor = smoothstep(CONVERGENCE_START, CONVERGENCE_START + 3.0, originalUV.y);
+    float convergenceFactor = smoothstep(u_vanity_convergence_start, u_vanity_convergence_start + 3.0, originalUV.y);
     float xFromCenter = (originalUV.x - layerShiftX);
-    float cornerOffset = xFromCenter * CORNER_SPREAD * (1.0 - convergenceFactor) * CONVERGENCE_STRENGTH;
+    float cornerOffset = xFromCenter * u_vanity_corner_spread * (1.0 - convergenceFactor) * u_vanity_convergence_strength;
     uv.x -= cornerOffset * 0.9;
     uv *= zoom;
     
@@ -278,10 +295,10 @@ vec3 columns(vec2 uv, float zoom, float layerShiftX) {
         float fi = float(i);
         float columnId = floor(uv.x) + fi;
         float rnd = hash11(hash11(columnId) * 4.0);
-        float columnHeight = mix(MIN_COLUMN_HEIGHT, MAX_COLUMN_HEIGHT, rnd) * zoom;
-        float animSpeed = hash11(columnHeight) * SPEED_MULTIPLIER + zoom * SPEED_ZOOM_FACTOR;
-        float yStartOffset = hash11(columnId) * Y_OFFSET_RANGE;
-        float halfSpan = zoom + columnHeight + CYCLE_MARGIN * zoom;
+        float columnHeight = mix(u_vanity_column_height_min, u_vanity_column_height_max, rnd) * zoom;
+        float animSpeed = hash11(columnHeight) * u_vanity_speed_multiplier + zoom * u_vanity_speed_zoom_factor;
+        float yStartOffset = hash11(columnId) * u_vanity_y_offset_range;
+        float halfSpan = zoom + columnHeight + u_vanity_cycle_margin * zoom;
         float yOffset = mod(iTime * animSpeed + yStartOffset * zoom + halfSpan, halfSpan * 2.0) - halfSpan;
         
         vec2 animOffset = vec2(0.0, yOffset);
@@ -291,12 +308,12 @@ vec3 columns(vec2 uv, float zoom, float layerShiftX) {
         
         float dLine = sqrt(sdSegment(cv, columnTop, columnBottom));
         float blurFactor = 0.0055 + 0.0045 * sin(iTime * 3.0);
-        float lineBlur = sin(LINE_BLUR * blurFactor);
-        float lineGlow = GLOW_INTENSITY / (dLine + lineBlur);
+        float lineBlur = sin(u_vanity_line_blur * blurFactor);
+        float lineGlow = u_vanity_glow_intensity / (dLine + lineBlur);
         
-        float layerT = log2(max(zoom / INITIAL_ZOOM, 1e-6));
+        float layerT = log2(max(zoom / u_vanity_initial_zoom, 1e-6));
         float hueSeed = hash11(columnId * 5.123 + layerT * 3.7);
-        float hue = fract(hueSeed + iTime * LINE_HUE_DRIFT);
+        float hue = fract(hueSeed + iTime * u_vanity_line_hue_drift);
         vec3 tint = palette(hue);
         
         glowAccumulator += tint * lineGlow;
@@ -311,20 +328,23 @@ vec3 columns(vec2 uv, float zoom, float layerShiftX) {
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = (fragCoord.xy * 2.0 - u_resolution.xy) / u_resolution.y;
+    uv.y = -uv.y; // Need to flip for some reason
     
     vec3 totalGlow = vec3(0.0);
-    float layerBrightness = LAYER_BRIGHTNESS;
-    float currentZoom = INITIAL_ZOOM;
+    float layerBrightness = u_vanity_layer_brightness;
+    float currentZoom = u_vanity_initial_zoom;
+    float layerCount = clamp(floor(u_vanity_layer_count + 0.5), 1.0, float(MAX_VANITY_LAYERS));
     
-    for (int i = 1; i < NUM_LAYERS; ++i) {
+    for (int i = 1; i < MAX_VANITY_LAYERS; ++i) {
+        if (float(i) >= layerCount) break;
         float fi = float(i);
         vec2 layerOffset = vec2(hash11(hash11(fi) * 4.0), 0.0);
         totalGlow += columns(uv + layerOffset, currentZoom, layerOffset.x) * layerBrightness;
-        layerBrightness *= LAYER_FADE;
-        currentZoom *= ZOOM_MULTIPLIER;
+        layerBrightness *= u_vanity_layer_fade;
+        currentZoom *= u_vanity_zoom_multiplier;
     }
     
     vec4 logoResult = renderLogo(uv);
     vec3 finalColor = mix(totalGlow, logoResult.rgb, logoResult.a);
-    fragColor = vec4(finalColor, 1.0);
+    fragColor = vec4(u_background_color * 0.25 + finalColor, 1.0);
 }
