@@ -102,6 +102,8 @@ When conditional mode is configured:
 5. If the tool exits with code `0`, B4U continues with native submit.
 6. If the tool fails or exits non-zero, B4U stops submit and reports the tool result.
 
+For both behaviors, B4U gets changelist membership from `p4 opened -c` and resolves the opened depot files in one batched `p4 where` request. Local-file variables therefore contain filesystem paths from the active workspace mapping, not Perforce client syntax such as `//workspace/path/file`.
+
 The override is stored as `ExternalToolSettings.SubmitOverrideToolId` and must point to an enabled tool. The mode is stored as `ExternalToolSettings.SubmitOverrideBehavior`.
 
 ## Architecture

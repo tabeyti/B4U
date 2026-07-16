@@ -32,6 +32,7 @@ public class SubmitWorkflowService : ISubmitWorkflowService
     private readonly ProgressQueueViewModel _progressQueue;
     private readonly IRefreshCoordinator _refreshCoordinator;
     private readonly IExternalToolService _externalToolService;
+    private readonly IPathResolutionService _pathResolutionService;
     private readonly SemaphoreSlim _conditionalSubmitGate = new(1, 1);
 
     /// <summary>
@@ -47,7 +48,8 @@ public class SubmitWorkflowService : ISubmitWorkflowService
         IDialogService dialogService,
         ProgressQueueViewModel progressQueue,
         IRefreshCoordinator refreshCoordinator,
-        IExternalToolService externalToolService)
+        IExternalToolService externalToolService,
+        IPathResolutionService pathResolutionService)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -59,6 +61,7 @@ public class SubmitWorkflowService : ISubmitWorkflowService
         _progressQueue = progressQueue;
         _refreshCoordinator = refreshCoordinator;
         _externalToolService = externalToolService;
+        _pathResolutionService = pathResolutionService;
     }
 
     /// <inheritdoc />
@@ -148,7 +151,7 @@ public class SubmitWorkflowService : ISubmitWorkflowService
             tool.Name, changeId);
 
         IReadOnlyList<OpenedFileRecord> openedFiles = await TryGetSubmitOverrideOpenedFilesAsync(changeId);
-        ExternalToolExecutionContext context = BuildSubmitOverrideContext(changeId, openedFiles);
+        ExternalToolExecutionContext context = await BuildSubmitOverrideContextAsync(changeId, openedFiles);
 
         ExternalToolResult result = await _externalToolService.ExecuteSubmitOverrideAsync(changeId, context);
 
@@ -277,7 +280,7 @@ public class SubmitWorkflowService : ISubmitWorkflowService
         }
     }
 
-    private Task<ExternalToolResult> ExecuteSubmitOverrideToolAsync(
+    private async Task<ExternalToolResult> ExecuteSubmitOverrideToolAsync(
         string changeId,
         ExternalToolDefinition tool,
         IReadOnlyList<OpenedFileRecord> openedFiles)
@@ -286,34 +289,68 @@ public class SubmitWorkflowService : ISubmitWorkflowService
             "Using submit override tool '{ToolName}' for changelist {ChangeId}",
             tool.Name, changeId);
 
-        ExternalToolExecutionContext context = BuildSubmitOverrideContext(changeId, openedFiles);
-        return _externalToolService.ExecuteSubmitOverrideAsync(changeId, context);
+        ExternalToolExecutionContext context = await BuildSubmitOverrideContextAsync(changeId, openedFiles);
+        return await _externalToolService.ExecuteSubmitOverrideAsync(changeId, context);
     }
 
-    private ExternalToolExecutionContext BuildSubmitOverrideContext(
+    private async Task<ExternalToolExecutionContext> BuildSubmitOverrideContextAsync(
         string changeId,
         IReadOnlyList<OpenedFileRecord> openedFiles)
     {
-        ExternalToolExecutionContext context = new()
+        List<string> depotFiles = openedFiles
+            .Select(file => file.DepotFile)
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        IReadOnlyList<string> localFiles;
+        try
+        {
+            localFiles = await _pathResolutionService.GetLocalPathsAsync(depotFiles);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(
+                ex,
+                "Failed to map local files for submit override context for changelist {ChangeId}; running override without local file selections",
+                changeId);
+            localFiles = [];
+        }
+
+        return CreateSubmitOverrideContext(
+            changeId,
+            depotFiles,
+            localFiles,
+            _perforceService.User,
+            _perforceService.Port,
+            _perforceService.Client,
+            _navToolViewModel.WorkspaceRoot);
+    }
+
+    internal static ExternalToolExecutionContext CreateSubmitOverrideContext(
+        string changeId,
+        IReadOnlyList<string> depotFiles,
+        IReadOnlyList<string> localFiles,
+        string? user,
+        string? port,
+        string? client,
+        string? localDirectory)
+    {
+        return new ExternalToolExecutionContext
         {
             ChangelistNumber = changeId,
-            DepotFiles = openedFiles
-                .Select(file => file.DepotFile)
+            DepotFiles = depotFiles
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList(),
+            LocalFiles = localFiles
                 .Where(path => !string.IsNullOrWhiteSpace(path))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList(),
-            LocalFiles = openedFiles
-                .Select(file => file.ClientFile)
-                .Where(path => !string.IsNullOrWhiteSpace(path))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            User = _perforceService.User,
-            Port = _perforceService.Port,
-            Client = _perforceService.Client,
-            LocalDirectory = _navToolViewModel.WorkspaceRoot
+            User = user,
+            Port = port,
+            Client = client,
+            LocalDirectory = localDirectory
         };
-
-        return context;
     }
 
     private async Task<IReadOnlyList<OpenedFileRecord>> TryGetSubmitOverrideOpenedFilesAsync(string changeId)

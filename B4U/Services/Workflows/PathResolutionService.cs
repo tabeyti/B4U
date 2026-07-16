@@ -31,8 +31,9 @@ public sealed class PathResolutionService : IPathResolutionService
 
         var whereRecords = await _perforceService.WhereAsync(depotPaths);
         return whereRecords
-            .Where(record => !string.IsNullOrEmpty(record.Path))
+            .Where(record => !record.Unmap && !string.IsNullOrWhiteSpace(record.Path))
             .Select(record => record.Path)
+            .Distinct(System.StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
