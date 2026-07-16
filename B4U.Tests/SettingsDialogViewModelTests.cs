@@ -229,9 +229,26 @@ public sealed class SettingsDialogViewModelTests
 
     private sealed class StubCommandLogService : ICommandLogService
     {
-        public event EventHandler? ActiveCommandsChanged;
-        public event EventHandler<CommandLogEntry>? EntryAdded;
-        public event EventHandler<CommandLogEntry>? EntryUpdated;
+        // This settings test only needs command counts and clearing. The remaining
+        // interface events are intentionally inert instead of pretending to publish.
+        public event EventHandler? ActiveCommandsChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public event EventHandler<CommandLogEntry>? EntryAdded
+        {
+            add { }
+            remove { }
+        }
+
+        public event EventHandler<CommandLogEntry>? EntryUpdated
+        {
+            add { }
+            remove { }
+        }
+
         public event EventHandler? Cleared;
         public int ActiveCommandCount => 0;
         public IReadOnlyList<CommandLogEntry> GetEntriesSnapshot() => [];
@@ -241,9 +258,26 @@ public sealed class SettingsDialogViewModelTests
 
     private sealed class StubSwarmCommandLogService : ISwarmCommandLogService
     {
-        public event EventHandler? ActiveRequestsChanged;
-        public event EventHandler<SwarmCommandLogEntry>? EntryAdded;
-        public event EventHandler<SwarmCommandLogEntry>? EntryUpdated;
+        // This settings test only needs request counts and clearing. The remaining
+        // interface events are intentionally inert instead of pretending to publish.
+        public event EventHandler? ActiveRequestsChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public event EventHandler<SwarmCommandLogEntry>? EntryAdded
+        {
+            add { }
+            remove { }
+        }
+
+        public event EventHandler<SwarmCommandLogEntry>? EntryUpdated
+        {
+            add { }
+            remove { }
+        }
+
         public event EventHandler? Cleared;
         public int ActiveRequestCount => 0;
         public IReadOnlyList<SwarmCommandLogEntry> GetEntriesSnapshot() => [];

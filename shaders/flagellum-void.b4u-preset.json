@@ -1,149 +1,179 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "shader": "flagellum-void",
   "asset": "shaders/flagellum-void.glsl",
   "previewHeight": 118,
   "previewMode": "Top bar",
   "theme": "Dark",
-  "sourceMatchesAsset": false,
+  "sourceMatchesAsset": true,
   "uniforms": {
     "u_orb_radius": {
-      "value": 0.202,
+      "value": 0.2187292817679558,
       "default": 0.202,
       "minimum": 0.08,
-      "maximum": 0.35
+      "maximum": 0.35,
+      "group": "Plasma Ring"
     },
     "u_orb_ring_width": {
-      "value": 0.0397,
+      "value": 0.03924861878453046,
       "default": 0.0397,
       "minimum": 0.008,
-      "maximum": 0.12
+      "maximum": 0.12,
+      "group": "Plasma Ring"
     },
     "u_orb_pulse_amount": {
-      "value": 0.1105,
+      "value": 0.1817679558011052,
       "default": 0.1105,
       "minimum": 0,
-      "maximum": 0.35
+      "maximum": 0.35,
+      "group": "Plasma Ring"
     },
     "u_orb_pulse_speed": {
-      "value": 1.5083,
+      "value": 0.6817679558011049,
       "default": 1.5083,
       "minimum": 0.1,
-      "maximum": 4
+      "maximum": 4,
+      "group": "Plasma Ring"
     },
     "u_orb_plasma_wobble": {
-      "value": 2,
+      "value": 0,
       "default": 2,
       "minimum": 0,
-      "maximum": 2
+      "maximum": 2,
+      "group": "Plasma Ring"
     },
     "u_orb_plasma_detail": {
-      "value": 9.4697,
+      "value": 1,
       "default": 9.4697,
       "minimum": 1,
-      "maximum": 14
+      "maximum": 14,
+      "group": "Plasma Ring"
     },
     "u_orb_plasma_flow": {
-      "value": 0.9,
+      "value": 2.7348066298342566,
       "default": 0.9,
       "minimum": -3,
-      "maximum": 3
+      "maximum": 3,
+      "group": "Plasma Ring"
     },
     "u_orb_glow": {
-      "value": 1.5,
+      "value": 0.353591160220997,
       "default": 1.5,
       "minimum": 0,
-      "maximum": 4
+      "maximum": 4,
+      "group": "Plasma Ring"
+    },
+    "u_orb_hot_core": {
+      "value": 3.657458563535913,
+      "default": 1.6,
+      "minimum": 0,
+      "maximum": 4,
+      "group": "Plasma Ring"
     },
     "u_sheet_count": {
       "value": 8,
       "default": 8,
       "minimum": 2,
-      "maximum": 18
+      "maximum": 18,
+      "group": "Ethereal Sheets"
     },
     "u_sheet_length": {
       "value": 0.95,
       "default": 0.95,
       "minimum": 0.2,
-      "maximum": 2.5
+      "maximum": 2.5,
+      "group": "Ethereal Sheets"
     },
     "u_sheet_thickness": {
       "value": 0.2,
       "default": 0.2,
       "minimum": 0.03,
-      "maximum": 0.6
+      "maximum": 0.6,
+      "group": "Ethereal Sheets"
     },
     "u_sheet_swirl": {
       "value": 2.6667,
       "default": 2.6667,
       "minimum": -6,
-      "maximum": 6
+      "maximum": 6,
+      "group": "Ethereal Sheets"
     },
     "u_sheet_wobble": {
       "value": 0.8081,
       "default": 0.8081,
       "minimum": 0,
-      "maximum": 2
+      "maximum": 2,
+      "group": "Ethereal Sheets"
     },
     "u_sheet_flow_speed": {
       "value": -1.6667,
       "default": -1.6667,
       "minimum": -3,
-      "maximum": 3
+      "maximum": 3,
+      "group": "Ethereal Sheets"
     },
     "u_sheet_fade": {
       "value": 1.4,
       "default": 1.4,
       "minimum": 0.1,
-      "maximum": 4
+      "maximum": 4,
+      "group": "Ethereal Sheets"
     },
     "u_sheet_glow": {
       "value": 1.2222,
       "default": 1.2222,
       "minimum": 0,
-      "maximum": 4
+      "maximum": 4,
+      "group": "Ethereal Sheets"
     },
     "u_view_kaleido": {
-      "value": 6.6263,
+      "value": 0,
       "default": 6.6263,
       "minimum": 0,
-      "maximum": 16
+      "maximum": 16,
+      "group": "Kaleidoscope"
     },
     "u_view_kaleido_rotation": {
       "value": -0.1414,
       "default": -0.1414,
       "minimum": -1,
-      "maximum": 1
+      "maximum": 1,
+      "group": "Kaleidoscope"
     },
     "u_camera_yaw": {
       "value": 0,
       "default": 0,
       "minimum": -0.45,
-      "maximum": 0.45
+      "maximum": 0.45,
+      "group": "Camera"
     },
     "u_camera_pitch": {
       "value": 0,
       "default": 0,
       "minimum": -0.42,
-      "maximum": 0.42
+      "maximum": 0.42,
+      "group": "Camera"
     },
     "u_camera_roll": {
       "value": -0.0505,
       "default": -0.0505,
       "minimum": -1,
-      "maximum": 1
+      "maximum": 1,
+      "group": "Camera"
     },
     "u_camera_distance": {
       "value": 0.4393939393939428,
       "default": 0.4393939393939428,
       "minimum": 0,
-      "maximum": 6
+      "maximum": 6,
+      "group": "Camera"
     },
     "u_camera_focal_length": {
       "value": 1.7083,
       "default": 1.7083,
       "minimum": 0.7,
-      "maximum": 4
+      "maximum": 4,
+      "group": "Camera"
     }
   }
 }
