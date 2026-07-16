@@ -2,7 +2,7 @@
 
 This is the maintainer/developer guide for building and running B4U from source.
 
-For user onboarding, use [Quick Start](../quick-start.md).
+For user onboarding, use [Quick Start](../../docs/src/content/docs/quick-start.md).
 
 ## Prerequisites
 

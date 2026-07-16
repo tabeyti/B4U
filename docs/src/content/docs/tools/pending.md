@@ -1,6 +1,6 @@
 # Pending Tool
 
-Use Pending to manage pending changelists, opened files, shelved files, and local change groups from one docked surface.
+Use Pending to manage pending changelists, opened files, shelved files, and local change groups from one docked tool.
 
 ## What You See
 
@@ -40,9 +40,3 @@ P4V remains the official baseline for pending changes, shelves, submit, and revi
 - [Code Review](code-review.md)
 - [Diff](diff.md)
 - [Resolve](resolve.md)
-
-## TODO
-
-- Document the full opened-file and shelved-file context-menu action matrix.
-- Add current screenshots for split, changelists-only, and details-only modes.
-- Capture any remaining gaps between current-user and other-user pending behavior.

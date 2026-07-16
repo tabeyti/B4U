@@ -1,12 +1,24 @@
 # Tools Reference
 
-Tools are the dockable work surfaces in B4U. Every registered tool can be opened from the tool sidebar, restored through layout persistence, and routed to from context menus or related tools. Floating windows are intentionally disabled; tools stay inside the Dock.Avalonia shell so saved layouts remain reliable.
+Tools are the dockable work surfaces in B4U. Every registered tool can be opened from the sidebar, restored through layout persistence, and routed to from context menus or related tools. Tools stay inside the application shell so saved layouts remain reliable.
+
+## Opening Tools
+
+- Use the sidebar to open a registered tool.
+- Press Ctrl+P to open the searchable tool palette. Use Up/Down to select a result, Enter to open it, and Esc to close the palette.
+- Press Ctrl+G to open Go To Spec for a changelist, branch mapping, label, workspace, user, job, or stream.
+- Use context-menu actions to route selected paths, changelists, streams, users, labels, and reviews to the relevant tool.
+- Document-style tools use a live preview and can pin specific files, changelists, or review content.
+- Saved layouts restore the dock arrangement and layout metadata.
+
+Go To Spec routes known objects into their owning tool. Jobs are validated, but B4U does not currently provide a job-details tool.
+
+Tool preferences can preserve view state such as filters, page sizes, layout modes, graph sizing, and selected views. Durable behavior settings appear under Settings > Tools when a tool provides them.
 
 ## Current Tool Catalog
 
 | Tool | Primary Use | Notes |
 |------|-------------|-------|
-| [Tools Overview](tools.md) | Docking, sidebar, layouts, and tool restoration | Explains the shared model for all tools. |
 | [Nav](nav.md) | Browse depot and workspace paths | Routes selected files and folders into sync, reconcile, history, diff, bookmarks, Swarm, and file operations. |
 | [Bookmarks](bookmarks.md) | Save frequently used paths and changelists | Supports file, folder, and changelist bookmarks with filtering and Nav/file handoff. |
 | [Pending](pending.md) | Manage pending changelists, opened files, shelves, and local change groups | Includes split/changelist/details layouts, other-user view, Swarm status, submit, shelve, revert, resolve, and review entry points. |
@@ -31,8 +43,3 @@ Tools are the dockable work surfaces in B4U. Every registered tool can be opened
 - [Features and Settings](../features/README.md)
 - [B4U vs P4V](../b4u-vs-p4v.md)
 - [Troubleshooting](../troubleshooting/README.md)
-
-## TODO
-
-- Keep this index synchronized with `ToolCatalogService` whenever a dockable tool is added, removed, or renamed.
-- Add current screenshots for the default primary and secondary tool docks.

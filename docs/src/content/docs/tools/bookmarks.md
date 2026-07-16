@@ -29,8 +29,3 @@ P4V has mature favorites and browsing affordances. B4U's Bookmarks tool focuses 
 - [Nav Tool](nav.md)
 - [Change Details Tool](change-details.md)
 - [History Tool](history.md)
-
-## TODO
-
-- Document any future bookmark import/export behavior when it exists.
-- Add examples for file, folder, and changelist bookmark workflows.

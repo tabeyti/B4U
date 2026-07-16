@@ -27,9 +27,3 @@ P4V and P4 Merge remain the safer fallback for complex interactive merge editing
 
 - [Diff Tool](diff.md)
 - [Pending Tool](pending.md)
-
-## TODO
-
-- Document resolve action availability by resolve record type.
-- Add screenshots for grouped queues, per-item actions, and batch safe/auto resolve.
-- Clarify external merge fallback behavior after the merge-tool settings UI is finalized.

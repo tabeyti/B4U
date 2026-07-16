@@ -115,10 +115,3 @@ The override is stored as `ExternalToolSettings.SubmitOverrideToolId` and must p
 | `ExternalToolsDialogViewModel` | Tool management UI. |
 | `FileContextMenuService` and changelist menu builders | Offer context-aware external tool actions. |
 | `SubmitWorkflowService` | Applies submit override behavior before replacement or native submit. |
-
-## TODO
-
-- Add import/export for B4U-native tool definitions.
-- Add better documentation for each `ExternalToolContext` placement flag.
-- Consider output capture UI beyond notifications and Command Log entries.
-- Revisit unsupported P4V variables when B4U adds first-class jobs, branch, label, and stream context variables.

@@ -36,9 +36,3 @@ P4V has the most mature Stream Graph and advanced stream administration surface.
 - [Workspaces Tool](workspaces.md)
 - [Nav Tool](nav.md)
 - [Command Log](command-log.md)
-
-## TODO
-
-- Document stream workspace settings in more detail, including when B4U creates versus switches workspaces.
-- Add graph-mode screenshots covering focused depot context and related-node highlighting.
-- Keep the advanced stream administration gap list aligned with the P4V comparison page.

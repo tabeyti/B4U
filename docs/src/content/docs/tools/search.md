@@ -26,8 +26,3 @@ P4V has mature filtering across submitted changes and specs. B4U emphasizes expl
 - [History Tool](history.md)
 - [Change Details Tool](change-details.md)
 - [Command Log](command-log.md)
-
-## TODO
-
-- Add concrete query examples for ID, range, path, user, client, status, and description searches.
-- Document query planner warning thresholds once the user-facing language is final.

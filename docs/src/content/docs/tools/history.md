@@ -27,8 +27,3 @@ P4V has mature filelog and history views. B4U keeps history docked and connected
 - [Change Details Tool](change-details.md)
 - [Diff Tool](diff.md)
 - [Users Tool](users.md)
-
-## TODO
-
-- Document the exact history contexts that can populate the tool: file, folder, user, search, and revision graph.
-- Add examples for undo entry points and when they are available.

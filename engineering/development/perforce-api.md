@@ -10,7 +10,7 @@ All P4 operations go through `PerforceService`. Commands are implemented as exte
 
 The native bridge source of truth lives in the repo-root `native/` folder. `B4U.Perforce` links to the native source and build artifacts from there instead of maintaining a second copy under the managed project.
 
-For the current native transport concurrency model and the remediation plan for true parallel request execution, see [Perforce Native Concurrency](../design/perforce-native-concurrency.md).
+For the current native transport concurrency model, see [Native Perforce Concurrency](../decisions/native-perforce-concurrency.md).
 
 ## Step-by-Step
 

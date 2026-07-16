@@ -27,8 +27,3 @@ P4V has mature Depot and Workspace tabs. B4U keeps navigation dense and routes s
 - [Context Menus](../features/context-menus.md)
 - [Syncing](../features/syncing.md)
 - [Bookmarks Tool](bookmarks.md)
-
-## TODO
-
-- Document the exact depot/workspace context-menu matrix as actions continue to converge through shared menu services.
-- Add screenshots or short clips for depot browsing, workspace browsing, and path handoff once the visual layout stabilizes.

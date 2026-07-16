@@ -7,6 +7,7 @@ This is the Astro source for the static product site and documentation. The migr
 - Add or reorder carousel tools in `src/data/tools.ts`.
 - Add or reorder highlight pills in `src/data/features.ts`.
 - Update documentation Markdown in `src/content/docs`.
+- Keep `src/content/docs` customer-facing. Repository architecture, development, design, and planning material belongs in [`../engineering`](../engineering/README.md).
 - Keep documentation images and media in `public/docs-assets`.
 - The desktop app opens the published docs in the user's browser at `https://tabeyti.github.io/B4U/docs/`; do not bundle `dist/` into routine app releases.
 - Keep tool icons in `public/media/icons`.

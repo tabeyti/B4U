@@ -101,14 +101,6 @@ Using the wrong API causes the app to freeze after dialog close because `Default
 4. **Implement in DialogService**
 5. **Call from ViewModel**
 
-See [Adding a Dialog](../development/adding-a-dialog.md) for detailed instructions.
-
----
-
-## Future Enhancements
-- Dialog animation transitions
-- Dialog stacking/queuing
-- Keyboard navigation improvements
 
 ---
 

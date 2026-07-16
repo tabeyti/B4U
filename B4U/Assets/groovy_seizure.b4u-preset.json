@@ -1,0 +1,23 @@
+{
+  "shader": "groovy_seizure",
+  "previewHeight": 118,
+  "uniforms": {
+    "u_groovy_spin_speed": 0,
+    "u_groovy_swirl_tight": 12,
+    "u_groovy_zoom": 8.1528,
+    "u_groovy_pulse_amt": 0.035,
+    "u_groovy_pulse_speed": 0.8,
+    "u_groovy_ring_div": 3,
+    "u_groovy_kaleido": 6,
+    "u_groovy_warp_amt": 0.25,
+    "u_groovy_warp_speed": 0.2424,
+    "u_groovy_warp_freq": 3,
+    "u_groovy_hue_speed": 0.15,
+    "u_groovy_hue_radius": 1.2,
+    "u_groovy_chroma": 0.06,
+    "u_groovy_saturation": 0.9,
+    "u_groovy_glow": 0.35,
+    "u_groovy_bg_tint": 0.04,
+    "u_groovy_theme_mix": 0.8
+  }
+}

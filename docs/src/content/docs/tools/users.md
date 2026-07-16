@@ -25,8 +25,3 @@ P4V exposes user/spec views. B4U keeps the user list lightweight with filtering,
 - [User Avatar System](../features/user-icons.md)
 - [History Tool](history.md)
 - [Workspaces Tool](workspaces.md)
-
-## TODO
-
-- Document paging limits and refresh behavior after the Users grid settles.
-- Add examples for user-to-history and user-to-workspaces handoff.

@@ -4,7 +4,7 @@
 
 ## Overview
 
-Change Groups (CGs) provide a way for users to organize related changelists under a single logical grouping. This helps manage multiple CLs that are tied to the same effort or feature.
+Change Groups (CGs) provide a way for users to organize related changelists under a single logical grouping. This helps with managing multiple CLs that are tied to the same effort or feature, such as large integration/merge work.
 
 ---
 
@@ -103,16 +103,7 @@ Task MergeChangeGroupAsync(string groupId, MergeOptions options)
 
 ---
 
-## TODO / Planning
+## Known Limitations
 
-### Incomplete Features
 1. **Group context menu add CL**: Failing to add CL to group through context menu - CL created but not selected on refresh
 2. **Drag CL into Group**: Interaction not working properly
-
-### Future Enhancements
-- Manual ordering of groups
-- Pinning groups
-- Optional color tags
-- Keyboard shortcuts
-- Multi-select moves between groups
-- Group-level actions (shelve all, revert all, etc.)

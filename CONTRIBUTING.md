@@ -6,7 +6,7 @@ Thank you for your interest in contributing to B4U! This document provides guide
 
 ### Prerequisites
 
-- **.NET 9 SDK** matching `global.json`
+- **.NET 10 SDK** matching `global.json`
 - **Visual Studio 2022**, **Rider**, or **VS Code** with C# extensions
 - **Perforce Command-Line Client (p4)** installed and in PATH
 - Access to a Perforce server for testing
@@ -18,14 +18,11 @@ Thank you for your interest in contributing to B4U! This document provides guide
 git clone https://github.com/YOUR_USERNAME/B4U.git
 cd B4U
 
-# Restore dependencies
-dotnet restore
-
-# Build
-dotnet build
+# Build into isolated artifacts
+.\scripts\b4u.ps1 -Task Build -Project Solution
 
 # Run
-dotnet run --project B4U
+.\scripts\b4u.ps1 -Task Run
 ```
 
 ## Development Guidelines
@@ -83,7 +80,7 @@ B4U.Tests/        # Unit and integration tests
 4. **Write/update tests** - All production code should have test coverage
 5. **Run tests locally**
    ```bash
-   dotnet test
+   .\scripts\b4u.ps1 -Task Test
    ```
 6. **Commit** with clear, descriptive messages
 7. **Push** to your fork and open a **Pull Request**
@@ -113,10 +110,10 @@ For significant features:
 
 ```bash
 # Run all tests
-dotnet test
+.\scripts\b4u.ps1 -Task Test
 
 # Run specific test project
-dotnet test B4U.Tests
+.\scripts\b4u.ps1 -Task Build -Project Tests
 ```
 
 ## Questions?
