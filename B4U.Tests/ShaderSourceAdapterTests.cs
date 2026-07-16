@@ -23,6 +23,7 @@ public sealed class ShaderSourceAdapterTests
         Assert.Equal(23, definition.Uniforms.Count);
         Assert.All(definition.Uniforms, uniform => Assert.True(uniform.Minimum < uniform.Maximum));
         Assert.Contains(definition.Uniforms, uniform => uniform.UniformName == "u_sheet_count" && uniform.IsIntegral);
+        Assert.Contains(definition.Uniforms, uniform => uniform.UniformName == "u_camera_yaw" && uniform.Group == "Camera");
     }
 
     [Fact]
@@ -133,6 +134,36 @@ public sealed class ShaderSourceAdapterTests
         Assert.Equal(1.0, uniform.Maximum);
         Assert.True(uniform.HasExplicitRange);
         Assert.Contains("(source)", uniform.Definition, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DiscoverScalarUniformsParsesGroupAndRemovesItFromDescription()
+    {
+        ShaderUniformViewModel uniform = Assert.Single(ShaderSourceAdapter.DiscoverScalarUniforms(
+            "uniform float u_camera_yaw; // default(0.0); range(-1.0, 1.0); group(Camera); horizontal orbit"));
+
+        Assert.Equal("Camera", uniform.Group);
+        B4U.Shaders.ParsedShaderUniform parsed = Assert.Single(B4U.Shaders.ShaderSourceAdapter.DiscoverUniforms(
+            "uniform float u_camera_yaw; // default(0.0); range(-1.0, 1.0); group(Camera); horizontal orbit"));
+        Assert.Equal("horizontal orbit", parsed.Description);
+    }
+
+    [Fact]
+    public void DiscoverScalarUniformsDefaultsMissingOrBlankGroupToGeneral()
+    {
+        IReadOnlyList<B4U.Shaders.ParsedShaderUniform> uniforms = B4U.Shaders.ShaderSourceAdapter.DiscoverUniforms("""
+            uniform float u_first; // default(1.0); range(0.0, 2.0); no group
+            uniform float u_second; // default(1.0); range(0.0, 2.0); group( ); blank group
+            """);
+
+        Assert.All(uniforms, uniform => Assert.Equal(B4U.Shaders.ShaderSourceAdapter.DefaultUniformGroup, uniform.Group));
+    }
+
+    [Fact]
+    public void ThemeLuminanceUniformIsEngineManaged()
+    {
+        Assert.Empty(ShaderSourceAdapter.DiscoverScalarUniforms(
+            "uniform float u_b4u_theme_luminance;"));
     }
 
     [Fact]
@@ -261,6 +292,13 @@ public sealed class ShaderSourceAdapterTests
                 File.ReadAllText(Path.Combine(shaders, candidate)));
             Assert.NotEmpty(uniforms);
             Assert.All(uniforms, uniform => Assert.True(uniform.HasExplicitRange, $"{candidate}: {uniform.Name}"));
+            Assert.All(uniforms, uniform => Assert.NotEqual(
+                B4U.Shaders.ShaderSourceAdapter.DefaultUniformGroup,
+                uniform.Group));
+
+            IReadOnlyList<B4U.Shaders.ParsedShaderUniform> parsed = B4U.Shaders.ShaderSourceAdapter.DiscoverUniforms(
+                File.ReadAllText(Path.Combine(shaders, candidate)));
+            Assert.All(parsed, uniform => Assert.True(uniform.HasExplicitDefault, $"{candidate}: {uniform.DisplayName}"));
         }
 
         IReadOnlyList<ShaderUniformViewModel> ethereal = ShaderSourceAdapter.DiscoverScalarUniforms(
@@ -292,11 +330,12 @@ public sealed class ShaderSourceAdapterTests
                 "Aquatic",
                 new Dictionary<string, ShaderPresetUniform>
                 {
-                    ["u_speed"] = new ShaderPresetUniform(0.75, 0.4, 0.0, 2.0)
+                    ["u_speed"] = new ShaderPresetUniform(0.75, 0.4, 0.0, 2.0, "Motion")
                 }));
 
             using JsonDocument json = JsonDocument.Parse(File.ReadAllText(path));
-            Assert.Equal(2, json.RootElement.GetProperty("schemaVersion").GetInt32());
+            Assert.Equal(3, json.RootElement.GetProperty("schemaVersion").GetInt32());
+            Assert.Equal("Motion", json.RootElement.GetProperty("uniforms").GetProperty("u_speed").GetProperty("group").GetString());
             Assert.Equal("candidate.glsl", json.RootElement.GetProperty("asset").GetString());
             Assert.True(json.RootElement.GetProperty("sourceMatchesAsset").GetBoolean());
             JsonElement speed = json.RootElement.GetProperty("uniforms").GetProperty("u_speed");

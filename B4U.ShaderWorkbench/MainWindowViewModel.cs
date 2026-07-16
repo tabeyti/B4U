@@ -56,6 +56,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public string RepositoryRoot { get; }
     public ObservableCollection<ShaderFile> Shaders { get; } = [];
     public ObservableCollection<ShaderUniformViewModel> Uniforms { get; } = [];
+    public ObservableCollection<ShaderUniformGroupViewModel> UniformGroups { get; } = [];
     public ObservableCollection<WorkbenchThemeOption> ThemeOptions { get; } = [];
     public ObservableCollection<PreviewModeOption> PreviewModes { get; } = [];
     private WorkbenchThemeOption _selectedTheme;
@@ -135,7 +136,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             {
                 uniforms.Add(
                     uniform.Name,
-                    new ShaderPresetUniform(uniform.Value, uniform.DefaultValue, uniform.Minimum, uniform.Maximum));
+                    new ShaderPresetUniform(uniform.Value, uniform.DefaultValue, uniform.Minimum, uniform.Maximum, uniform.Group));
             }
 
             bool sourceMatchesAsset = File.Exists(SelectedShader.Path)
@@ -199,7 +200,11 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             if (existing.TryGetValue(uniform.Name, out double value)) uniform.Value = Math.Clamp(value, uniform.Minimum, uniform.Maximum);
             Uniforms.Add(uniform);
         }
+        UniformGroups.Clear();
+        foreach (IGrouping<string, ShaderUniformViewModel> group in Uniforms.GroupBy(item => item.Group, StringComparer.Ordinal))
+            UniformGroups.Add(new ShaderUniformGroupViewModel(group.Key, group.ToArray()));
         Notify(nameof(Uniforms));
+        Notify(nameof(UniformGroups));
     }
 
     private void Notify([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
@@ -220,6 +225,9 @@ public enum ShaderPreviewMode { TopBar, FullCanvas }
 
 /// <summary>Display option for a shader preview layout.</summary>
 public sealed record PreviewModeOption(string Name, ShaderPreviewMode Mode);
+
+/// <summary>A source-ordered group of editable shader uniforms.</summary>
+public sealed record ShaderUniformGroupViewModel(string Name, IReadOnlyList<ShaderUniformViewModel> Uniforms);
 
 internal sealed class WorkbenchCommand(Action execute) : ICommand
 {

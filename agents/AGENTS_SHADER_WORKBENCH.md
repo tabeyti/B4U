@@ -32,9 +32,10 @@ The workbench is a validation and handoff tool. Exported `.b4u-preset.json` file
 
 - Canonical authoring assets live directly under the repository-level `shaders/*.glsl`; the workbench discovers that directory at startup.
 - Prefer Shadertoy-style `mainImage(out vec4, in vec2)`. The adapter strips WebGL precision/preprocessor wrappers and generates the SkSL `main` entry point.
-- `u_time`, `u_resolution`, and `u_mouse` are engine-managed.
+- `u_time`, `u_resolution`, `u_mouse`, and `u_b4u_theme_luminance` are engine-managed. Theme luminance selects contrast behavior without shader-specific theme names.
 - Theme colors are engine-managed. Supported contracts include `u_background_color`, `u_low_color`, `u_mid_color`, `u_high_color`, `u_palette_0` through `u_palette_4`, and their `u_b4u_*` compatibility forms.
-- Editable numeric values must be declared as `uniform float`, `vec2`, `vec3`, or `vec4`. Use canonical same-line metadata: `// default(0.4); range(0.0, 2.0); description`. Vector defaults use `default(vec3(...))`; one range applies to every component. Legacy `~0.4` parsing exists only for compatibility.
+- Top-bar effects should return `u_background_color` exactly outside visible geometry and mix their effect color over it. Do not rely on transparent output from Avalonia custom drawing or manufacture a darker/lighter opaque backdrop.
+- Editable numeric values must be declared as `uniform float`, `vec2`, `vec3`, or `vec4`. Use canonical same-line metadata: `// default(0.4); range(0.0, 2.0); group(Motion); description`. Vector defaults use `default(vec3(...))`; one range and group apply to every component. Missing or blank groups use `General`. Legacy `~0.4` parsing exists only for compatibility.
 - Do not rely on inferred slider bounds for a production candidate. Missing ranges use `max(2, abs(default) * 4)` and are labeled `(inferred)` in the UI. Author explicit ranges and keep defaults inside them.
 - Fixed SkSL loop bounds are safer than uniform loop bounds. Use a compile-time maximum and break on the live uniform when iteration count must be tweakable.
 - Avoid per-frame allocations, effect recompilation, and UI work. Compilation is debounced; only the visible preview should animate.
@@ -51,7 +52,7 @@ Do not hardcode a theme-specific palette into a candidate intended for B4U. A sh
 
 ## Export And Production Promotion
 
-`Export handoff` writes `<shader>.b4u-preset.json` beside the GLSL and returns the absolute path to the UI. Schema version 2 stores current value, source default, minimum, and maximum for each editable component. Increment `schemaVersion` when changing the JSON shape and add serializer tests. `sourceMatchesAsset` must expose unsaved-editor handoffs rather than silently saving.
+`Export handoff` writes `<shader>.b4u-preset.json` beside the GLSL and returns the absolute path to the UI. Schema version 3 stores current value, source default, minimum, maximum, and group for each editable component. Increment `schemaVersion` when changing the JSON shape and add serializer tests. `sourceMatchesAsset` must expose unsaved-editor handoffs rather than silently saving.
 
 For promotion, follow `docs/src/content/docs/features/shader-workbench.md`. The required production touchpoints are normally:
 

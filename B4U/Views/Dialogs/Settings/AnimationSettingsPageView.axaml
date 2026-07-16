@@ -919,42 +919,36 @@
                             </StackPanel>
                         </Border>
                     </WrapPanel>
-                    <ItemsControl ItemsSource="{Binding GeneratedShaderParameters}"
+                    <ItemsControl ItemsSource="{Binding GeneratedShaderParameterGroups}"
                                   IsVisible="{Binding IsGeneratedShaderPatternSelected}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ShaderParameterViewModel">
-                                <Border Background="{DynamicResource AppBrush.Surface.Primary}"
+                            <DataTemplate x:DataType="vm:ShaderParameterGroupViewModel">
+                                <Border Background="{DynamicResource AppBrush.Surface.Raised}"
+                                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                        BorderThickness="1"
                                         CornerRadius="8"
                                         Padding="12"
-                                        Margin="0,0,12,12"
-                                        Width="250">
-                                    <Grid ColumnDefinitions="*,Auto"
-                                          RowDefinitions="Auto,Auto,Auto"
-                                          ColumnSpacing="8">
+                                        Margin="0,0,0,12">
+                                    <StackPanel Spacing="12">
                                         <TextBlock Text="{Binding Name}" Classes="Subtitle"/>
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding Value, StringFormat='{}{0:0.####}'}"
-                                                   FontWeight="SemiBold"/>
-                                        <TextBlock Grid.Row="1"
-                                                   Grid.ColumnSpan="2"
-                                                   Text="{Binding Description}"
-                                                   Classes="Tertiary"
-                                                   TextWrapping="Wrap"
-                                                   FontSize="{DynamicResource AppVar.FontSize.Small}"/>
-                                        <Slider Grid.Row="2"
-                                                Grid.ColumnSpan="2"
-                                                Value="{Binding Value, Mode=TwoWay}"
-                                                Minimum="{Binding Minimum}"
-                                                Maximum="{Binding Maximum}"
-                                                TickFrequency="{Binding TickFrequency}"
-                                                IsSnapToTickEnabled="{Binding IsSnapToTickEnabled}"
-                                                Margin="0,8,0,0"/>
-                                    </Grid>
+                                        <ItemsControl ItemsSource="{Binding Parameters}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch"/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ShaderParameterViewModel">
+                                                    <Border Background="{DynamicResource AppBrush.Surface.Primary}" CornerRadius="8" Padding="12" Margin="0,0,12,12" Width="250">
+                                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+                                                            <TextBlock Text="{Binding Name}" Classes="Subtitle"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Value, StringFormat='{}{0:0.####}'}" FontWeight="SemiBold"/>
+                                                            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Description}" Classes="Tertiary" TextWrapping="Wrap" FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                                            <Slider Grid.Row="2" Grid.ColumnSpan="2" Value="{Binding Value, Mode=TwoWay}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" TickFrequency="{Binding TickFrequency}" IsSnapToTickEnabled="{Binding IsSnapToTickEnabled}" Margin="0,8,0,0"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

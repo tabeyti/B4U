@@ -25,37 +25,37 @@ uniform vec3 u_palette_3;
 uniform vec3 u_palette_4;
 
 // Column field controls.
-uniform float u_vanity_initial_zoom;       // default(10.5); range(1.0, 24.0); starting scale of the nearest column layer
-uniform float u_vanity_zoom_multiplier;    // default(3.0); range(1.0, 6.0); scale increase between layers
-uniform float u_vanity_layer_fade;         // default(0.33); range(0.0, 1.0); brightness retained by each deeper layer
-uniform float u_vanity_layer_count;        // default(3.0); range(1.0, 8.0); rounded number of animated column layers
-uniform float u_vanity_speed_multiplier;   // default(8.0); range(0.0, 20.0); base column motion speed
-uniform float u_vanity_speed_zoom_factor;  // default(0.1); range(0.0, 1.0); extra motion from layer zoom
-uniform float u_vanity_y_offset_range;     // default(8.0); range(0.0, 20.0); spread of each column's starting phase
-uniform float u_vanity_glow_intensity;     // default(0.02); range(0.0, 0.2); brightness of each column line
-uniform float u_vanity_layer_brightness;   // default(10.0); range(0.0, 30.0); brightness of the nearest layer
-uniform float u_vanity_line_blur;          // default(10.01); range(0.0, 30.0); animated line softness
-uniform float u_vanity_convergence_start;  // default(-1.928); range(-3.0, 1.0); vertical position where perspective convergence begins
-uniform float u_vanity_convergence_strength;// default(0.668); range(0.0, 2.0); amount of perspective convergence
-uniform float u_vanity_corner_spread;     // default(2.0); range(0.0, 6.0); lateral spread toward the lower corners
-uniform float u_vanity_cycle_margin;      // default(0.1); range(0.0, 1.0); padding between repeated column cycles
-uniform float u_vanity_column_height_min; // default(0.5); range(0.1, 2.0); shortest column height
-uniform float u_vanity_column_height_max; // default(1.0); range(0.1, 2.0); tallest column height
-uniform float u_vanity_line_hue_drift;    // default(0.25); range(-1.0, 1.0); color movement speed for column lines
+uniform float u_vanity_initial_zoom;       // default(10.5); range(1.0, 24.0); group(Columns); starting scale of the nearest column layer
+uniform float u_vanity_zoom_multiplier;    // default(3.0); range(1.0, 6.0); group(Columns); scale increase between layers
+uniform float u_vanity_layer_fade;         // default(0.33); range(0.0, 1.0); group(Columns); brightness retained by each deeper layer
+uniform float u_vanity_layer_count;        // default(3.0); range(1.0, 8.0); group(Columns); rounded number of animated column layers
+uniform float u_vanity_speed_multiplier;   // default(8.0); range(0.0, 20.0); group(Columns); base column motion speed
+uniform float u_vanity_speed_zoom_factor;  // default(0.1); range(0.0, 1.0); group(Columns); extra motion from layer zoom
+uniform float u_vanity_y_offset_range;     // default(8.0); range(0.0, 20.0); group(Columns); spread of each column's starting phase
+uniform float u_vanity_glow_intensity;     // default(0.02); range(0.0, 0.2); group(Columns); brightness of each column line
+uniform float u_vanity_layer_brightness;   // default(10.0); range(0.0, 30.0); group(Columns); brightness of the nearest layer
+uniform float u_vanity_line_blur;          // default(10.01); range(0.0, 30.0); group(Columns); animated line softness
+uniform float u_vanity_convergence_start;  // default(-1.928); range(-3.0, 1.0); group(Columns); vertical position where perspective convergence begins
+uniform float u_vanity_convergence_strength;// default(0.668); range(0.0, 2.0); group(Columns); amount of perspective convergence
+uniform float u_vanity_corner_spread;     // default(2.0); range(0.0, 6.0); group(Columns); lateral spread toward the lower corners
+uniform float u_vanity_cycle_margin;      // default(0.1); range(0.0, 1.0); group(Columns); padding between repeated column cycles
+uniform float u_vanity_column_height_min; // default(0.5); range(0.1, 2.0); group(Columns); shortest column height
+uniform float u_vanity_column_height_max; // default(1.0); range(0.1, 2.0); group(Columns); tallest column height
+uniform float u_vanity_line_hue_drift;    // default(0.25); range(-1.0, 1.0); group(Columns); color movement speed for column lines
 
 // Logo controls.
-uniform float u_vanity_logo_circle_radius; // default(0.105); range(0.03, 0.3); radius of the three logo rings
-uniform float u_vanity_logo_smoothness;    // default(0.0005); range(0.0001, 0.02); edge antialiasing width
-uniform float u_vanity_logo_line_thickness;// default(0.09); range(0.01, 0.2); thickness of logo strokes
-uniform float u_vanity_logo_hex_alpha;     // default(0.6); range(0.0, 1.0); opacity and pulse amount of the hexagon
-uniform float u_vanity_logo_hex_size;      // default(0.75); range(0.2, 1.5); size of the hexagon mark
-uniform float u_vanity_logo_glow_speed;    // default(0.1); range(-1.0, 1.0); travel speed of the hexagon glints
-uniform float u_vanity_logo_glow_intensity;// default(1.9); range(0.0, 6.0); brightness of each hexagon glint
-uniform float u_vanity_logo_glow_lines;    // default(6.0); range(1.0, 12.0); rounded number of moving glints
-uniform float u_vanity_logo_glow_width;    // default(0.059); range(0.005, 0.2); width of each glint halo
-uniform float u_vanity_logo_glow_scale;    // default(1.5); range(0.0, 4.0); overall hexagon glow scale
-uniform float u_vanity_logo_line_hue_drift; // default(0.1525); range(-1.0, 1.0); color movement speed for logo strokes
-uniform float u_vanity_logo_line_y_frequency;// default(0.5); range(-2.0, 2.0); vertical color variation across logo strokes
+uniform float u_vanity_logo_circle_radius; // default(0.105); range(0.03, 0.3); group(Logo); radius of the three logo rings
+uniform float u_vanity_logo_smoothness;    // default(0.0005); range(0.0001, 0.02); group(Logo); edge antialiasing width
+uniform float u_vanity_logo_line_thickness;// default(0.09); range(0.01, 0.2); group(Logo); thickness of logo strokes
+uniform float u_vanity_logo_hex_alpha;     // default(0.6); range(0.0, 1.0); group(Logo); opacity and pulse amount of the hexagon
+uniform float u_vanity_logo_hex_size;      // default(0.75); range(0.2, 1.5); group(Logo); size of the hexagon mark
+uniform float u_vanity_logo_glow_speed;    // default(0.1); range(-1.0, 1.0); group(Logo); travel speed of the hexagon glints
+uniform float u_vanity_logo_glow_intensity;// default(1.9); range(0.0, 6.0); group(Logo); brightness of each hexagon glint
+uniform float u_vanity_logo_glow_lines;    // default(6.0); range(1.0, 12.0); group(Logo); rounded number of moving glints
+uniform float u_vanity_logo_glow_width;    // default(0.059); range(0.005, 0.2); group(Logo); width of each glint halo
+uniform float u_vanity_logo_glow_scale;    // default(1.5); range(0.0, 4.0); group(Logo); overall hexagon glow scale
+uniform float u_vanity_logo_line_hue_drift; // default(0.1525); range(-1.0, 1.0); group(Logo); color movement speed for logo strokes
+uniform float u_vanity_logo_line_y_frequency;// default(0.5); range(-2.0, 2.0); group(Logo); vertical color variation across logo strokes
 
 const int MAX_VANITY_LAYERS = 8;
 const int MAX_VANITY_GLOW_LINES = 12;

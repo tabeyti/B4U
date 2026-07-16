@@ -102,6 +102,7 @@ public sealed class ShaderDefinitionGenerator : IIncrementalGenerator
                 .Append(ToDoubleLiteral(uniform.DefaultValue)).Append(", ")
                 .Append(ToDoubleLiteral(uniform.Minimum)).Append(", ")
                 .Append(ToDoubleLiteral(uniform.Maximum)).Append(", ")
+                .Append(SymbolDisplay.FormatLiteral(uniform.Group, true)).Append(", ")
                 .Append(SymbolDisplay.FormatLiteral(uniform.Description, true)).Append(", ")
                 .Append(uniform.IsIntegral ? "true" : "false").AppendLine("),");
         }

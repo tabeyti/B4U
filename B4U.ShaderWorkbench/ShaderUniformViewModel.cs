@@ -16,7 +16,8 @@ public sealed class ShaderUniformViewModel : INotifyPropertyChanged
         string? uniformName = null,
         int componentIndex = 0,
         int componentCount = 1,
-        bool hasExplicitRange = false)
+        bool hasExplicitRange = false,
+        string group = B4U.Shaders.ShaderSourceAdapter.DefaultUniformGroup)
     {
         Name = name;
         UniformName = uniformName ?? name;
@@ -27,6 +28,7 @@ public sealed class ShaderUniformViewModel : INotifyPropertyChanged
         Minimum = minimum;
         Maximum = maximum;
         HasExplicitRange = hasExplicitRange;
+        Group = group;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -38,6 +40,7 @@ public sealed class ShaderUniformViewModel : INotifyPropertyChanged
     public double Minimum { get; }
     public double Maximum { get; }
     public bool HasExplicitRange { get; }
+    public string Group { get; }
     public string Definition => $"default {DefaultValue:0.####} · range {Minimum:0.####}…{Maximum:0.####} {(HasExplicitRange ? "(source)" : "(inferred)")}";
     public double Value
     {

@@ -22,31 +22,32 @@ const float TAU = 6.28318530718;
 
 //============================ TWEAK ZONE =================================
 // --- Motion ---
-uniform float u_groovy_spin_speed;   // ~1.5; range(-5.0, 5.0)
-uniform float u_groovy_swirl_tight;  // ~12.0; range(1.0, 30.0)
-uniform float u_groovy_zoom;         // ~5.0; range(0.5, 15.0)
-uniform float u_groovy_pulse_amt;    // ~0.035; range(0.0, 0.3)
-uniform float u_groovy_pulse_speed;  // ~0.8; range(-4.0, 4.0)
+uniform float u_groovy_spin_speed;   // default(1.5); range(-5.0, 5.0); group(Motion); spiral rotation speed
+uniform float u_groovy_swirl_tight;  // default(12.0); range(1.0, 30.0); group(Motion); spiral tightness
+uniform float u_groovy_zoom;         // default(5.0); range(0.5, 15.0); group(Motion); view zoom
+uniform float u_groovy_pulse_amt;    // default(0.035); range(0.0, 0.3); group(Motion); pulse amount
+uniform float u_groovy_pulse_speed;  // default(0.8); range(-4.0, 4.0); group(Motion); pulse speed
 
 // --- Structure ---
-uniform float u_groovy_ring_div;     // ~3.0; range(1.0, 12.0)
-uniform float u_groovy_kaleido;      // ~6.0; range(0.0, 16.0)
-uniform float u_groovy_warp_amt;     // ~0.25; range(0.0, 1.0)
-uniform float u_groovy_warp_speed;   // ~0.7; range(-4.0, 4.0)
-uniform float u_groovy_warp_freq;    // ~3.0; range(0.0, 12.0)
+uniform float u_groovy_ring_div;     // default(3.0); range(1.0, 12.0); group(Structure); radial ring division
+uniform float u_groovy_kaleido;      // default(6.0); range(0.0, 16.0); group(Structure); kaleidoscope sectors
+uniform float u_groovy_warp_amt;     // default(0.25); range(0.0, 1.0); group(Structure); warp amount
+uniform float u_groovy_warp_speed;   // default(0.7); range(-4.0, 4.0); group(Structure); warp speed
+uniform float u_groovy_warp_freq;    // default(3.0); range(0.0, 12.0); group(Structure); warp frequency
 
 // --- Color ---
-uniform float u_groovy_hue_speed;    // ~0.15; range(-1.0, 1.0)
-uniform float u_groovy_hue_radius;   // ~1.2; range(-4.0, 4.0)
-uniform float u_groovy_chroma;       // ~0.06; range(0.0, 0.3)
-uniform float u_groovy_saturation;   // ~0.9; range(0.0, 1.5)
-uniform float u_groovy_glow;         // ~0.35; range(0.0, 2.0)
-uniform float u_groovy_bg_tint;      // ~0.04; range(0.0, 0.5)
-uniform float u_groovy_theme_mix;    // ~0.8; range(0.0, 1.0)
+uniform float u_groovy_hue_speed;    // default(0.15); range(-1.0, 1.0); group(Color); hue movement speed
+uniform float u_groovy_hue_radius;   // default(1.2); range(-4.0, 4.0); group(Color); hue radius
+uniform float u_groovy_chroma;       // default(0.06); range(0.0, 0.3); group(Color); chromatic aberration
+uniform float u_groovy_saturation;   // default(0.9); range(0.0, 1.5); group(Color); color saturation
+uniform float u_groovy_glow;         // default(0.35); range(0.0, 2.0); group(Color); glow intensity
+uniform float u_groovy_bg_tint;      // default(0.04); range(0.0, 0.5); group(Color); background tint
+uniform float u_groovy_theme_mix;    // default(0.8); range(0.0, 1.0); group(Color); theme palette mix
 uniform vec3 u_background_color;
 uniform vec3 u_low_color;
 uniform vec3 u_mid_color;
 uniform vec3 u_high_color;
+uniform float u_b4u_theme_luminance;
 //========================================================================
 
 // HSV -> RGB
@@ -137,6 +138,9 @@ void main()
     col = pow(col, vec3(0.85));
 
     float energy = max(max(col.r, col.g), col.b);
-    col = mix(u_background_color, u_background_color + col, clamp(energy, 0.0, 1.0));
-    gl_FragColor = vec4(col, 1.);
+    float alpha = clamp(energy * 0.82, 0.0, 0.88);
+    float lightTheme = smoothstep(0.55, 0.8, u_b4u_theme_luminance);
+    vec3 effectColor = col / max(energy, 0.0001);
+    effectColor = mix(effectColor, u_low_color, lightTheme * 0.85);
+    gl_FragColor = vec4(mix(u_background_color, effectColor, alpha), 1.0);
 }

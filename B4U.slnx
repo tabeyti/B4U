@@ -29,10 +29,6 @@
     <File Path="shaders/flipping-glass.glsl" />
     <File Path="shaders/groovy-seizure.b4u-preset.json" />
     <File Path="shaders/groovy-seizure.glsl" />
-    <File Path="shaders/logo.glsl" />
-    <File Path="shaders/raz.glsl" />
-    <File Path="shaders/spirit-bomb.glsl" />
-    <File Path="shaders/uparrow.glsl" />
     <File Path="shaders/vanity.glsl" />
   </Folder>
   <Folder Name="/Tools/">
@@ -47,8 +43,8 @@
   <Project Path="B4U.Perforce/B4U.Perforce.csproj" />
   <Project Path="B4U.Platform.Windows/B4U.Platform.Windows.csproj" />
   <Project Path="B4U.Seeding/B4U.Seeding.csproj" />
-  <Project Path="B4U.Shaders/B4U.Shaders.csproj" />
   <Project Path="B4U.ShaderGenerator/B4U.ShaderGenerator.csproj" />
+  <Project Path="B4U.Shaders/B4U.Shaders.csproj" />
   <Project Path="B4U.Tests/B4U.Tests.csproj" />
   <Project Path="B4U.UI/B4U.UI.csproj" />
   <Project Path="B4U/B4U.csproj" />

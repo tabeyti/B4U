@@ -21,7 +21,8 @@ public static class ShaderSourceAdapter
                 uniform.UniformName,
                 uniform.ComponentIndex,
                 uniform.ComponentCount,
-                uniform.HasExplicitRange));
+                uniform.HasExplicitRange,
+                uniform.Group));
         }
         return uniforms;
     }

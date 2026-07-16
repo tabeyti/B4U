@@ -31,11 +31,11 @@ The source editor saves directly to the selected asset. `Export handoff` writes 
 
 The JSON document is a versioned implementation specification, not an installer. It records:
 
-- `schemaVersion`: the handoff contract version. Version 2 includes complete uniform definitions.
+- `schemaVersion`: the handoff contract version. Version 3 includes complete uniform definitions and authored UI groups.
 - `shader` and `asset`: the shader name and repository-relative GLSL path.
 - `previewHeight`, `previewMode`, and `theme`: the conditions used for the final evaluation.
 - `sourceMatchesAsset`: whether the editor source exactly matched the saved GLSL at export time. Save the GLSL and export again when this is `false`.
-- `uniforms`: one object per editable component containing its current `value`, authored `default`, `minimum`, and `maximum`.
+- `uniforms`: one object per editable component containing its current `value`, authored `default`, `minimum`, `maximum`, and `group`.
 
 Theme-managed uniforms are deliberately absent because production resolves them from the active `AppBrush.Surface.AppPrimary` palette. The handoff file remains visible to Git so it can be reviewed or committed with a shader promotion when useful.
 
@@ -73,16 +73,17 @@ Runtime diagnostics are written with Serilog to `%USERPROFILE%\.b4u\shader-workb
 The canonical metadata syntax is a trailing comment on the uniform declaration:
 
 ```glsl
-uniform float u_speed; // default(0.4); range(0.0, 2.0); overall time scale
-uniform vec3 u_tint;   // default(vec3(1.5, 0.5, 3.0)); range(0.0, 4.0); RGB weights
+uniform float u_speed; // default(0.4); range(0.0, 2.0); group(Motion); overall time scale
+uniform vec3 u_tint;   // default(vec3(1.5, 0.5, 3.0)); range(0.0, 4.0); group(Tone); RGB weights
 ```
 
 The rules are:
 
 - Supported editable types are `float`, `vec2`, `vec3`, and `vec4`.
-- Metadata must be on the same line after `//`. Descriptive prose may appear anywhere in the comment because only `default(...)` and `range(...)` are parsed.
+- Metadata must be on the same line after `//`. Descriptive prose may appear anywhere in the comment because `default(...)`, `range(...)`, and `group(...)` are removed before the description is stored.
 - `default(...)` is the value loaded when the shader is selected or reloaded. Vector defaults require `vecN(...)` with one value per component.
 - `range(minimum, maximum)` defines the slider and numeric-input bounds. For vectors, the same range currently applies to every component.
+- `group(name)` places related sliders in a named box in both the Workbench and B4U settings. Source order determines group order; missing or blank groups use `General`. Vector components inherit the uniform's group.
 - The default should fall inside the range. An out-of-range default is clamped, and an invalid range where minimum is not less than maximum is discarded.
 - The older `~0.4` and `~vec3(...)` default notation remains supported, but new and edited shaders should use `default(...)`.
 
@@ -97,7 +98,8 @@ The handoff distinguishes the current tuned value from the source default and ra
   "value": 0.72,
   "default": 0.4,
   "minimum": 0,
-  "maximum": 2
+  "maximum": 2,
+  "group": "Motion"
 }
 ```
 

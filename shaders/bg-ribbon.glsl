@@ -11,25 +11,25 @@ uniform vec3 u_palette_1;
 uniform vec3 u_palette_2;
 uniform vec3 u_palette_3;
 uniform vec3 u_palette_4;
-uniform float u_ribbon_count;       // ~5.0; range(1.0, 8.0)
-uniform float u_edge_glow_strength; // ~0.08; range(0.0, 0.35)
-uniform float u_animation_speed;    // ~0.08; range(0.0, 0.2)
-uniform float u_wave_amplitude;     // ~0.22; range(0.04, 0.38)
-uniform float u_wave_frequency;     // ~1.6; range(0.4, 3.2)
-uniform float u_wave_detail;        // ~2.4; range(0.6, 4.0)
-uniform float u_ribbon_thickness;   // ~0.78; range(0.25, 1.25)
-uniform float u_layer_spacing;      // ~0.22; range(0.0, 0.45)
-uniform float u_shadow_strength;    // ~16.0; range(4.0, 28.0)
-uniform float u_edge_fade_width;    // ~0.08; range(0.0, 0.3)
-uniform float u_edge_fade_strength; // ~0.45; range(0.0, 1.0)
+uniform float u_ribbon_count;       // default(5.0); range(1.0, 8.0); group(Ribbons); number of visible ribbons
+uniform float u_animation_speed;    // default(0.08); range(0.0, 0.2); group(Motion); overall time scale
+uniform float u_wave_amplitude;     // default(0.22); range(0.04, 0.38); group(Wave); wave height
+uniform float u_wave_frequency;     // default(1.6); range(0.4, 3.2); group(Wave); wave frequency
+uniform float u_wave_detail;        // default(2.4); range(0.6, 4.0); group(Wave); secondary wave detail
+uniform float u_ribbon_thickness;   // default(0.78); range(0.25, 1.25); group(Ribbons); ribbon width
+uniform float u_layer_spacing;      // default(0.22); range(0.0, 0.45); group(Ribbons); spacing between ribbons
+uniform float u_edge_glow_strength; // default(0.08); range(0.0, 0.35); group(Edges); edge glow intensity
+uniform float u_shadow_strength;    // default(16.0); range(4.0, 28.0); group(Edges); shadow falloff
+uniform float u_edge_fade_width;    // default(0.08); range(0.0, 0.3); group(Edges); edge fade width
+uniform float u_edge_fade_strength; // default(0.45); range(0.0, 1.0); group(Edges); edge fade strength
 
 // Ribbon-local effects
-uniform float u_parallax_strength;  // ~0.02; range(0.0, 0.08), per-layer x offset
-uniform float u_parallax_speed;     // ~0.2; range(0.0, 1.0)
-uniform float u_sheen_strength;     // ~1.0; range(0.0, 1.0)
-uniform float u_sheen_width;        // ~0.17; range(0.01, 0.2)
-uniform float u_sheen_speed;        // ~0.1; range(0.0, 1.0)
-uniform float u_sheen_frequency;    // ~0.3; range(0.0, 1.0)
+uniform float u_parallax_strength;  // default(0.02); range(0.0, 0.08); group(Parallax); per-layer x offset
+uniform float u_parallax_speed;     // default(0.2); range(0.0, 1.0); group(Parallax); drift speed
+uniform float u_sheen_strength;     // default(1.0); range(0.0, 1.0); group(Sheen); sheen intensity
+uniform float u_sheen_width;        // default(0.17); range(0.01, 0.2); group(Sheen); sheen width
+uniform float u_sheen_speed;        // default(0.1); range(0.0, 1.0); group(Sheen); sheen movement speed
+uniform float u_sheen_frequency;    // default(0.3); range(0.0, 1.0); group(Sheen); sheen frequency
 
 #define iResolution vec3(u_resolution, 1.0)
 #define iTime u_time

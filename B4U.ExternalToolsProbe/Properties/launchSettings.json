@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "B4U.ExternalToolsProbe": {
+      "commandName": "Project",
+      "commandLineArgs": "--depot-files //b4u-functional-seed-stream/main/Engine/Source/Editor/MaterialEditor/Private/MaterialEditor.cpp //b4u-functional-seed-stream/main/Engine/Source/Editor/UnrealEd/Private/Editor.cpp --local-files //b4u-functional-seed-replay/Engine/Source/Editor/MaterialEditor/Private/MaterialEditor.cpp //b4u-functional-seed-replay/Engine/Source/Editor/UnrealEd/Private/Editor.cpp --changelist 481 --pending 481 --submitted 481 --user tabeyti --client b4u-functional-seed-replay --port T-MEDIA-PC:1666 --workspace-root C:\\dev\\projects\\B4U\\B4U.Seeding\\bin\\Debug\\net9.0\\.b4u-seeding\\workspaces\\b4u-functional-seed-replay --revision  --percent-literal % --dollar-literal $ --verify-local-files-exist --strict --require depot-files --require local-files --require changelist --require pending --require submitted --require user --require client --require port --require workspace-root --require percent-literal --require dollar-literal --expect-percent-literal % --expect-dollar-literal $ --emit-json \"C:\\Temp\\AppData\\Local\\Temp\\b4u-external-tools-probe-report.json\""
+    }
+  }
+}

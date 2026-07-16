@@ -77,7 +77,32 @@
       <GridSplitter Grid.Column="3" Width="5" Background="{DynamicResource AppBrush.Border.Subtle}" Opacity="0.45" />
       <Grid Grid.Column="4" RowDefinitions="Auto,*">
         <Border Padding="10,7" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1"><TextBlock Text="LIVE NUMERIC UNIFORMS" FontWeight="SemiBold" /></Border>
-        <ScrollViewer Grid.Row="1"><ItemsControl Margin="10" ItemsSource="{Binding Uniforms}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ShaderUniformViewModel"><StackPanel Margin="0,0,0,12"><Grid ColumnDefinitions="*,70"><StackPanel><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Definition}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="{DynamicResource AppBrush.Text.Secondary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Definition}"/></StackPanel><TextBox Grid.Column="1" VerticalAlignment="Top" Text="{Binding Value, Mode=TwoWay, StringFormat=0.####}"/></Grid><Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding Value, Mode=TwoWay}" /></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+        <ScrollViewer Grid.Row="1">
+          <ItemsControl Margin="10" ItemsSource="{Binding UniformGroups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ShaderUniformGroupViewModel">
+                <Border Margin="0,0,0,12" Padding="10" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="1" CornerRadius="6">
+                  <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <ItemsControl ItemsSource="{Binding Uniforms}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ShaderUniformViewModel">
+                          <StackPanel Margin="0,0,0,12">
+                            <Grid ColumnDefinitions="*,70">
+                              <StackPanel><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Definition}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="{DynamicResource AppBrush.Text.Secondary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Definition}"/></StackPanel>
+                              <TextBox Grid.Column="1" VerticalAlignment="Top" Text="{Binding Value, Mode=TwoWay, StringFormat=0.####}"/>
+                            </Grid>
+                            <Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding Value, Mode=TwoWay}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
       </Grid>
     </Grid>
     <Border Grid.Row="2" MinHeight="34" Padding="10,4" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,1,0,0">

@@ -74,6 +74,9 @@ public partial class ShaderParameterViewModel : ViewModelBase
     [Reactive] private double _value;
 }
 
+/// <summary>A source-ordered product group of generated shader parameters.</summary>
+public sealed record ShaderParameterGroupViewModel(string Name, IReadOnlyList<ShaderParameterViewModel> Parameters);
+
 public partial class SettingsDialogViewModel
 {
     private bool _isApplyingAnimationSnapshot;
@@ -458,6 +461,9 @@ public partial class SettingsDialogViewModel
 
     /// <summary>Generated parameters staged for the currently selected production shader.</summary>
     public ObservableCollection<ShaderParameterViewModel> GeneratedShaderParameters { get; } = [];
+
+    /// <summary>Generated parameters grouped by authored shader metadata.</summary>
+    public ObservableCollection<ShaderParameterGroupViewModel> GeneratedShaderParameterGroups { get; } = [];
 
     private void CaptureOriginalAnimationSettings(TopBarAnimationSettings settings)
     {
@@ -1131,6 +1137,7 @@ public partial class SettingsDialogViewModel
     private void LoadGeneratedShaderParameters(TopBarAnimationSettings settings)
     {
         GeneratedShaderParameters.Clear();
+        GeneratedShaderParameterGroups.Clear();
         ShaderDefinition? definition = GetSelectedShaderDefinition();
         if (definition is null) return;
         foreach (ShaderUniformDefinition uniform in definition.Uniforms)
@@ -1140,6 +1147,9 @@ public partial class SettingsDialogViewModel
                 uniform,
                 settings.GetShaderUniformValue(definition.Id, uniform)));
         }
+        foreach (IGrouping<string, ShaderParameterViewModel> group in
+                 GeneratedShaderParameters.GroupBy(parameter => parameter.Definition.Group, StringComparer.Ordinal))
+            GeneratedShaderParameterGroups.Add(new ShaderParameterGroupViewModel(group.Key, group.ToArray()));
     }
 
     private void SubscribeGeneratedShaderParameterChanges()

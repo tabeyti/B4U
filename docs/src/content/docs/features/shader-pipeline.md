@@ -120,8 +120,8 @@ This is a constrained source adapter, not a complete GLSL compiler or preprocess
 Editable numeric uniforms may be `float`, `vec2`, `vec3`, or `vec4`. Production candidates require canonical same-line metadata:
 
 ```glsl
-uniform float u_speed; // default(0.4); range(0.0, 2.0); overall time scale
-uniform vec3 u_tint;   // default(vec3(1.0, 0.7, 1.4)); range(0.0, 2.0); RGB tint weights
+uniform float u_speed; // default(0.4); range(0.0, 2.0); group(Motion); overall time scale
+uniform vec3 u_tint;   // default(vec3(1.0, 0.7, 1.4)); range(0.0, 2.0); group(Tone); RGB tint weights
 ```
 
 The metadata contract is:
@@ -130,16 +130,19 @@ The metadata contract is:
 | --- | --- |
 | `default(...)` | Value used by workbench reload and production when no override is persisted |
 | `range(min, max)` | Workbench and production UI bounds; the default must be inside the range |
+| `group(name)` | Source-ordered UI section; missing or blank values use `General` |
 | Remaining comment | User-facing description emitted into the generated descriptor |
 | `rounded` or `whole number` in description | Marks the component as integral for production slider snapping |
 
-Vectors generate one descriptor per component using `.x`, `.y`, `.z`, and `.w` settings keys. A single authored range currently applies to every component.
+Vectors generate one descriptor per component using `.x`, `.y`, `.z`, and `.w` settings keys. A single authored range and group apply to every component.
 
 The workbench retains legacy `~value` parsing for old assets, but generated production shaders must use explicit `default(...)` and `range(...)` metadata. Generator diagnostics make missing metadata a build error.
 
 ### Engine-managed uniforms
 
-The runtime owns time, dimensions, interaction inputs, and theme colors. They do not appear in the editable settings collection.
+The runtime owns time, dimensions, interaction inputs, theme colors, and `u_b4u_theme_luminance`. They do not appear in the editable settings collection. Theme luminance is the normalized relative luminance of `AppBrush.Surface.AppPrimary`; shaders use it to choose a contrasting palette accent without hardcoding a named theme.
+
+Top-bar shaders render an opaque result because Avalonia may execute custom drawing through an intermediate surface. Outside visible effect geometry they must reproduce `u_background_color` exactly; deriving a darker or lighter backdrop creates seams and breaks scheme fidelity. Effect coverage is represented by mixing the effect color over that semantic background inside the shader.
 
 | Role | Supported names |
 | --- | --- |

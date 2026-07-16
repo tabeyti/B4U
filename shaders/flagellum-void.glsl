@@ -13,37 +13,38 @@ uniform vec3 u_background_color;
 uniform vec3 u_palette_0;
 uniform vec3 u_palette_2;
 uniform vec3 u_palette_4;
+uniform float u_b4u_theme_luminance;
 
 // Plasma ring controls.
-uniform float u_orb_radius;        // default(0.202); range(0.08, 0.35); average ring radius
-uniform float u_orb_ring_width;   // default(0.0397); range(0.008, 0.12); plasma band width
-uniform float u_orb_pulse_amount; // default(0.1105); range(0.0, 0.35); radial breathing amount
-uniform float u_orb_pulse_speed;  // default(1.5083); range(0.1, 4.0); pulse rate
-uniform float u_orb_plasma_wobble;// default(2.0); range(0.0, 2.0); unevenness of the plasma ring
-uniform float u_orb_plasma_detail;// default(9.4697); range(1.0, 14.0); rounded angular plasma complexity
-uniform float u_orb_plasma_flow;  // default(0.9); range(-3.0, 3.0); plasma rotation rate
-uniform float u_orb_glow;         // default(1.5); range(0.0, 4.0); ring energy and halo strength
+uniform float u_orb_radius;        // default(0.202); range(0.08, 0.35); group(Plasma Ring); average ring radius
+uniform float u_orb_ring_width;   // default(0.0397); range(0.008, 0.12); group(Plasma Ring); plasma band width
+uniform float u_orb_pulse_amount; // default(0.1105); range(0.0, 0.35); group(Plasma Ring); radial breathing amount
+uniform float u_orb_pulse_speed;  // default(1.5083); range(0.1, 4.0); group(Plasma Ring); pulse rate
+uniform float u_orb_plasma_wobble;// default(2.0); range(0.0, 2.0); group(Plasma Ring); unevenness of the plasma ring
+uniform float u_orb_plasma_detail;// default(9.4697); range(1.0, 14.0); group(Plasma Ring); rounded angular plasma complexity
+uniform float u_orb_plasma_flow;  // default(0.9); range(-3.0, 3.0); group(Plasma Ring); plasma rotation rate
+uniform float u_orb_glow;         // default(1.5); range(0.0, 4.0); group(Plasma Ring); ring energy and halo strength
 
 // Shared ethereal-sheet controls. These replace independent feeler paths with
 // one coherent field, so they are inexpensive and affect the whole formation.
-uniform float u_sheet_count;       // default(8.0); range(2.0, 18.0); rounded to a whole number of seamless bands
-uniform float u_sheet_length;      // default(0.95); range(0.2, 2.5); outward travel distance
-uniform float u_sheet_thickness;   // default(0.2); range(0.03, 0.6); band width
-uniform float u_sheet_swirl;       // default(2.6667); range(-6.0, 6.0); angular turn as sheets travel outward
-uniform float u_sheet_wobble;      // default(0.8081); range(0.0, 2.0); irregularity in the shared flow
-uniform float u_sheet_flow_speed;  // default(-1.6667); range(-3.0, 3.0); sheet movement speed
-uniform float u_sheet_fade;        // default(1.4); range(0.1, 4.0); distance fade strength
-uniform float u_sheet_glow;        // default(1.2222); range(0.0, 4.0); sheet brightness
+uniform float u_sheet_count;       // default(8.0); range(2.0, 18.0); group(Ethereal Sheets); rounded to a whole number of seamless bands
+uniform float u_sheet_length;      // default(0.95); range(0.2, 2.5); group(Ethereal Sheets); outward travel distance
+uniform float u_sheet_thickness;   // default(0.2); range(0.03, 0.6); group(Ethereal Sheets); band width
+uniform float u_sheet_swirl;       // default(2.6667); range(-6.0, 6.0); group(Ethereal Sheets); angular turn as sheets travel outward
+uniform float u_sheet_wobble;      // default(0.8081); range(0.0, 2.0); group(Ethereal Sheets); irregularity in the shared flow
+uniform float u_sheet_flow_speed;  // default(-1.6667); range(-3.0, 3.0); group(Ethereal Sheets); sheet movement speed
+uniform float u_sheet_fade;        // default(1.4); range(0.1, 4.0); group(Ethereal Sheets); distance fade strength
+uniform float u_sheet_glow;        // default(1.2222); range(0.0, 4.0); group(Ethereal Sheets); sheet brightness
 
 // View and kaleidoscope controls. Camera angles use half-turns: 0.5 is 90
 // degrees. The conservative yaw/pitch ranges keep the effect plane visible.
-uniform float u_view_kaleido;          // default(6.6263); range(0.0, 16.0); rounded mirror-sector count; 0 disables
-uniform float u_view_kaleido_rotation; // default(-0.1414); range(-1.0, 1.0); fold orientation in half-turns
-uniform float u_camera_yaw;            // default(0.0); range(-0.45, 0.45); camera orbit yaw in half-turns
-uniform float u_camera_pitch;          // default(0.0); range(-0.42, 0.42); camera orbit pitch in half-turns
-uniform float u_camera_roll;           // default(-0.0505); range(-1.0, 1.0); camera roll in half-turns
-uniform float u_camera_distance;       // default(0.4393939393939428); range(0.0, 6.0); distance from the effect plane
-uniform float u_camera_focal_length;   // default(1.7083); range(0.7, 4.0); perspective focal length / zoom
+uniform float u_view_kaleido;          // default(6.6263); range(0.0, 16.0); group(Kaleidoscope); rounded mirror-sector count; 0 disables
+uniform float u_view_kaleido_rotation; // default(-0.1414); range(-1.0, 1.0); group(Kaleidoscope); fold orientation in half-turns
+uniform float u_camera_yaw;            // default(0.0); range(-0.45, 0.45); group(Camera); camera orbit yaw in half-turns
+uniform float u_camera_pitch;          // default(0.0); range(-0.42, 0.42); group(Camera); camera orbit pitch in half-turns
+uniform float u_camera_roll;           // default(-0.0505); range(-1.0, 1.0); group(Camera); camera roll in half-turns
+uniform float u_camera_distance;       // default(0.4393939393939428); range(0.0, 6.0); group(Camera); distance from the effect plane
+uniform float u_camera_focal_length;   // default(1.7083); range(0.7, 4.0); group(Camera); perspective focal length / zoom
 
 const float PI = 3.14159265;
 const float TWO_PI = 6.28318530;
@@ -252,17 +253,14 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 point = kaleidoscopeFold(planeProjection.xy);
     float time = u_time;
 
-    // A quiet radial vignette leaves room for the fine sheet structure.
-    // Keep it in screen space so tilting the plane does not tilt the backdrop.
-    float vignette = 1.0 - smoothstep(0.2, 1.45, length(screenPoint));
-    vec3 color = mix(u_background_color * 0.25,
-                     u_background_color * 0.56,
-                     vignette);
-
     // The sheet field remains one fixed-cost evaluation per pixel. Camera and
     // kaleidoscope transforms only change the coordinates fed into it.
-    color += etherealSheets(point, time) * planeProjection.z;
-    color += plasmaRingColor(point, time) * planeProjection.z;
-
-    fragColor = vec4(color, 1.0);
+    vec3 effect = etherealSheets(point, time) * planeProjection.z;
+    effect += plasmaRingColor(point, time) * planeProjection.z;
+    float energy = max(max(effect.r, effect.g), effect.b);
+    float alpha = clamp(energy, 0.0, 0.92);
+    float lightTheme = smoothstep(0.55, 0.8, u_b4u_theme_luminance);
+    vec3 effectColor = effect / max(energy, 0.0001);
+    effectColor = mix(effectColor, u_palette_0, lightTheme * 0.82);
+    fragColor = vec4(mix(u_background_color, effectColor, alpha), 1.0);
 }

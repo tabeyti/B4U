@@ -5,26 +5,28 @@ precision mediump int;
 
 uniform vec2 u_resolution;
 uniform float u_time;
+uniform vec3 u_background_color;
+uniform vec3 u_low_color;
+uniform vec3 u_high_color;
+uniform float u_b4u_theme_luminance;
 
-uniform float u_eth_speed;           // default(0.2); range(0.0, 1.2); overall time scale
-uniform float u_eth_flow_speed;      // default(0.2); range(0.0, 1.0); horizontal drift rate
-uniform float u_eth_brightness;      // default(1.0); range(0.0, 3.0); output multiplier
-uniform float u_eth_iterations;      // default(36.0); range(8.0, 80.0); outer marching steps
-uniform float u_eth_step_base;       // default(0.02); range(0.005, 0.08); base step size
-uniform float u_eth_step_growth;     // default(0.25); range(0.02, 0.35); step growth from density
-uniform float u_eth_detail_strength; // default(0.5); range(0.0, 2.0); inner detail contribution
-uniform float u_eth_vertical_squash; // default(1.0); range(0.4, 2.4); >1 compresses vertical structure
-uniform float u_eth_falloff;         // default(0.9); range(0.2, 3.0); center-to-edge falloff strength
-uniform vec3  u_eth_color_tint;      // default(vec3(2.2, 0.6, 3.6)); range(0.0, 4.0); RGB weighting
+uniform float u_eth_speed;           // default(0.2); range(0.0, 1.2); group(Motion); overall time scale
+uniform float u_eth_flow_speed;      // default(0.2); range(0.0, 1.0); group(Motion); horizontal drift rate
+uniform float u_eth_brightness;      // default(1.0); range(0.0, 3.0); group(Tone); output multiplier
+uniform float u_eth_iterations;      // default(36.0); range(8.0, 80.0); group(Field Detail); outer marching steps
+uniform float u_eth_step_base;       // default(0.02); range(0.005, 0.08); group(Field Detail); base step size
+uniform float u_eth_step_growth;     // default(0.25); range(0.02, 0.35); group(Field Detail); step growth from density
+uniform float u_eth_detail_strength; // default(0.5); range(0.0, 2.0); group(Field Detail); inner detail contribution
+uniform float u_eth_vertical_squash; // default(1.0); range(0.4, 2.4); group(Field Shape); >1 compresses vertical structure
+uniform float u_eth_falloff;         // default(0.9); range(0.2, 3.0); group(Field Shape); center-to-edge falloff strength
+uniform vec3  u_eth_color_tint;      // default(vec3(2.2, 0.6, 3.6)); range(0.0, 4.0); group(Tone); RGB weighting
 
-uniform float u_eth_band_height;     // default(1.0); range(0.1, 1.0); fraction of screen height shown
-uniform float u_eth_band_softness;   // default(0.2); range(0.0, 0.5); band edge fade width
-uniform float u_eth_light_center_x;  // default(0.5); range(0.0, 1.0); 0=left, 1=right
+uniform float u_eth_band_height;     // default(1.0); range(0.1, 1.0); group(Framing); fraction of screen height shown
+uniform float u_eth_band_softness;   // default(0.2); range(0.0, 0.5); group(Framing); band edge fade width
+uniform float u_eth_light_center_x;  // default(0.5); range(0.0, 1.0); group(Framing); 0=left, 1=right
 
 #define iResolution vec3(u_resolution, 1.0)
 #define iTime u_time
-
-const vec3 BACKGROUND_COLOR = vec3(22.0, 22.0, 26.0) / 255.0;
 
 const int MAX_MARCH = 80;
 const int MAX_DETAIL = 6;
@@ -78,7 +80,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     // Stable divisor — replaces the original sin-modulated length that caused periodic bursts.
     float denom = d * 2000.0 * (length(u) * u_eth_falloff + 0.001);
-    vec3 ethereal = tanh3(u_eth_color_tint * o.rgb / denom * u_eth_brightness);
+    float lightTheme = smoothstep(0.55, 0.8, u_b4u_theme_luminance);
+    vec3 themeColor = mix(u_high_color, u_low_color, lightTheme);
+    vec3 ethereal = tanh3(themeColor * u_eth_color_tint * o.rgb / denom * u_eth_brightness);
 
     // Center-band mask — keeps top & bottom of the title bar clean.
     float distFromCenter = abs(screenUV.y - 0.5);
@@ -86,6 +90,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
                                       u_eth_band_height * 0.5 + u_eth_band_softness,
                                       distFromCenter);
 
-    vec3 color = BACKGROUND_COLOR + ethereal * bandMask;
-    fragColor = vec4(color, 1.0);
+    vec3 effect = ethereal * bandMask;
+    float energy = max(max(effect.r, effect.g), effect.b);
+    float alpha = clamp(energy * 0.9, 0.0, 0.88);
+    vec3 effectColor = effect / max(energy, 0.0001);
+    fragColor = vec4(mix(u_background_color, effectColor, alpha), 1.0);
 }

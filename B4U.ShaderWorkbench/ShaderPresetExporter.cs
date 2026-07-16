@@ -28,7 +28,7 @@ public sealed record ShaderPresetRequest(
     IReadOnlyDictionary<string, ShaderPresetUniform> Uniforms);
 
 /// <summary>Current and authored production values for one editable uniform component.</summary>
-public sealed record ShaderPresetUniform(double Value, double Default, double Minimum, double Maximum);
+public sealed record ShaderPresetUniform(double Value, double Default, double Minimum, double Maximum, string Group);
 
 /// <summary>Serializable, versioned production-handoff document.</summary>
 public sealed record ShaderPresetDocument(
@@ -59,7 +59,7 @@ public sealed class ShaderPresetExporter : IShaderPresetExporter
         string savedSource = File.Exists(request.ShaderPath) ? File.ReadAllText(request.ShaderPath) : string.Empty;
         string relativeAsset = Path.GetRelativePath(request.RepositoryRoot, request.ShaderPath).Replace('\\', '/');
         ShaderPresetDocument document = new(
-            SchemaVersion: 2,
+            SchemaVersion: 3,
             Shader: request.ShaderName,
             Asset: relativeAsset,
             PreviewHeight: request.PreviewHeight,

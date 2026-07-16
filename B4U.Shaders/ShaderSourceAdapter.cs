@@ -24,7 +24,11 @@ public static class ShaderSourceAdapter
     private static readonly Regex UniformDeclaration = new(@"(?m)^\s*uniform\s+\w+\s+(\w+)\s*;", RegexOptions.Compiled);
     private static readonly Regex Number = new(@"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", RegexOptions.Compiled);
     private static readonly Regex SuggestedRange = new(@"range\(\s*([-+]?(?:\d+\.?\d*|\.\d+))\s*,\s*([-+]?(?:\d+\.?\d*|\.\d+))\s*\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex MetadataToken = new(@"(?:default|range)\s*\([^;]+\)\s*;?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex GroupToken = new(@"group\s*\(\s*([^)]+?)\s*\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex MetadataToken = new(@"(?:default|range|group)\s*\([^;]+\)\s*;?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>Group assigned when a uniform does not author group metadata.</summary>
+    public const string DefaultUniformGroup = "General";
 
     /// <summary>Converts supported GLSL source to SkSL.</summary>
     public static string ToSkSl(string source)
@@ -67,6 +71,7 @@ public static class ShaderSourceAdapter
             double[] initialValues = ParseSuggestedValues(comment, componentCount, name, out bool hasDefault);
             (double? suggestedMinimum, double? suggestedMaximum) = ParseSuggestedRange(comment);
             bool hasExplicitRange = suggestedMinimum.HasValue && suggestedMaximum.HasValue;
+            string group = ParseGroup(comment);
             string description = MetadataToken.Replace(comment, string.Empty).Trim(' ', ';');
             bool isIntegral = description.IndexOf("rounded", StringComparison.OrdinalIgnoreCase) >= 0
                 || description.IndexOf("whole number", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -84,7 +89,7 @@ public static class ShaderSourceAdapter
                 initial = Math.Max(minimum, Math.Min(maximum, initial));
                 string displayName = componentCount == 1 ? name : name + "." + "xyzw"[componentIndex];
                 uniforms.Add(new ParsedShaderUniform(displayName, initial, minimum, maximum, name,
-                    componentIndex, componentCount, hasDefault, hasExplicitRange, description, isIntegral));
+                    componentIndex, componentCount, hasDefault, hasExplicitRange, group, description, isIntegral));
             }
         }
 
@@ -133,6 +138,7 @@ public static class ShaderSourceAdapter
 
     private static bool IsEngineManagedUniform(string name) =>
         name is "u_time" or "iTime" or "u_resolution" or "iResolution" or "u_mouse" or "iMouse"
+            or "u_b4u_theme_luminance"
             or "u_background_color" or "u_low_color" or "u_mid_color" or "u_high_color"
             or "u_flip_smoke_color" or "u_b4u_background_color"
             or "u_palette_0" or "u_palette_1" or "u_palette_2" or "u_palette_3" or "u_palette_4"
@@ -168,6 +174,14 @@ public static class ShaderSourceAdapter
             return (null, null);
         return (minimum, maximum);
     }
+
+    private static string ParseGroup(string comment)
+    {
+        Match match = GroupToken.Match(comment);
+        if (!match.Success) return DefaultUniformGroup;
+        string group = match.Groups[1].Value.Trim().Trim('"', '\'');
+        return string.IsNullOrWhiteSpace(group) ? DefaultUniformGroup : group;
+    }
 }
 
 /// <summary>Parsed authoring metadata for one uniform component.</summary>
@@ -176,7 +190,7 @@ public sealed class ParsedShaderUniform
     /// <summary>Initializes parsed uniform metadata.</summary>
     public ParsedShaderUniform(string displayName, double defaultValue, double minimum, double maximum,
         string uniformName, int componentIndex, int componentCount, bool hasExplicitDefault,
-        bool hasExplicitRange, string description, bool isIntegral)
+        bool hasExplicitRange, string group, string description, bool isIntegral)
     {
         DisplayName = displayName;
         DefaultValue = defaultValue;
@@ -187,6 +201,7 @@ public sealed class ParsedShaderUniform
         ComponentCount = componentCount;
         HasExplicitDefault = hasExplicitDefault;
         HasExplicitRange = hasExplicitRange;
+        Group = group;
         Description = description;
         IsIntegral = isIntegral;
     }
@@ -200,6 +215,8 @@ public sealed class ParsedShaderUniform
     public int ComponentCount { get; }
     public bool HasExplicitDefault { get; }
     public bool HasExplicitRange { get; }
+    /// <summary>Authored UI group, or <see cref="ShaderSourceAdapter.DefaultUniformGroup"/>.</summary>
+    public string Group { get; }
     public string Description { get; }
     public bool IsIntegral { get; }
 }

@@ -41,6 +41,7 @@ public sealed class ShaderUniformDefinition
         double defaultValue,
         double minimum,
         double maximum,
+        string group,
         string description,
         bool isIntegral)
     {
@@ -51,6 +52,7 @@ public sealed class ShaderUniformDefinition
         DefaultValue = defaultValue;
         Minimum = minimum;
         Maximum = maximum;
+        Group = group;
         Description = description;
         IsIntegral = isIntegral;
     }
@@ -75,6 +77,9 @@ public sealed class ShaderUniformDefinition
 
     /// <summary>Authored maximum.</summary>
     public double Maximum { get; }
+
+    /// <summary>Authored product UI group.</summary>
+    public string Group { get; }
 
     /// <summary>Authored description.</summary>
     public string Description { get; }

@@ -169,15 +169,12 @@ public sealed class ShaderPreviewControl : Control
                         ShaderUniformViewModel component = values[valueIndex];
                         components[component.ComponentIndex] = (float)component.Value;
                     }
-                    if (first.UniformName == "u_eth_color_tint")
-                    {
-                        for (int index = 0; index < Math.Min(components.Length, palette[4].Length); index++) components[index] *= palette[4][index];
-                    }
                     SetIfPresent(uniforms, uniformNames, first.UniformName, components);
                 }
             }
             SetIfPresent(uniforms, uniformNames, "u_b4u_background_color", backgroundColor);
             SetIfPresent(uniforms, uniformNames, "u_background_color", backgroundColor);
+            SetIfPresent(uniforms, uniformNames, "u_b4u_theme_luminance", RelativeLuminance(backgroundColor));
             SetIfPresent(uniforms, uniformNames, "u_low_color", palette[0]);
             SetIfPresent(uniforms, uniformNames, "u_mid_color", palette[2]);
             SetIfPresent(uniforms, uniformNames, "u_high_color", palette[4]);
@@ -200,6 +197,9 @@ public sealed class ShaderPreviewControl : Control
         {
             if (uniformNames.Contains(name)) uniforms[name] = value;
         }
+
+        private static float RelativeLuminance(float[] color) =>
+            color[0] * 0.2126f + color[1] * 0.7152f + color[2] * 0.0722f;
     }
 
     private sealed class EffectLifetime(SKRuntimeEffect effect, IReadOnlySet<string> uniformNames)
