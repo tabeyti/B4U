@@ -36,6 +36,7 @@
     <Project Path="B4U.Diagnostics/B4U.Diagnostics.csproj" />
     <Project Path="B4U.ShaderWorkbench/B4U.ShaderWorkbench.csproj" />
     <Project Path="B4U.SplashPreview/B4U.SplashPreview.csproj" />
+    <Project Path="B4U.UI.Playground/B4U.UI.Playground.csproj" />
   </Folder>
   <Project Path="B4U.Core/B4U.Core.csproj" />
   <Project Path="B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj" />

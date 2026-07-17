@@ -1,0 +1,349 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:B4U.UI.Controls">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <StreamGeometry x:Key="CustomizeableToolBarEditGlyph">M3,17.25V21H6.75L17.81,9.94L14.06,6.19L3,17.25M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87L20.71,7.04Z</StreamGeometry>
+            <StreamGeometry x:Key="CustomizeableToolBarDoneGlyph">M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z</StreamGeometry>
+            <StreamGeometry x:Key="CustomizeableToolBarGripGlyph">M7,2H9V4H7V2M15,2H17V4H15V2M7,6H9V8H7V6M15,6H17V8H15V6M7,10H9V12H7V10M15,10H17V12H15V10M7,14H9V16H7V14M15,14H17V16H15V14M7,18H9V20H7V18M15,18H17V20H15V18M7,22H9V24H7V22M15,22H17V24H15V22Z</StreamGeometry>
+            <StreamGeometry x:Key="CustomizeableToolBarVisibleGlyph">M12,9C10.34,9 9,10.34 9,12C9,13.66 10.34,15 12,15C13.66,15 15,13.66 15,12C15,10.34 13.66,9 12,9M12,17C8.13,17 4.57,14.84 2.82,12C4.57,9.16 8.13,7 12,7C15.87,7 19.43,9.16 21.18,12C19.43,14.84 15.87,17 12,17M12,5C7,5 2.73,8.11 1,12C2.73,15.89 7,19 12,19C17,19 21.27,15.89 23,12C21.27,8.11 17,5 12,5Z</StreamGeometry>
+            <StreamGeometry x:Key="CustomizeableToolBarHiddenGlyph">M2,5.27L3.28,4L20,20.72L18.73,22L15.65,18.92C14.5,19.3 13.28,19.5 12,19.5C7,19.5 2.73,16.39 1,12.5C1.69,10.94 2.79,9.57 4.19,8.47L2,6.27M12,7.5C17,7.5 21.27,10.61 23,14.5C22.31,16.06 21.21,17.43 19.81,18.53L17.84,16.56C18.8,15.83 19.58,14.87 20.09,13.78C18.5,10.94 15.5,9.5 12,9.5C11.59,9.5 11.18,9.52 10.77,9.57L8.53,7.33C9.65,7.12 10.81,7.5 12,7.5M11.07,10.57L13.93,13.43C13.98,13.25 14,13.06 14,12.87C14,11.76 13.1,10.87 12,10.87C11.81,10.87 11.62,10.89 11.44,10.94L11.07,10.57M6.67,10.95C5.73,11.68 4.95,12.63 4.43,13.72C6,16.56 9,18 12,18C12.82,18 13.61,17.92 14.36,17.75L12.59,15.98C12.4,16 12.2,16 12,16C9.79,16 8,14.21 8,12C8,11.8 8,11.6 8.02,11.41L6.67,10.95Z</StreamGeometry>
+
+            <ControlTheme x:Key="{x:Type ui:CustomizeableToolBar}"
+                          TargetType="ui:CustomizeableToolBar"
+                          x:DataType="ui:CustomizeableToolBar">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
+                <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.None}" />
+                <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.ExtraTight}" />
+                <Setter Property="ItemsPanel">
+                    <ItemsPanelTemplate>
+                        <ui:CustomizeableToolBarPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}" />
+                    </ItemsPanelTemplate>
+                </Setter>
+                <Setter Property="Template">
+                    <ControlTemplate TargetType="ui:CustomizeableToolBar"
+                                     x:DataType="ui:CustomizeableToolBar">
+                        <Border Name="PART_CompactSurface"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                            <DockPanel LastChildFill="True">
+                                <ToggleButton Name="{x:Static ui:CustomizeableToolBar.EditButtonPartName}"
+                                              DockPanel.Dock="Right"
+                                              Width="{DynamicResource AppVar.ControlHeight.Small}"
+                                              Height="{DynamicResource AppVar.ControlHeight.Small}"
+                                              Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                              Padding="{DynamicResource AppVar.Thickness.SuperTight}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding IsEditing, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                              IsVisible="{TemplateBinding CanCustomize}"
+                                              ToolTip.Tip="Customize toolbar">
+                                    <PathIcon Width="{DynamicResource AppVar.IconSize.Small}"
+                                              Height="{DynamicResource AppVar.IconSize.Small}"
+                                              Data="{DynamicResource CustomizeableToolBarEditGlyph}" />
+                                </ToggleButton>
+
+                                <ContentPresenter Name="PART_Header"
+                                                  DockPanel.Dock="Left"
+                                                  Margin="{DynamicResource AppVar.Thickness.Tight}"
+                                                  VerticalAlignment="Center"
+                                                  Content="{TemplateBinding Header}"
+                                                  ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                                  IsVisible="{TemplateBinding Header,
+                                                  Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                                <Popup IsOpen="{TemplateBinding IsExpansionPopupOpen}"
+                                       Placement="AnchorAndGravity"
+                                       PlacementAnchor="TopLeft"
+                                       PlacementGravity="BottomRight"
+                                       PlacementTarget="{Binding #PART_CompactSurface}"
+                                       IsLightDismissEnabled="False">
+                                    <ui:CustomizeableToolBarExpansionHost Name="{x:Static ui:CustomizeableToolBar.ExpansionHostPartName}"
+                                                                          Height="{Binding #PART_CompactSurface.Bounds.Height}"
+                                                                          AnimationDuration="{TemplateBinding ExpansionDuration}"
+                                                                          CollapsedExtent="{Binding #PART_CompactSurface.Bounds.Width}"
+                                                                          ExpandedExtent="{TemplateBinding ExpandedExtent}"
+                                                                          IsExpanded="{TemplateBinding IsExpanded}">
+                                        <Border Padding="{TemplateBinding Padding}"
+                                                Background="{DynamicResource AppBrush.Surface.Raised}"
+                                                BorderBrush="{DynamicResource AppBrush.Border.Strong}"
+                                                BorderThickness="{DynamicResource AppVar.BorderThickness.Control}"
+                                                CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                                            <Grid RowDefinitions="Auto,*,Auto">
+                                                <ContentPresenter Margin="{DynamicResource AppVar.Thickness.Tight}"
+                                                                  Content="{TemplateBinding Header}"
+                                                                  ContentTemplate="{TemplateBinding HeaderTemplate}" />
+                                                <ScrollViewer Grid.Row="1"
+                                                              HorizontalScrollBarVisibility="Disabled"
+                                                              VerticalScrollBarVisibility="Auto">
+                                                    <ui:CustomizeableToolBarExpansionItemsControl ItemsSource="{TemplateBinding ItemsSource}"
+                                                                                                 ItemTemplate="{TemplateBinding ExpandedItemTemplate}">
+                                                        <ui:CustomizeableToolBarExpansionItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}" />
+                                                            </ItemsPanelTemplate>
+                                                        </ui:CustomizeableToolBarExpansionItemsControl.ItemsPanel>
+                                                    </ui:CustomizeableToolBarExpansionItemsControl>
+                                                </ScrollViewer>
+                                                <ToggleButton Grid.Row="2"
+                                                              Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                                              Padding="{DynamicResource AppVar.Thickness.Tight}"
+                                                              HorizontalAlignment="Stretch"
+                                                              HorizontalContentAlignment="Left"
+                                                              FontWeight="{DynamicResource AppVar.FontWeight.Regular}"
+                                                              IsChecked="{Binding IsEditing, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                                              IsVisible="{TemplateBinding CanCustomize}">
+                                                    <StackPanel Orientation="Horizontal"
+                                                                Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                                                        <PathIcon Width="{DynamicResource AppVar.IconSize.Small}"
+                                                                  Height="{DynamicResource AppVar.IconSize.Small}"
+                                                                  Data="{DynamicResource CustomizeableToolBarEditGlyph}" />
+                                                        <TextBlock VerticalAlignment="Center"
+                                                                   Text="Customize toolbar" />
+                                                    </StackPanel>
+                                                </ToggleButton>
+                                            </Grid>
+                                        </Border>
+                                    </ui:CustomizeableToolBarExpansionHost>
+                                </Popup>
+
+                                <ScrollViewer Name="{x:Static ui:CustomizeableToolBar.ScrollViewerPartName}"
+                                              HorizontalScrollBarVisibility="Auto"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+
+                <Style Selector="^:editing">
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}" />
+                    <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
+                </Style>
+
+                <Style Selector="^:editing /template/ ToggleButton#PART_EditButton">
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Subtle}" />
+                    <Setter Property="ToolTip.Tip" Value="Finish customizing toolbar" />
+                </Style>
+
+                <Style Selector="^:editing /template/ ToggleButton#PART_EditButton PathIcon">
+                    <Setter Property="Data" Value="{DynamicResource CustomizeableToolBarDoneGlyph}" />
+                </Style>
+
+                <Style Selector="^:vertical /template/ ToggleButton#PART_EditButton">
+                    <Setter Property="DockPanel.Dock" Value="Bottom" />
+                </Style>
+
+                <Style Selector="^:vertical /template/ ContentPresenter#PART_Header">
+                    <Setter Property="DockPanel.Dock" Value="Top" />
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ui:CustomizeableToolBarExpansionItemsControl}"
+                          TargetType="ui:CustomizeableToolBarExpansionItemsControl"
+                          x:DataType="ui:CustomizeableToolBarExpansionItemsControl">
+                <Setter Property="Template">
+                    <ControlTemplate TargetType="ui:CustomizeableToolBarExpansionItemsControl"
+                                     x:DataType="ui:CustomizeableToolBarExpansionItemsControl">
+                        <ItemsPresenter Name="PART_ItemsPresenter"
+                                        ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    </ControlTemplate>
+                </Setter>
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ui:CustomizeableToolBarExpansionItemContainer}"
+                          TargetType="ui:CustomizeableToolBarExpansionItemContainer"
+                          x:DataType="ui:CustomizeableToolBarExpansionItemContainer">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
+                <Setter Property="CornerRadius" Value="{DynamicResource AppVar.BorderRadius.Small}" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                    <ControlTemplate TargetType="ui:CustomizeableToolBarExpansionItemContainer"
+                                     x:DataType="ui:CustomizeableToolBarExpansionItemContainer">
+                        <Border Padding="{DynamicResource AppVar.Thickness.SuperTight}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                            <ContentPresenter HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ui:CustomizeableToolBarExpansionHost}"
+                          TargetType="ui:CustomizeableToolBarExpansionHost"
+                          x:DataType="ui:CustomizeableToolBarExpansionHost">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                    <ControlTemplate TargetType="ui:CustomizeableToolBarExpansionHost"
+                                     x:DataType="ui:CustomizeableToolBarExpansionHost">
+                        <ContentPresenter HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </ControlTemplate>
+                </Setter>
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type ui:CustomizeableToolBarItemContainer}"
+                          TargetType="ui:CustomizeableToolBarItemContainer"
+                          x:DataType="ui:CustomizeableToolBarItemContainer">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
+                <Setter Property="CornerRadius" Value="{DynamicResource AppVar.BorderRadius.Small}" />
+                <Setter Property="Focusable" Value="True" />
+                <Setter Property="Template">
+                    <ControlTemplate TargetType="ui:CustomizeableToolBarItemContainer"
+                                     x:DataType="ui:CustomizeableToolBarItemContainer">
+                        <Border Name="PART_ItemBorder"
+                                Padding="{DynamicResource AppVar.Thickness.SuperTight}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                            <Grid>
+                                <Border Name="PART_DropBeforeIndicator"
+                                        Width="{DynamicResource AppVar.BorderSpacing.ControlFocus}"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Stretch"
+                                        Background="{DynamicResource AppBrush.Accent.Primary}"
+                                        IsVisible="False" />
+                                <Border Name="PART_DropAfterIndicator"
+                                        Width="{DynamicResource AppVar.BorderSpacing.ControlFocus}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Stretch"
+                                        Background="{DynamicResource AppBrush.Accent.Primary}"
+                                        IsVisible="False" />
+                                <StackPanel Name="PART_ItemPanel"
+                                            Orientation="Horizontal"
+                                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <Border Name="{x:Static ui:CustomizeableToolBarItemContainer.DragHandlePartName}"
+                                        Padding="{DynamicResource AppVar.Thickness.SuperTight}"
+                                        Background="Transparent"
+                                        CornerRadius="{DynamicResource AppVar.BorderRadius.ExtraSmall}"
+                                        Cursor="SizeAll"
+                                        IsVisible="False"
+                                        ToolTip.Tip="Drag to reorder">
+                                    <PathIcon Width="{DynamicResource AppVar.IconSize.Small}"
+                                              Height="{DynamicResource AppVar.IconSize.Small}"
+                                              Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                              Data="{DynamicResource CustomizeableToolBarGripGlyph}" />
+                                </Border>
+
+                                <ContentPresenter VerticalAlignment="Center"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}" />
+
+                                <Button Name="{x:Static ui:CustomizeableToolBarItemContainer.VisibilityButtonPartName}"
+                                        MinWidth="{DynamicResource AppVar.ControlHeight.Small}"
+                                        Height="{DynamicResource AppVar.ControlHeight.Small}"
+                                        Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                        VerticalAlignment="Center"
+                                        IsVisible="False"
+                                        ToolTip.Tip="Hide from toolbar"
+                                        AutomationProperties.Name="Hide from toolbar">
+                                    <Grid>
+                                        <PathIcon Name="PART_VisibleGlyph"
+                                                  Width="{DynamicResource AppVar.IconSize.Small}"
+                                                  Height="{DynamicResource AppVar.IconSize.Small}"
+                                                  Data="{DynamicResource CustomizeableToolBarVisibleGlyph}" />
+                                        <PathIcon Name="PART_HiddenGlyph"
+                                                  Width="{DynamicResource AppVar.IconSize.Small}"
+                                                  Height="{DynamicResource AppVar.IconSize.Small}"
+                                                  Data="{DynamicResource CustomizeableToolBarHiddenGlyph}"
+                                                  IsVisible="False" />
+                                    </Grid>
+                                </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+
+                <Style Selector="^:editing">
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
+                </Style>
+
+                <Style Selector="^:vertical">
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                </Style>
+
+                <Style Selector="^:editing /template/ ContentPresenter">
+                    <Setter Property="IsHitTestVisible" Value="False" />
+                </Style>
+
+                <Style Selector="^:hidden">
+                    <Setter Property="Opacity" Value="0.48" />
+                </Style>
+
+                <Style Selector="^:hidden /template/ Button#PART_VisibilityButton">
+                    <Setter Property="ToolTip.Tip" Value="Show on toolbar" />
+                    <Setter Property="(AutomationProperties.Name)" Value="Show on toolbar" />
+                </Style>
+
+                <Style Selector="^:hidden /template/ PathIcon#PART_VisibleGlyph">
+                    <Setter Property="IsVisible" Value="False" />
+                </Style>
+
+                <Style Selector="^:hidden /template/ PathIcon#PART_HiddenGlyph">
+                    <Setter Property="IsVisible" Value="True" />
+                </Style>
+
+                <Style Selector="^:dragging">
+                    <Setter Property="Opacity" Value="0.9" />
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Subtle}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
+                    <Setter Property="ZIndex" Value="100" />
+                </Style>
+
+                <Style Selector="^:drop-before:not(:vertical) /template/ Border#PART_DropBeforeIndicator">
+                    <Setter Property="IsVisible" Value="True" />
+                </Style>
+
+                <Style Selector="^:drop-after:not(:vertical) /template/ Border#PART_DropAfterIndicator">
+                    <Setter Property="IsVisible" Value="True" />
+                </Style>
+
+                <Style Selector="^:vertical:drop-before /template/ Border#PART_DropBeforeIndicator">
+                    <Setter Property="Width" Value="{x:Static x:Double.NaN}" />
+                    <Setter Property="Height" Value="{DynamicResource AppVar.BorderSpacing.ControlFocus}" />
+                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                    <Setter Property="VerticalAlignment" Value="Top" />
+                    <Setter Property="IsVisible" Value="True" />
+                </Style>
+
+                <Style Selector="^:vertical:drop-after /template/ Border#PART_DropAfterIndicator">
+                    <Setter Property="Width" Value="{x:Static x:Double.NaN}" />
+                    <Setter Property="Height" Value="{DynamicResource AppVar.BorderSpacing.ControlFocus}" />
+                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                    <Setter Property="VerticalAlignment" Value="Bottom" />
+                    <Setter Property="IsVisible" Value="True" />
+                </Style>
+
+                <Style Selector="^:focus-visible">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
+                </Style>
+
+                <Style Selector="^:fixed /template/ Border#PART_ItemBorder">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Strong}" />
+                </Style>
+            </ControlTheme>
+        </ResourceDictionary>
+    </Styles.Resources>
+</Styles>
