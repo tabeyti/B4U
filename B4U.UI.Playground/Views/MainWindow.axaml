@@ -124,6 +124,17 @@
                     <Separator />
                     <TextBlock Foreground="{DynamicResource AppBrush.Text.Secondary}"
                                Text="Keyboard: focus an entry in edit mode and use Ctrl+Arrow to move it. Escape restores the edit-session snapshot." />
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock VerticalAlignment="Center"
+                                   Text="SkSL event effect:" />
+                        <local:ShaderHoverBorder Padding="{DynamicResource AppVar.Thickness.SuperTight}"
+                                                 Radius="8"
+                                                 ShaderThickness="3"
+                                                 ToolTip.Tip="SkSL border rendered only while hovered">
+                            <Button Content="Hover me" />
+                        </local:ShaderHoverBorder>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

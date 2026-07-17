@@ -61,6 +61,7 @@
                                        PlacementAnchor="TopLeft"
                                        PlacementGravity="BottomRight"
                                        PlacementTarget="{Binding #PART_CompactSurface}"
+                                       ShouldUseOverlayLayer="True"
                                        IsLightDismissEnabled="False">
                                     <ui:CustomizeableToolBarExpansionHost Name="{x:Static ui:CustomizeableToolBar.ExpansionHostPartName}"
                                                                           Height="{Binding #PART_CompactSurface.Bounds.Height}"
@@ -111,11 +112,18 @@
                                     </ui:CustomizeableToolBarExpansionHost>
                                 </Popup>
 
-                                <ScrollViewer Name="{x:Static ui:CustomizeableToolBar.ScrollViewerPartName}"
-                                              HorizontalScrollBarVisibility="Auto"
-                                              VerticalScrollBarVisibility="Auto">
-                                    <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
-                                </ScrollViewer>
+                                <Grid>
+                                    <ScrollViewer Name="{x:Static ui:CustomizeableToolBar.ScrollViewerPartName}"
+                                                  HorizontalScrollBarVisibility="Auto"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                    </ScrollViewer>
+                                    <ui:CustomizeableToolBarHoverIndicator Name="{x:Static ui:CustomizeableToolBar.HoverIndicatorPartName}"
+                                                                           AnimationDuration="{TemplateBinding HoverIndicatorDuration}"
+                                                                           Background="Transparent"
+                                                                           BorderThickness="{DynamicResource AppVar.Thickness.SuperTight}"
+                                                                           CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}" />
+                                </Grid>
                             </DockPanel>
                         </Border>
                     </ControlTemplate>

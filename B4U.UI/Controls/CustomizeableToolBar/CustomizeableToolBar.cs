@@ -24,6 +24,7 @@ namespace B4U.UI.Controls;
 [TemplatePart(EditButtonPartName, typeof(ToggleButton))]
 [TemplatePart(ScrollViewerPartName, typeof(ScrollViewer))]
 [TemplatePart(ExpansionHostPartName, typeof(CustomizeableToolBarExpansionHost))]
+[TemplatePart(HoverIndicatorPartName, typeof(CustomizeableToolBarHoverIndicator))]
 public sealed class CustomizeableToolBar : HeaderedItemsControl
 {
     /// <summary>
@@ -61,6 +62,11 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
     /// </summary>
     public const string ExpansionHostPartName = "PART_ExpansionHost";
 
+    /// <summary>
+    /// Gets the optional template part name for the shared item-hover indicator.
+    /// </summary>
+    public const string HoverIndicatorPartName = "PART_HoverIndicator";
+
     private const double DragThreshold = 4;
     private const double AutoScrollEdgeDistance = 28;
     private const double AutoScrollStep = 12;
@@ -88,6 +94,9 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
     private bool _isPointerOverExpansionHost;
     private ScrollViewer? _scrollViewer;
     private CustomizeableToolBarExpansionHost? _expansionHost;
+    private CustomizeableToolBarHoverIndicator? _hoverIndicator;
+    private CustomizeableToolBarItemContainer? _hoveredContainer;
+    private Window? _hostWindow;
     private IDisposable? _pendingExpansion;
     private IDisposable? _pendingCollapse;
     private IDisposable? _pendingPopupClose;
@@ -146,6 +155,20 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
     /// </summary>
     public static readonly StyledProperty<double> ExpandedExtentProperty =
         AvaloniaProperty.Register<CustomizeableToolBar, double>(nameof(ExpandedExtent), DefaultExpandedExtent);
+
+    /// <summary>
+    /// Defines the <see cref="IsHoverIndicatorEnabled"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsHoverIndicatorEnabledProperty =
+        AvaloniaProperty.Register<CustomizeableToolBar, bool>(nameof(IsHoverIndicatorEnabled), true);
+
+    /// <summary>
+    /// Defines the <see cref="HoverIndicatorDuration"/> property.
+    /// </summary>
+    public static readonly StyledProperty<TimeSpan> HoverIndicatorDurationProperty =
+        AvaloniaProperty.Register<CustomizeableToolBar, TimeSpan>(
+            nameof(HoverIndicatorDuration),
+            TimeSpan.FromMilliseconds(140));
 
     /// <summary>
     /// Defines the <see cref="IsExpanded"/> property.
@@ -287,6 +310,24 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
     }
 
     /// <summary>
+    /// Gets or sets whether one shared outline follows the compact item under the pointer.
+    /// </summary>
+    public bool IsHoverIndicatorEnabled
+    {
+        get => GetValue(IsHoverIndicatorEnabledProperty);
+        set => SetValue(IsHoverIndicatorEnabledProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets how quickly the shared hover outline fades in and out.
+    /// </summary>
+    public TimeSpan HoverIndicatorDuration
+    {
+        get => GetValue(HoverIndicatorDurationProperty);
+        set => SetValue(HoverIndicatorDurationProperty, value);
+    }
+
+    /// <summary>
     /// Gets or sets whether the expanded detail surface is revealed.
     /// </summary>
     public bool IsExpanded
@@ -353,6 +394,8 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
             static (toolbar, args) => toolbar.OnIsExpandedChanged(args.NewValue.Value));
         ExpansionModeProperty.Changed.AddClassHandler<CustomizeableToolBar, CustomizeableToolBarExpansionMode>(
             static (toolbar, _) => toolbar.CoerceExpansionState());
+        IsHoverIndicatorEnabledProperty.Changed.AddClassHandler<CustomizeableToolBar, bool>(
+            static (toolbar, args) => toolbar.OnHoverIndicatorEnabledChanged(args.NewValue.Value));
         IsPointerOverProperty.Changed.AddClassHandler<CustomizeableToolBar, bool>(
             static (toolbar, args) => toolbar.OnCompactPointerOverChanged(args.NewValue.Value));
     }
@@ -479,6 +522,7 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
     {
         if (element is CustomizeableToolBarItemContainer container)
         {
+            ClearHoverTarget(container);
             container.StopObservingItem();
             container.Owner = null;
         }
@@ -493,6 +537,7 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
         base.OnApplyTemplate(e);
         _scrollViewer = e.NameScope.Find<ScrollViewer>(ScrollViewerPartName);
         _expansionHost = e.NameScope.Find<CustomizeableToolBarExpansionHost>(ExpansionHostPartName);
+        _hoverIndicator = e.NameScope.Find<CustomizeableToolBarHoverIndicator>(HoverIndicatorPartName);
         if (_expansionHost is not null)
         {
             _expansionHost.PointerEntered += OnExpansionHostPointerEntered;
@@ -540,6 +585,7 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        SubscribeToHostWindow();
         UpdateOrientationPseudoClasses();
         RefreshItemContainers();
     }
@@ -547,10 +593,42 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
     /// <inheritdoc/>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        UnsubscribeFromHostWindow();
         DetachExpansionHostHandlers();
         CancelExpansionTimers();
         IsExpansionPopupOpen = false;
+        _hoveredContainer = null;
+        _hoverIndicator = null;
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void SubscribeToHostWindow()
+    {
+        if (TopLevel.GetTopLevel(this) is not Window window || ReferenceEquals(window, _hostWindow))
+        {
+            return;
+        }
+
+        UnsubscribeFromHostWindow();
+        _hostWindow = window;
+        window.Deactivated += OnHostWindowDeactivated;
+    }
+
+    private void UnsubscribeFromHostWindow()
+    {
+        if (_hostWindow is null)
+        {
+            return;
+        }
+
+        _hostWindow.Deactivated -= OnHostWindowDeactivated;
+        _hostWindow = null;
+    }
+
+    private void OnHostWindowDeactivated(object? sender, EventArgs e)
+    {
+        _hoverIndicator?.Hide();
+        CollapseExpansion(immediate: true);
     }
 
     internal void ToggleItemVisibility(object? item)
@@ -558,6 +636,19 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
         if (item is ICustomizeableToolBarItem toolbarItem)
         {
             SetItemVisibility(item, !toolbarItem.IsToolbarVisible);
+        }
+    }
+
+    internal void SetItemPointerOver(CustomizeableToolBarItemContainer container, bool isPointerOver)
+    {
+        if (isPointerOver)
+        {
+            _hoveredContainer = container;
+            UpdateHoverIndicator();
+        }
+        else
+        {
+            ClearHoverTarget(container);
         }
     }
 
@@ -662,7 +753,12 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
         RefreshItemContainers();
         if (newValue)
         {
+            _hoverIndicator?.Hide();
             CollapseExpansion(immediate: true);
+        }
+        else if (_hoveredContainer is not null)
+        {
+            UpdateHoverIndicator();
         }
     }
 
@@ -679,6 +775,54 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
         && Orientation == Orientation.Vertical
         && !IsEditing
         && ExpandedItemTemplate is not null;
+
+    private void OnHoverIndicatorEnabledChanged(bool isEnabled)
+    {
+        if (!isEnabled)
+        {
+            _hoverIndicator?.Hide();
+            return;
+        }
+
+        UpdateHoverIndicator();
+    }
+
+    private void ClearHoverTarget(CustomizeableToolBarItemContainer container)
+    {
+        if (!ReferenceEquals(_hoveredContainer, container))
+        {
+            return;
+        }
+
+        _hoveredContainer = null;
+        _hoverIndicator?.Hide();
+    }
+
+    private void UpdateHoverIndicator()
+    {
+        CustomizeableToolBarHoverIndicator? indicator = _hoverIndicator;
+        CustomizeableToolBarItemContainer? container = _hoveredContainer;
+        Visual? coordinateSpace = indicator?.GetVisualParent();
+        if (!IsHoverIndicatorEnabled
+            || IsEditing
+            || indicator is null
+            || container is null
+            || coordinateSpace is null
+            || !container.IsVisible)
+        {
+            indicator?.Hide();
+            return;
+        }
+
+        Point? origin = container.TranslatePoint(default, coordinateSpace);
+        if (origin is null)
+        {
+            indicator.Hide();
+            return;
+        }
+
+        indicator.MoveTo(new Rect(origin.Value, container.Bounds.Size));
+    }
 
     private void OnCompactPointerOverChanged(bool isPointerOver)
     {
