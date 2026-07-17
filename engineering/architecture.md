@@ -29,6 +29,10 @@ For a visual dependency guide, see [Dependency Map](dependency-map.md).
 | `B4U.Platform.Windows/` | Optional Windows native notification backend. |
 | `B4U.Perforce/` | Perforce integration library and native bridge integration. |
 | `B4U.Seeding/` | Repeatable Perforce fixture setup and verification. |
+| `B4U.Shaders/` | Shared shader definitions and GLSL-to-SkSL adaptation used by production and tooling. |
+| `B4U.ShaderGenerator/` | Incremental source generator that validates shader metadata and emits production definitions. |
+| `B4U.ShaderWorkbench/` | Companion application for shader editing, preview, validation, and preset handoff. |
+| `B4U.SplashPreview/` | Focused preview application for startup animation work. |
 | `B4U.Tests/` | Unit, parser, workflow, headless UI, and functional tests. |
 
 ## UI And Presentation

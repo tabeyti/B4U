@@ -516,6 +516,11 @@ public class ExternalMergeService : IExternalMergeService
             _logger.Information("Reverting file: {DepotFile}", depotFile);
             // await _perforceService.RevertAsync([depotFile]);
             // TODO: NO!
+            // Actionable debt: this method is intentionally a no-op because ordinary
+            // `p4 revert` can discard workspace edits during interactive-resolve cleanup.
+            // Define the required cancel semantics (restore temporary merge output versus
+            // preserve user edits), then cover them with a seeded functional test before
+            // enabling any destructive Perforce command.
         }
         catch (Exception ex)
         {

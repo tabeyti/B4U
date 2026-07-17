@@ -531,6 +531,10 @@ public partial class ResolveToolViewModel : ToolViewModelBase
             // This uses p4 revert -k to keep the file but mark it as needing resolve again
             // Actually, we should just revert normally to restore the original state
             // TODO: Wtf is this?
+            // Actionable debt: RevertFileAsync is currently a deliberate no-op because the
+            // correct cancel contract is unresolved. The status and notification below must
+            // not claim a revert until a seeded test proves whether cancellation should keep
+            // user edits, remove temporary merge output, or restore the pre-session file.
             await _externalMergeService.RevertFileAsync(SelectedItem.DepotFile);
 
             _logger.Information("Interactive resolve cancelled and file reverted: {DepotFile}", SelectedItem.DepotFile);

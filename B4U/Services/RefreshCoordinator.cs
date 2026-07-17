@@ -88,6 +88,10 @@ public class RefreshCoordinator : IRefreshCoordinator
     {
         // Only refresh if this change is currently selected in the pending view
         // TODO: May be brittle
+        // Actionable debt: selection can change while the Perforce queries are in flight,
+        // allowing stale results to land in a newly selected changelist. Capture and verify
+        // the selection again before applying results, or move this behind a versioned
+        // pending-refresh target with a cancellation token.
         PendingViewModel pendingViewModel = GetPendingViewModel();
         var currentlySelectedChange = pendingViewModel.SelectedChange?.Change;
         if (string.IsNullOrEmpty(currentlySelectedChange) || 

@@ -64,6 +64,10 @@ See the full tool docs at [docs/src/content/docs/tools/README.md](docs/src/conte
 - [Features Guide](docs/src/content/docs/features/README.md)
 - [Quick Start](docs/src/content/docs/quick-start.md)
 
+## Reviewing The Source
+
+Start with the [Engineering Reviewer Guide](engineering/reviewer-guide.md). It provides a short reading path through the architecture, dependency map, representative code slices, known tradeoffs, and safe validation commands.
+
 ## Installation
 
 ### Prerequisites
@@ -79,7 +83,7 @@ The native Perforce bridge must be built before the managed projects. The comman
 
 ```bash
 # Clone the repository
-git clone https://github.com/YOUR_USERNAME/B4U.git
+git clone https://github.com/tabeyti/B4U.git
 cd B4U
 
 # Install native build prerequisites first
@@ -111,7 +115,7 @@ dotnet run --project B4U/B4U.csproj
 #### Windows
 
 ```powershell
-git clone https://github.com/YOUR_USERNAME/B4U.git
+git clone https://github.com/tabeyti/B4U.git
 cd B4U
 
 .\native\setup.ps1 -PerforceReleaseVersion "r25.3"
@@ -182,6 +186,8 @@ The solution is organized into the following projects:
 | [B4U.Platform.Windows](B4U.Platform.Windows/B4U.Platform.Windows.csproj) | Windows-specific native notification implementation. |
 | [B4U.Diagnostics.Core](B4U.Diagnostics.Core/B4U.Diagnostics.Core.csproj) | Shared diagnostics and telemetry types. |
 | [B4U.Diagnostics](B4U.Diagnostics/B4U.Diagnostics.csproj) | Companion diagnostics viewer for captured app telemetry and command behavior. |
+| [B4U.Shaders](B4U.Shaders/B4U.Shaders.csproj) | Shared shader contracts and GLSL-to-SkSL adaptation. |
+| [B4U.ShaderGenerator](B4U.ShaderGenerator/B4U.ShaderGenerator.csproj) | Incremental source generator for production shader definitions. |
 | [B4U.ShaderWorkbench](B4U.ShaderWorkbench/B4U.ShaderWorkbench.csproj) | Shader editing and preview workbench for the app’s visual effects. |
 | [B4U.SplashPreview](B4U.SplashPreview/B4U.SplashPreview.csproj) | Preview application for startup splash animation work. |
 | [B4U.ExternalToolsProbe](B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj) | Diagnostic executable for validating external-tool argument substitution. |

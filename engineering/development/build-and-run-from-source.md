@@ -38,7 +38,7 @@ Bootstrap the native bridge:
 ## Clone And Build
 
 ```powershell
-git clone https://github.com/YOUR_USERNAME/B4U.git
+git clone https://github.com/tabeyti/B4U.git
 cd B4U
 .\scripts\b4u.ps1 -Task Build -Project Solution
 ```

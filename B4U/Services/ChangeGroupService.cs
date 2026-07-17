@@ -155,6 +155,9 @@ public class ChangeGroupService : IChangeGroupService
 
             // Refresh the pending changes view to show updated groups
             // TODO: I do not like this. I hate it. Why does our service have a viewmodel?
+            // Actionable debt: this service reaches into PendingViewModel so persisted group
+            // changes appear immediately. Replace the accessor with a narrow change-group
+            // projection/refresh target, preserving unified-list ordering and selection in tests.
             var pendingVm = _pendingViewModelAccessor();
             if (pendingVm != null)
             {

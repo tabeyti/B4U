@@ -8,6 +8,16 @@ B4U is a modern Avalonia desktop client for Perforce workflows. It explores a fa
 
 The app is not a runtime AI product. The AI story is about engineering process: the repository uses agent instructions, local conventions, repeatable scripts, and validation gates to make AI-assisted development safer and less context-heavy.
 
+## Current Evidence Baseline
+
+The safe reviewer path was verified on 2026-07-16:
+
+- `.\scripts\b4u.ps1 -Task Build -Project App`: 0 warnings, 0 errors.
+- `.\scripts\b4u.ps1 -Task Test`: 819 passed, 0 failed.
+
+The test command excludes `Category=Functional`; it does not claim to replace
+live Perforce or Swarm validation.
+
 ## Fast Reading Path
 
 1. Read the root `README.md` for product intent and setup.
@@ -26,7 +36,7 @@ These paths give a reviewer useful signal without requiring a full read of the a
 - **Perforce command boundary**: `B4U.Perforce/PerforceService.cs`, `B4U.Perforce/Extensions/`, `B4U.Perforce/Records/`, and parser tests. This shows typed command modeling, parsing, telemetry, authentication retry, and native progress integration.
 - **Workflow orchestration**: `B4U/Services/Workflows/SubmitWorkflowService.cs`, `SyncWorkflowService.cs`, `ReconcileWorkflowService.cs`, `UndoWorkflowService.cs`, and `RefreshCoordinator`. This shows how cross-tool operations are moving out of large ViewModels.
 - **Dialog decomposition**: `B4U/Services/DialogService.cs`, `B4U/Services/Dialogs/DialogFacade.cs`, and the focused coordinators under `B4U/Services/Dialogs/`. This shows the current split between raw Ursa hosting, stable app-facing dialog API, and feature-specific dialog construction.
-- **Swarm/code review**: `B4U/Services/Tools/CodeReviewService.cs`, `B4U/Services/SwarmService.cs`, and `B4U/ViewModels/Tools/CodeReview/`. This shows a differentiated product area beyond standard Perforce file operations.
+- **Swarm/code review**: `B4U/Services/CodeReviewService.cs`, `B4U/Services/Tools/SwarmService.cs`, and `B4U/ViewModels/Tools/CodeReview/`. This shows a differentiated product area beyond standard Perforce file operations.
 - **Search to navigation handoff**: `B4U/ViewModels/Tools/SearchToolViewModel.cs` and `B4U/Services/Base/IToolNavigationService.cs`. This is a smaller slice for query state, result projection, and connected navigation.
 
 ## What To Look For
