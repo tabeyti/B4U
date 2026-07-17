@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:B4U.ShaderWorkbench"
+        xmlns:ui="using:B4U.UI.Controls"
         x:Class="B4U.ShaderWorkbench.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="B4U Shader Workbench" Width="1500" Height="900" MinWidth="1050" MinHeight="650"
@@ -76,7 +77,15 @@
       </Grid>
       <GridSplitter Grid.Column="3" Width="5" Background="{DynamicResource AppBrush.Border.Subtle}" Opacity="0.45" />
       <Grid Grid.Column="4" RowDefinitions="Auto,*">
-        <Border Padding="10,7" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1"><TextBlock Text="LIVE NUMERIC UNIFORMS" FontWeight="SemiBold" /></Border>
+        <Border Padding="10,7" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="LIVE NUMERIC UNIFORMS" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <ui:IconButton Grid.Column="1"
+                           Icon="{DynamicResource AppIcon.Graph.Reset}"
+                           Command="{Binding ResetAllUniformsCommand}"
+                           ToolTip.Tip="Reset all uniforms" />
+          </Grid>
+        </Border>
         <ScrollViewer Grid.Row="1">
           <ItemsControl Margin="10" ItemsSource="{Binding UniformGroups}">
             <ItemsControl.ItemTemplate>
@@ -88,13 +97,18 @@
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ShaderUniformViewModel">
                           <StackPanel Margin="0,0,0,12">
-                            <Grid ColumnDefinitions="*,70">
+                            <Grid ColumnDefinitions="*,82,Auto" ColumnSpacing="6">
                               <StackPanel><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Definition}" FontSize="{DynamicResource AppVar.FontSize.Small}" Foreground="{DynamicResource AppBrush.Text.Secondary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Definition}"/></StackPanel>
                               <TextBox Grid.Column="1"
                                        MinWidth="82"
                                        VerticalAlignment="Top"
                                        TextAlignment="Right"
                                        Text="{Binding Value, Mode=TwoWay, StringFormat='{}{0:G}'}"/>
+                              <ui:IconButton Grid.Column="2"
+                                             VerticalAlignment="Top"
+                                             Icon="{DynamicResource AppIcon.Graph.Reset}"
+                                             Command="{Binding ResetCommand}"
+                                             ToolTip.Tip="Reset to default"/>
                             </Grid>
                             <Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding Value, Mode=TwoWay}" />
                           </StackPanel>

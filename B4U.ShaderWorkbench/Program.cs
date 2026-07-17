@@ -1,4 +1,6 @@
 using Avalonia;
+using Optris.Icons.Avalonia;
+using Optris.Icons.Avalonia.MaterialDesign;
 using SkiaSharp;
 
 namespace B4U.ShaderWorkbench;
@@ -20,10 +22,15 @@ internal static class Program
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
-    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
-        .UsePlatformDetect()
-        .WithInterFont()
-        .LogToTrace();
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        IconProvider.Current.Register<MaterialDesignIconProvider>();
+
+        return AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+            .WithInterFont()
+            .LogToTrace();
+    }
 
     private static int ValidateShaders(IReadOnlyCollection<string> requestedShaders)
     {

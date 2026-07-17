@@ -150,6 +150,37 @@ public sealed class SettingsDialogViewModelTests
         }
     }
 
+    [Fact]
+    public void ResetAllGeneratedShaderParameters_RestoresSelectedShaderDefaults()
+    {
+        string tempFile = Path.Combine(Path.GetTempPath(), $"b4u-settings-{Guid.NewGuid():N}.json");
+
+        try
+        {
+            var userSettings = new UserSettings(tempFile);
+            var perforceService = new PerforceService(new LoggerConfiguration().CreateLogger());
+            SettingsDialogViewModel viewModel = CreateViewModel(userSettings, perforceService);
+            Assert.NotEmpty(viewModel.GeneratedShaderParameters);
+            foreach (ShaderParameterViewModel parameter in viewModel.GeneratedShaderParameters)
+            {
+                parameter.Value = parameter.Maximum;
+            }
+
+            ((System.Windows.Input.ICommand)viewModel.ResetAllGeneratedShaderParametersCommand).Execute(null);
+
+            Assert.All(
+                viewModel.GeneratedShaderParameters,
+                parameter => Assert.Equal(parameter.Definition.DefaultValue, parameter.Value));
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+            }
+        }
+    }
+
     private static async Task<bool> InvokeOnOkAsync(SettingsDialogViewModel viewModel)
     {
         var task = (Task<bool>)(OnOkAsyncMethod.Invoke(viewModel, []) ??

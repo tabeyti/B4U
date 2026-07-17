@@ -5,6 +5,8 @@ description: Iterate on top-bar shaders against production-faithful B4U chrome.
 
 `B4U.ShaderWorkbench` is a companion Avalonia application for vetting and tuning fragment shaders before integrating them into B4U proper. It reads every `.glsl` file in the repository-level `shaders/` workspace, compiles edits live through Skia runtime effects, discovers scalar uniforms, and renders at the same short, wide dimensions and over the same semantic theme surfaces as the real header.
 
+Uniform values can be entered directly in validated numeric text fields or adjusted with sliders. Each uniform can be reset to its source-authored default, and **Reset all** restores every editable uniform in the selected shader.
+
 For the complete project boundaries, source contract, build-time generator, runtime host, persistence model, lifecycle diagrams, and extension procedure, see [Shader Production Pipeline](shader-pipeline.md).
 
 Run it from the repository root with:

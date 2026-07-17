@@ -72,6 +72,13 @@ public partial class ShaderParameterViewModel : ViewModelBase
 
     /// <summary>Current staged value.</summary>
     [Reactive] private double _value;
+
+    /// <summary>Restores this parameter to the default authored in the shader source.</summary>
+    [ReactiveCommand]
+    private void Reset()
+    {
+        Value = Definition.DefaultValue;
+    }
 }
 
 /// <summary>A source-ordered product group of generated shader parameters.</summary>
@@ -460,6 +467,27 @@ public partial class SettingsDialogViewModel
 
     /// <summary>Generated parameters grouped by authored shader metadata.</summary>
     public ObservableCollection<ShaderParameterGroupViewModel> GeneratedShaderParameterGroups { get; } = [];
+
+    /// <summary>Restores every generated parameter for the selected shader to its authored default.</summary>
+    [ReactiveCommand]
+    private void ResetAllGeneratedShaderParameters()
+    {
+        _isApplyingAnimationSnapshot = true;
+        try
+        {
+            foreach (ShaderParameterViewModel parameter in GeneratedShaderParameters)
+            {
+                parameter.Value = parameter.Definition.DefaultValue;
+            }
+        }
+        finally
+        {
+            _isApplyingAnimationSnapshot = false;
+        }
+
+        ApplyTopBarAnimation();
+        UpdateHasChanges();
+    }
 
     private void CaptureOriginalAnimationSettings(TopBarAnimationSettings settings)
     {
@@ -1154,9 +1182,17 @@ public partial class SettingsDialogViewModel
         {
             IDisposable subscription = parameter.WhenAnyValue(x => x.Value)
                 .Skip(1)
-                .Subscribe(_ =>
+                .Subscribe(value =>
                 {
                     if (_isApplyingAnimationSnapshot) return;
+                    double normalized = double.IsFinite(value)
+                        ? Math.Clamp(value, parameter.Minimum, parameter.Maximum)
+                        : parameter.Definition.DefaultValue;
+                    if (HasChanged(value, normalized))
+                    {
+                        parameter.Value = normalized;
+                        return;
+                    }
                     ApplyTopBarAnimation();
                     UpdateHasChanges();
                 });

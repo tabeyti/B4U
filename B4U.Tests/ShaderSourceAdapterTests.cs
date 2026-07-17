@@ -5,6 +5,7 @@ using System.Text.Json;
 using B4U.Generated.Shaders;
 using B4U.Configuration;
 using B4U.Shaders.Runtime;
+using B4U.ViewModels.Dialogs;
 
 namespace B4U.Tests;
 
@@ -125,6 +126,31 @@ public sealed class ShaderSourceAdapterTests
     }
 
     [Fact]
+    public void WorkbenchUniform_ClampsDirectInputAndResetsToSourceDefault()
+    {
+        ShaderUniformViewModel uniform = new("u_speed", 0.4, 0.0, 2.0);
+
+        uniform.Value = 8.0;
+        Assert.Equal(2.0, uniform.Value);
+
+        uniform.ResetCommand.Execute(null);
+        Assert.Equal(0.4, uniform.Value);
+    }
+
+    [Fact]
+    public void ProductionShaderParameter_ResetRestoresAuthoredDefault()
+    {
+        B4U.Shaders.ShaderUniformDefinition definition = Assert.Single(
+            FlagellumVoidShader.Definition.Uniforms,
+            uniform => uniform.UniformName == "u_sheet_count");
+        ShaderParameterViewModel parameter = new(FlagellumVoidShader.Definition.Id, definition, definition.Maximum);
+
+        ((System.Windows.Input.ICommand)parameter.ResetCommand).Execute(null);
+
+        Assert.Equal(definition.DefaultValue, parameter.Value);
+    }
+
+    [Fact]
     public void DiscoverScalarUniformsUsesExplicitMetadataInsteadOfNumbersInDescription()
     {
         ShaderUniformViewModel uniform = Assert.Single(ShaderSourceAdapter.DiscoverScalarUniforms(
@@ -203,6 +229,21 @@ public sealed class ShaderSourceAdapterTests
         viewModel.SelectedTheme = Assert.Single(viewModel.ThemeOptions, option => option.Theme == WorkbenchTheme.Aquatic);
 
         Assert.Equal(WorkbenchTheme.Aquatic, themeService.AppliedTheme);
+    }
+
+    [Fact]
+    public void ResetAllUniforms_RestoresEveryWorkbenchSourceDefault()
+    {
+        MainWindowViewModel viewModel = CreateViewModel(new StubThemeService());
+        Assert.NotEmpty(viewModel.Uniforms);
+        foreach (ShaderUniformViewModel uniform in viewModel.Uniforms)
+        {
+            uniform.Value = uniform.Maximum;
+        }
+
+        viewModel.ResetAllUniformsCommand.Execute(null);
+
+        Assert.All(viewModel.Uniforms, uniform => Assert.Equal(uniform.DefaultValue, uniform.Value));
     }
 
     [Fact]

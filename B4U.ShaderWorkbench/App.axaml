@@ -21,5 +21,6 @@
     <StyleInclude Source="avares://B4U.UI/Styles/Controls/AvaloniaEdit.axaml" />
     <StyleInclude Source="avares://B4U.UI/Styles/Controls/ListBox.axaml" />
     <StyleInclude Source="avares://B4U.UI/Styles/Controls/GridSplitter.axaml" />
+    <StyleInclude Source="avares://B4U.UI/Styles/Controls/IconButton.axaml" />
   </Application.Styles>
 </Application>

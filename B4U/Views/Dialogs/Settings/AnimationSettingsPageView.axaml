@@ -8,6 +8,7 @@
              xmlns:common="using:B4U.Common"
              xmlns:conv="using:B4U.Converters"
              xmlns:ctrls="using:B4U.Controls"
+             xmlns:ui="using:B4U.UI.Controls"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
@@ -874,40 +875,55 @@
                             </StackPanel>
                         </Border>
                     </WrapPanel>
-                    <ItemsControl ItemsSource="{Binding GeneratedShaderParameterGroups}"
-                                  IsVisible="{Binding IsGeneratedShaderPatternSelected}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ShaderParameterGroupViewModel">
-                                <Border Background="{DynamicResource AppBrush.Surface.Raised}"
-                                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-                                        BorderThickness="1"
-                                        CornerRadius="8"
-                                        Padding="12"
-                                        Margin="0,0,0,12">
-                                    <StackPanel Spacing="12">
-                                        <TextBlock Text="{Binding Name}" Classes="Subtitle"/>
-                                        <ItemsControl ItemsSource="{Binding Parameters}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch"/></ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:ShaderParameterViewModel">
-                                                    <Border Background="{DynamicResource AppBrush.Surface.Primary}" CornerRadius="8" Padding="12" Margin="0,0,12,12" Width="250">
-                                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
-                                                            <TextBlock Text="{Binding Name}" Classes="Subtitle"/>
-                                                            <TextBlock Grid.Column="1" Text="{Binding Value, StringFormat='{}{0:0.####}'}" FontWeight="SemiBold"/>
-                                                            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Description}" Classes="Tertiary" TextWrapping="Wrap" FontSize="{DynamicResource AppVar.FontSize.Small}"/>
-                                                            <Slider Grid.Row="2" Grid.ColumnSpan="2" Value="{Binding Value, Mode=TwoWay}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" TickFrequency="{Binding TickFrequency}" IsSnapToTickEnabled="{Binding IsSnapToTickEnabled}" Margin="0,8,0,0"/>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <StackPanel Spacing="8" IsVisible="{Binding IsGeneratedShaderPatternSelected}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Shader parameters" Classes="Subtitle" VerticalAlignment="Center"/>
+                            <ui:IconButton Grid.Column="1"
+                                           Icon="{DynamicResource AppIcon.Graph.Reset}"
+                                           Command="{Binding ResetAllGeneratedShaderParametersCommand}"
+                                           ToolTip.Tip="Reset all shader parameters"/>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding GeneratedShaderParameterGroups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ShaderParameterGroupViewModel">
+                                    <Border Background="{DynamicResource AppBrush.Surface.Raised}"
+                                            BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="12"
+                                            Margin="0,0,0,12">
+                                        <StackPanel Spacing="12">
+                                            <TextBlock Text="{Binding Name}" Classes="Subtitle"/>
+                                            <ItemsControl ItemsSource="{Binding Parameters}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" HorizontalAlignment="Stretch"/></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ShaderParameterViewModel">
+                                                        <Border Background="{DynamicResource AppBrush.Surface.Primary}" CornerRadius="8" Padding="12" Margin="0,0,12,12" Width="250">
+                                                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+                                                                <TextBlock Text="{Binding Name}" Classes="Subtitle"/>
+                                                                <TextBox Grid.Column="1"
+                                                                         MinWidth="82"
+                                                                         TextAlignment="Right"
+                                                                         Text="{Binding Value, Mode=TwoWay, StringFormat='{}{0:G}'}"/>
+                                                                <ui:IconButton Grid.Column="2"
+                                                                               Icon="{DynamicResource AppIcon.Graph.Reset}"
+                                                                               Command="{Binding ResetCommand}"
+                                                                               ToolTip.Tip="Reset to default"/>
+                                                                <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding Description}" Classes="Tertiary" TextWrapping="Wrap" FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                                                                <Slider Grid.Row="2" Grid.ColumnSpan="3" Value="{Binding Value, Mode=TwoWay}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" TickFrequency="{Binding TickFrequency}" IsSnapToTickEnabled="{Binding IsSnapToTickEnabled}" Margin="0,8,0,0"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

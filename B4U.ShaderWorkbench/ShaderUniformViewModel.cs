@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows.Input;
 
 namespace B4U.ShaderWorkbench;
 
@@ -29,6 +30,7 @@ public sealed class ShaderUniformViewModel : INotifyPropertyChanged
         Maximum = maximum;
         HasExplicitRange = hasExplicitRange;
         Group = group;
+        ResetCommand = new WorkbenchCommand(Reset);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -41,15 +43,24 @@ public sealed class ShaderUniformViewModel : INotifyPropertyChanged
     public double Maximum { get; }
     public bool HasExplicitRange { get; }
     public string Group { get; }
+    public ICommand ResetCommand { get; }
     public string Definition => $"default {DefaultValue:0.####} · range {Minimum:0.####}…{Maximum:0.####} {(HasExplicitRange ? "(source)" : "(inferred)")}";
     public double Value
     {
         get => _value;
         set
         {
-            if (Math.Abs(_value - value) < 0.000001) return;
-            _value = value;
+            double normalized = double.IsFinite(value)
+                ? Math.Clamp(value, Minimum, Maximum)
+                : DefaultValue;
+            if (Math.Abs(_value - normalized) < 0.000001) return;
+            _value = normalized;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
         }
+    }
+
+    public void Reset()
+    {
+        Value = DefaultValue;
     }
 }

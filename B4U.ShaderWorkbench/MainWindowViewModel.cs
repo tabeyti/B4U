@@ -32,6 +32,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         SaveCommand = new WorkbenchCommand(Save);
         ExportPresetCommand = new WorkbenchCommand(ExportPreset);
         RevealExportCommand = new WorkbenchCommand(RevealExport);
+        ResetAllUniformsCommand = new WorkbenchCommand(ResetAllUniforms);
         RepositoryRoot = FindRepositoryRoot();
         _logger.Information("Initializing workbench ViewModel. RepositoryRoot={RepositoryRoot}", RepositoryRoot);
         ThemeOptions.Add(new WorkbenchThemeOption("Dark", WorkbenchTheme.Dark));
@@ -75,6 +76,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public ICommand ReloadCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand ExportPresetCommand { get; }
+    public ICommand ResetAllUniformsCommand { get; }
     /// <summary>Reveals the most recently exported handoff in the platform file manager.</summary>
     public ICommand RevealExportCommand { get; }
     /// <summary>Absolute path of the most recent export for the selected shader.</summary>
@@ -166,6 +168,16 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             Status = $"Export failed: {exception.Message}";
             _logger.Error(exception, "Failed to export shader handoff. Shader={Shader}", SelectedShader.Name);
         }
+    }
+
+    public void ResetAllUniforms()
+    {
+        foreach (ShaderUniformViewModel uniform in Uniforms)
+        {
+            uniform.Reset();
+        }
+
+        Status = "Reset all uniforms to source defaults";
     }
 
     /// <summary>Reveals the most recently exported handoff.</summary>

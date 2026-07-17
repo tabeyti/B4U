@@ -15,6 +15,8 @@ All authored generated parameters are intentionally visible for this production 
 
 Changes are applied immediately for preview through `UserSettings.TopBarAnimation` and are persisted only when the dialog is saved. Cancelling the dialog restores the original animation values.
 
+Generated shader parameters can be edited directly as validated numeric text or adjusted with their sliders. Each parameter has a reset action that restores its GLSL-authored default, and **Reset all** restores every parameter for the selected shader.
+
 ## Implementation
 
 `RuntimeShaderBackground` renders every promoted shader, and `GeneratedShaderCatalog` maps persisted patterns to their generated definitions. The generator adapts and embeds all six canonical `shaders/*.glsl` inputs at build time; the runtime supplies generated numeric bindings and engine-managed theme uniforms. The old embedded Flow Canvas control is no longer instantiated; its persisted enum value routes to Ribbon for compatibility. The old Ribbon, Ethereal, and Flipping Glass controls remain in source only as rollback references and are not instantiated.

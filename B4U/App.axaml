@@ -94,7 +94,7 @@
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/Progress.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/SelectionList.axaml" />
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/ColorPickerButton.axaml" />
-        <StyleInclude Source="avares://B4U/Styles/Controls/IconButton.axaml" />
+        <StyleInclude Source="avares://B4U.UI/Styles/Controls/IconButton.axaml" />
         <StyleInclude Source="avares://B4U/Styles/CompactMode.axaml" />
         <StyleInclude Source="avares://LiveMarkdown.Avalonia/Styles.axaml"/>
         <StyleInclude Source="avares://B4U/Styles/Controls/Markdown.axaml" />
