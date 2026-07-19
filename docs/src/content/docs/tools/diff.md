@@ -9,6 +9,7 @@ Use Diff to compare workspace files, submitted revisions, shelved content, and r
 - Side-by-side syntax-highlighted editors.
 - Hunk and changed-line navigation.
 - Context actions for copying, opening files, reverting supported selections, and review comment workflows.
+- Clipboard text matches the editor display; hidden unified-diff `+`, `-`, and context marker columns are omitted.
 
 ## Common Tasks
 

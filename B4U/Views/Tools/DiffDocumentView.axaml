@@ -91,6 +91,9 @@
                                                 WordWrap="{Binding WordWrapEnabled}"
                                                 IsReadOnly="True"
                                                 ShowLineNumbers="False">
+                        <Interaction.Behaviors>
+                            <behav:DiffVisibleTextCopyBehavior />
+                        </Interaction.Behaviors>
                         <controls:CodeEditorSurface.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="Revert Selection"

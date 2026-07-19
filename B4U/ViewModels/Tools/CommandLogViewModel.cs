@@ -13,6 +13,7 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
@@ -556,6 +557,49 @@ public partial class CommandLogViewModel : ToolViewModelBase
     public void ToggleDetailsPanel()
     {
         IsDetailsPanelExpanded = !IsDetailsPanelExpanded;
+    }
+
+    /// <summary>
+    /// Selects the oldest currently running Perforce command or Swarm request.
+    /// </summary>
+    public void SelectOldestActiveCommand()
+    {
+        CommandLogEntry? perforceEntry = AllEntries
+            .Where(static entry => entry.IsRunning)
+            .MinBy(static entry => entry.StartedAtUtc);
+        SwarmCommandLogEntry? swarmEntry = AllSwarmEntries
+            .Where(static entry => entry.IsRunning)
+            .MinBy(static entry => entry.StartedAtUtc);
+
+        if (perforceEntry is null && swarmEntry is null)
+        {
+            return;
+        }
+
+        TextFilter = string.Empty;
+        if (swarmEntry is null
+            || (perforceEntry is not null && perforceEntry.StartedAtUtc <= swarmEntry.StartedAtUtc))
+        {
+            SelectedMode = CommandLogMode.Perforce;
+            ApplyFilter();
+            int index = FindEntryIndex(VisibleEntries, perforceEntry!.Id);
+            if (index >= 0)
+            {
+                CommandSource.RowSelection?.Clear();
+                CommandSource.RowSelection?.Select(index);
+            }
+
+            return;
+        }
+
+        SelectedMode = CommandLogMode.Swarm;
+        ApplySwarmFilter();
+        int swarmIndex = FindSwarmEntryIndex(VisibleSwarmEntries, swarmEntry.Id);
+        if (swarmIndex >= 0)
+        {
+            SwarmSource.RowSelection?.Clear();
+            SwarmSource.RowSelection?.Select(swarmIndex);
+        }
     }
 
     // ── Perforce events ──

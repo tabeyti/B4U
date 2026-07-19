@@ -505,7 +505,11 @@ public partial class DiffDocumentViewModel : Document
     [ReactiveCommand]
     private async Task CopyDiffText()
     {
-        await _clipboardService.SetTextAsync(FileDiff.Text);
+        string displayedText = FileDiff.IsDiff2
+            ? FileDiff.Text
+            : FileDiff.TextWithoutFileHeaders;
+        string visibleText = DiffDisplayTextBuilder.Build(displayedText, 0, displayedText.Length);
+        await _clipboardService.SetTextAsync(visibleText);
     }
 
     [ReactiveCommand]

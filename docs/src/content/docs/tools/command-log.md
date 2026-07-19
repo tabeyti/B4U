@@ -19,6 +19,7 @@ The Groups mode is intended for user actions that can issue more than one Perfor
 - Cancel a running command when the underlying command supports cancellation.
 - Copy command text, connection/server, duration, or grouped command details.
 - Keep the log docked beside Pending, Diff, Resolve, Sync, or Code Review while testing a workflow.
+- Use the active-command indicator in the main window to open the log with the oldest in-flight command selected.
 
 ## B4U vs P4V
 

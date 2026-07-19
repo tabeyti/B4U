@@ -451,6 +451,7 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
                 nodesById[node.Id] = nodeViewModel;
             }
 
+            SortNodesOldestFirst(nodes);
             Nodes = nodes;
             nodeTicks = Stopwatch.GetTimestamp() - stageStart;
 
@@ -508,6 +509,27 @@ public partial class RevisionGraphToolViewModel : ToolViewModelBase
             TicksToMilliseconds(edgeTicks),
             TicksToMilliseconds(indexTicks),
             totalWatch.Elapsed.TotalMilliseconds);
+    }
+
+    internal static void SortNodesOldestFirst(List<RevisionGraphNodeViewModel> nodes)
+    {
+        nodes.Sort(static (left, right) =>
+        {
+            int submittedCompare = left.Node.SubmittedAt.CompareTo(right.Node.SubmittedAt);
+            if (submittedCompare != 0)
+            {
+                return submittedCompare;
+            }
+
+            int changeCompare = left.Change.CompareTo(right.Change);
+            if (changeCompare != 0)
+            {
+                return changeCompare;
+            }
+
+            int depotCompare = string.Compare(left.DepotFile, right.DepotFile, StringComparison.Ordinal);
+            return depotCompare != 0 ? depotCompare : left.Revision.CompareTo(right.Revision);
+        });
     }
 
     private void ApplyLayout(RevisionGraph graph)

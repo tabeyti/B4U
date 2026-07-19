@@ -6,6 +6,7 @@ Use Revision Graph to visualize file revision relationships and jump from graph 
 
 - File-centric graph built from filelog/integration data.
 - Nodes for revisions and integration-related records.
+- An oldest-to-newest revision list, with the earliest revision at the top.
 - Edges for revision and integration relationships.
 - Lane filtering and graph layout state.
 - Node actions for related tools.

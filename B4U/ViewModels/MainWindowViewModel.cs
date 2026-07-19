@@ -162,6 +162,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private void OpenCommandLog()
     {
+        CommandLogViewModel.SelectOldestActiveCommand();
         _dockFactory.ShowTool(CommandLogViewModel);
     }
 

@@ -7,6 +7,19 @@ namespace B4U.Tests;
 public sealed class RevisionGraphProjectionTests
 {
     [Fact]
+    public void SortNodesOldestFirst_OrdersBySubmissionTimeThenRevision()
+    {
+        var newest = new RevisionGraphNodeViewModel(CreateNode("//depot/main/foo.cs", 3, DateTimeOffset.UnixEpoch.AddDays(2)), null);
+        var oldestSecondRevision = new RevisionGraphNodeViewModel(CreateNode("//depot/main/foo.cs", 2, DateTimeOffset.UnixEpoch), null);
+        var oldestFirstRevision = new RevisionGraphNodeViewModel(CreateNode("//depot/main/foo.cs", 1, DateTimeOffset.UnixEpoch), null);
+        List<RevisionGraphNodeViewModel> nodes = [newest, oldestSecondRevision, oldestFirstRevision];
+
+        RevisionGraphToolViewModel.SortNodesOldestFirst(nodes);
+
+        Assert.Equal([oldestFirstRevision, oldestSecondRevision, newest], nodes);
+    }
+
+    [Fact]
     public void NodeAnchors_RecomputeWhenLocationChanges()
     {
         var node = new RevisionGraphNodeViewModel(CreateNode("//depot/main/foo.cs", 5), previousRevisionSpec: null);
@@ -64,6 +77,12 @@ public sealed class RevisionGraphProjectionTests
             DateTimeOffset.UnixEpoch,
             "tester",
             "desc");
+    }
+
+    private static RevisionGraphNode CreateNode(string depotFile, long revision, DateTimeOffset submittedAt)
+    {
+        RevisionGraphNode node = CreateNode(depotFile, revision);
+        return node with { SubmittedAt = submittedAt, Change = revision };
     }
 
     private static RevisionGraphNode CreateNode(
