@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:B4U.UI.Playground"
+             xmlns:ui="using:B4U.UI.Controls"
+             x:Class="B4U.UI.Playground.Views.CustomizeableToolBarPage"
+             x:DataType="local:CustomizeableToolBarPageViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="PlaygroundCompactToolbarItemTemplate"
+                      x:DataType="local:PlaygroundToolBarItem">
+            <Button Width="{DynamicResource AppVar.ControlHeight.Large}"
+                    Height="{DynamicResource AppVar.ControlHeight.Large}"
+                    Padding="{DynamicResource AppVar.Thickness.Tight}"
+                    Command="{Binding ActivateCommand}"
+                    ToolTip.Tip="{Binding Label}">
+                <TextBlock HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="{DynamicResource AppVar.FontSize.H6}"
+                           Text="{Binding Icon}" />
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate x:Key="PlaygroundExpandedToolbarItemTemplate"
+                      x:DataType="local:PlaygroundToolBarItem">
+            <Button MinHeight="{DynamicResource AppVar.ControlHeight.Large}"
+                    Padding="{DynamicResource AppVar.Thickness.None}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    FontWeight="{DynamicResource AppVar.FontWeight.Regular}"
+                    Command="{Binding ActivateCommand}">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Width="{DynamicResource AppVar.ControlHeight.Large}">
+                        <TextBlock HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                   Text="{Binding Icon}" />
+                    </Border>
+                    <StackPanel Grid.Column="1"
+                                Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                VerticalAlignment="Center">
+                        <TextBlock FontWeight="{DynamicResource AppVar.FontWeight.Regular}"
+                                   Text="{Binding Label}" />
+                        <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                   Text="{Binding Description}" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="{DynamicResource AppVar.Thickness.BaseLoose}"
+          RowDefinitions="Auto,*,Auto"
+          RowSpacing="{DynamicResource AppVar.Spacing.Base}">
+        <Grid ColumnDefinitions="*,Auto"
+              ColumnSpacing="{DynamicResource AppVar.Spacing.Base}">
+            <TextBlock Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                       Text="Edit, drag by the grip, hide entries, commit with the checkmark, or press Escape to cancel."
+                       TextWrapping="Wrap" />
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                <Button Command="{Binding AddItemCommand}"
+                        Content="Add discovered item" />
+                <Button Command="{Binding ResetCommand}"
+                        Content="Reset demo" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1"
+              RowDefinitions="Auto,*"
+              RowSpacing="{DynamicResource AppVar.Spacing.Base}">
+            <Border Padding="{DynamicResource AppVar.Thickness.Base}"
+                    Background="{DynamicResource AppBrush.Surface.Raised}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                    BorderThickness="{DynamicResource AppVar.BorderThickness.Control}"
+                    CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                <ui:CustomizeableToolBar Header="Shell launchers"
+                                         ItemsSource="{Binding HorizontalItems}"
+                                         ItemTemplate="{StaticResource PlaygroundCompactToolbarItemTemplate}"
+                                         ReorderCommand="{Binding ReorderCommand}"
+                                         VisibilityChangedCommand="{Binding VisibilityChangedCommand}"
+                                         CustomizationCompletedCommand="{Binding CustomizationCompletedCommand}"
+                                         CustomizationCanceledCommand="{Binding CustomizationCanceledCommand}" />
+            </Border>
+
+            <Grid Grid.Row="1"
+                  ColumnDefinitions="Auto,*,*"
+                  ColumnSpacing="{DynamicResource AppVar.Spacing.Base}">
+                <Border Padding="{DynamicResource AppVar.Thickness.Base}"
+                        Background="{DynamicResource AppBrush.Surface.Raised}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                        BorderThickness="{DynamicResource AppVar.BorderThickness.Control}"
+                        CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                    <ui:CustomizeableToolBar Header="Vertical"
+                                             Orientation="Vertical"
+                                             ExpansionMode="OverlayOnHover"
+                                             ItemsSource="{Binding VerticalItems}"
+                                             ItemTemplate="{StaticResource PlaygroundCompactToolbarItemTemplate}"
+                                             ExpandedItemTemplate="{StaticResource PlaygroundExpandedToolbarItemTemplate}"
+                                             ReorderCommand="{Binding ReorderCommand}"
+                                             VisibilityChangedCommand="{Binding VisibilityChangedCommand}" />
+                </Border>
+
+                <Border Grid.Column="1"
+                        Padding="{DynamicResource AppVar.Thickness.Base}"
+                        Background="{DynamicResource AppBrush.Surface.Primary}"
+                        CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                    <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                                   Text="Latest interaction" />
+                        <TextBlock Text="{Binding EventLog}"
+                                   TextWrapping="Wrap" />
+                        <Separator />
+                        <TextBlock Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                   Text="Keyboard: focus an entry in edit mode and use Ctrl+Arrow to move it. Escape restores the edit-session snapshot."
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2"
+                        Padding="{DynamicResource AppVar.Thickness.Base}"
+                        Background="{DynamicResource AppBrush.Surface.Sunken}"
+                        CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                    <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                                   Text="Persistable stable-key state" />
+                        <TextBox AcceptsReturn="True"
+                                 IsReadOnly="True"
+                                 FontFamily="Consolas"
+                                 Text="{Binding PersistedConfiguration}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <TextBlock Grid.Row="2"
+                   Foreground="{DynamicResource AppBrush.Text.Tertiary}"
+                   Text="This page references B4U.UI only; no shell, docking, Perforce, or application services are loaded." />
+    </Grid>
+</UserControl>

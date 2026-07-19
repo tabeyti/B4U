@@ -13,8 +13,8 @@
                           TargetType="ui:CustomizeableToolBar"
                           x:DataType="ui:CustomizeableToolBar">
                 <Setter Property="Background" Value="Transparent" />
-                <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
-                <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.None}" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
                 <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.ExtraTight}" />
                 <Setter Property="ItemsPanel">
                     <ItemsPanelTemplate>
@@ -131,7 +131,7 @@
 
                 <Style Selector="^:editing">
                     <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}" />
-                    <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
                 </Style>
 
                 <Style Selector="^:editing /template/ ToggleButton#PART_EditButton">
@@ -289,7 +289,7 @@
                 </Style>
 
                 <Style Selector="^:vertical">
-                    <Setter Property="HorizontalAlignment" Value="Center" />
+                    <Setter Property="HorizontalAlignment" Value="Left" />
                 </Style>
 
                 <Style Selector="^:editing /template/ ContentPresenter">

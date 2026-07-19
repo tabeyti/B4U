@@ -1,6 +1,8 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:semi="https://irihi.tech/semi"
+             xmlns:local="using:B4U.UI.Playground"
+             xmlns:views="using:B4U.UI.Playground.Views"
              x:Class="B4U.UI.Playground.App"
              RequestedThemeVariant="Dark">
     <Application.Resources>
@@ -12,6 +14,25 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
+
+    <Application.DataTemplates>
+        <DataTemplate DataType="{x:Type local:OverviewPageViewModel}"
+                      x:DataType="local:OverviewPageViewModel">
+            <views:OverviewPage />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:CustomizeableToolBarPageViewModel}"
+                      x:DataType="local:CustomizeableToolBarPageViewModel">
+            <views:CustomizeableToolBarPage />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:EffectsPageViewModel}"
+                      x:DataType="local:EffectsPageViewModel">
+            <views:EffectsPage />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:CompanionLabsPageViewModel}"
+                      x:DataType="local:CompanionLabsPageViewModel">
+            <views:CompanionLabsPage />
+        </DataTemplate>
+    </Application.DataTemplates>
 
     <Application.Styles>
         <FluentTheme />

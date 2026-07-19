@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:B4U.UI.Playground"
+             x:Class="B4U.UI.Playground.Views.OverviewPage"
+             x:DataType="local:OverviewPageViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{DynamicResource AppVar.Thickness.BaseLoose}"
+                    MaxWidth="760"
+                    HorizontalAlignment="Left"
+                    Spacing="{DynamicResource AppVar.Spacing.Base}">
+            <Border Padding="{DynamicResource AppVar.Thickness.BaseLoose}"
+                    Background="{DynamicResource AppBrush.Surface.Raised}"
+                    CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock FontSize="{DynamicResource AppVar.FontSize.H4}"
+                               FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                               Text="One front door, small laboratories" />
+                    <TextBlock TextWrapping="Wrap"
+                               Text="Reusable B4U.UI controls and inexpensive effects live as pages here. Specialized editors and previews stay in separate processes, so opening this gallery never initializes their dependency graphs." />
+                </StackPanel>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*"
+                  ColumnSpacing="{DynamicResource AppVar.Spacing.Base}">
+                <Border Padding="{DynamicResource AppVar.Thickness.Base}"
+                        Background="{DynamicResource AppBrush.Surface.Primary}"
+                        CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                    <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                                   Text="Put it in the gallery when…" />
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="The sample references B4U.UI, starts instantly, and can be understood as a focused page with explicit sample state." />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1"
+                        Padding="{DynamicResource AppVar.Thickness.Base}"
+                        Background="{DynamicResource AppBrush.Surface.Primary}"
+                        CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                    <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                                   Text="Keep a companion app when…" />
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="The experiment needs an editor, file discovery, linked application sources, special packages, logging, or a lifecycle unlike an ordinary gallery page." />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Padding="{DynamicResource AppVar.Thickness.Base}"
+                    Background="{DynamicResource AppBrush.Surface.Sunken}"
+                    CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                               Text="Adding the next experiment" />
+                    <TextBlock FontFamily="Consolas"
+                               TextWrapping="Wrap"
+                               Text="1. Add a page ViewModel and passive UserControl.&#x0a;2. Register the page explicitly in MainWindowViewModel.&#x0a;3. Add its typed DataTemplate in App.axaml.&#x0a;4. Keep reusable implementation in B4U.UI; keep sample-only code here." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

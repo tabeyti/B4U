@@ -1,6 +1,7 @@
 # B4U UI Playground
 
-Lightweight Avalonia host for iterating on reusable controls from `B4U.UI` without loading the B4U application shell.
+`B4U.UI.Playground` is the lightweight gallery for iterating on reusable controls, animations, and
+small visual effects without loading the B4U application shell.
 
 Run from the repository root:
 
@@ -8,9 +9,45 @@ Run from the repository root:
 .\B4U.UI.Playground\run.ps1
 ```
 
-The initial page exercises `CustomizeableToolBar` in horizontal and vertical orientations. Hover over
-an icon in the vertical rail for about a second to open the full-detail overlay. Move into the overlay
-to keep it open. Use the edit button to reorder and hide items. Press `Escape` during an edit session
-to restore its original order and visibility.
+After the first build, use `-NoBuild` to launch the existing isolated output:
 
-After the first build, use `.\B4U.UI.Playground\run.ps1 -NoBuild` to launch the existing output.
+```powershell
+.\B4U.UI.Playground\run.ps1 -NoBuild
+```
+
+## What belongs here
+
+Add an in-process gallery page when the experiment:
+
+- depends on `B4U.UI` and ordinary Avalonia packages already used by the host;
+- starts cheaply and has no application-service setup;
+- can isolate its sample state in a small ViewModel;
+- demonstrates a reusable control, animation, style, or focused effect.
+
+Keep a separate companion application when the experiment needs an editor, file discovery, linked
+application sources, specialized packages, logging, or a lifecycle unlike an ordinary gallery page.
+The Companion labs page indexes these applications without referencing their assemblies. Today that
+includes `B4U.ShaderWorkbench` and `B4U.SplashPreview`.
+
+This consolidates discovery and conventions without consolidating startup cost.
+
+## Adding a page
+
+Page discovery is explicit and reflection-free:
+
+1. add a `PlaygroundPageViewModel` subclass;
+2. add a passive `UserControl` with only `InitializeComponent()` in code-behind;
+3. register the ViewModel in `MainWindowViewModel.Pages`;
+4. map the ViewModel to its view with a typed `DataTemplate` in `App.axaml`;
+5. keep reusable implementation in `B4U.UI` and sample-only implementation in this project.
+
+Explicit registration makes dependencies and startup work visible in review. It also avoids assembly
+scanning and reflection as the gallery grows.
+
+## Current pages
+
+- Overview: placement rules and the page recipe.
+- CustomizeableToolBar: horizontal and vertical samples, Edge-style expansion, customization, and
+  persistence payloads.
+- Hover borders: the shared conic-brush implementation beside the retained SkSL experiment.
+- Companion labs: commands and rationale for specialized preview applications.

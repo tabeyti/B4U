@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:B4U.UI.Playground"
+             xmlns:ui="using:B4U.UI.Controls"
+             x:Class="B4U.UI.Playground.Views.EffectsPage"
+             x:DataType="local:EffectsPageViewModel">
+    <UserControl.Resources>
+        <x:Double x:Key="Playground.ShaderBorderRadius">10</x:Double>
+        <x:Double x:Key="Playground.ShaderBorderThickness">3</x:Double>
+        <DataTemplate x:Key="EffectToolbarItemTemplate"
+                      x:DataType="local:PlaygroundToolBarItem">
+            <Button Width="{DynamicResource AppVar.ControlHeight.Large}"
+                    Height="{DynamicResource AppVar.ControlHeight.Large}"
+                    Padding="{DynamicResource AppVar.Thickness.Tight}"
+                    Command="{Binding ActivateCommand}"
+                    ToolTip.Tip="{Binding Description}">
+                <TextBlock HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Text="{Binding Icon}" />
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer>
+        <StackPanel Margin="{DynamicResource AppVar.Thickness.BaseLoose}"
+                    MaxWidth="820"
+                    HorizontalAlignment="Left"
+                    Spacing="{DynamicResource AppVar.Spacing.Base}">
+            <Border Padding="{DynamicResource AppVar.Thickness.Base}"
+                    Background="{DynamicResource AppBrush.Surface.Raised}"
+                    CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                               Text="Production-shaped: shared Avalonia hover plane" />
+                    <TextBlock Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                               Text="Hover each item. One conic-brush border snaps to the target; its bright segment circles the edge."
+                               TextWrapping="Wrap" />
+                    <ui:CustomizeableToolBar Header="Shared indicator"
+                                             ItemsSource="{Binding IndicatorItems}"
+                                             ItemTemplate="{StaticResource EffectToolbarItemTemplate}" />
+                    <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Tertiary}"
+                               Text="Cost shape: one overlay and one active timer, independent of item count."
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Padding="{DynamicResource AppVar.Thickness.Base}"
+                    Background="{DynamicResource AppBrush.Surface.Raised}"
+                    CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                               Text="For funzies: per-control SkSL border" />
+                    <TextBlock Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                               Text="This proves a pointer event can drive an SKRuntimeEffect. It is intentionally retained as a visual and performance comparison, not the toolbar default."
+                               TextWrapping="Wrap" />
+                    <local:ShaderHoverBorder HorizontalAlignment="Left"
+                                             Padding="{DynamicResource AppVar.Thickness.SuperTight}"
+                                             Radius="{StaticResource Playground.ShaderBorderRadius}"
+                                             ShaderThickness="{StaticResource Playground.ShaderBorderThickness}">
+                        <Button Content="Hover the shader border" />
+                    </local:ShaderHoverBorder>
+                    <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Tertiary}"
+                               Text="Cost shape: a custom draw operation and runtime-effect render for each active host."
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

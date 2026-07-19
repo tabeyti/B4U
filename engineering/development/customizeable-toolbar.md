@@ -29,7 +29,8 @@ Use the lightweight host instead of launching B4U:
 .\B4U.UI.Playground\run.ps1
 ```
 
-The playground exercises horizontal and vertical toolbars, fixed entries, discovered items, cancellation, and a representative stable-key configuration payload.
+The playground gallery's CustomizeableToolBar page exercises horizontal and vertical toolbars, fixed
+entries, discovered items, cancellation, and a representative stable-key configuration payload.
 It also retains an isolated SkSL hover-border experiment for comparing a runtime shader with the
 lighter production-shaped conic-brush implementation.
 
