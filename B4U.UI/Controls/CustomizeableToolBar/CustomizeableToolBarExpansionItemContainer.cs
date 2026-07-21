@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 
 namespace B4U.UI.Controls;
@@ -7,4 +8,12 @@ namespace B4U.UI.Controls;
 /// </summary>
 public sealed class CustomizeableToolBarExpansionItemContainer : ContentControl
 {
+    static CustomizeableToolBarExpansionItemContainer()
+    {
+        IsPointerOverProperty.Changed.AddClassHandler<CustomizeableToolBarExpansionItemContainer, bool>(
+            static (container, args) =>
+                container.Owner?.SetItemPointerOver(container, args.NewValue.Value));
+    }
+
+    internal CustomizeableToolBarExpansionItemsControl? Owner { get; set; }
 }

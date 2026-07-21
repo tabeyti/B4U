@@ -58,17 +58,19 @@ public sealed class CustomizeableToolBarHoverIndicator : Border
 
     internal void MoveTo(Rect bounds)
     {
-        Width = bounds.Width;
-        Height = bounds.Height;
-
-        _translation.X = bounds.X;
-        _translation.Y = bounds.Y;
-
+        SetBounds(bounds);
         Opacity = 1;
-        if (!_timer.IsEnabled)
-        {
-            _timer.Start();
-        }
+        StartBrushAnimation();
+    }
+
+    internal void ShowImmediately(Rect bounds)
+    {
+        SetBounds(bounds);
+        Transitions? transitions = Transitions;
+        Transitions = null;
+        Opacity = 1;
+        Transitions = transitions;
+        StartBrushAnimation();
     }
 
     internal void Hide()
@@ -103,6 +105,22 @@ public sealed class CustomizeableToolBarHoverIndicator : Border
                 Duration = AnimationDuration
             }
         ];
+    }
+
+    private void SetBounds(Rect bounds)
+    {
+        Width = bounds.Width;
+        Height = bounds.Height;
+        _translation.X = bounds.X;
+        _translation.Y = bounds.Y;
+    }
+
+    private void StartBrushAnimation()
+    {
+        if (!_timer.IsEnabled)
+        {
+            _timer.Start();
+        }
     }
 
     private void OnAnimationTick(object? sender, EventArgs e)

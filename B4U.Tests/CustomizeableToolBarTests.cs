@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Headless.XUnit;
@@ -127,6 +128,71 @@ public sealed class CustomizeableToolBarTests
 
         Assert.Equal(320, host.Width);
         Assert.True(host.ClipToBounds);
+    }
+
+    [AvaloniaFact]
+    public void ExpansionItemsControl_OwnsToolbarHoverIndicatorProperties()
+    {
+        TimeSpan duration = TimeSpan.FromMilliseconds(275);
+        CustomizeableToolBarExpansionItemsControl itemsControl = new()
+        {
+            IsHoverIndicatorEnabled = false,
+            HoverIndicatorDuration = duration
+        };
+
+        Assert.False(itemsControl.IsHoverIndicatorEnabled);
+        Assert.Equal(duration, itemsControl.HoverIndicatorDuration);
+        Assert.Same(
+            CustomizeableToolBar.IsHoverIndicatorEnabledProperty,
+            CustomizeableToolBarExpansionItemsControl.IsHoverIndicatorEnabledProperty);
+        Assert.Same(
+            CustomizeableToolBar.HoverIndicatorDurationProperty,
+            CustomizeableToolBarExpansionItemsControl.HoverIndicatorDurationProperty);
+    }
+
+    [AvaloniaFact]
+    public void HoverIndicator_ShowImmediatelySetsFinalGeometryWithoutFade()
+    {
+        CustomizeableToolBarHoverIndicator indicator = new()
+        {
+            AnimationDuration = TimeSpan.FromSeconds(1)
+        };
+        Rect bounds = new(12, 18, 240, 36);
+
+        indicator.ShowImmediately(bounds);
+
+        Assert.Equal(1, indicator.Opacity);
+        Assert.Equal(bounds.Width, indicator.Width);
+        Assert.Equal(bounds.Height, indicator.Height);
+    }
+
+    [AvaloniaFact]
+    public void ExpansionItemsControl_PreservesHoverIndicatorAcrossVisualReattach()
+    {
+        CustomizeableToolBarHoverIndicator indicator = null!;
+        CustomizeableToolBarExpansionItemsControl itemsControl = new()
+        {
+            Template = new FuncControlTemplate<CustomizeableToolBarExpansionItemsControl>((_, nameScope) =>
+            {
+                indicator = new CustomizeableToolBarHoverIndicator();
+                nameScope.Register(CustomizeableToolBarExpansionItemsControl.HoverIndicatorPartName, indicator);
+                return new Border { Child = indicator };
+            })
+        };
+        Window window = new() { Content = itemsControl };
+
+        window.Show();
+        itemsControl.ApplyTemplate();
+        Assert.Same(indicator, itemsControl.HoverIndicator);
+
+        window.Content = null;
+        Assert.Same(indicator, itemsControl.HoverIndicator);
+
+        window.Content = itemsControl;
+        itemsControl.ApplyTemplate();
+        Assert.Same(indicator, itemsControl.HoverIndicator);
+
+        window.Close();
     }
 
     private static CustomizeableToolBar CreateExpandableToolbar()

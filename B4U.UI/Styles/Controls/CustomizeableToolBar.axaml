@@ -82,7 +82,9 @@
                                                               HorizontalScrollBarVisibility="Disabled"
                                                               VerticalScrollBarVisibility="Auto">
                                                     <ui:CustomizeableToolBarExpansionItemsControl ItemsSource="{TemplateBinding ItemsSource}"
-                                                                                                 ItemTemplate="{TemplateBinding ExpandedItemTemplate}">
+                                                                                                  ItemTemplate="{TemplateBinding ExpandedItemTemplate}"
+                                                                                                  IsHoverIndicatorEnabled="{TemplateBinding IsHoverIndicatorEnabled}"
+                                                                                                  HoverIndicatorDuration="{TemplateBinding HoverIndicatorDuration}">
                                                         <ui:CustomizeableToolBarExpansionItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
                                                                 <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}" />
@@ -159,8 +161,15 @@
                 <Setter Property="Template">
                     <ControlTemplate TargetType="ui:CustomizeableToolBarExpansionItemsControl"
                                      x:DataType="ui:CustomizeableToolBarExpansionItemsControl">
-                        <ItemsPresenter Name="PART_ItemsPresenter"
-                                        ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        <Grid>
+                            <ItemsPresenter Name="PART_ItemsPresenter"
+                                            ItemsPanel="{TemplateBinding ItemsPanel}" />
+                            <ui:CustomizeableToolBarHoverIndicator Name="{x:Static ui:CustomizeableToolBarExpansionItemsControl.HoverIndicatorPartName}"
+                                                                   AnimationDuration="{TemplateBinding HoverIndicatorDuration}"
+                                                                   Background="Transparent"
+                                                                   BorderThickness="{DynamicResource AppVar.Thickness.SuperTight}"
+                                                                   CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}" />
+                        </Grid>
                     </ControlTemplate>
                 </Setter>
             </ControlTheme>
