@@ -6,6 +6,20 @@ namespace B4U.Tests;
 public class SearchChangesArgsTests
 {
     [Fact]
+    public void FileSearch_IncludesSafetyFlagsLimitAndFilespec()
+    {
+        IReadOnlyList<string> args = PerforceServiceExtensions.BuildSearchFilesArgs(new FileSearchRequest
+        {
+            FileSpec = "//.../*Hero.uasset*",
+            MaxResults = 250,
+            IncludeDeleted = false,
+            IgnoreCase = true
+        });
+
+        Assert.Equal(["-e", "-i", "-m", "250", "//.../*Hero.uasset*"], args);
+    }
+
+    [Fact]
     public void NonExactSearch_AlwaysIncludesMaxAndFilespec()
     {
         IReadOnlyList<string> args = PerforceServiceExtensions.BuildSearchChangesArgs(new ChangeSearchRequest

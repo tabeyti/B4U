@@ -20,6 +20,42 @@ public sealed class SearchFunctionalTests
     private const string EnvironmentPrefix = "B4U_SEARCH_TEST";
 
     [Fact]
+    public async Task PartialFileNameSearch_ReturnsKnownDepotFile()
+    {
+        if (!FunctionalTestEnvironment.TryLoad(EnvironmentPrefix, out FunctionalTestEnvironment? environment, out string? reason))
+        {
+            Console.WriteLine($"SKIP: {reason}");
+            return;
+        }
+
+        PerforceService service = await environment!.CreateAdminServiceAsync();
+        (string localPath, string depotPath)? trackedFile =
+            await FunctionalTestEnvironment.TryFindTrackedWorkspaceFileAsync(service, TestContext.Current.CancellationToken);
+        if (trackedFile is null)
+        {
+            Console.WriteLine("SKIP: No synced tracked file was found under the current client root.");
+            return;
+        }
+
+        string fileName = trackedFile.Value.depotPath[(trackedFile.Value.depotPath.LastIndexOf('/') + 1)..];
+        FileSearchPlan plan = new SearchQueryPlanner().PlanFiles(new FileSearchQuery
+        {
+            SearchText = fileName,
+            Scope = SearchScope.EntireDepot,
+            MatchMode = FileNameMatchMode.Exact,
+            MaxResults = 100,
+            IgnoreCase = true
+        });
+
+        IReadOnlyList<FilesFileRecord> results = await new SearchService(service).SearchFilesAsync(
+            plan,
+            TestContext.Current.CancellationToken);
+
+        Assert.Contains(results, result =>
+            string.Equals(result.DepotFile, trackedFile.Value.depotPath, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task ExactChangeSearch_ReturnsKnownSeededChange()
     {
         if (!FunctionalTestEnvironment.TryLoad(EnvironmentPrefix, out FunctionalTestEnvironment? environment, out string? reason))
@@ -112,13 +148,13 @@ public sealed class SearchFunctionalTests
     }
 
     [Fact]
-    public void DepotWideDescriptionSearchWithoutStrongBound_IsBlocked()
+    public void LargeDepotWideDescriptionSearchWithoutStrongBound_IsBlocked()
     {
         SearchQueryPlan plan = new SearchQueryPlanner().Plan(new SearchQuery
         {
             Scope = SearchScope.EntireDepot,
             DescriptionContains = "functional",
-            MaxResults = 500
+            MaxResults = 5000
         });
 
         Assert.Equal(SearchCost.Blocked, plan.Cost);

@@ -28,6 +28,31 @@ public sealed class SearchService : ISearchService
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<FilesFileRecord>> SearchFilesAsync(
+        FileSearchPlan plan,
+        CancellationToken cancellationToken = default)
+    {
+        if (plan.IsBlocked || plan.Command == null)
+        {
+            throw new InvalidOperationException("Blocked file search plans cannot be executed.");
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var request = new FileSearchRequest
+        {
+            FileSpec = plan.Command.Arguments[^1],
+            MaxResults = plan.Query.MaxResults,
+            IncludeDeleted = plan.Query.IncludeDeleted,
+            IgnoreCase = plan.Query.IgnoreCase
+        };
+        IReadOnlyList<FilesFileRecord> results = await _perforceService
+            .SearchFilesAsync(request, cancellationToken)
+            .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        return results;
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<ChangeSearchResult>> SearchChangesAsync(
         SearchQueryPlan plan,
         bool allowExpensive,

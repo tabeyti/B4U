@@ -11,6 +11,8 @@ namespace B4U.Services.Tools;
 /// </summary>
 public sealed class SearchQueryPlanner : ISearchQueryPlanner
 {
+    private const int MinimumGlobalFileSearchLength = 2;
+
     /// <inheritdoc />
     public SearchQueryPlan Plan(SearchQuery query)
     {
@@ -22,7 +24,10 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
         string filespec = BuildFilespec(normalized);
         bool hasExactChanges = normalized.ChangeIds.Count > 0;
         bool hasPathBound = !IsDepotWide(filespec);
-        bool hasRangeBound = !string.IsNullOrWhiteSpace(normalized.StartChange) || !string.IsNullOrWhiteSpace(normalized.EndChange);
+        bool hasRangeBound = !string.IsNullOrWhiteSpace(normalized.StartChange)
+            || !string.IsNullOrWhiteSpace(normalized.EndChange)
+            || normalized.StartDate.HasValue
+            || normalized.EndDate.HasValue;
         bool hasUserOrClientBound = !string.IsNullOrWhiteSpace(normalized.User) || !string.IsNullOrWhiteSpace(normalized.Client);
         bool hasDescriptionFilter = !string.IsNullOrWhiteSpace(normalized.DescriptionContains);
 
@@ -30,13 +35,16 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
         if (hasExactChanges)
         {
             cost = SearchCost.Fast;
-            reasons.Add("Exact changelist lookup uses p4 changes -e.");
-            commands.Add(BuildExactCommand(normalized, filespec));
+            reasons.Add("Exact submitted changelist lookup uses an @=change revision filespec.");
+            foreach (string changeId in normalized.ChangeIds)
+            {
+                commands.Add(BuildExactCommand(normalized with { ChangeIds = [changeId] }, filespec));
+            }
         }
         else
         {
             commands.Add(BuildChangesCommand(normalized, filespec));
-            if (hasDescriptionFilter && IsDepotWide(filespec) && !hasRangeBound && !hasUserOrClientBound && normalized.MaxResults > 100)
+            if (hasDescriptionFilter && IsDepotWide(filespec) && !hasRangeBound && !hasUserOrClientBound && normalized.MaxResults > 1000)
             {
                 cost = SearchCost.Blocked;
                 reasons.Add("Description search over the entire depot has no strong bound.");
@@ -45,8 +53,8 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
             else if (hasDescriptionFilter || normalized.IncludeFileDetails)
             {
                 cost = SearchCost.Expensive;
-                reasons.Add("This search needs client-side filtering or lazy enrichment.");
-                suggestions.Add("Use a path, range, user, or client filter to reduce candidate results.");
+                reasons.Add($"Description text is checked within the newest {normalized.MaxResults} server matches.");
+                suggestions.Add("Add a path, date, changelist range, user, or workspace to search a more precise candidate set.");
             }
             else if (hasPathBound && (hasRangeBound || normalized.MaxResults <= 1000))
             {
@@ -77,6 +85,68 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
         };
     }
 
+    /// <inheritdoc />
+    public FileSearchPlan PlanFiles(FileSearchQuery query)
+    {
+        FileSearchQuery normalized = NormalizeFileQuery(query);
+        var guidance = new List<string>();
+
+        if (string.IsNullOrWhiteSpace(normalized.SearchText))
+        {
+            guidance.Add("Enter a file name or part of a path.");
+            return new FileSearchPlan
+            {
+                Query = normalized,
+                Cost = SearchCost.Blocked,
+                Summary = "Enter a file name to search the depot.",
+                Guidance = guidance
+            };
+        }
+
+        if (normalized.Scope == SearchScope.EntireDepot
+            && normalized.SearchText.Length < MinimumGlobalFileSearchLength)
+        {
+            guidance.Add("Use at least two characters for an entire-depot file search, or choose a narrower scope.");
+            return new FileSearchPlan
+            {
+                Query = normalized,
+                Cost = SearchCost.Blocked,
+                Summary = "The entire-depot search needs a longer file fragment.",
+                Guidance = guidance
+            };
+        }
+
+        string filespec = BuildFileSearchFilespec(normalized);
+        var args = new List<string>();
+        if (!normalized.IncludeDeleted)
+        {
+            args.Add("-e");
+        }
+
+        if (normalized.IgnoreCase)
+        {
+            args.Add("-i");
+        }
+
+        args.Add("-m");
+        args.Add(normalized.MaxResults.ToString());
+        args.Add(filespec);
+
+        bool isNarrowScope = normalized.Scope != SearchScope.EntireDepot;
+        SearchCost cost = isNarrowScope || normalized.MatchMode == FileNameMatchMode.Exact
+            ? SearchCost.Fast
+            : SearchCost.Bounded;
+
+        return new FileSearchPlan
+        {
+            Query = normalized,
+            Cost = cost,
+            Summary = $"{DescribeFileMatch(normalized)} under {ResolveScopeRoot(normalized.Scope, normalized.ExplicitPath)}, max {normalized.MaxResults}",
+            Guidance = guidance,
+            Command = new PlannedPerforceCommand("files", args)
+        };
+    }
+
     /// <summary>
     /// Builds the normalized filespec used by Search changelist commands.
     /// </summary>
@@ -96,11 +166,14 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
             ? EnsureRecursivePath(root)
             : CombinePathFragment(root, query.PathFragment);
 
-        if (!string.IsNullOrWhiteSpace(query.StartChange) || !string.IsNullOrWhiteSpace(query.EndChange))
+        string? revisionRange = BuildRevisionRange(
+            query.StartChange,
+            query.EndChange,
+            query.StartDate,
+            query.EndDate);
+        if (revisionRange != null)
         {
-            string start = string.IsNullOrWhiteSpace(query.StartChange) ? "1" : query.StartChange;
-            string end = string.IsNullOrWhiteSpace(query.EndChange) ? "now" : query.EndChange;
-            filespec = $"{filespec}@{start},@{end}";
+            filespec = $"{filespec}{revisionRange}";
         }
 
         return filespec;
@@ -126,9 +199,115 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
             Client = NullIfWhiteSpace(query.Client),
             DescriptionContains = NullIfWhiteSpace(query.DescriptionContains),
             PathFragment = NullIfWhiteSpace(query.PathFragment),
+            StartDate = NormalizeStartDate(query.StartDate, query.EndDate),
+            EndDate = NormalizeEndDate(query.StartDate, query.EndDate),
             MaxResults = Math.Clamp(query.MaxResults, 1, 5000)
         };
     }
+
+    private static FileSearchQuery NormalizeFileQuery(FileSearchQuery query)
+    {
+        DateTimeOffset? startDate = NormalizeStartDate(query.StartDate, query.EndDate);
+        DateTimeOffset? endDate = NormalizeEndDate(query.StartDate, query.EndDate);
+        string? startChange = NullIfWhiteSpace(query.StartChange);
+        string? endChange = NullIfWhiteSpace(query.EndChange);
+        if (long.TryParse(startChange, out long startValue)
+            && long.TryParse(endChange, out long endValue)
+            && startValue > endValue)
+        {
+            (startChange, endChange) = (endChange, startChange);
+        }
+
+        return query with
+        {
+            SearchText = query.SearchText.Trim().Replace('\\', '/'),
+            ExplicitPath = NullIfWhiteSpace(query.ExplicitPath),
+            StartChange = startChange,
+            EndChange = endChange,
+            StartDate = startDate,
+            EndDate = endDate,
+            MaxResults = Math.Clamp(query.MaxResults, 1, 5000)
+        };
+    }
+
+    private static string BuildFileSearchFilespec(FileSearchQuery query)
+    {
+        string searchText = query.SearchText.Trim('/');
+        string filespec;
+        if (query.SearchText.StartsWith("//", StringComparison.Ordinal))
+        {
+            filespec = query.SearchText;
+        }
+        else
+        {
+            string root = ResolveScopeRoot(query.Scope, query.ExplicitPath);
+            string prefix = string.Equals(root, "//...", StringComparison.Ordinal)
+                ? "//"
+                : $"{RemoveTrailingRecursive(EnsureRecursivePath(root)).TrimEnd('/')}/";
+            bool containsPath = searchText.Contains('/', StringComparison.Ordinal);
+            filespec = query.MatchMode switch
+            {
+                FileNameMatchMode.Exact => $"{prefix}.../{searchText}",
+                FileNameMatchMode.StartsWith => $"{prefix}.../{searchText}*",
+                FileNameMatchMode.EndsWith => $"{prefix}.../*{searchText}",
+                _ when containsPath => $"{prefix}...{searchText}...",
+                _ => $"{prefix}.../*{searchText}*"
+            };
+        }
+
+        string? revisionRange = BuildRevisionRange(
+            query.StartChange,
+            query.EndChange,
+            query.StartDate,
+            query.EndDate);
+        return revisionRange == null ? filespec : $"{filespec}{revisionRange}";
+    }
+
+    private static string ResolveScopeRoot(SearchScope scope, string? explicitPath) =>
+        scope switch
+        {
+            SearchScope.EntireDepot => "//...",
+            _ when !string.IsNullOrWhiteSpace(explicitPath) => NormalizePath(explicitPath),
+            _ => "//..."
+        };
+
+    private static string? BuildRevisionRange(
+        string? startChange,
+        string? endChange,
+        DateTimeOffset? startDate,
+        DateTimeOffset? endDate)
+    {
+        if (startDate.HasValue || endDate.HasValue)
+        {
+            string start = (startDate ?? DateTimeOffset.UnixEpoch).ToString("yyyy/MM/dd:00:00:00");
+            string end = (endDate ?? DateTimeOffset.Now).ToString("yyyy/MM/dd:23:59:59");
+            return $"@{start},@{end}";
+        }
+
+        if (string.IsNullOrWhiteSpace(startChange) && string.IsNullOrWhiteSpace(endChange))
+        {
+            return null;
+        }
+
+        string startRevision = string.IsNullOrWhiteSpace(startChange) ? "1" : startChange;
+        string endRevision = string.IsNullOrWhiteSpace(endChange) ? "now" : endChange;
+        return $"@{startRevision},@{endRevision}";
+    }
+
+    private static DateTimeOffset? NormalizeStartDate(DateTimeOffset? start, DateTimeOffset? end) =>
+        start.HasValue && end.HasValue && start > end ? end : start;
+
+    private static DateTimeOffset? NormalizeEndDate(DateTimeOffset? start, DateTimeOffset? end) =>
+        start.HasValue && end.HasValue && start > end ? start : end;
+
+    private static string DescribeFileMatch(FileSearchQuery query) =>
+        query.MatchMode switch
+        {
+            FileNameMatchMode.Exact => $"Files named '{query.SearchText}'",
+            FileNameMatchMode.StartsWith => $"File names starting with '{query.SearchText}'",
+            FileNameMatchMode.EndsWith => $"File names ending with '{query.SearchText}'",
+            _ => $"Files containing '{query.SearchText}'"
+        };
 
     private static PlannedPerforceCommand BuildExactCommand(SearchQuery query, string filespec)
     {

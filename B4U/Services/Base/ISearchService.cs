@@ -11,6 +11,16 @@ namespace B4U.Services.Base;
 public interface ISearchService
 {
     /// <summary>
+    /// Executes a planned depot file search.
+    /// </summary>
+    /// <param name="plan">The bounded file query plan.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Matching depot file records.</returns>
+    Task<IReadOnlyList<B4U.Perforce.Records.FilesFileRecord>> SearchFilesAsync(
+        FileSearchPlan plan,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Executes a planned changelist search.
     /// </summary>
     /// <param name="plan">The query plan to execute.</param>

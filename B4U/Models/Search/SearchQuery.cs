@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace B4U.Models.Search;
@@ -10,7 +11,7 @@ public sealed record SearchQuery
     /// <summary>
     /// Gets the selected search mode.
     /// </summary>
-    public SearchMode Mode { get; init; } = SearchMode.Changes;
+    public SearchMode Mode { get; init; } = SearchMode.Changelists;
 
     /// <summary>
     /// Gets the selected search scope.
@@ -36,6 +37,16 @@ public sealed record SearchQuery
     /// Gets the ending changelist range bound.
     /// </summary>
     public string? EndChange { get; init; }
+
+    /// <summary>
+    /// Gets the optional beginning date bound.
+    /// </summary>
+    public DateTimeOffset? StartDate { get; init; }
+
+    /// <summary>
+    /// Gets the optional ending date bound.
+    /// </summary>
+    public DateTimeOffset? EndDate { get; init; }
 
     /// <summary>
     /// Gets the user filter.

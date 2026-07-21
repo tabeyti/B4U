@@ -41,7 +41,7 @@ public class SearchQueryPlannerTests
     }
 
     [Fact]
-    public void DepotWideDescriptionSearchWithoutStrongBound_IsBlocked()
+    public void LargeDepotWideDescriptionSearchWithoutStrongBound_IsBlocked()
     {
         var planner = new SearchQueryPlanner();
 
@@ -49,7 +49,7 @@ public class SearchQueryPlannerTests
         {
             Scope = SearchScope.EntireDepot,
             DescriptionContains = "crash",
-            MaxResults = 500
+            MaxResults = 5000
         });
 
         Assert.Equal(SearchCost.Blocked, plan.Cost);
@@ -73,16 +73,78 @@ public class SearchQueryPlannerTests
     }
 
     [Fact]
-    public void Parser_ExtractsCommonTokens()
+    public void Parser_TreatsPlainTextAsCompleteDescriptionPhrase()
     {
         var parser = new SearchQueryParser();
 
-        SearchQuery query = parser.Parse(new SearchQuery(), "123-200 user:alice client:main_ws desc:crash");
+        SearchQuery query = parser.Parse(new SearchQuery(), "crash on startup");
 
-        Assert.Equal("123", query.StartChange);
-        Assert.Equal("200", query.EndChange);
-        Assert.Equal("alice", query.User);
-        Assert.Equal("main_ws", query.Client);
-        Assert.Equal("crash", query.DescriptionContains);
+        Assert.Empty(query.ChangeIds);
+        Assert.Equal("crash on startup", query.DescriptionContains);
+    }
+
+    [Fact]
+    public void Parser_TreatsNumberAsExactChangelist()
+    {
+        var parser = new SearchQueryParser();
+
+        SearchQuery query = parser.Parse(new SearchQuery(), "12345");
+
+        Assert.Equal(["12345"], query.ChangeIds);
+        Assert.Null(query.DescriptionContains);
+    }
+
+    [Fact]
+    public void FileContainsSearch_BuildsBoundedCaseInsensitiveCommand()
+    {
+        var planner = new SearchQueryPlanner();
+
+        FileSearchPlan plan = planner.PlanFiles(new FileSearchQuery
+        {
+            SearchText = "Hero.uasset",
+            Scope = SearchScope.EntireDepot,
+            MatchMode = FileNameMatchMode.Contains,
+            MaxResults = 250,
+            IgnoreCase = true
+        });
+
+        Assert.Equal(SearchCost.Bounded, plan.Cost);
+        Assert.NotNull(plan.Command);
+        Assert.Equal("files", plan.Command.Verb);
+        Assert.Contains("-i", plan.Command.Arguments);
+        Assert.Contains("250", plan.Command.Arguments);
+        Assert.Contains("//.../*Hero.uasset*", plan.Command.Arguments);
+    }
+
+    [Fact]
+    public void FileSearch_DateRangeTakesPrecedenceOverChangeRange()
+    {
+        var planner = new SearchQueryPlanner();
+
+        FileSearchPlan plan = planner.PlanFiles(new FileSearchQuery
+        {
+            SearchText = "Material",
+            Scope = SearchScope.ExplicitDepotPath,
+            ExplicitPath = "//Game/Main/...",
+            StartChange = "100",
+            EndChange = "200",
+            StartDate = new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero),
+            EndDate = new DateTimeOffset(2026, 1, 5, 0, 0, 0, TimeSpan.Zero)
+        });
+
+        Assert.NotNull(plan.Command);
+        string filespec = plan.Command.Arguments[^1];
+        Assert.Contains("//Game/Main/.../*Material*", filespec);
+        Assert.Contains("@2026/01/02:00:00:00,@2026/01/05:23:59:59", filespec);
+        Assert.DoesNotContain("@100", filespec);
+    }
+
+    [Fact]
+    public void EmptyFileSearch_IsBlockedWithGuidance()
+    {
+        FileSearchPlan plan = new SearchQueryPlanner().PlanFiles(new FileSearchQuery());
+
+        Assert.True(plan.IsBlocked);
+        Assert.NotEmpty(plan.Guidance);
     }
 }

@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using B4U.Perforce.Models;
+using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
 using SerilogTimings.Extensions;
 
@@ -9,6 +11,50 @@ namespace B4U.Perforce;
 /// </summary>
 public static partial class PerforceServiceExtensions
 {
+    /// <summary>
+    /// Searches depot file metadata with a server-side result limit.
+    /// </summary>
+    public static async Task<IReadOnlyList<FilesFileRecord>> SearchFilesAsync(
+        this PerforceService svc,
+        FileSearchRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(SearchFilesAsync));
+        cancellationToken.ThrowIfCancellationRequested();
+        IReadOnlyList<string> args = BuildSearchFilesArgs(request);
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc
+            .RunRecordsAsync("files", args.ToArray())
+            .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        return PerforceJsonRecordParser.ParseRecords<FilesFileRecord>(
+            records,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(SearchFilesAsync));
+    }
+
+    /// <summary>
+    /// Builds <c>p4 files</c> arguments for a bounded file search.
+    /// </summary>
+    public static IReadOnlyList<string> BuildSearchFilesArgs(FileSearchRequest request)
+    {
+        var args = new List<string>();
+        if (!request.IncludeDeleted)
+        {
+            args.Add("-e");
+        }
+
+        if (request.IgnoreCase)
+        {
+            args.Add("-i");
+        }
+
+        args.Add("-m");
+        args.Add(Math.Clamp(request.MaxResults, 1, 5000).ToString());
+        args.Add(request.FileSpec);
+        return args;
+    }
+
     public static async Task<IReadOnlyList<FilesFileRecord>> FilesAsync(this PerforceService svc, string pathSpec, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(FilesAsync));

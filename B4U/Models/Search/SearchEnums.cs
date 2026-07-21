@@ -6,9 +6,40 @@ namespace B4U.Models.Search;
 public enum SearchMode
 {
     /// <summary>
-    /// Search Perforce changelists.
+    /// Search depot files by name or partial path.
     /// </summary>
-    Changes
+    Files,
+
+    /// <summary>
+    /// Search submitted changelists by ID or description.
+    /// </summary>
+    Changelists
+}
+
+/// <summary>
+/// Matching behavior for depot file searches.
+/// </summary>
+public enum FileNameMatchMode
+{
+    /// <summary>
+    /// Match the supplied text anywhere in the file name or partial path.
+    /// </summary>
+    Contains,
+
+    /// <summary>
+    /// Match a complete file name anywhere below the selected scope.
+    /// </summary>
+    Exact,
+
+    /// <summary>
+    /// Match file names beginning with the supplied text.
+    /// </summary>
+    StartsWith,
+
+    /// <summary>
+    /// Match file names ending with the supplied text.
+    /// </summary>
+    EndsWith
 }
 
 /// <summary>
