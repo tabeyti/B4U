@@ -20,7 +20,12 @@ namespace B4U.UI.Controls;
 /// <summary>
 /// Toolbar whose items can be reordered and hidden in an explicit customization mode.
 /// </summary>
-[PseudoClasses(EditingPseudoClass, ExpandedPseudoClass, HorizontalPseudoClass, VerticalPseudoClass)]
+[PseudoClasses(
+    EditingPseudoClass,
+    ExpandedPseudoClass,
+    HorizontalPseudoClass,
+    VerticalPseudoClass,
+    ExpandLeftPseudoClass)]
 [TemplatePart(EditButtonPartName, typeof(ToggleButton))]
 [TemplatePart(ScrollViewerPartName, typeof(ScrollViewer))]
 [TemplatePart(ExpansionHostPartName, typeof(CustomizeableToolBarExpansionHost))]
@@ -46,6 +51,11 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
     /// Pseudo-class applied for vertical layout.
     /// </summary>
     public const string VerticalPseudoClass = ":vertical";
+
+    /// <summary>
+    /// Pseudo-class applied when the detail surface reveals toward the left.
+    /// </summary>
+    public const string ExpandLeftPseudoClass = ":expand-left";
 
     /// <summary>
     /// Gets the required template part name for the edit toggle.
@@ -107,6 +117,14 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
     /// </summary>
     public static readonly StyledProperty<Orientation> OrientationProperty =
         StackPanel.OrientationProperty.AddOwner<CustomizeableToolBar>();
+
+    /// <summary>
+    /// Defines the <see cref="ExpansionDirection"/> property.
+    /// </summary>
+    public static readonly StyledProperty<CustomizeableToolBarExpansionDirection> ExpansionDirectionProperty =
+        AvaloniaProperty.Register<CustomizeableToolBar, CustomizeableToolBarExpansionDirection>(
+            nameof(ExpansionDirection),
+            CustomizeableToolBarExpansionDirection.Right);
 
     /// <summary>
     /// Defines the <see cref="IsEditing"/> property.
@@ -235,6 +253,15 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
     {
         get => GetValue(OrientationProperty);
         set => SetValue(OrientationProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the direction in which vertical toolbar detail is revealed.
+    /// </summary>
+    public CustomizeableToolBarExpansionDirection ExpansionDirection
+    {
+        get => GetValue(ExpansionDirectionProperty);
+        set => SetValue(ExpansionDirectionProperty, value);
     }
 
     /// <summary>
@@ -388,6 +415,8 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
         OrientationProperty.OverrideDefaultValue<CustomizeableToolBar>(Orientation.Horizontal);
         OrientationProperty.Changed.AddClassHandler<CustomizeableToolBar, Orientation>(
             static (toolbar, _) => toolbar.UpdateOrientationPseudoClasses());
+        ExpansionDirectionProperty.Changed.AddClassHandler<CustomizeableToolBar, CustomizeableToolBarExpansionDirection>(
+            static (toolbar, _) => toolbar.UpdateExpansionDirectionPseudoClass());
         IsEditingProperty.Changed.AddClassHandler<CustomizeableToolBar, bool>(
             static (toolbar, args) => toolbar.OnIsEditingChanged(args.OldValue.Value, args.NewValue.Value));
         IsExpandedProperty.Changed.AddClassHandler<CustomizeableToolBar, bool>(
@@ -587,6 +616,7 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
         base.OnAttachedToVisualTree(e);
         SubscribeToHostWindow();
         UpdateOrientationPseudoClasses();
+        UpdateExpansionDirectionPseudoClass();
         RefreshItemContainers();
     }
 
@@ -768,6 +798,13 @@ public sealed class CustomizeableToolBar : HeaderedItemsControl
         PseudoClasses.Set(HorizontalPseudoClass, horizontal);
         PseudoClasses.Set(VerticalPseudoClass, !horizontal);
         CoerceExpansionState();
+    }
+
+    private void UpdateExpansionDirectionPseudoClass()
+    {
+        PseudoClasses.Set(
+            ExpandLeftPseudoClass,
+            ExpansionDirection == CustomizeableToolBarExpansionDirection.Left);
     }
 
     private bool CanHoverExpand =>

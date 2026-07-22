@@ -6,6 +6,7 @@ using System.Windows.Input;
 using Avalonia.Media;
 using B4U.Common;
 using B4U.Configuration;
+using B4U.UI.Controls;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 
@@ -37,13 +38,22 @@ public enum ShellBarCategory
 /// </summary>
 public partial class ShellBarSurfaceViewModel : ViewModelBase
 {
+    private readonly ShellBarCustomizationState _customizationState;
+    private readonly Action? _persistCustomization;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ShellBarSurfaceViewModel"/> class.
     /// </summary>
-    public ShellBarSurfaceViewModel(ShellBarLocation location, bool isHorizontal)
+    public ShellBarSurfaceViewModel(
+        ShellBarLocation location,
+        bool isHorizontal,
+        ShellBarCustomizationState? customizationState = null,
+        Action? persistCustomization = null)
     {
         Location = location;
         IsHorizontal = isHorizontal;
+        _customizationState = customizationState ?? new ShellBarCustomizationState();
+        _persistCustomization = persistCustomization;
     }
 
     /// <summary>
@@ -62,6 +72,16 @@ public partial class ShellBarSurfaceViewModel : ViewModelBase
     public bool IsVertical => !IsHorizontal;
 
     /// <summary>
+    /// Gets whether this surface is the left application rail.
+    /// </summary>
+    public bool IsLeftRail => Location == ShellBarLocation.Left;
+
+    /// <summary>
+    /// Gets whether this surface is the right application rail.
+    /// </summary>
+    public bool IsRightRail => Location == ShellBarLocation.Right;
+
+    /// <summary>
     /// Gets the category groups shown by this shell surface.
     /// </summary>
     public ObservableCollection<ShellBarGroupViewModel> Groups { get; } = [];
@@ -72,9 +92,19 @@ public partial class ShellBarSurfaceViewModel : ViewModelBase
     public ObservableCollection<ShellBarSurfaceEntryViewModel> Entries { get; } = [];
 
     /// <summary>
+    /// Gets inline launchers in their customizable surface order.
+    /// </summary>
+    public ObservableCollection<ShellBarItemViewModel> ToolbarItems { get; } = [];
+
+    /// <summary>
     /// Gets whether this surface has at least one visible category.
     /// </summary>
     public bool HasGroups => Groups.Count > 0;
+
+    /// <summary>
+    /// Gets whether this surface has launchers eligible for inline customization.
+    /// </summary>
+    public bool HasToolbarItems => ToolbarItems.Count > 0;
 
     /// <summary>
     /// Gets or sets whether this surface should use compact shell styling.
@@ -93,6 +123,7 @@ public partial class ShellBarSurfaceViewModel : ViewModelBase
 
         Groups.Clear();
         Entries.Clear();
+        ToolbarItems.Clear();
 
         bool hasPreviousInlineGroup = false;
         for (int i = 0; i < groups.Count; i++)
@@ -115,7 +146,122 @@ public partial class ShellBarSurfaceViewModel : ViewModelBase
             Groups.Add(group);
         }
 
+        PopulateCustomizedToolbarItems();
+
         this.RaisePropertyChanged(nameof(HasGroups));
+        this.RaisePropertyChanged(nameof(HasToolbarItems));
+    }
+
+    /// <summary>
+    /// Persists the current stable-key order and hidden launcher set.
+    /// </summary>
+    [ReactiveCommand]
+    private void CommitCustomization()
+    {
+        HashSet<string> currentKeys = new(StringComparer.Ordinal);
+        for (int i = 0; i < ToolbarItems.Count; i++)
+        {
+            currentKeys.Add(ToolbarItems[i].CustomizationKey);
+        }
+
+        List<string> order = new(ToolbarItems.Count + _customizationState.Order.Count);
+        for (int i = 0; i < ToolbarItems.Count; i++)
+        {
+            order.Add(ToolbarItems[i].CustomizationKey);
+        }
+
+        for (int i = 0; i < _customizationState.Order.Count; i++)
+        {
+            string key = _customizationState.Order[i];
+            if (!currentKeys.Contains(key))
+            {
+                order.Add(key);
+            }
+        }
+
+        List<string> hidden = [];
+        for (int i = 0; i < ToolbarItems.Count; i++)
+        {
+            ShellBarItemViewModel item = ToolbarItems[i];
+            if (!item.IsToolbarVisible)
+            {
+                hidden.Add(item.CustomizationKey);
+            }
+        }
+
+        for (int i = 0; i < _customizationState.Hidden.Count; i++)
+        {
+            string key = _customizationState.Hidden[i];
+            if (!currentKeys.Contains(key))
+            {
+                hidden.Add(key);
+            }
+        }
+
+        _customizationState.Order = order;
+        _customizationState.Hidden = hidden;
+        _persistCustomization?.Invoke();
+    }
+
+    private void PopulateCustomizedToolbarItems()
+    {
+        List<ShellBarItemViewModel> items = [];
+        for (int groupIndex = 0; groupIndex < Groups.Count; groupIndex++)
+        {
+            ShellBarGroupViewModel group = Groups[groupIndex];
+            if (!group.ShowInlineItems)
+            {
+                continue;
+            }
+
+            for (int itemIndex = 0; itemIndex < group.Items.Count; itemIndex++)
+            {
+                items.Add(group.Items[itemIndex]);
+            }
+        }
+
+        Dictionary<string, int> orderByKey = new(StringComparer.Ordinal);
+        Dictionary<string, int> defaultOrderByKey = new(StringComparer.Ordinal);
+        for (int i = 0; i < items.Count; i++)
+        {
+            defaultOrderByKey.TryAdd(items[i].CustomizationKey, i);
+        }
+
+        for (int i = 0; i < _customizationState.Order.Count; i++)
+        {
+            orderByKey.TryAdd(_customizationState.Order[i], i);
+        }
+
+        items.Sort((left, right) =>
+        {
+            bool hasLeft = orderByKey.TryGetValue(left.CustomizationKey, out int leftIndex);
+            bool hasRight = orderByKey.TryGetValue(right.CustomizationKey, out int rightIndex);
+            if (hasLeft && hasRight)
+            {
+                return leftIndex.CompareTo(rightIndex);
+            }
+
+            if (hasLeft)
+            {
+                return -1;
+            }
+
+            if (hasRight)
+            {
+                return 1;
+            }
+
+            return defaultOrderByKey[left.CustomizationKey]
+                .CompareTo(defaultOrderByKey[right.CustomizationKey]);
+        });
+
+        HashSet<string> hiddenKeys = new(_customizationState.Hidden, StringComparer.Ordinal);
+        for (int i = 0; i < items.Count; i++)
+        {
+            ShellBarItemViewModel item = items[i];
+            item.IsToolbarVisible = !hiddenKeys.Contains(item.CustomizationKey);
+            ToolbarItems.Add(item);
+        }
     }
 }
 
@@ -232,7 +378,7 @@ public partial class ShellBarGroupViewModel : ViewModelBase, IDisposable
 /// <summary>
 /// Base class for a launcher item shown in shell bars.
 /// </summary>
-public abstract partial class ShellBarItemViewModel : ViewModelBase, IDisposable
+public abstract partial class ShellBarItemViewModel : ViewModelBase, IDisposable, ICustomizeableToolBarItem
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="ShellBarItemViewModel"/> class.
@@ -242,13 +388,15 @@ public abstract partial class ShellBarItemViewModel : ViewModelBase, IDisposable
         string toolTip,
         string iconKey,
         ICommand command,
-        object? commandParameter)
+        object? commandParameter,
+        string customizationKey)
     {
         Title = title;
         ToolTip = toolTip;
         IconKey = iconKey;
         Command = command;
         CommandParameter = commandParameter;
+        CustomizationKey = customizationKey;
     }
 
     /// <summary>
@@ -275,6 +423,18 @@ public abstract partial class ShellBarItemViewModel : ViewModelBase, IDisposable
     /// Gets the command parameter.
     /// </summary>
     public object? CommandParameter { get; }
+
+    /// <inheritdoc/>
+    public string CustomizationKey { get; }
+
+    /// <inheritdoc/>
+    [Reactive] private bool _isToolbarVisible = true;
+
+    /// <inheritdoc/>
+    public virtual bool CanHide => true;
+
+    /// <inheritdoc/>
+    public virtual bool CanReorder => true;
 
     /// <summary>
     /// Gets the optional custom icon image.
@@ -323,7 +483,7 @@ public sealed partial class LayoutShellBarItemViewModel : ShellBarItemViewModel
         ICommand editCommand,
         ICommand saveCommand,
         ICommand deleteCommand)
-        : base(layout.Name, layout.ToolTip, layout.IconKey, switchCommand, layout)
+        : base(layout.Name, layout.ToolTip, layout.IconKey, switchCommand, layout, $"layout:{layout.Layout.Id}")
     {
         _layout = layout;
         EditCommand = editCommand;
@@ -382,7 +542,7 @@ public sealed class CreateLayoutShellBarItemViewModel : ShellBarItemViewModel
     /// Initializes a new instance of the <see cref="CreateLayoutShellBarItemViewModel"/> class.
     /// </summary>
     public CreateLayoutShellBarItemViewModel(ICommand command)
-        : base("Create New Layout", "Create New Layout", AppIconKeys.ActionAdd, command, null)
+        : base("Create New Layout", "Create New Layout", AppIconKeys.ActionAdd, command, null, "layout:create")
     {
     }
 }
@@ -396,7 +556,13 @@ public sealed class ToolShellBarItemViewModel : ShellBarItemViewModel
     /// Initializes a new instance of the <see cref="ToolShellBarItemViewModel"/> class.
     /// </summary>
     public ToolShellBarItemViewModel(ToolViewModelBase tool, ICommand command)
-        : base(tool.Title, tool.Title, tool.IconKey, command, tool)
+        : base(
+            tool.Title,
+            tool.Title,
+            tool.IconKey,
+            command,
+            tool,
+            string.IsNullOrWhiteSpace(tool.Id) ? $"tool-title:{tool.Title}" : $"tool:{tool.Id}")
     {
     }
 }
@@ -412,7 +578,7 @@ public sealed class ExternalToolShellBarItemViewModel : ShellBarItemViewModel
     /// Initializes a new instance of the <see cref="ExternalToolShellBarItemViewModel"/> class.
     /// </summary>
     public ExternalToolShellBarItemViewModel(ToolSidebarExternalToolItemViewModel tool, ICommand command)
-        : base(tool.Title, tool.Title, tool.IconKey, command, tool)
+        : base(tool.Title, tool.Title, tool.IconKey, command, tool, $"external:{tool.Definition.Id}")
     {
         _tool = tool;
     }

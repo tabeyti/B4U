@@ -34,9 +34,15 @@ entries, discovered items, cancellation, and a representative stable-key configu
 It also retains an isolated SkSL hover-border experiment for comparing a runtime shader with the
 lighter production-shaped conic-brush implementation.
 
-## Integration boundary
+## Shell integration
 
-Future shell integration should adapt shell launcher entries to `ICustomizeableToolBarItem`, bind an `ObservableCollection`, and persist:
+`ShellBarView` now uses the control for its header and side-rail launchers. Shell templates preserve
+the existing 32-pixel normal launchers and 24-pixel compact launchers instead of inheriting the
+playground's larger demonstration geometry. Left and right rails reveal inward with mirrored detail
+templates.
+
+Shell launcher ViewModels implement `ICustomizeableToolBarItem`. Each surface persists stable order
+and hidden keys in `UserSettings.ShellBarCustomizations`:
 
 ```json
 {
@@ -45,4 +51,7 @@ Future shell integration should adapt shell launcher entries to `ICustomizeableT
 }
 ```
 
-Unknown saved keys should be retained by the application persistence layer, while newly discovered entries should append in their default order. Separators and other derived presentation entries should not be persisted.
+Unknown saved keys are retained, while newly discovered entries append in their default order.
+The legacy shell-bar More flyouts were removed after integration; the customizable toolbar now owns
+the shell-bar interaction surface. Category visibility settings still determine which launcher groups
+participate in that surface.

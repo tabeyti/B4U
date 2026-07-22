@@ -183,6 +183,11 @@ namespace B4U.Configuration
         public Dictionary<string, ToolPreferenceSet> ToolPreferences { get; set; } = new();
 
         /// <summary>
+        /// Per-surface shell-bar ordering and visibility keyed by stable shell location name.
+        /// </summary>
+        public Dictionary<string, ShellBarCustomizationState> ShellBarCustomizations { get; set; } = new();
+
+        /// <summary>
         /// Whether the application is in normal or compact mode.
         /// </summary>
         [Reactive] private bool _isCompactMode = false;
@@ -330,6 +335,13 @@ namespace B4U.Configuration
             foreach ((string key, ToolPreferenceSet value) in userSettings.ToolPreferences ?? new Dictionary<string, ToolPreferenceSet>())
             {
                 ToolPreferences[key] = value.Clone();
+            }
+
+            ShellBarCustomizations = new Dictionary<string, ShellBarCustomizationState>(StringComparer.Ordinal);
+            foreach ((string key, ShellBarCustomizationState value) in
+                     userSettings.ShellBarCustomizations ?? new Dictionary<string, ShellBarCustomizationState>())
+            {
+                ShellBarCustomizations[key] = value.Clone();
             }
         }
 

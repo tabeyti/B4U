@@ -56,7 +56,8 @@
                                                   IsVisible="{TemplateBinding Header,
                                                   Converter={x:Static ObjectConverters.IsNotNull}}" />
 
-                                <Popup IsOpen="{TemplateBinding IsExpansionPopupOpen}"
+                                <Popup Name="PART_ExpansionPopup"
+                                       IsOpen="{TemplateBinding IsExpansionPopupOpen}"
                                        Placement="AnchorAndGravity"
                                        PlacementAnchor="TopLeft"
                                        PlacementGravity="BottomRight"
@@ -77,7 +78,9 @@
                                             <Grid RowDefinitions="Auto,*,Auto">
                                                 <ContentPresenter Margin="{DynamicResource AppVar.Thickness.Tight}"
                                                                   Content="{TemplateBinding Header}"
-                                                                  ContentTemplate="{TemplateBinding HeaderTemplate}" />
+                                                                  ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                                                  IsVisible="{TemplateBinding Header,
+                                                                  Converter={x:Static ObjectConverters.IsNotNull}}" />
                                                 <ScrollViewer Grid.Row="1"
                                                               HorizontalScrollBarVisibility="Disabled"
                                                               VerticalScrollBarVisibility="Auto">
@@ -153,6 +156,11 @@
                     <Setter Property="DockPanel.Dock" Value="Top" />
                     <Setter Property="HorizontalAlignment" Value="Center" />
                 </Style>
+
+                <Style Selector="^:expand-left /template/ Popup#PART_ExpansionPopup">
+                    <Setter Property="PlacementAnchor" Value="TopRight" />
+                    <Setter Property="PlacementGravity" Value="BottomLeft" />
+                </Style>
             </ControlTheme>
 
             <ControlTheme x:Key="{x:Type ui:CustomizeableToolBarExpansionItemsControl}"
@@ -181,12 +189,13 @@
                 <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
                 <Setter Property="CornerRadius" Value="{DynamicResource AppVar.BorderRadius.Small}" />
+                <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.SuperTight}" />
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="VerticalContentAlignment" Value="Stretch" />
                 <Setter Property="Template">
                     <ControlTemplate TargetType="ui:CustomizeableToolBarExpansionItemContainer"
                                      x:DataType="ui:CustomizeableToolBarExpansionItemContainer">
-                        <Border Padding="{DynamicResource AppVar.Thickness.SuperTight}"
+                        <Border Padding="{TemplateBinding Padding}"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -223,12 +232,13 @@
                 <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
                 <Setter Property="CornerRadius" Value="{DynamicResource AppVar.BorderRadius.Small}" />
+                <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.SuperTight}" />
                 <Setter Property="Focusable" Value="True" />
                 <Setter Property="Template">
                     <ControlTemplate TargetType="ui:CustomizeableToolBarItemContainer"
                                      x:DataType="ui:CustomizeableToolBarItemContainer">
                         <Border Name="PART_ItemBorder"
-                                Padding="{DynamicResource AppVar.Thickness.SuperTight}"
+                                Padding="{TemplateBinding Padding}"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -271,6 +281,9 @@
                                         Height="{DynamicResource AppVar.ControlHeight.Small}"
                                         Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
                                         VerticalAlignment="Center"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        BorderThickness="{DynamicResource AppVar.BorderThickness.None}"
                                         IsVisible="False"
                                         ToolTip.Tip="Hide from toolbar"
                                         AutomationProperties.Name="Hide from toolbar">

@@ -45,9 +45,9 @@ public partial class MainWindowViewModel : ViewModelBase
     public GoToSpecViewModel GoToSpec { get; }
     public LayoutSidebarViewModel LayoutSidebar { get; }
     public ToolSidebarViewModel ToolSidebar { get; }
-    public ShellBarSurfaceViewModel HeaderShellBar { get; } = new(ShellBarLocation.HeaderStatus, isHorizontal: true);
-    public ShellBarSurfaceViewModel LeftShellBar { get; } = new(ShellBarLocation.Left, isHorizontal: false);
-    public ShellBarSurfaceViewModel RightShellBar { get; } = new(ShellBarLocation.Right, isHorizontal: false);
+    public ShellBarSurfaceViewModel HeaderShellBar { get; }
+    public ShellBarSurfaceViewModel LeftShellBar { get; }
+    public ShellBarSurfaceViewModel RightShellBar { get; }
 
     public Interaction<bool, bool> ApplicationShutdownInteraction { get; } = new();
 
@@ -121,6 +121,9 @@ public partial class MainWindowViewModel : ViewModelBase
         _swarmCommandLogService = swarmCommandLogService;
         _toolCatalogService = toolCatalogService;
         _userSettings = userSettings;
+        HeaderShellBar = CreateShellBarSurface(ShellBarLocation.HeaderStatus, isHorizontal: true);
+        LeftShellBar = CreateShellBarSurface(ShellBarLocation.Left, isHorizontal: false);
+        RightShellBar = CreateShellBarSurface(ShellBarLocation.Right, isHorizontal: false);
 
         LayoutSettings = layoutSettings;
         NotificationService = notificationService;
@@ -183,6 +186,20 @@ public partial class MainWindowViewModel : ViewModelBase
         HeaderShellBar.ReplaceGroups(BuildShellBarGroups(ShellBarLocation.HeaderStatus));
         LeftShellBar.ReplaceGroups(BuildShellBarGroups(ShellBarLocation.Left));
         RightShellBar.ReplaceGroups(BuildShellBarGroups(ShellBarLocation.Right));
+    }
+
+    private ShellBarSurfaceViewModel CreateShellBarSurface(ShellBarLocation location, bool isHorizontal)
+    {
+        _userSettings.ShellBarCustomizations ??=
+            new Dictionary<string, ShellBarCustomizationState>(StringComparer.Ordinal);
+        string locationKey = location.ToString();
+        if (!_userSettings.ShellBarCustomizations.TryGetValue(locationKey, out ShellBarCustomizationState? state))
+        {
+            state = new ShellBarCustomizationState();
+            _userSettings.ShellBarCustomizations[locationKey] = state;
+        }
+
+        return new ShellBarSurfaceViewModel(location, isHorizontal, state, _userSettings.Save);
     }
 
     private IReadOnlyList<ShellBarGroupViewModel> BuildShellBarGroups(ShellBarLocation location)

@@ -82,6 +82,7 @@
         <StyleInclude Source="avares://B4U.UI/Styles/SemiOverrides.axaml" />
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/ToolBar.axaml" />
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/ToolBarItemContainer.axaml" />
+        <StyleInclude Source="avares://B4U.UI/Styles/Controls/CustomizeableToolBar.axaml" />
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/ListBox.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/Expander.axaml" />
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/Separator.axaml" />

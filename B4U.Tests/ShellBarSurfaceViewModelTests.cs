@@ -32,12 +32,55 @@ public sealed class ShellBarSurfaceViewModelTests
         Assert.True(surface.Entries[2].IsOverflowOnly);
         Assert.Same(overflowItem, surface.Entries[3].Item);
         Assert.True(surface.Entries[3].IsOverflowOnly);
+        Assert.Equal([inlineItem1, inlineItem2], surface.ToolbarItems);
+    }
+
+    [Fact]
+    public void ReplaceGroups_AppliesStableOrderAndVisibility_AndCommitRetainsUnknownKeys()
+    {
+        var state = new ShellBarCustomizationState
+        {
+            Order = ["tool:b", "missing", "tool:a"],
+            Hidden = ["tool:a", "missing-hidden"]
+        };
+        int persistCount = 0;
+        var surface = new ShellBarSurfaceViewModel(
+            ShellBarLocation.Left,
+            isHorizontal: false,
+            state,
+            () => persistCount++);
+        var itemA = new TestShellBarItem("A", "tool:a");
+        var itemB = new TestShellBarItem("B", "tool:b");
+
+        surface.ReplaceGroups(
+        [
+            new ShellBarGroupViewModel(ShellBarCategory.Tools, "Tools", [itemA, itemB], showInlineItems: true)
+        ]);
+
+        Assert.Equal([itemB, itemA], surface.ToolbarItems);
+        Assert.True(itemB.IsToolbarVisible);
+        Assert.False(itemA.IsToolbarVisible);
+
+        surface.ToolbarItems.Move(0, 1);
+        itemA.IsToolbarVisible = true;
+        itemB.IsToolbarVisible = false;
+        ((ICommand)surface.CommitCustomizationCommand).Execute(null);
+
+        Assert.Equal(1, persistCount);
+        Assert.Equal(["tool:a", "tool:b", "missing"], state.Order);
+        Assert.Equal(["tool:b", "missing-hidden"], state.Hidden);
     }
 
     private sealed class TestShellBarItem : ShellBarItemViewModel
     {
-        public TestShellBarItem(string title)
-            : base(title, title, AppIconKeys.ActionAdd, NoOpCommand.Instance, null)
+        public TestShellBarItem(string title, string? customizationKey = null)
+            : base(
+                title,
+                title,
+                AppIconKeys.ActionAdd,
+                NoOpCommand.Instance,
+                null,
+                customizationKey ?? $"test:{title}")
         {
         }
     }
