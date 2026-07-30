@@ -21,6 +21,11 @@ public static class WorkflowRegistrations
         SplatRegistrations.RegisterLazySingleton<IBranchService, BranchService>();
         SplatRegistrations.RegisterLazySingleton<IStreamService, StreamService>();
         SplatRegistrations.RegisterLazySingleton<IMergeOperationService, MergeOperationService>();
+        Locator.CurrentMutable.RegisterLazySingleton(() => new MergeCopyWorkflowService(
+            () => Locator.Current.GetService<B4U.ViewModels.DockFactory>()!,
+            () => Locator.Current.GetService<B4U.ViewModels.Tools.MergeCopy.MergeCopyToolViewModel>()!,
+            () => Locator.Current.GetService<PendingViewModel>()!),
+            typeof(IMergeCopyWorkflowService));
         SplatRegistrations.RegisterLazySingleton<IExternalDiffService, ExternalDiffService>();
         SplatRegistrations.RegisterLazySingleton<IExternalMergeService, ExternalMergeService>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new FileOperationService(

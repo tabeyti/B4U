@@ -52,6 +52,7 @@ public static class AppIconKeys
     public const string ActionShowInHistory = "AppIcon.Action.ShowInHistory";
     public const string ActionDiff = "AppIcon.Action.Diff";
     public const string ActionCopy = "AppIcon.Action.Copy";
+    public const string ActionSwap = "AppIcon.Action.Swap";
     public const string ActionCheckout = "AppIcon.Action.Checkout";
     public const string ActionRevert = "AppIcon.Action.Revert";
     public const string ActionRevertUnchanged = "AppIcon.Action.RevertUnchanged";

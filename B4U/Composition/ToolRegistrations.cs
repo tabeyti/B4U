@@ -59,6 +59,7 @@ public static class ToolRegistrations
         SplatRegistrations.RegisterLazySingleton<IBookmarkService, BookmarkService>();
         SplatRegistrations.RegisterLazySingleton<BookmarkToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<WorkspacesToolViewModel>();
+        SplatRegistrations.RegisterLazySingleton<MergeCopyOperationViewModel>();
         SplatRegistrations.RegisterLazySingleton<MergeCopyToolViewModel>();
         SplatRegistrations.RegisterLazySingleton<OpenedFilesGridViewModel>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new ShelvedFilesGridViewModel(

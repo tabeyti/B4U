@@ -675,6 +675,25 @@ public partial class PendingViewModel : ToolViewModelBase
         }
     }
 
+    /// <summary>
+    /// Refreshes and selects a pending changelist by id.
+    /// </summary>
+    public async Task ShowChangeAsync(string changeId)
+    {
+        if (string.IsNullOrWhiteSpace(changeId))
+        {
+            return;
+        }
+
+        await RefreshPendingListPassiveAsync([changeId]);
+        if (!SelectChangeById(changeId))
+        {
+            await _notificationService.NotifyWarning(
+                $"Pending changelist {changeId} could not be selected.",
+                "Pending");
+        }
+    }
+
     [ReactiveCommand]
     public async Task DeleteChangelist(ChangelistBrowserEntry item)
     {

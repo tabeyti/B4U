@@ -10,6 +10,7 @@ using Serilog;
 using B4U.Perforce.Models;
 using B4U.Perforce.Parsing;
 using B4U.Perforce.Records;
+using B4U.Models.MergeCopy;
 using B4U.Services.Base;
 using B4U.Tests.Stubs;
 using B4U.ViewModels.Tools.MergeCopy;
@@ -246,7 +247,8 @@ public sealed class MergeCopyToolTests
         var notifications = new StubNotificationService();
 
         var diffCoordinator = new StubDiffCoordinatorService();
-        var vm = new MergeCopyToolViewModel(Logger, stub, notifications, diffCoordinator, p4);
+        var vm = new MergeCopyToolViewModel(
+            Logger, stub, notifications, diffCoordinator, p4, CreateOperationPanel(stub, notifications));
 
         Assert.Equal("Merge & Copy", vm.Title);
         Assert.Empty(vm.Branches);
@@ -264,7 +266,8 @@ public sealed class MergeCopyToolTests
         var notifications = new StubNotificationService();
 
         var diffCoordinator = new StubDiffCoordinatorService();
-        var vm = new MergeCopyToolViewModel(Logger, stub, notifications, diffCoordinator, p4);
+        var vm = new MergeCopyToolViewModel(
+            Logger, stub, notifications, diffCoordinator, p4, CreateOperationPanel(stub, notifications));
         vm.Branches.Add(new BranchListItemViewModel("a", "x"));
 
         vm.ResetForConnectionChange();
@@ -276,6 +279,53 @@ public sealed class MergeCopyToolTests
     }
 
     // ── Stubs ───────────────────────────────────────────────────────
+
+    private static MergeCopyOperationViewModel CreateOperationPanel(
+        IBranchService branchService,
+        INotificationService notificationService)
+    {
+        return new MergeCopyOperationViewModel(
+            Logger,
+            branchService,
+            new StubMergeOperationService(),
+            new StubPendingChangelistPicker(),
+            new StubMergeCopyWorkflowService(),
+            new StubResolveWorkflowService(),
+            notificationService);
+    }
+
+    private sealed class StubMergeOperationService : IMergeOperationService
+    {
+        public Task<MergeOperationResult> ExecuteAsync(
+            MergeOperationRequest request,
+            CancellationToken ct = default) =>
+            Task.FromResult(new MergeOperationResult { Success = true });
+
+        public Task<MergeOperationResult> PreviewAsync(
+            MergeOperationRequest request,
+            CancellationToken ct = default) =>
+            Task.FromResult(new MergeOperationResult { Success = true });
+    }
+
+    private sealed class StubPendingChangelistPicker : IPendingChangelistPicker
+    {
+        public Task<string?> PickAsync(string title, string confirmText, string? preferredChangeId = null) =>
+            Task.FromResult<string?>(null);
+    }
+
+    private sealed class StubMergeCopyWorkflowService : IMergeCopyWorkflowService
+    {
+        public Task OpenOperationAsync(MergeCopyLaunchRequest request) => Task.CompletedTask;
+        public Task ShowPendingChangelistAsync(string changeId) => Task.CompletedTask;
+    }
+
+    private sealed class StubResolveWorkflowService : IResolveWorkflowService
+    {
+        public Task ShowResolveToolForFilesAsync(IReadOnlyList<string> depotFiles, string? changeId = null) =>
+            Task.CompletedTask;
+
+        public Task ShowResolveToolForChangesAsync(IReadOnlyList<string> changeIds) => Task.CompletedTask;
+    }
 
     private sealed class StubBranchService : IBranchService
     {

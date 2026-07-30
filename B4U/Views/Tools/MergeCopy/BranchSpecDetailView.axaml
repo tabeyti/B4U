@@ -62,6 +62,14 @@
                             Orientation="Horizontal"
                             Spacing="4"
                             VerticalAlignment="Bottom">
+                    <Button Classes="Small Primary"
+                            Command="{Binding $parent[UserControl;1].((mc2:MergeCopyToolViewModel)DataContext).OpenIntegrateCommand}"
+                            IsVisible="{Binding !IsEditing}"
+                            Content="Integrate..."/>
+                    <Button Classes="Small"
+                            Command="{Binding $parent[UserControl;1].((mc2:MergeCopyToolViewModel)DataContext).OpenCopyCommand}"
+                            IsVisible="{Binding !IsEditing}"
+                            Content="Copy..."/>
                     <ctl:IconButton Icon="{DynamicResource AppIcon.Action.Diff}"
                                     Command="{Binding $parent[UserControl;1].((mc2:MergeCopyToolViewModel)DataContext).ShowBranchDiffCommand}"
                                     IsVisible="{Binding !IsEditing}"
@@ -171,4 +179,3 @@
         </Border>
     </ScrollViewer>
 </UserControl>
-

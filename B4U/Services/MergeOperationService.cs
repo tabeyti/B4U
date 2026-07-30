@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -56,7 +57,7 @@ public sealed class MergeOperationService : IMergeOperationService
         MergeOperationRequest request,
         CancellationToken ct = default)
     {
-        var previewRequest = new MergeOperationRequest
+        return PreviewCoreAsync(new MergeOperationRequest
         {
             Type = request.Type,
             BranchSpec = request.BranchSpec,
@@ -65,9 +66,52 @@ public sealed class MergeOperationService : IMergeOperationService
             TargetChangelist = request.TargetChangelist,
             Reverse = request.Reverse,
             PreviewOnly = true
-        };
+        }, ct);
+    }
 
-        return ExecuteAsync(previewRequest, ct);
+    private async Task<MergeOperationResult> PreviewCoreAsync(
+        MergeOperationRequest request,
+        CancellationToken ct)
+    {
+        string? validationError = ValidateRequest(request);
+        if (validationError is not null)
+        {
+            return MergeOperationResult.Error(validationError);
+        }
+
+        if (string.IsNullOrWhiteSpace(request.BranchSpec))
+        {
+            return await ExecuteAsync(request, ct).ConfigureAwait(false);
+        }
+
+        try
+        {
+            IReadOnlyList<B4U.Perforce.Records.IntegratePreviewRecord> files = request.Type switch
+            {
+                MergeOperationType.Integrate => await _p4.IntegratePreviewAsync(
+                    request.BranchSpec, request.Reverse, request.TargetChangelist, ct).ConfigureAwait(false),
+                MergeOperationType.Copy => await _p4.CopyPreviewAsync(
+                    request.BranchSpec, request.Reverse, request.TargetChangelist, ct).ConfigureAwait(false),
+                _ => throw new InvalidOperationException("Classic branch mappings support Integrate and Copy operations.")
+            };
+
+            return new MergeOperationResult
+            {
+                Success = true,
+                FilesAffected = files.Count,
+                PreviewFiles = files,
+                TargetChangelist = request.TargetChangelist
+            };
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Failed to preview {Type} operation", request.Type);
+            return MergeOperationResult.Error(ex.Message);
+        }
     }
 
     private static string? ValidateRequest(MergeOperationRequest request)
@@ -90,15 +134,20 @@ public sealed class MergeOperationService : IMergeOperationService
             if (request.PreviewOnly)
             {
                 // Preview returns structured records, but for the result model we still want raw output
-                return _p4.RunRawAsync("integrate",
-                    BuildBranchArgs("-n", request.BranchSpec, request.Reverse, request.TargetChangelist));
+                return _p4.RunRawAsync(
+                    "integrate",
+                    BuildBranchArgs("-n", request.BranchSpec, request.Reverse, request.TargetChangelist),
+                    ct);
             }
 
             return _p4.IntegrateWithBranchAsync(request.BranchSpec, request.Reverse, request.TargetChangelist, ct);
         }
 
         // Path-based integrate
-        return _p4.IntegrateAsync(request.FromPath!, request.ToPath!, request.TargetChangelist, ct);
+        return _p4.RunRawAsync(
+            "integrate",
+            BuildPathArgs(request.FromPath!, request.ToPath!, request.TargetChangelist, request.PreviewOnly),
+            ct);
     }
 
     private Task<string?> ExecuteCopyAsync(MergeOperationRequest request, CancellationToken ct)
@@ -107,16 +156,20 @@ public sealed class MergeOperationService : IMergeOperationService
         {
             if (request.PreviewOnly)
             {
-                return _p4.RunRawAsync("copy",
-                    BuildBranchArgs("-n", request.BranchSpec, request.Reverse, request.TargetChangelist));
+                return _p4.RunRawAsync(
+                    "copy",
+                    BuildBranchArgs("-n", request.BranchSpec, request.Reverse, request.TargetChangelist),
+                    ct);
             }
 
             return _p4.CopyWithBranchAsync(request.BranchSpec, request.Reverse, request.TargetChangelist, ct);
         }
 
         // Path-based copy
-        return _p4.RunRawAsync("copy",
-            BuildPathArgs(request.FromPath!, request.ToPath!, request.TargetChangelist, request.PreviewOnly));
+        return _p4.RunRawAsync(
+            "copy",
+            BuildPathArgs(request.FromPath!, request.ToPath!, request.TargetChangelist, request.PreviewOnly),
+            ct);
     }
 
     private Task<string?> ExecuteMergeAsync(MergeOperationRequest request, CancellationToken ct)
@@ -125,8 +178,10 @@ public sealed class MergeOperationService : IMergeOperationService
         {
             if (request.PreviewOnly)
             {
-                return _p4.RunRawAsync("merge",
-                    BuildPathArgs(request.FromPath!, request.ToPath!, request.TargetChangelist, preview: true));
+                return _p4.RunRawAsync(
+                    "merge",
+                    BuildPathArgs(request.FromPath!, request.ToPath!, request.TargetChangelist, preview: true),
+                    ct);
             }
 
             return _p4.MergeFromStreamAsync(request.FromPath!, request.ToPath!, request.TargetChangelist, ct);

@@ -18,6 +18,7 @@ using B4U.Services.Base;
 using ILogger = Serilog.ILogger;
 using Avalonia.Layout;
 using B4U.Models;
+using B4U.Models.MergeCopy;
 
 namespace B4U.ViewModels.Tools.MergeCopy;
 
@@ -37,10 +38,12 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
     public ObservableCollection<BranchListItemViewModel> Branches { get; } = [];
     public FlatTreeDataGridSource<BranchListItemViewModel> BranchesSource { get; }
     public BranchSpecDetailViewModel DetailPanel { get; }
+    public MergeCopyOperationViewModel OperationPanel { get; }
 
     [Reactive] private bool _hasDetailSpec;
     [Reactive] private bool _showingBranchDiff;
     [Reactive] private BranchDiffDocumentViewModel? _branchDiffPanel;
+    [Reactive] private bool _showingOperation;
 
     [Reactive] private BranchListItemViewModel? _selectedBranch;
     [Reactive] private string _nameFilter = string.Empty;
@@ -52,13 +55,15 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         IBranchService branchService,
         INotificationService notificationService,
         IDiffCoordinatorService diffCoordinator,
-        PerforceService perforceService)
+        PerforceService perforceService,
+        MergeCopyOperationViewModel operationPanel)
     {
         _logger = logger;
         _branchService = branchService;
         _notificationService = notificationService;
         _diffCoordinator = diffCoordinator;
         _perforceService = perforceService;
+        OperationPanel = operationPanel;
 
         IconKey = AppIconKeys.ToolMergeCopy;
         Id = Title = "Merge & Copy";
@@ -153,6 +158,8 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
     [ReactiveCommand]
     private void NewBranch()
     {
+        CloseOperation();
+        CloseBranchDiff();
         string currentUser = _perforceService.User ?? string.Empty;
         DetailPanel.StartNew(currentUser);
         SelectedBranch = null;
@@ -190,6 +197,7 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
 
         var diffVm = new BranchDiffDocumentViewModel(
             _logger, _branchService, _perforceService, _notificationService, _diffCoordinator);
+        ShowingOperation = false;
         BranchDiffPanel = diffVm;
         ShowingBranchDiff = true;
         await diffVm.LoadAsync(branchName);
@@ -202,6 +210,50 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         BranchDiffPanel = null;
     }
 
+    [ReactiveCommand]
+    private Task OpenIntegrate()
+    {
+        return OpenSelectedOperationAsync(MergeOperationType.Integrate);
+    }
+
+    [ReactiveCommand]
+    private Task OpenCopy()
+    {
+        return OpenSelectedOperationAsync(MergeOperationType.Copy);
+    }
+
+    /// <summary>
+    /// Opens the docked operation workspace with the requested initial state.
+    /// </summary>
+    public async Task OpenOperationAsync(MergeCopyLaunchRequest request)
+    {
+        CloseBranchDiff();
+        await OperationPanel.LoadAsync(request);
+        ShowingOperation = true;
+    }
+
+    [ReactiveCommand]
+    private void CloseOperation()
+    {
+        ShowingOperation = false;
+    }
+
+    private async Task OpenSelectedOperationAsync(MergeOperationType operationType)
+    {
+        string? branchName = SelectedBranch?.Name ?? DetailPanel.BranchName;
+        if (string.IsNullOrWhiteSpace(branchName))
+        {
+            await _notificationService.NotifyWarning("Select a branch mapping first.", "Merge & Copy");
+            return;
+        }
+
+        await OpenOperationAsync(new MergeCopyLaunchRequest
+        {
+            BranchSpec = branchName,
+            OperationType = operationType
+        });
+    }
+
     public void ResetForConnectionChange()
     {
         _hasLoaded = false;
@@ -210,6 +262,8 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         SelectedBranch = null;
         DetailPanel.Clear();
         CloseBranchDiff();
+        CloseOperation();
+        OperationPanel.Reset();
     }
 
     /// <summary>
@@ -254,6 +308,8 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
 
     private void OnSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<BranchListItemViewModel> args)
     {
+        CloseOperation();
+        CloseBranchDiff();
         SelectedBranch = BranchesSource.RowSelection?.SelectedItem;
         if (SelectedBranch is not null)
         {

@@ -228,6 +228,20 @@ public class PerforceService
         string.IsNullOrEmpty(Port) ? RunCliTextAsync(command, args) : RunNativeRawAsync(command, args);
 
     /// <summary>
+    /// Runs a Perforce command expecting raw text output with cancellation support.
+    /// </summary>
+    public virtual Task<string?> RunRawAsync(
+        string command,
+        IReadOnlyList<string> args,
+        CancellationToken cancellationToken)
+    {
+        string[] commandArgs = args is string[] array ? array : args.ToArray();
+        return string.IsNullOrEmpty(Port)
+            ? RunCliAsync(command, jsonOutput: false, commandArgs, cancellationToken: cancellationToken)
+            : RunNativeRawAsync(command, commandArgs, cancellationToken);
+    }
+
+    /// <summary>
     /// Runs a command explicitly through the CLI transport with text output mode.
     /// </summary>
     /// <param name="command">Perforce command verb.</param>
@@ -380,7 +394,13 @@ public class PerforceService
         return _commandTextFormatter.SerializeJsonLines(result.Records);
     }
 
-    private async Task<string?> RunNativeRawAsync(string command, params string[] args)
+    private Task<string?> RunNativeRawAsync(string command, params string[] args) =>
+        RunNativeRawAsync(command, args, CancellationToken.None);
+
+    private async Task<string?> RunNativeRawAsync(
+        string command,
+        string[] args,
+        CancellationToken cancellationToken)
     {
         if (!TryBuildNativeConnectionSettings(out PerforceConnectionSettings? connection))
         {
@@ -403,7 +423,7 @@ public class PerforceService
 
         try
         {
-            PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request).ConfigureAwait(false);
+            PerforceCommandResult result = await _nativeAuthExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
             if (!result.Success)
             {
                 return null;

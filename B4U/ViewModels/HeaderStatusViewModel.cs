@@ -215,7 +215,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
         try
         {
             IsLoadingWorkspaces = true;
-            IReadOnlyList<WorkspaceRecord> workspaces = await _perforceService.WorkspacesAsync();
+            IReadOnlyList<WorkspaceRecord> workspaces = await QueryHeaderWorkspacesAsync(_perforceService);
             string currentClient = ConnManager.ActiveConnection.Client;
             string currentServerId = AppState.UserInfo?.ServerId ?? string.Empty;
 
@@ -248,6 +248,11 @@ public partial class HeaderStatusViewModel : ViewModelBase
         {
             IsLoadingWorkspaces = false;
         }
+    }
+
+    internal static Task<IReadOnlyList<WorkspaceRecord>> QueryHeaderWorkspacesAsync(PerforceService perforceService)
+    {
+        return perforceService.WorkspacesAsync(perforceService.User);
     }
 
     private static bool IsValidWorkspaceForActiveServer(WorkspaceRecord workspace, string currentServerId)

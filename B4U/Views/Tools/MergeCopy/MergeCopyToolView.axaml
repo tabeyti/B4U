@@ -66,6 +66,19 @@
                               CanUserSortColumns="True">
                     <TreeDataGrid.ContextMenu>
                         <ContextMenu>
+                            <MenuItem Header="Integrate..."
+                                      Command="{Binding OpenIntegrateCommand}">
+                                <MenuItem.Icon>
+                                    <i:Icon Value="{DynamicResource AppIcon.Tool.MergeCopy}"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Copy..."
+                                      Command="{Binding OpenCopyCommand}">
+                                <MenuItem.Icon>
+                                    <i:Icon Value="{DynamicResource AppIcon.Action.Copy}"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator/>
                             <MenuItem Header="Delete"
                                       Command="{Binding DeleteBranchCommand}">
                                 <MenuItem.Icon>
@@ -113,6 +126,7 @@
                         <MultiBinding Converter="{x:Static BoolConverters.And}">
                             <Binding Path="$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).HasDetailSpec"/>
                             <Binding Path="!$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowingBranchDiff"/>
+                            <Binding Path="!$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowingOperation"/>
                         </MultiBinding>
                     </mcv:BranchSpecDetailView.IsVisible>
                 </mcv:BranchSpecDetailView>
@@ -129,9 +143,23 @@
                     <mcv:BranchDiffDocumentView Grid.Row="1"
                                                 DataContext="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).BranchDiffPanel}"/>
                 </Grid>
+
+                <!-- Integrate / Copy Operation -->
+                <Grid IsVisible="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowingOperation}"
+                      RowDefinitions="Auto,*">
+                    <StackPanel Grid.Row="0"
+                                Orientation="Horizontal"
+                                Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                Background="{DynamicResource AppBrush.Surface.Raised}">
+                        <ctl:IconButton Icon="{DynamicResource AppIcon.Action.GoBack}"
+                                        ToolTip.Tip="Back to branch mapping"
+                                        Command="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).CloseOperationCommand}"/>
+                    </StackPanel>
+                    <mcv:MergeCopyOperationView Grid.Row="1"
+                                                DataContext="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).OperationPanel}"/>
+                </Grid>
             </Grid>
         </Grid>
     </u:LoadingContainer>
 </UserControl>
-
 

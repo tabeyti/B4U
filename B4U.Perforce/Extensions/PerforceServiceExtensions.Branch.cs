@@ -304,12 +304,52 @@ public static partial class PerforceServiceExtensions
             args.Add("-r");
         }
 
-        string? output = await svc.RunAsync("integrate", args.ToArray()).ConfigureAwait(false);
+        IReadOnlyList<System.Text.Json.JsonElement> records =
+            await svc.RunRecordsAsync("integrate", args, cancellationToken).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<IntegratePreviewRecord>(
-            output,
+            records,
             svc.SerializerOptions,
             svc.Logger,
             nameof(IntegratePreviewAsync));
+    }
+
+    /// <summary>
+    /// Previews a copy using a branch spec.
+    /// </summary>
+    public static async Task<IReadOnlyList<IntegratePreviewRecord>> CopyPreviewAsync(
+        this PerforceService svc,
+        string branchSpec,
+        bool reverse = false,
+        string? targetChangelist = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(CopyPreviewAsync));
+        if (string.IsNullOrWhiteSpace(branchSpec))
+        {
+            return [];
+        }
+
+        var args = new List<string> { "-n" };
+        if (!string.IsNullOrWhiteSpace(targetChangelist))
+        {
+            args.Add("-c");
+            args.Add(targetChangelist);
+        }
+
+        args.Add("-b");
+        args.Add(branchSpec);
+        if (reverse)
+        {
+            args.Add("-r");
+        }
+
+        IReadOnlyList<System.Text.Json.JsonElement> records =
+            await svc.RunRecordsAsync("copy", args, cancellationToken).ConfigureAwait(false);
+        return PerforceJsonRecordParser.ParseRecords<IntegratePreviewRecord>(
+            records,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(CopyPreviewAsync));
     }
 
     /// <summary>
@@ -345,7 +385,7 @@ public static partial class PerforceServiceExtensions
             args.Add("-r");
         }
 
-        return await svc.RunRawAsync("integrate", args.ToArray()).ConfigureAwait(false);
+        return await svc.RunRawAsync("integrate", args, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -381,7 +421,7 @@ public static partial class PerforceServiceExtensions
             args.Add("-r");
         }
 
-        return await svc.RunRawAsync("copy", args.ToArray()).ConfigureAwait(false);
+        return await svc.RunRawAsync("copy", args, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

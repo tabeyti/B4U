@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using B4U.Perforce.Records;
+
 namespace B4U.Models.MergeCopy;
 
 /// <summary>
@@ -11,6 +14,7 @@ public sealed class MergeOperationResult
     public int FilesNeedingResolve { get; init; }
     public string? TargetChangelist { get; init; }
     public string? ErrorMessage { get; init; }
+    public IReadOnlyList<IntegratePreviewRecord> PreviewFiles { get; init; } = [];
 
     /// <summary>
     /// True when some files need conflict resolution after the operation.

@@ -67,6 +67,7 @@
     <x:String x:Key="AppIcon.Action.ShowInHistory">mdi-history</x:String>
     <x:String x:Key="AppIcon.Action.Diff">mdi-file-compare</x:String>
     <x:String x:Key="AppIcon.Action.Copy">mdi-content-copy</x:String>
+    <x:String x:Key="AppIcon.Action.Swap">mdi-swap-horizontal</x:String>
     <x:String x:Key="AppIcon.Action.Checkout">mdi-cart-check</x:String>
     <x:String x:Key="AppIcon.Action.Revert">mdi-file-undo</x:String>
     <x:String x:Key="AppIcon.Action.RevertUnchanged">mdi-file-restore</x:String>

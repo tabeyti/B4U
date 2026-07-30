@@ -26,6 +26,7 @@ This section documents behavior that spans multiple tools, including authenticat
 | [Tool Settings](tool-settings.md) | Tool-specific settings |
 | [Top-Bar Animation](top-bar-animation.md) | Header animation settings |
 | [User Icons](user-icons.md) | Avatar providers and generated initials icons |
+| [Workspaces](workspaces.md) | Workspace filtering and header selection behavior |
 
 ## Related Help
 
