@@ -96,7 +96,23 @@ p4 trust
 
 ## Local Package Feed Note
 
-The repo includes a local `nuget.config` and checked-in `packages/TreeDataGrid.12.0.0.*` artifacts so restore can resolve the Avalonia 12-compatible `TreeDataGrid` package.
+The repo includes a local `nuget.config` and checked-in compatibility packages:
+
+- `TreeDataGrid.12.0.0.*` provides the Avalonia 12-compatible TreeDataGrid build.
+- `Dock.*.12.1.0-b4u.1` is built from the local Dock 12.1 checkout and retains B4U's
+  `ForwardDropToAncestorDock` behavior.
+- `ReactiveUI.SourceGenerators.3.1.0-b4u.1` is based on upstream commit
+  `3c0aa37f4c097350ce758ff778acaa079818b22b`. It changes the generated no-value
+  command type from `System.Reactive.Unit` to ReactiveUI 24's
+  `ReactiveUI.Primitives.RxVoid`. The matching
+  `ReactiveUI.SourceGenerators.Analyzers.CodeFixes` package is included because it
+  is a package dependency. The patched source is maintained at
+  `C:\dev\projects\other\ReactiveUI.SourceGenerators` on the
+  `b4u/rxvoid-compat` branch; run `build-b4u.ps1` there to reproduce both
+  compatibility packages.
+
+HotAvalonia remains on the public `3.1.3` package; no custom Avalonia 12.1 build is
+currently required.
 
 ## Configuration Files
 

@@ -41,7 +41,7 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
             // Sync editor text with ViewModel.EditableDescription (two-way)
             // When ViewModel changes, update editor
             d(this.WhenAnyValue(x => x.ViewModel!.EditableDescription)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(description =>
                 {
                     if (DescriptionEditor.Text != description)
@@ -57,7 +57,7 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
             d(Observable.FromEventPattern(
                     h => DescriptionEditor.TextChanged += h,
                     h => DescriptionEditor.TextChanged -= h)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ =>
                 {
                     if (ViewModel != null && ViewModel.EditableDescription != DescriptionEditor.Text)
@@ -70,31 +70,31 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
                 }));
 
             d(this.WhenAnyValue(x => x.ViewModel!.DetailsSectionRowHeight)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateDescriptionPanelRow));
 
             d(this.WhenAnyValue(x => x.ViewModel!.OpenedFilesSectionRowHeight)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(height => UpdateFileSectionRow(OpenedFilesRowIndex, height, ViewModel?.OpenedFilesSectionMinHeight ?? 0)));
 
             d(this.WhenAnyValue(x => x.ViewModel!.OpenedFilesSectionMinHeight)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(minHeight => UpdateFileSectionRow(OpenedFilesRowIndex, ViewModel?.OpenedFilesSectionRowHeight, minHeight)));
 
             d(this.WhenAnyValue(x => x.ViewModel!.ShelvedFilesSectionRowHeight)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(height => UpdateFileSectionRow(ShelvedFilesRowIndex, height, ViewModel?.ShelvedFilesSectionMinHeight ?? 0)));
 
             d(this.WhenAnyValue(x => x.ViewModel!.ShelvedFilesSectionMinHeight)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(minHeight => UpdateFileSectionRow(ShelvedFilesRowIndex, ViewModel?.ShelvedFilesSectionRowHeight, minHeight)));
 
             d(this.WhenAnyValue(x => x.ViewModel!.FilesSectionRowHeight)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateFilesPanelRowHeight));
 
             d(this.WhenAnyValue(x => x.ViewModel!.FilesSectionMinHeight)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateFilesPanelMinHeight));
         });
     }

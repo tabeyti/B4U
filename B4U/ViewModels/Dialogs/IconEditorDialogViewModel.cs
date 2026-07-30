@@ -111,13 +111,13 @@ public partial class IconEditorDialogViewModel : DialogViewModelBase
         // Icon search filtering
         this.WhenAnyValue(x => x.IconSearchQuery)
             .Throttle(TimeSpan.FromMilliseconds(150))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => FilterIconItems());
 
         // Icon picker search
         this.WhenAnyValue(x => x.IconPickerSearchQuery)
             .Throttle(TimeSpan.FromMilliseconds(150))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ =>
             {
                 IconPickerPage = 1;

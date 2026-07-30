@@ -92,7 +92,7 @@ public partial class LabelsToolViewModel : ToolViewModelBase
         LabelFilesGrid.FilesSource.RowSelection.SelectionChanged += OnFilesSelectionChanged;
 
         this.WhenAnyValue(vm => vm.NameFilter, vm => vm.OwnerFilter, vm => vm.PathFilter, vm => vm.TypeFilter)
-            .Throttle(TimeSpan.FromMilliseconds(250), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ThrottleOnScheduler(TimeSpan.FromMilliseconds(250), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_value =>
             {
                 _ = Refresh();

@@ -4,7 +4,6 @@ using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using Serilog;
 using System;
-using System.Reactive;
 using System.Threading.Tasks;
 
 namespace B4U.ViewModels.Dialogs.Base

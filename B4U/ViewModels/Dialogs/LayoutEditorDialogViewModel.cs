@@ -102,7 +102,7 @@ public partial class LayoutEditorDialogViewModel : DialogViewModelBase
         // Update filtered icons when search query changes
         this.WhenAnyValue(x => x.IconSearchQuery)
             .Throttle(TimeSpan.FromMilliseconds(150))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ =>
             {
                 CurrentPage = 1;

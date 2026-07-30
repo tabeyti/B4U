@@ -26,7 +26,7 @@ public partial class ChangeDetailsDocumentView : ReactiveUserControl<ChangeDetai
             MarkdownRenderer.MarkdownBuilder = markdownBuilder;
 
             d(this.WhenAnyValue(x => x.ViewModel!.Description)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(description =>
                 {
                     markdownBuilder.Clear();
@@ -34,15 +34,15 @@ public partial class ChangeDetailsDocumentView : ReactiveUserControl<ChangeDetai
                 }));
 
             d(this.WhenAnyValue(x => x.ViewModel!.IsDetailsPanelVisible)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateDetailsRow));
 
             d(this.WhenAnyValue(x => x.ViewModel!.FilesSectionRowHeight)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateFilesRowHeight));
 
             d(this.WhenAnyValue(x => x.ViewModel!.FilesSectionMinHeight)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateFilesRowMinHeight));
         });
     }

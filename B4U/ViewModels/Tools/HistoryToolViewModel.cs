@@ -207,7 +207,7 @@ public partial class HistoryToolViewModel : ToolViewModelBase
         FileHistorySource.RowSelection!.SingleSelect = false;
 
         this.WhenAnyValue(vm => vm.DescriptionFilter, vm => vm.UserFilter)
-            .Throttle(TimeSpan.FromMilliseconds(500), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ThrottleOnScheduler(TimeSpan.FromMilliseconds(500), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => ApplyFilters());
 
         this.WhenAnyValue(

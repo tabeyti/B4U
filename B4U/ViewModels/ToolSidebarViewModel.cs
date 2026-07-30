@@ -56,7 +56,7 @@ public partial class ToolSidebarViewModel : ViewModelBase
 
         ReloadExternalTools();
         _externalToolService.ToolsChanged
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(new Action<System.Reactive.Unit>(_ => ReloadExternalTools()));
     }
 

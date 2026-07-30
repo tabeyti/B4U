@@ -1,4 +1,4 @@
-﻿using B4U.Configuration;
+using B4U.Configuration;
 using B4U.Models;
 using B4U.Services.Base;
 using B4U.Services.ExternalTools;
@@ -15,6 +15,7 @@ using System.Reactive.Subjects;
 using System.Text;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using SystemUnit = System.Reactive.Unit;
 
 namespace B4U.Services;
 
@@ -27,12 +28,12 @@ public class ExternalToolService : IExternalToolService, IDisposable
     private readonly ILogger _logger;
     private readonly ExternalToolSettings _settings;
     private readonly IExternalToolProcessStartInfoFactory _processStartInfoFactory;
-    private readonly Subject<Unit> _toolsChangedSubject = new();
+    private readonly Subject<SystemUnit> _toolsChangedSubject = new();
     private FileSystemWatcher? _fileWatcher;
     private bool _isDisposed;
 
     public IReadOnlyList<ExternalToolDefinition> Tools => _settings.Tools.AsReadOnly();
-    public IObservable<Unit> ToolsChanged => _toolsChangedSubject.AsObservable();
+    public IObservable<SystemUnit> ToolsChanged => _toolsChangedSubject.AsObservable();
     public bool HasSubmitOverride => !string.IsNullOrWhiteSpace(_settings.SubmitOverrideToolId)
         && _settings.Tools.Any(t => t.Id == _settings.SubmitOverrideToolId && t.IsEnabled);
     public ExternalToolOverrideBehavior SubmitOverrideBehavior => _settings.SubmitOverrideBehavior;
@@ -126,7 +127,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
     {
         _settings.Tools.Add(tool);
         SaveToDisk();
-        _toolsChangedSubject.OnNext(Unit.Default);
+        _toolsChangedSubject.OnNext(SystemUnit.Default);
         _logger.Information("Added external tool '{ToolName}'", tool.Name);
     }
 
@@ -137,7 +138,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
         {
             _settings.Tools[index] = tool;
             SaveToDisk();
-            _toolsChangedSubject.OnNext(Unit.Default);
+            _toolsChangedSubject.OnNext(SystemUnit.Default);
             _logger.Information("Updated external tool '{ToolName}'", tool.Name);
         }
     }
@@ -149,7 +150,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
         {
             _settings.Tools.Remove(tool);
             SaveToDisk();
-            _toolsChangedSubject.OnNext(Unit.Default);
+            _toolsChangedSubject.OnNext(SystemUnit.Default);
             _logger.Information("Removed external tool '{ToolName}'", tool.Name);
         }
     }
@@ -159,7 +160,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
         try
         {
             _settings.Reload();
-            _toolsChangedSubject.OnNext(Unit.Default);
+            _toolsChangedSubject.OnNext(SystemUnit.Default);
             _logger.Information("Reloaded {Count} external tool definitions from disk", _settings.Tools.Count);
         }
         catch (Exception ex)
@@ -324,7 +325,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
                     h => _fileWatcher.Changed += h,
                     h => _fileWatcher.Changed -= h)
                 .Throttle(TimeSpan.FromSeconds(1))
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ =>
                 {
                     _logger.Debug("External tool settings file changed, reloading...");
@@ -424,7 +425,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
     {
         _settings.SubmitOverrideToolId = toolId;
         SaveToDisk();
-        _toolsChangedSubject.OnNext(Unit.Default);
+        _toolsChangedSubject.OnNext(SystemUnit.Default);
 
         if (string.IsNullOrWhiteSpace(toolId))
         {
@@ -441,7 +442,7 @@ public class ExternalToolService : IExternalToolService, IDisposable
     {
         _settings.SubmitOverrideBehavior = behavior;
         SaveToDisk();
-        _toolsChangedSubject.OnNext(Unit.Default);
+        _toolsChangedSubject.OnNext(SystemUnit.Default);
         _logger.Information("Set submit override behavior to {SubmitOverrideBehavior}", behavior);
     }
 

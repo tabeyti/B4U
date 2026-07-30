@@ -60,6 +60,7 @@ project.fragment.lock.json
 !packages/HotAvalonia*.nupkg
 !packages/NodifyAvalonia*.nupkg
 !packages/*Gantt.Avalonia*.nupkg
+!packages/ReactiveUI.SourceGenerators*.nupkg
 
 # MSBuild
 *.binlog

@@ -326,7 +326,7 @@ public partial class CommandLogViewModel : ToolViewModelBase
         this.WhenAnyValue(vm => vm.TextFilter)
             .Skip(1)
             .Throttle(TimeSpan.FromMilliseconds(150))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ =>
             {
                 if (IsPerforceMode) ApplyFilter();
@@ -336,17 +336,17 @@ public partial class CommandLogViewModel : ToolViewModelBase
 
         _filterSubscription = _filterRequested
             .Throttle(TimeSpan.FromMilliseconds(100))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => { if (IsPerforceMode) ApplyFilter(); else UpdateResultTotals(); });
 
         _groupFilterSubscription = _groupFilterRequested
             .Throttle(TimeSpan.FromMilliseconds(100))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => { if (IsGroupMode) ApplyGroupFilter(); else UpdateResultTotals(); });
 
         _swarmFilterSubscription = _swarmFilterRequested
             .Throttle(TimeSpan.FromMilliseconds(100))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => { if (IsSwarmMode) ApplySwarmFilter(); else UpdateResultTotals(); });
 
         // ── Load P4 snapshot ──
@@ -382,7 +382,7 @@ public partial class CommandLogViewModel : ToolViewModelBase
         // Timer to refresh running commands every 500ms for real-time duration display
         _runningCommandsTimer = Observable
             .Interval(TimeSpan.FromMilliseconds(500))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => RefreshRunningCommandDurations());
     }
 

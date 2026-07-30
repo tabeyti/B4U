@@ -1,4 +1,4 @@
-﻿using Avalonia.Controls;
+using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
 using Avalonia.Controls.Templates;
@@ -115,7 +115,7 @@ public partial class WorkspacesToolViewModel : ToolViewModelBase
             });
 
         this.WhenAnyValue(vm => vm.UserFilter)
-            .Throttle(TimeSpan.FromMilliseconds(250), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ThrottleOnScheduler(TimeSpan.FromMilliseconds(250), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .DistinctUntilChanged()
             .Subscribe(async _ =>
             {

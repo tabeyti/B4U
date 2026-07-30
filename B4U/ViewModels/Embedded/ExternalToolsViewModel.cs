@@ -140,7 +140,7 @@ public partial class ExternalToolsViewModel : ViewModelBase
                 x => x.SelectedTool!.Arguments,
                 x => x.SelectedTool!.InitialDirectory)
             .Throttle(TimeSpan.FromMilliseconds(200))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => CommandPreview = GenerateCommandPreview());
     }
 
@@ -707,7 +707,7 @@ public partial class ExternalToolItemViewModel : ViewModelBase
 
         this.WhenAnyValue(x => x.IconPath)
             .Throttle(TimeSpan.FromMilliseconds(300))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => LoadIconFromPath());
     }
 

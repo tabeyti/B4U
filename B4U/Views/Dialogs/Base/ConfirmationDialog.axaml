@@ -65,13 +65,7 @@
                 IsEnabled="{Binding !IsWorking}"
                 MinWidth="80"
                 Theme="{DynamicResource SolidButton}"
-                Classes="Primary">
-                <Button.Classes>
-                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                        <Binding Path="IsWorking" />
-                    </MultiBinding>
-                </Button.Classes>
-            </Button>
+                Classes="Primary" />
         </StackPanel>
 
         <!-- Working overlay -->

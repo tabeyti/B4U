@@ -91,11 +91,11 @@ public partial class HeaderStatusViewModel : ViewModelBase
         ConnManager.WhenAnyValue(cm => cm.ActiveConnection)
             .Where(conn => conn != null)
             .Throttle(TimeSpan.FromMilliseconds(500))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => LoadCurrentUserAvatarAsync());
 
         ConnManager.WhenAnyValue(cm => cm.ActiveConnection)
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(connection =>
             {
                 _isSyncingSelectedConnection = true;
@@ -106,7 +106,7 @@ public partial class HeaderStatusViewModel : ViewModelBase
 
         AppState.WhenAnyValue(app => app.UserInfo)
             .Throttle(TimeSpan.FromMilliseconds(250))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_info =>
             {
                 _ = LoadHeaderWorkspacesAsync();

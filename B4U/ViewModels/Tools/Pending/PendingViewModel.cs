@@ -217,7 +217,7 @@ public partial class PendingViewModel : ToolViewModelBase
         // Subscribe to sorting and filtering changes
         this.WhenAnyValue(vm => vm.SortMode, vm => vm.DescriptionFilter, vm => vm.ShowGroups)
             .Throttle(TimeSpan.FromMilliseconds(200))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => RefreshUnifiedList());
 
         this.WhenAnyValue(vm => vm.IsActive, vm => vm.IsSelected, (isActive, isSelected) => isActive || isSelected)

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Reactive;
 using System.Threading.Tasks;
+using SystemUnit = System.Reactive.Unit;
 
 namespace B4U.Services.Base;
 
@@ -19,7 +20,7 @@ public interface IExternalToolService
     /// <summary>
     /// Raised when tool definitions change (add/edit/delete/reload).
     /// </summary>
-    IObservable<Unit> ToolsChanged { get; }
+    IObservable<SystemUnit> ToolsChanged { get; }
 
     /// <summary>
     /// Gets tools applicable to a specific context menu location.

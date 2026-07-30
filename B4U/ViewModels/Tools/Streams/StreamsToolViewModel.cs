@@ -205,7 +205,7 @@ public partial class StreamsToolViewModel : ToolViewModelBase
                 this.WhenAnyValue(vm => vm.ShowDeleted).Select(_ => 0),
                 this.WhenAnyValue(vm => vm.ShowUnloadedTaskStreams).Select(_ => 0),
                 this.WhenAnyValue(vm => vm.MaxResults).Select(_ => 0))
-            .Throttle(TimeSpan.FromMilliseconds(250), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ThrottleOnScheduler(TimeSpan.FromMilliseconds(250), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ =>
             {
                 Task ignored = Refresh();

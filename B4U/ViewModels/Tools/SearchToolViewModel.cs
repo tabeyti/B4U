@@ -239,11 +239,11 @@ public partial class SearchToolViewModel : ToolViewModelBase
                 this.WhenAnyValue(vm => vm.IncludeIntegratedChanges).Select(_ => Unit.Default),
                 this.WhenAnyValue(vm => vm.IncludeDeletedFiles).Select(_ => Unit.Default),
                 this.WhenAnyValue(vm => vm.IgnoreFileNameCase).Select(_ => Unit.Default))
-            .Throttle(TimeSpan.FromMilliseconds(150), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ThrottleOnScheduler(TimeSpan.FromMilliseconds(150), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => UpdatePlanPreview());
 
         _appState.WhenAnyValue(state => state.ActiveFileRecord, state => state.CurrentDepotPath)
-            .Throttle(TimeSpan.FromMilliseconds(100), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ThrottleOnScheduler(TimeSpan.FromMilliseconds(100), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ =>
             {
                 this.RaisePropertyChanged(nameof(ScopeSummary));

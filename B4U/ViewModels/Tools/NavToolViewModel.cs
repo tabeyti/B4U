@@ -243,7 +243,7 @@ public partial class NavToolViewModel : ToolViewModelBase
 
         this.WhenAnyValue(vm => vm.SelectedDepotTypeFilterOption, vm => vm.SelectedStreamTypeFilterOption, vm => vm.ShowDeletedDepotFiles, vm => vm.RestrictToWorkspaceView)
             .Skip(1)
-            .Throttle(TimeSpan.FromMilliseconds(150), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ThrottleOnScheduler(TimeSpan.FromMilliseconds(150), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ignored =>
             {
                 if (SelectedNavMode == NavViewMode.Depot)

@@ -125,7 +125,7 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
 
         this.WhenAnyValue(vm => vm.TextFilter)
             .Throttle(TimeSpan.FromMilliseconds(200))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => ApplyFilter());
 
         this.WhenAnyValue(vm => vm.VisibleBookmarks.Count, vm => vm.AllBookmarks.Count,
@@ -133,7 +133,8 @@ public partial class BookmarkToolViewModel : ToolViewModelBase
             .BindTo(this, vm => vm.ResultTotals);
 
         _connectionManager.WhenAnyValue(cm => cm.ActiveConnection)
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .Skip(1)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => ResetForConnectionChange());
 
         _bookmarkService.BookmarkAdded += OnBookmarkAdded;

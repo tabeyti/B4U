@@ -101,26 +101,26 @@ public partial class PathBarViewModel : ViewModelBase
         // Subscribe to nav mode changes to update the path bar
         _navToolViewModel.WhenAnyValue(x => x.SelectedNavMode)
             .Skip(1)
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(async mode => await OnNavModeChangedAsync(mode));
 
         // Subscribe to external depot path changes (from tree selection)
         _appState.WhenAnyValue(x => x.CurrentDepotPath)
             .Skip(1)
             .Where(_ => !_suppressExternalUpdates && _navToolViewModel.SelectedNavMode == NavViewMode.Depot)
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(path => UpdatePathTextFromExternal(path));
 
         // Subscribe to external local path changes (from workspace tree selection)
         _appState.WhenAnyValue(x => x.CurrentLocalPath)
             .Skip(1)
             .Where(_ => !_suppressExternalUpdates && _navToolViewModel.SelectedNavMode == NavViewMode.Workspace)
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(path => UpdatePathTextFromExternal(path));
 
         this.WhenAnyValue(x => x.PathText)
             .Skip(1)
-            .Throttle(TimeSpan.FromMilliseconds(150), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ThrottleOnScheduler(TimeSpan.FromMilliseconds(150), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .DistinctUntilChanged()
             .Subscribe(path => _ = UpdatePathSuggestionsAsync(path));
 

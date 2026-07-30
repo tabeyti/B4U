@@ -264,7 +264,7 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
         // Filter files based on search text
         this.WhenAnyValue(x => x.TextFilter, x => x.ActionFilter, x => x.TypeFilter, x => x.PageSize)
             .Throttle(TimeSpan.FromMilliseconds(200))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => 
             {
                 CurrentPage = 1;
@@ -274,7 +274,7 @@ public partial class CreateReviewDialogViewModel : DialogViewModelBase, IFlatFil
         // Filter users based on search text
         this.WhenAnyValue(x => x.ReviewerSearchText)
             .Throttle(TimeSpan.FromMilliseconds(200))
-            .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+            .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => FilterAvailableUsers());
     }
 

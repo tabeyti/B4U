@@ -21,7 +21,7 @@ public partial class ShellBarView : ReactiveUserControl<ShellBarSurfaceViewModel
             }
 
             disposables(this.WhenAnyValue(x => x.ViewModel!.IsCompactMode)
-                .ObserveOn(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
+                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(new Action<bool>(isCompact => PseudoClasses.Set(":compact", isCompact))));
         });
     }
