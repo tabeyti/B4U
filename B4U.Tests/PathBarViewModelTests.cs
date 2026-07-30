@@ -102,6 +102,27 @@ public sealed class PathBarViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task CommitPathInput_DepotRoot_PreservesRootPath()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+        string? navigatedPath = null;
+        navTool.NavigateToPathOverride = (path, _) =>
+        {
+            navigatedPath = path;
+            return Task.CompletedTask;
+        };
+        viewModel.FstatOverride = _ => Task.FromResult<IReadOnlyList<FStatRecord>>([]);
+        viewModel.DirsOverride = _ => Task.FromResult<IReadOnlyList<FStatRecord>>([]);
+        viewModel.PathText = "/";
+
+        await viewModel.CommitPathInputCommand.Execute().ToTask();
+
+        Assert.Equal("/", navigatedPath);
+    }
+
+    [AvaloniaFact]
     public async Task PathText_LocalWorkspaceFile_UpdatesWorkspaceModeAndLocalPath()
     {
         var appState = new AppState();
@@ -301,6 +322,84 @@ public sealed class PathBarViewModelTests : IDisposable
         await WaitForAsync(() => viewModel.PathSuggestions.Count == 2);
 
         Assert.Equal([directoryPath, filePath], viewModel.PathSuggestions);
+    }
+
+    [AvaloniaFact]
+    public async Task ShowAllPathSuggestions_DepotDirectory_LoadsEveryImmediateChildAndOpensPopup()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+        string? queriedPath = null;
+        int queryCount = 0;
+        viewModel.PathSuggestionFstatOverride = path =>
+        {
+            queriedPath = path;
+            queryCount++;
+            return Task.FromResult<IReadOnlyList<FStatRecord>>(
+            [
+                new FStatRecord { DepotFile = "//hopper/main/Zebra.txt" },
+                new FStatRecord { Dir = "//hopper/main/Build" },
+                new FStatRecord { DepotFile = "//hopper/main/Alpha.txt" }
+            ]);
+        };
+        viewModel.PathText = "//hopper/main";
+
+        await viewModel.ShowAllPathSuggestionsCommand.Execute().ToTask();
+        await Task.Delay(200);
+
+        Assert.Equal("//hopper/main/*", queriedPath);
+        Assert.Equal(1, queryCount);
+        Assert.Equal(
+        [
+            "//hopper/main/Build",
+            "//hopper/main/Alpha.txt",
+            "//hopper/main/Zebra.txt"
+        ], viewModel.PathSuggestions);
+        Assert.True(viewModel.IsPathSuggestionPopupOpen);
+        Assert.False(viewModel.IsPathTextCompletionEnabled);
+
+        viewModel.IsPathSuggestionPopupOpen = false;
+
+        Assert.True(viewModel.IsPathTextCompletionEnabled);
+    }
+
+    [AvaloniaFact]
+    public async Task ShowAllPathSuggestions_LocalDirectory_LoadsEveryImmediateChildAndOpensPopup()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+        string directoryPath = Path.Combine(_tempRoot, "Build");
+        string filePath = Path.Combine(_tempRoot, "Alpha.txt");
+        Directory.CreateDirectory(directoryPath);
+        await File.WriteAllTextAsync(filePath, "test");
+        viewModel.PathText = _tempRoot;
+
+        await viewModel.ShowAllPathSuggestionsCommand.Execute().ToTask();
+
+        Assert.Equal([directoryPath, filePath], viewModel.PathSuggestions);
+        Assert.True(viewModel.IsPathSuggestionPopupOpen);
+        Assert.False(viewModel.IsPathTextCompletionEnabled);
+    }
+
+    [AvaloniaFact]
+    public async Task ShowAllPathSuggestions_NoMatches_KeepsPopupClosed()
+    {
+        var appState = new AppState();
+        var navTool = CreateNavTool(appState);
+        var viewModel = CreateViewModel(appState, navTool);
+        viewModel.PathSuggestionFstatOverride =
+            _ => Task.FromResult<IReadOnlyList<FStatRecord>>([]);
+        viewModel.DepotsOverride =
+            () => Task.FromResult<IReadOnlyList<DepotRecord>>([]);
+        viewModel.PathText = "//missing";
+
+        await viewModel.ShowAllPathSuggestionsCommand.Execute().ToTask();
+
+        Assert.Empty(viewModel.PathSuggestions);
+        Assert.False(viewModel.IsPathSuggestionPopupOpen);
+        Assert.True(viewModel.IsPathTextCompletionEnabled);
     }
 
     private static PathBarViewModel CreateViewModel(

@@ -45,11 +45,22 @@ public partial class PathBarViewModel : ViewModelBase
     [Reactive] private IReadOnlyList<string> _pathSuggestions = Array.Empty<string>();
 
     /// <summary>
+    /// Indicates whether the path suggestion popup is open.
+    /// </summary>
+    [Reactive] private bool _isPathSuggestionPopupOpen;
+
+    /// <summary>
+    /// Indicates whether typed path text should be completed inline.
+    /// </summary>
+    [Reactive] private bool _isPathTextCompletionEnabled = true;
+
+    /// <summary>
     /// Indicates whether a path resolution is in progress.
     /// </summary>
     [Reactive] private bool _isResolving;
 
     private bool _suppressExternalUpdates;
+    private string? _explicitSuggestionPath;
     private int _pathSuggestionVersion;
 
     // Test override hooks keep path-bar suggestion behavior unit-testable without a live Perforce server.
@@ -112,6 +123,11 @@ public partial class PathBarViewModel : ViewModelBase
             .Throttle(TimeSpan.FromMilliseconds(150), global::ReactiveUI.RxSchedulers.MainThreadScheduler)
             .DistinctUntilChanged()
             .Subscribe(path => _ = UpdatePathSuggestionsAsync(path));
+
+        this.WhenAnyValue(x => x.IsPathSuggestionPopupOpen)
+            .Skip(1)
+            .Where(isOpen => !isOpen)
+            .Subscribe(_ => EndExplicitSuggestionMode());
     }
 
     [ReactiveCommand]
@@ -138,12 +154,16 @@ public partial class PathBarViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task CommitPathInput()
     {
-        string path = PathText;
+        string path = PathText.Trim();
         if (string.IsNullOrWhiteSpace(path))
             return;
 
         IsResolving = true;
-        path = path.TrimEnd('/').TrimEnd('\\');
+        if (path is not "/" and not "//")
+        {
+            path = path.TrimEnd('/').TrimEnd('\\');
+        }
+
         try
         {
             PathType pathType = DetectPathType(path);
@@ -182,8 +202,8 @@ public partial class PathBarViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(path))
             return PathType.Unknown;
 
-        // Depot paths start with //
-        if (path.StartsWith("//"))
+        // Depot paths start with //; B4U also uses / as the depot navigation root.
+        if (path == "/" || path.StartsWith("//"))
             return PathType.Depot;
 
         // Windows absolute paths (C:\, D:\, etc.)
@@ -336,6 +356,13 @@ public partial class PathBarViewModel : ViewModelBase
 
     private async Task UpdatePathSuggestionsAsync(string path)
     {
+        if (string.Equals(path, _explicitSuggestionPath, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _explicitSuggestionPath = null;
+        IsPathTextCompletionEnabled = true;
         int version = Interlocked.Increment(ref _pathSuggestionVersion);
 
         try
@@ -354,6 +381,73 @@ public partial class PathBarViewModel : ViewModelBase
                 PathSuggestions = Array.Empty<string>();
             }
         }
+    }
+
+    /// <summary>
+    /// Loads every completion available at the current path and opens the suggestion popup.
+    /// </summary>
+    [ReactiveCommand]
+    private async Task ShowAllPathSuggestions()
+    {
+        string path = PathText;
+        _explicitSuggestionPath = path;
+        IsPathTextCompletionEnabled = false;
+        int version = Interlocked.Increment(ref _pathSuggestionVersion);
+
+        try
+        {
+            IReadOnlyList<string> suggestions = await GetAllPathSuggestionsAsync(path);
+            if (version != Volatile.Read(ref _pathSuggestionVersion))
+            {
+                return;
+            }
+
+            PathSuggestions = suggestions;
+            IsPathSuggestionPopupOpen = suggestions.Count > 0;
+            if (suggestions.Count == 0)
+            {
+                EndExplicitSuggestionMode();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Debug(ex, "Could not show all path suggestions for: {Path}", path);
+            if (version == Volatile.Read(ref _pathSuggestionVersion))
+            {
+                PathSuggestions = Array.Empty<string>();
+                IsPathSuggestionPopupOpen = false;
+            }
+        }
+    }
+
+    private void EndExplicitSuggestionMode()
+    {
+        _explicitSuggestionPath = null;
+        IsPathTextCompletionEnabled = true;
+    }
+
+    private async Task<IReadOnlyList<string>> GetAllPathSuggestionsAsync(string path)
+    {
+        string trimmed = path.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            if (_navToolViewModel.SelectedNavMode == NavViewMode.Workspace
+                && !string.IsNullOrWhiteSpace(_navToolViewModel.WorkspaceRoot))
+            {
+                return GetAllLocalPathSuggestions(_navToolViewModel.WorkspaceRoot);
+            }
+
+            return await GetDepotRootSuggestionsAsync(string.Empty);
+        }
+
+        if (trimmed.StartsWith("/", StringComparison.Ordinal))
+        {
+            return await GetAllDepotPathSuggestionsAsync(trimmed);
+        }
+
+        return DetectPathType(trimmed) == PathType.Local
+            ? GetAllLocalPathSuggestions(trimmed)
+            : Array.Empty<string>();
     }
 
     private async Task<IReadOnlyList<string>> GetPathSuggestionsAsync(string path)
@@ -389,16 +483,7 @@ public partial class PathBarViewModel : ViewModelBase
         if (ShouldSuggestDepotRoots(path))
         {
             string depotPrefix = path.Trim('/'); 
-            IReadOnlyList<DepotRecord> depots = DepotsOverride != null
-                ? await DepotsOverride()
-                : await _perforceService.DepotsAsync();
-
-            return depots
-                .Where(depot => depot.Name.StartsWith(depotPrefix, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(depot => depot.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(depot => $"//{depot.Name}")
-                .Take(MaxPathSuggestions)
-                .ToArray();
+            return await GetDepotRootSuggestionsAsync(depotPrefix);
         }
 
         bool hasTrailingSeparator = path.EndsWith("/", StringComparison.Ordinal);
@@ -417,6 +502,62 @@ public partial class PathBarViewModel : ViewModelBase
             : await _perforceService.FstatAsync($"{parentPath}/*");
 
         return BuildDepotChildSuggestions(records, namePrefix);
+    }
+
+    private async Task<IReadOnlyList<string>> GetAllDepotPathSuggestionsAsync(string path)
+    {
+        if (!path.StartsWith("//", StringComparison.Ordinal))
+        {
+            path = "/" + path.TrimStart('/');
+        }
+
+        if (path is "/" or "//")
+        {
+            return await GetDepotRootSuggestionsAsync(string.Empty);
+        }
+
+        string normalizedPath = path.TrimEnd('/');
+        IReadOnlyList<FStatRecord> childRecords = await QueryPathSuggestionsAsync($"{normalizedPath}/*");
+        IReadOnlyList<string> childSuggestions = BuildDepotChildSuggestions(childRecords, string.Empty);
+        if (childSuggestions.Count > 0)
+        {
+            return childSuggestions;
+        }
+
+        int separatorIndex = normalizedPath.LastIndexOf('/');
+        if (separatorIndex <= 1)
+        {
+            return await GetDepotRootSuggestionsAsync(string.Empty);
+        }
+
+        string parentPath = normalizedPath[..separatorIndex];
+        IReadOnlyList<FStatRecord> siblingRecords = await QueryPathSuggestionsAsync($"{parentPath}/*");
+        return BuildDepotChildSuggestions(siblingRecords, string.Empty);
+    }
+
+    private async Task<IReadOnlyList<DepotRecord>> GetDepotsAsync()
+    {
+        return DepotsOverride != null
+            ? await DepotsOverride()
+            : await _perforceService.DepotsAsync();
+    }
+
+    private async Task<IReadOnlyList<string>> GetDepotRootSuggestionsAsync(string namePrefix)
+    {
+        IReadOnlyList<DepotRecord> depots = await GetDepotsAsync();
+        return depots
+            .Where(depot => depot.Name.StartsWith(namePrefix, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(depot => depot.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(depot => $"//{depot.Name}")
+            .Take(MaxPathSuggestions)
+            .ToArray();
+    }
+
+    private async Task<IReadOnlyList<FStatRecord>> QueryPathSuggestionsAsync(string path)
+    {
+        return PathSuggestionFstatOverride != null
+            ? await PathSuggestionFstatOverride(path)
+            : await _perforceService.FstatAsync(path);
     }
 
     private static bool ShouldSuggestDepotRoots(string path)
@@ -472,7 +613,23 @@ public partial class PathBarViewModel : ViewModelBase
     private static IReadOnlyList<string> GetLocalPathSuggestions(string path)
     {
         (string? ParentPath, string NamePrefix) parts = GetLocalSuggestionParts(path);
-        if (string.IsNullOrWhiteSpace(parts.ParentPath) || !Directory.Exists(parts.ParentPath))
+        return EnumerateLocalPathSuggestions(parts.ParentPath, parts.NamePrefix);
+    }
+
+    private static IReadOnlyList<string> GetAllLocalPathSuggestions(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            return EnumerateLocalPathSuggestions(path, string.Empty);
+        }
+
+        (string? ParentPath, _) = GetLocalSuggestionParts(path);
+        return EnumerateLocalPathSuggestions(ParentPath, string.Empty);
+    }
+
+    private static IReadOnlyList<string> EnumerateLocalPathSuggestions(string? parentPath, string namePrefix)
+    {
+        if (string.IsNullOrWhiteSpace(parentPath) || !Directory.Exists(parentPath))
         {
             return Array.Empty<string>();
         }
@@ -480,10 +637,10 @@ public partial class PathBarViewModel : ViewModelBase
         try
         {
             List<(string Path, bool IsDirectory)> matches = [];
-            foreach (string childPath in Directory.EnumerateFileSystemEntries(parts.ParentPath))
+            foreach (string childPath in Directory.EnumerateFileSystemEntries(parentPath))
             {
                 string childName = Path.GetFileName(childPath);
-                if (childName.StartsWith(parts.NamePrefix, StringComparison.OrdinalIgnoreCase))
+                if (childName.StartsWith(namePrefix, StringComparison.OrdinalIgnoreCase))
                 {
                     matches.Add((childPath, Directory.Exists(childPath)));
                 }

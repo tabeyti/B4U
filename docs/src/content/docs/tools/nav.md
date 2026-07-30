@@ -12,6 +12,7 @@ Use Nav to browse depot and workspace paths and start file operations from the c
 ## Common Tasks
 
 - Browse a depot path or workspace path.
+- Enter a depot or local path in the main path bar. Typed text is completed automatically; press `Ctrl+Space` to show every path available at the current location. Moving through that list only changes the highlighted item—press `Enter` to accept it.
 - Get Latest, Get Revision, remove from workspace, mark for add, or mark for delete.
 - Reconcile offline work for selected local paths.
 - Open History, Diff, Blame, or Show in Swarm for a selected file.

@@ -7,6 +7,7 @@
         d:DesignWidth="800"
         d:DesignHeight="450"
         xmlns:conv="using:B4U.Converters"
+        xmlns:controls="using:B4U.Controls"
         xmlns:views="clr-namespace:B4U.Views"
         xmlns:vm="using:B4U.ViewModels"
         xmlns:m="using:B4U.Models"
@@ -65,7 +66,7 @@
                         Background="{DynamicResource AppBrush.Surface.AppPrimary}"
                         Padding="10 0 10 10">
                     <Grid ColumnDefinitions="Auto,*">
-                        <AutoCompleteBox Classes="Small"
+                        <controls:DeferredSelectionAutoCompleteBox Classes="Small"
                                             HorizontalAlignment="Stretch"
                                             DockPanel.Dock="Right"
                                             Name="PathBarTextBox"
@@ -73,15 +74,18 @@
                                             VerticalAlignment="Center"
                                             Text="{Binding PathBarViewModel.PathText, Mode=TwoWay}"
                                             ItemsSource="{Binding PathBarViewModel.PathSuggestions}"
+                                            IsDropDownOpen="{Binding PathBarViewModel.IsPathSuggestionPopupOpen, Mode=TwoWay}"
+                                            SubmitCommand="{Binding PathBarViewModel.CommitPathInputCommand}"
                                             MinimumPrefixLength="1"
                                             MinimumPopulateDelay="0"
-                                            IsTextCompletionEnabled="True"
-                                            FilterMode="StartsWith"
+                                            IsTextCompletionEnabled="{Binding PathBarViewModel.IsPathTextCompletionEnabled}"
+                                            FilterMode="None"
+                                            ToolTip.Tip="Press Ctrl+Space to show all paths at the current location"
                                             PlaceholderText="Enter depot path (//...) or local path (C:\...)">
-                            <AutoCompleteBox.KeyBindings>
-                                <KeyBinding Gesture="Enter" Command="{Binding PathBarViewModel.CommitPathInputCommand}" />
-                            </AutoCompleteBox.KeyBindings>
-                        </AutoCompleteBox>
+                            <controls:DeferredSelectionAutoCompleteBox.KeyBindings>
+                                <KeyBinding Gesture="Ctrl+Space" Command="{Binding PathBarViewModel.ShowAllPathSuggestionsCommand}" />
+                            </controls:DeferredSelectionAutoCompleteBox.KeyBindings>
+                        </controls:DeferredSelectionAutoCompleteBox>
                         <Button Classes="Primary"
                                 Theme="{DynamicResource BorderlessButton}"
                                 VerticalAlignment="Center"
