@@ -1,11 +1,13 @@
 using System;
 using System.Collections;
+using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Controls.Utils;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using B4U.Controls;
+using B4U.UI.Controls;
 
 namespace B4U.Tests;
 
@@ -20,6 +22,26 @@ public sealed class DeferredSelectionAutoCompleteBoxTests
         var control = new DeferredSelectionAutoCompleteBox();
 
         Assert.Equal(typeof(AutoCompleteBox), control.StyleKey);
+    }
+
+    [AvaloniaFact]
+    public void EnterWithClosedPopup_ExecutesSubmitCommandWithParameter()
+    {
+        object parameter = new();
+        var command = new RecordingCommand();
+        var control = new DeferredSelectionAutoCompleteBox
+        {
+            SubmitCommand = command,
+            SubmitCommandParameter = parameter
+        };
+        var window = new Window { Content = control };
+        window.Show();
+        control.Focus();
+
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+
+        Assert.Same(parameter, command.ExecutedParameter);
+        window.Close();
     }
 
     [Fact]
@@ -93,6 +115,27 @@ public sealed class DeferredSelectionAutoCompleteBoxTests
         public void CancelSelection()
         {
             Cancel?.Invoke(this, new RoutedEventArgs());
+        }
+    }
+
+    private sealed class RecordingCommand : ICommand
+    {
+        public object? ExecutedParameter { get; private set; }
+
+        public event EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public bool CanExecute(object? parameter)
+        {
+            return true;
+        }
+
+        public void Execute(object? parameter)
+        {
+            ExecutedParameter = parameter;
         }
     }
 }

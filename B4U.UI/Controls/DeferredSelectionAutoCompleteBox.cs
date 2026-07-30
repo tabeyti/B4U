@@ -7,7 +7,7 @@ using Avalonia.Controls.Utils;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
-namespace B4U.Controls;
+namespace B4U.UI.Controls;
 
 /// <summary>
 /// An autocomplete box whose popup selection is applied only when the selection adapter commits it.
@@ -21,12 +21,27 @@ public sealed class DeferredSelectionAutoCompleteBox : AutoCompleteBox
         AvaloniaProperty.Register<DeferredSelectionAutoCompleteBox, ICommand?>(nameof(SubmitCommand));
 
     /// <summary>
+    /// Defines the parameter passed to <see cref="SubmitCommand"/>.
+    /// </summary>
+    public static readonly StyledProperty<object?> SubmitCommandParameterProperty =
+        AvaloniaProperty.Register<DeferredSelectionAutoCompleteBox, object?>(nameof(SubmitCommandParameter));
+
+    /// <summary>
     /// Gets or sets the command executed when Enter is pressed without an open suggestion popup.
     /// </summary>
     public ICommand? SubmitCommand
     {
         get => GetValue(SubmitCommandProperty);
         set => SetValue(SubmitCommandProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the parameter passed to <see cref="SubmitCommand"/>.
+    /// </summary>
+    public object? SubmitCommandParameter
+    {
+        get => GetValue(SubmitCommandParameterProperty);
+        set => SetValue(SubmitCommandParameterProperty, value);
     }
 
     /// <inheritdoc/>
@@ -51,9 +66,10 @@ public sealed class DeferredSelectionAutoCompleteBox : AutoCompleteBox
         }
 
         ICommand? command = SubmitCommand;
-        if (command?.CanExecute(null) == true)
+        object? parameter = SubmitCommandParameter;
+        if (command?.CanExecute(parameter) == true)
         {
-            command.Execute(null);
+            command.Execute(parameter);
             e.Handled = true;
         }
     }
