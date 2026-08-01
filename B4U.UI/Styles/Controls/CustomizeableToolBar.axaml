@@ -85,9 +85,7 @@
                                                               HorizontalScrollBarVisibility="Disabled"
                                                               VerticalScrollBarVisibility="Auto">
                                                     <ui:CustomizeableToolBarExpansionItemsControl ItemsSource="{TemplateBinding ItemsSource}"
-                                                                                                  ItemTemplate="{TemplateBinding ExpandedItemTemplate}"
-                                                                                                  IsHoverIndicatorEnabled="{TemplateBinding IsHoverIndicatorEnabled}"
-                                                                                                  HoverIndicatorDuration="{TemplateBinding HoverIndicatorDuration}">
+                                                                                                  ItemTemplate="{TemplateBinding ExpandedItemTemplate}">
                                                         <ui:CustomizeableToolBarExpansionItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
                                                                 <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}" />
@@ -117,18 +115,11 @@
                                     </ui:CustomizeableToolBarExpansionHost>
                                 </Popup>
 
-                                <Grid>
-                                    <ScrollViewer Name="{x:Static ui:CustomizeableToolBar.ScrollViewerPartName}"
-                                                  HorizontalScrollBarVisibility="Auto"
-                                                  VerticalScrollBarVisibility="Auto">
-                                        <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
-                                    </ScrollViewer>
-                                    <ui:CustomizeableToolBarHoverIndicator Name="{x:Static ui:CustomizeableToolBar.HoverIndicatorPartName}"
-                                                                           AnimationDuration="{TemplateBinding HoverIndicatorDuration}"
-                                                                           Background="Transparent"
-                                                                           BorderThickness="{DynamicResource AppVar.Thickness.SuperTight}"
-                                                                           CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}" />
-                                </Grid>
+                                <ScrollViewer Name="{x:Static ui:CustomizeableToolBar.ScrollViewerPartName}"
+                                              HorizontalScrollBarVisibility="Auto"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                </ScrollViewer>
                             </DockPanel>
                         </Border>
                     </ControlTemplate>
@@ -169,17 +160,11 @@
                 <Setter Property="Template">
                     <ControlTemplate TargetType="ui:CustomizeableToolBarExpansionItemsControl"
                                      x:DataType="ui:CustomizeableToolBarExpansionItemsControl">
-                        <Grid>
-                            <ItemsPresenter Name="PART_ItemsPresenter"
-                                            ItemsPanel="{TemplateBinding ItemsPanel}" />
-                            <ui:CustomizeableToolBarHoverIndicator Name="{x:Static ui:CustomizeableToolBarExpansionItemsControl.HoverIndicatorPartName}"
-                                                                   AnimationDuration="{TemplateBinding HoverIndicatorDuration}"
-                                                                   Background="Transparent"
-                                                                   BorderThickness="{DynamicResource AppVar.Thickness.SuperTight}"
-                                                                   CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}" />
-                        </Grid>
+                        <ItemsPresenter Name="PART_ItemsPresenter"
+                                        ItemsPanel="{TemplateBinding ItemsPanel}" />
                     </ControlTemplate>
                 </Setter>
+
             </ControlTheme>
 
             <ControlTheme x:Key="{x:Type ui:CustomizeableToolBarExpansionItemContainer}"
@@ -207,6 +192,11 @@
                         </Border>
                     </ControlTemplate>
                 </Setter>
+
+                <Style Selector="^:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
+                </Style>
             </ControlTheme>
 
             <ControlTheme x:Key="{x:Type ui:CustomizeableToolBarExpansionHost}"
@@ -308,6 +298,11 @@
                 <Style Selector="^:editing">
                     <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
+                </Style>
+
+                <Style Selector="^:pointerover:not(:editing)">
+                    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
                 </Style>
 
                 <Style Selector="^:vertical">

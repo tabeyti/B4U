@@ -72,13 +72,6 @@ public sealed class CustomizeableToolBarItemContainer : ContentControl
     private Button? _visibilityButton;
     private INotifyPropertyChanged? _observableItem;
 
-    static CustomizeableToolBarItemContainer()
-    {
-        IsPointerOverProperty.Changed.AddClassHandler<CustomizeableToolBarItemContainer, bool>(
-            static (container, args) =>
-                container.Owner?.SetItemPointerOver(container, args.NewValue.Value));
-    }
-
     internal CustomizeableToolBar? Owner { get; set; }
 
     internal bool IsDragging
