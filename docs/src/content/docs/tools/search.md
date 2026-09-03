@@ -46,7 +46,7 @@ When a build was good at one changelist and broken at another:
 
 The initial `p4 changes` command establishes the bounded candidate set. When the changed-file filter is populated, B4U follows it with one batched `p4 files` query using an exact `@=change` filespec for every candidate. Path matching therefore happens on the server, and only matching file metadata is returned. This avoids the descriptions, duplicate changelist metadata, and other fields returned by `p4 describe -s`.
 
-Changelist results can open in Change Details or be handed off as a set to History.
+Changelist results can open in Change Details or be handed off as a set to History. Select a user's avatar or name to open that user in the Users tool.
 
 ## Query Details
 

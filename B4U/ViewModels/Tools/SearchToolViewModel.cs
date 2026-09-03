@@ -339,6 +339,12 @@ public partial class SearchToolViewModel : ToolViewModelBase
     }
 
     [ReactiveCommand]
+    private async Task ShowUserInUsers(string user)
+    {
+        await _toolNavigationService.ShowUserInUsersAsync(user);
+    }
+
+    [ReactiveCommand]
     private async Task ShowChangeResultsInHistory()
     {
         if (ChangeResults.Count == 0)
@@ -673,7 +679,15 @@ public partial class SearchToolViewModel : ToolViewModelBase
                         CompareDescending = (left, right) => CompareChangeIds(right?.Change, left?.Change)
                     }),
                 new TextColumn<SearchResultRowViewModel, string>("Date", row => row.DateText, new GridLength(1.4, GridUnitType.Star)),
-                new TextColumn<SearchResultRowViewModel, string>("User", row => row.User, new GridLength(1.2, GridUnitType.Star)),
+                new TemplateColumn<SearchResultRowViewModel>(
+                    "User",
+                    "SearchUserCell",
+                    width: new GridLength(1.2, GridUnitType.Star),
+                    options: new TemplateColumnOptions<SearchResultRowViewModel>
+                    {
+                        CompareAscending = (left, right) => StringComparer.OrdinalIgnoreCase.Compare(left?.User, right?.User),
+                        CompareDescending = (left, right) => StringComparer.OrdinalIgnoreCase.Compare(right?.User, left?.User)
+                    }),
                 new TextColumn<SearchResultRowViewModel, string>("Workspace", row => row.Client, new GridLength(1.5, GridUnitType.Star)),
                 new TextColumn<SearchResultRowViewModel, string>("Matching files", row => row.MatchingFiles, new GridLength(3, GridUnitType.Star)),
                 new TextColumn<SearchResultRowViewModel, string>("Description", row => row.Description, new GridLength(5, GridUnitType.Star))

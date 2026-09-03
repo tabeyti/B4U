@@ -3,7 +3,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:B4U.ViewModels"
+             xmlns:toolvm="using:B4U.ViewModels.Tools"
              xmlns:behav="using:B4U.Behaviors"
+             xmlns:ctrls="using:B4U.Controls"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
@@ -278,6 +280,15 @@
                           CanUserSortColumns="True"
                           IsVisible="{Binding IsChangelistMode}">
                 <TreeDataGrid.Resources>
+                    <DataTemplate x:Key="SearchUserCell"
+                                  x:DataType="toolvm:SearchResultRowViewModel">
+                        <ctrls:UserLinkControl Username="{Binding User}"
+                                               Command="{Binding $parent[UserControl].((toolvm:SearchToolViewModel)DataContext).ShowUserInUsersCommand}"
+                                               AvatarSize="20"
+                                               FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                               Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                               VerticalAlignment="Top"/>
+                    </DataTemplate>
                     <ControlTheme x:Key="SearchResultsTextCellTheme"
                                   TargetType="TreeDataGridTextCell"
                                   BasedOn="{StaticResource {x:Type TreeDataGridTextCell}}">
