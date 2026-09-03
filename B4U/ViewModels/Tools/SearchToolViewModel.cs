@@ -53,6 +53,7 @@ public partial class SearchToolViewModel : ToolViewModelBase
     [Reactive] private DateTimeOffset? _endDate;
     [Reactive] private string _userFilter = string.Empty;
     [Reactive] private string _clientFilter = string.Empty;
+    [Reactive] private string _changedFileFilter = string.Empty;
     [Reactive] private int _maxResults = SearchToolSettings.DefaultMaxResults;
     [Reactive] private bool _includeIntegratedChanges;
     [Reactive] private bool _includeDeletedFiles;
@@ -234,6 +235,7 @@ public partial class SearchToolViewModel : ToolViewModelBase
                 this.WhenAnyValue(vm => vm.EndDate).Select(_ => Unit.Default),
                 this.WhenAnyValue(vm => vm.UserFilter).Select(_ => Unit.Default),
                 this.WhenAnyValue(vm => vm.ClientFilter).Select(_ => Unit.Default),
+                this.WhenAnyValue(vm => vm.ChangedFileFilter).Select(_ => Unit.Default),
                 this.WhenAnyValue(vm => vm.MaxResults).Select(_ => Unit.Default),
                 this.WhenAnyValue(vm => vm.FileMatchMode).Select(_ => Unit.Default),
                 this.WhenAnyValue(vm => vm.IncludeIntegratedChanges).Select(_ => Unit.Default),
@@ -468,7 +470,13 @@ public partial class SearchToolViewModel : ToolViewModelBase
             }
             else if (!string.IsNullOrWhiteSpace(_activeChangePlan.Query.DescriptionContains))
             {
-                StatusMessage = $"Checked descriptions in the newest {_activeChangePlan.Query.MaxResults} matching changelists; found {ChangeResults.Count}.";
+                StatusMessage = !string.IsNullOrWhiteSpace(_activeChangePlan.Query.ChangedFileContains)
+                    ? $"Checked descriptions and file lists in up to {_activeChangePlan.Query.MaxResults} candidate changelists; found {ChangeResults.Count}."
+                    : $"Checked descriptions in the newest {_activeChangePlan.Query.MaxResults} matching changelists; found {ChangeResults.Count}.";
+            }
+            else if (!string.IsNullOrWhiteSpace(_activeChangePlan.Query.ChangedFileContains))
+            {
+                StatusMessage = $"Checked file lists in up to {_activeChangePlan.Query.MaxResults} candidate changelists; found {ChangeResults.Count}.";
             }
             else
             {
@@ -541,6 +549,7 @@ public partial class SearchToolViewModel : ToolViewModelBase
         EndDate = EndDate,
         User = UserFilter,
         Client = ClientFilter,
+        ChangedFileContains = ChangedFileFilter,
         Status = ChangeSearchStatus.Submitted,
         IncludeIntegratedChanges = IncludeIntegratedChanges,
         DescriptionMode = SearchDescriptionMode.Preview,
@@ -666,6 +675,7 @@ public partial class SearchToolViewModel : ToolViewModelBase
                 new TextColumn<SearchResultRowViewModel, string>("Date", row => row.DateText, new GridLength(1.4, GridUnitType.Star)),
                 new TextColumn<SearchResultRowViewModel, string>("User", row => row.User, new GridLength(1.2, GridUnitType.Star)),
                 new TextColumn<SearchResultRowViewModel, string>("Workspace", row => row.Client, new GridLength(1.5, GridUnitType.Star)),
+                new TextColumn<SearchResultRowViewModel, string>("Matching files", row => row.MatchingFiles, new GridLength(3, GridUnitType.Star)),
                 new TextColumn<SearchResultRowViewModel, string>("Description", row => row.Description, new GridLength(5, GridUnitType.Star))
             }
         };
@@ -753,6 +763,7 @@ public sealed class SearchResultRowViewModel
     {
         ChangeRecord = result.ChangeRecord;
         MatchSummary = result.MatchSummary;
+        MatchingFiles = string.Join(Environment.NewLine, result.MatchingFiles);
     }
 
     /// <summary>
@@ -784,6 +795,11 @@ public sealed class SearchResultRowViewModel
     /// Gets why the result matched.
     /// </summary>
     public string MatchSummary { get; }
+
+    /// <summary>
+    /// Gets matching depot paths as display text.
+    /// </summary>
+    public string MatchingFiles { get; }
 
     /// <summary>
     /// Gets the changelist description.

@@ -97,7 +97,7 @@
                   Background="{DynamicResource AppBrush.Surface.Raised}"
                   BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                   BorderThickness="0,0,0,1">
-            <Grid RowDefinitions="Auto,Auto,Auto"
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto"
                   RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                 <Grid Grid.Row="0"
                       ColumnDefinitions="Auto,*"
@@ -228,6 +228,20 @@
                               Content="Include integrations"
                               IsChecked="{Binding IncludeIntegratedChanges}"/>
                 </Grid>
+
+                <StackPanel Grid.Row="3"
+                            IsVisible="{Binding IsChangelistMode}"
+                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                    <TextBlock Text="Changed file path contains"
+                               FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <TextBox Classes="Small ClearButton"
+                             PlaceholderText="Optional file name or partial depot path, such as Build.cs or Engine/Renderer"
+                             Text="{Binding ChangedFileFilter}"/>
+                    <TextBlock Text="Loads matching file metadata only for the candidate changelists returned by the filters above."
+                               FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Tertiary}"/>
+                </StackPanel>
             </Grid>
         </Expander>
 

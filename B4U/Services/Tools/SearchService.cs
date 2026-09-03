@@ -70,10 +70,41 @@ public sealed class SearchService : ISearchService
 
         ChangeSearchRequest request = ToRequest(plan.Query);
         IReadOnlyList<ChangeRecord> changes = await _perforceService.SearchChangesAsync(request, cancellationToken).ConfigureAwait(false);
-        IEnumerable<ChangeRecord> filtered = ApplyClientFilters(changes, plan.Query);
-        return filtered
-            .Select(change => new ChangeSearchResult(change, BuildMatchSummary(change, plan.Query)))
+        List<ChangeRecord> filtered = ApplyDescriptionFilter(changes, plan.Query).ToList();
+        if (string.IsNullOrWhiteSpace(plan.Query.ChangedFileContains) || filtered.Count == 0)
+        {
+            return filtered
+                .Select(change => new ChangeSearchResult(change, BuildMatchSummary(change, plan.Query)))
+                .ToList();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        string matchingFilespec = SearchQueryPlanner.BuildChangedFileFilespec(plan.Query);
+        IReadOnlyList<string> exactFilespecs = filtered
+            .Select(change => $"{matchingFilespec}@={change.Change}")
             .ToList();
+        IReadOnlyList<FilesFileRecord> matchingFileRecords = await _perforceService
+            .SearchChangedFilesAsync(new ChangedFileSearchRequest { FileSpecs = exactFilespecs }, cancellationToken)
+            .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        Dictionary<string, IReadOnlyList<string>> filesByChange = matchingFileRecords
+            .Where(file => !string.IsNullOrWhiteSpace(file.Change) && !string.IsNullOrWhiteSpace(file.DepotFile))
+            .GroupBy(file => file.Change, StringComparer.Ordinal)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyList<string>)group.Select(file => file.DepotFile).Distinct(StringComparer.Ordinal).ToList(),
+                StringComparer.Ordinal);
+        var results = new List<ChangeSearchResult>(filtered.Count);
+        foreach (ChangeRecord change in filtered)
+        {
+            if (filesByChange.TryGetValue(change.Change, out IReadOnlyList<string>? matchingFiles))
+            {
+                results.Add(new ChangeSearchResult(change, BuildMatchSummary(change, plan.Query), matchingFiles));
+            }
+        }
+
+        return results;
     }
 
     private static ChangeSearchRequest ToRequest(SearchQuery query)
@@ -98,7 +129,7 @@ public sealed class SearchService : ISearchService
         };
     }
 
-    private static IEnumerable<ChangeRecord> ApplyClientFilters(IEnumerable<ChangeRecord> changes, SearchQuery query)
+    private static IEnumerable<ChangeRecord> ApplyDescriptionFilter(IEnumerable<ChangeRecord> changes, SearchQuery query)
     {
         if (string.IsNullOrWhiteSpace(query.DescriptionContains))
         {
@@ -119,7 +150,14 @@ public sealed class SearchService : ISearchService
         if (!string.IsNullOrWhiteSpace(query.DescriptionContains)
             && change.Desc?.IndexOf(query.DescriptionContains, StringComparison.OrdinalIgnoreCase) >= 0)
         {
-            return "Description match";
+            return string.IsNullOrWhiteSpace(query.ChangedFileContains)
+                ? "Description match"
+                : "Description and changed-file match";
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.ChangedFileContains))
+        {
+            return "Changed-file match";
         }
 
         if (!string.IsNullOrWhiteSpace(query.User)

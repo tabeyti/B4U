@@ -73,6 +73,53 @@ public class SearchQueryPlannerTests
     }
 
     [Fact]
+    public void ChangelistRangeWithChangedFileFilter_PlansBoundedFollowUp()
+    {
+        SearchQueryPlan plan = new SearchQueryPlanner().Plan(new SearchQuery
+        {
+            Scope = SearchScope.EntireDepot,
+            StartChange = "200",
+            EndChange = "100",
+            ChangedFileContains = "Engine\\Build.cs",
+            MaxResults = 500
+        });
+
+        Assert.Equal(SearchCost.Expensive, plan.Cost);
+        Assert.Equal("100", plan.Query.StartChange);
+        Assert.Equal("200", plan.Query.EndChange);
+        Assert.Equal("Engine\\Build.cs", plan.Query.ChangedFileContains);
+        Assert.Contains(plan.Reasons, reason => reason.Contains("file metadata", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void LargeDepotWideChangedFileSearchWithoutStrongBound_IsBlocked()
+    {
+        SearchQueryPlan plan = new SearchQueryPlanner().Plan(new SearchQuery
+        {
+            Scope = SearchScope.EntireDepot,
+            ChangedFileContains = "Build.cs",
+            MaxResults = 5000
+        });
+
+        Assert.Equal(SearchCost.Blocked, plan.Cost);
+    }
+
+    [Theory]
+    [InlineData("Build.cs", "//...Build.cs...")]
+    [InlineData("Engine\\Renderer", "//...Engine/Renderer...")]
+    [InlineData("status@old#1.cs", "//...status%40old%231.cs...")]
+    public void ChangedFileFilter_BuildsLiteralEntireDepotSubstringFilespec(string substring, string expected)
+    {
+        string filespec = SearchQueryPlanner.BuildChangedFileFilespec(new SearchQuery
+        {
+            Scope = SearchScope.EntireDepot,
+            ChangedFileContains = substring
+        });
+
+        Assert.Equal(expected, filespec);
+    }
+
+    [Fact]
     public void Parser_TreatsPlainTextAsCompleteDescriptionPhrase()
     {
         var parser = new SearchQueryParser();

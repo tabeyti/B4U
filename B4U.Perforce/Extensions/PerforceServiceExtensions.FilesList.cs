@@ -55,6 +55,61 @@ public static partial class PerforceServiceExtensions
         return args;
     }
 
+    /// <summary>
+    /// Finds file revisions matching server-side path patterns in exact changelists.
+    /// </summary>
+    /// <param name="svc">The Perforce service.</param>
+    /// <param name="request">The exact-changelist filespec request.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Matching file metadata grouped by the change field on each record.</returns>
+    public static async Task<IReadOnlyList<FilesFileRecord>> SearchChangedFilesAsync(
+        this PerforceService svc,
+        ChangedFileSearchRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(SearchChangedFilesAsync));
+        cancellationToken.ThrowIfCancellationRequested();
+        IReadOnlyList<string> args = BuildSearchChangedFilesArgs(request);
+        if (args.Count == 0 || (request.IgnoreCase && args.Count == 1))
+        {
+            return [];
+        }
+
+        IReadOnlyList<System.Text.Json.JsonElement> records = await svc
+            .RunRecordsAsync("files", args, cancellationToken)
+            .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        return PerforceJsonRecordParser.ParseRecords<FilesFileRecord>(
+            records,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(SearchChangedFilesAsync));
+    }
+
+    /// <summary>
+    /// Builds <c>p4 files</c> arguments for exact-changelist pathname matching.
+    /// </summary>
+    /// <param name="request">The normalized changed-file request.</param>
+    /// <returns>Arguments for one batched <c>p4 files</c> command.</returns>
+    public static IReadOnlyList<string> BuildSearchChangedFilesArgs(ChangedFileSearchRequest request)
+    {
+        var args = new List<string>(request.FileSpecs.Count + 1);
+        if (request.IgnoreCase)
+        {
+            args.Add("-i");
+        }
+
+        foreach (string fileSpec in request.FileSpecs)
+        {
+            if (!string.IsNullOrWhiteSpace(fileSpec))
+            {
+                args.Add(fileSpec.Trim());
+            }
+        }
+
+        return args;
+    }
+
     public static async Task<IReadOnlyList<FilesFileRecord>> FilesAsync(this PerforceService svc, string pathSpec, CancellationToken cancellationToken = default)
     {
         using var _ = svc.Logger.TimeOperation(nameof(FilesAsync));

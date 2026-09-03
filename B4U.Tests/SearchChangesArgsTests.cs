@@ -35,6 +35,23 @@ public class SearchChangesArgsTests
     }
 
     [Fact]
+    public void ChangedFileSearch_BatchesExactChangeFilespecsAndIgnoresCase()
+    {
+        IReadOnlyList<string> args = PerforceServiceExtensions.BuildSearchChangedFilesArgs(new ChangedFileSearchRequest
+        {
+            FileSpecs =
+            [
+                "//depot/...Build.cs...@=100",
+                "//depot/...Build.cs...@=101"
+            ]
+        });
+
+        Assert.Equal(
+            ["-i", "//depot/...Build.cs...@=100", "//depot/...Build.cs...@=101"],
+            args);
+    }
+
+    [Fact]
     public void ExactSearch_UsesExactChangeArguments()
     {
         IReadOnlyList<string> args = PerforceServiceExtensions.BuildSearchChangesArgs(new ChangeSearchRequest

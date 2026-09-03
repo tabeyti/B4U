@@ -69,6 +69,11 @@ public sealed record SearchQuery
     public string? DescriptionContains { get; init; }
 
     /// <summary>
+    /// Gets the server-side substring filter applied to files in each candidate changelist.
+    /// </summary>
+    public string? ChangedFileContains { get; init; }
+
+    /// <summary>
     /// Gets a path/name fragment to resolve within the selected scope.
     /// </summary>
     public string? PathFragment { get; init; }

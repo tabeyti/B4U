@@ -30,12 +30,17 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
             || normalized.EndDate.HasValue;
         bool hasUserOrClientBound = !string.IsNullOrWhiteSpace(normalized.User) || !string.IsNullOrWhiteSpace(normalized.Client);
         bool hasDescriptionFilter = !string.IsNullOrWhiteSpace(normalized.DescriptionContains);
+        bool hasChangedFileFilter = !string.IsNullOrWhiteSpace(normalized.ChangedFileContains);
 
         SearchCost cost;
         if (hasExactChanges)
         {
-            cost = SearchCost.Fast;
+            cost = hasChangedFileFilter ? SearchCost.Bounded : SearchCost.Fast;
             reasons.Add("Exact submitted changelist lookup uses an @=change revision filespec.");
+            if (hasChangedFileFilter)
+            {
+                reasons.Add("Matching file metadata is requested for the exact changelist.");
+            }
             foreach (string changeId in normalized.ChangeIds)
             {
                 commands.Add(BuildExactCommand(normalized with { ChangeIds = [changeId] }, filespec));
@@ -44,16 +49,29 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
         else
         {
             commands.Add(BuildChangesCommand(normalized, filespec));
-            if (hasDescriptionFilter && IsDepotWide(filespec) && !hasRangeBound && !hasUserOrClientBound && normalized.MaxResults > 1000)
+            if ((hasDescriptionFilter || hasChangedFileFilter)
+                && IsDepotWide(filespec)
+                && !hasRangeBound
+                && !hasUserOrClientBound
+                && normalized.MaxResults > 1000)
             {
                 cost = SearchCost.Blocked;
-                reasons.Add("Description search over the entire depot has no strong bound.");
+                reasons.Add("Client-side changelist filtering over the entire depot has no strong bound.");
                 suggestions.Add("Add a path, CL range, user, client, or lower max results.");
             }
-            else if (hasDescriptionFilter || normalized.IncludeFileDetails)
+            else if (hasDescriptionFilter || hasChangedFileFilter || normalized.IncludeFileDetails)
             {
                 cost = SearchCost.Expensive;
-                reasons.Add($"Description text is checked within the newest {normalized.MaxResults} server matches.");
+                if (hasDescriptionFilter)
+                {
+                    reasons.Add($"Description text is checked within the newest {normalized.MaxResults} server matches.");
+                }
+
+                if (hasChangedFileFilter)
+                {
+                    reasons.Add($"Matching file metadata is requested for up to {normalized.MaxResults} server matches.");
+                }
+
                 suggestions.Add("Add a path, date, changelist range, user, or workspace to search a more precise candidate set.");
             }
             else if (hasPathBound && (hasRangeBound || normalized.MaxResults <= 1000))
@@ -179,6 +197,37 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
         return filespec;
     }
 
+    /// <summary>
+    /// Builds the literal substring filespec used to find matching files in candidate changelists.
+    /// </summary>
+    /// <param name="query">The changelist query containing scope and changed-file text.</param>
+    /// <returns>A filespec with a server-side case-insensitive substring pattern.</returns>
+    public static string BuildChangedFileFilespec(SearchQuery query)
+    {
+        if (string.IsNullOrWhiteSpace(query.ChangedFileContains))
+        {
+            return BuildFilespec(query with
+            {
+                StartChange = null,
+                EndChange = null,
+                StartDate = null,
+                EndDate = null
+            });
+        }
+
+        string root = query.Scope switch
+        {
+            SearchScope.ExplicitDepotPath when !string.IsNullOrWhiteSpace(query.ExplicitPath) => NormalizePath(query.ExplicitPath),
+            SearchScope.EntireDepot => "//...",
+            _ when !string.IsNullOrWhiteSpace(query.ExplicitPath) => NormalizePath(query.ExplicitPath),
+            _ => "//..."
+        };
+        string normalizedRoot = RemoveTrailingRecursive(EnsureRecursivePath(root)).TrimEnd('/');
+        string escapedSubstring = EscapeFilespecLiteral(query.ChangedFileContains);
+        string prefix = normalizedRoot.Length == 0 ? "//" : $"{normalizedRoot}/";
+        return $"{prefix}...{escapedSubstring.Trim('/')}...";
+    }
+
     private static SearchQuery Normalize(SearchQuery query)
     {
         string? start = NullIfWhiteSpace(query.StartChange);
@@ -198,6 +247,7 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
             User = NullIfWhiteSpace(query.User),
             Client = NullIfWhiteSpace(query.Client),
             DescriptionContains = NullIfWhiteSpace(query.DescriptionContains),
+            ChangedFileContains = NullIfWhiteSpace(query.ChangedFileContains),
             PathFragment = NullIfWhiteSpace(query.PathFragment),
             StartDate = NormalizeStartDate(query.StartDate, query.EndDate),
             EndDate = NormalizeEndDate(query.StartDate, query.EndDate),
@@ -389,8 +439,15 @@ public sealed class SearchQueryPlanner : ISearchQueryPlanner
         string pattern = normalizedFragment.Contains('*', StringComparison.Ordinal) || normalizedFragment.Contains("...", StringComparison.Ordinal)
             ? normalizedFragment
             : $".../{normalizedFragment}...";
-        return $"{normalizedRoot}/{pattern}";
+        string prefix = normalizedRoot.Length == 0 ? "//" : $"{normalizedRoot}/";
+        return $"{prefix}{pattern}";
     }
+
+    private static string EscapeFilespecLiteral(string value) => NormalizePath(value)
+        .Replace("%", "%25", StringComparison.Ordinal)
+        .Replace("@", "%40", StringComparison.Ordinal)
+        .Replace("#", "%23", StringComparison.Ordinal)
+        .Replace("*", "%2A", StringComparison.Ordinal);
 
     private static string NormalizePath(string value) => value.Replace('\\', '/').Trim();
 

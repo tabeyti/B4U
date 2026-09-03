@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using B4U.Perforce.Records;
 
 namespace B4U.Models.Search;
@@ -13,10 +14,15 @@ public sealed class ChangeSearchResult
     /// </summary>
     /// <param name="changeRecord">The underlying Perforce change record.</param>
     /// <param name="matchSummary">The reason this result matched the query.</param>
-    public ChangeSearchResult(ChangeRecord changeRecord, string matchSummary)
+    /// <param name="matchingFiles">Files whose depot paths matched the changed-file filter.</param>
+    public ChangeSearchResult(
+        ChangeRecord changeRecord,
+        string matchSummary,
+        IReadOnlyList<string>? matchingFiles = null)
     {
         ChangeRecord = changeRecord;
         MatchSummary = matchSummary;
+        MatchingFiles = matchingFiles ?? [];
     }
 
     /// <summary>
@@ -28,6 +34,11 @@ public sealed class ChangeSearchResult
     /// Gets the matching reason.
     /// </summary>
     public string MatchSummary { get; }
+
+    /// <summary>
+    /// Gets depot paths that matched the changed-file substring filter.
+    /// </summary>
+    public IReadOnlyList<string> MatchingFiles { get; }
 
     /// <summary>
     /// Gets the changelist ID.

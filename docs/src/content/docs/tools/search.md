@@ -1,6 +1,6 @@
 # Search Tool
 
-Search has two focused modes for common Perforce investigation work: locating depot files from incomplete names and finding submitted changelists by number or description.
+Search has two focused modes for common Perforce investigation work: locating depot files from incomplete names and finding submitted changelists by number, description, or changed file.
 
 ## Files
 
@@ -29,10 +29,22 @@ Use **Filters and scope** to narrow submitted changelists by:
 - date or changelist range;
 - Perforce user;
 - workspace/client;
+- a file-name or depot-path substring among the files changed by each candidate CL;
 - integrated changes; and
 - maximum candidate count.
 
 Description text is not indexed by the normal `p4 changes` command. B4U requests full descriptions for a bounded set of server matches and filters that candidate set locally. The completion message states how many candidate descriptions were checked so the result is not presented as an exhaustive server-wide text index.
+
+### Diagnose a regression between two changelists
+
+When a build was good at one changelist and broken at another:
+
+1. Enter the good CL in **From CL** and the broken CL in **Through CL**. B4U accepts either order and normalizes the range.
+2. Enter the known file name or partial path in **Changed file path contains**. Matching is case-insensitive and checks the complete depot path.
+3. Optionally enter description text in the main search box, or narrow the depot scope, user, or workspace.
+4. Run Search. Results are changelists in the candidate range that changed at least one matching file; the **Matching files** column shows why each CL matched.
+
+The initial `p4 changes` command establishes the bounded candidate set. When the changed-file filter is populated, B4U follows it with one batched `p4 files` query using an exact `@=change` filespec for every candidate. Path matching therefore happens on the server, and only matching file metadata is returned. This avoids the descriptions, duplicate changelist metadata, and other fields returned by `p4 describe -s`.
 
 Changelist results can open in Change Details or be handed off as a set to History.
 

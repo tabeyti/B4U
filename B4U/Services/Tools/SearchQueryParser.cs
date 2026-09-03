@@ -63,6 +63,7 @@ public sealed class SearchQueryParser : ISearchQueryParser
             User = NullIfWhiteSpace(query.User),
             Client = NullIfWhiteSpace(query.Client),
             DescriptionContains = NullIfWhiteSpace(query.DescriptionContains),
+            ChangedFileContains = NullIfWhiteSpace(query.ChangedFileContains),
             PathFragment = NullIfWhiteSpace(query.PathFragment),
             MaxResults = Math.Clamp(query.MaxResults, 1, 5000)
         };
