@@ -127,6 +127,7 @@
                                    FontSize="{DynamicResource AppVar.FontSize.Small}"
                                    Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
                         <CalendarDatePicker Classes="Small"
+                                            HorizontalAlignment="Stretch"
                                             Watermark="Any date"
                                             SelectedDate="{Binding StartDate}"/>
                     </StackPanel>
@@ -135,6 +136,7 @@
                                    FontSize="{DynamicResource AppVar.FontSize.Small}"
                                    Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
                         <CalendarDatePicker Classes="Small"
+                                            HorizontalAlignment="Stretch"
                                             Watermark="Any date"
                                             SelectedDate="{Binding EndDate}"/>
                     </StackPanel>
@@ -275,6 +277,35 @@
             <TreeDataGrid Source="{Binding ChangeResultsSource}"
                           CanUserSortColumns="True"
                           IsVisible="{Binding IsChangelistMode}">
+                <TreeDataGrid.Resources>
+                    <ControlTheme x:Key="SearchResultsTextCellTheme"
+                                  TargetType="TreeDataGridTextCell"
+                                  BasedOn="{StaticResource {x:Type TreeDataGridTextCell}}">
+                        <Setter Property="Padding"
+                                Value="{DynamicResource AppVar.Thickness.ExtraTight}"/>
+                        <Setter Property="Template">
+                            <ControlTemplate>
+                                <Border Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="{TemplateBinding CornerRadius}"
+                                        Padding="{TemplateBinding Padding}">
+                                    <TextBlock Text="{TemplateBinding Value}"
+                                               TextTrimming="{TemplateBinding TextTrimming}"
+                                               TextWrapping="{TemplateBinding TextWrapping}"
+                                               TextAlignment="{TemplateBinding TextAlignment}"
+                                               VerticalAlignment="Top"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Setter>
+                    </ControlTheme>
+                </TreeDataGrid.Resources>
+                <TreeDataGrid.Styles>
+                    <Style Selector="TreeDataGridTextCell">
+                        <Setter Property="Theme"
+                                Value="{StaticResource SearchResultsTextCellTheme}"/>
+                    </Style>
+                </TreeDataGrid.Styles>
                 <Interaction.Behaviors>
                     <behav:TreeDataGridSmoothScrollBehavior/>
                 </Interaction.Behaviors>
