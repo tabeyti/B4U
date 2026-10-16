@@ -29,6 +29,8 @@ Change groups are local organization only. B4U prunes stale group membership aft
 
 Other-user view disables local grouping and workspace filtering because those concepts are specific to the current user/workspace.
 
+The pending changelist picker uses a stable width and bounds the changelist list itself. Large sets scroll inside the list while the dialog actions remain visible, and long descriptions are truncated to a single line.
+
 ## B4U vs P4V
 
 P4V remains the official baseline for pending changes, shelves, submit, and review indicators. B4U adds docked split/changelist/details modes, current-user and other-user pending views, local changelist groups, integrated Swarm status, external submit override support, keyboard deletion for selected shelved files, and cross-tool routing into Diff, Resolve, Code Review, Command Log, and Change Details.
