@@ -18,7 +18,8 @@
              xmlns:pending="using:B4U.ViewModels.Tools.Pending"
              xmlns:u="https://irihi.tech/ursa"
              x:DataType="vm:Tools.Pending.PendingViewModel"
-             x:Class="B4U.Views.Tools.Pending.PendingView">
+             x:Class="B4U.Views.Tools.Pending.PendingView"
+             behav:FilterShortcutBehavior.TargetName="PendingFilterTextBox">
     <UserControl.Resources>
         <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter" />
     </UserControl.Resources>
@@ -109,6 +110,7 @@
                                     FontSize="{DynamicResource AppVar.FontSize.H6}" />
                         </Button>
                          <TextBox Grid.Column="3"
+                                 x:Name="PendingFilterTextBox"
                                  Classes="Bordered Small ClearButton"
                                  Text="{Binding DescriptionFilter}"
                                  PlaceholderText="Filter changelists..." />

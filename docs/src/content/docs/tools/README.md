@@ -15,6 +15,8 @@ Go To Spec routes known objects into their owning tool. Jobs are validated, but 
 
 Tool preferences can preserve view state such as filters, page sizes, layout modes, graph sizing, and selected views. Durable behavior settings appear under Settings > Tools when a tool provides them.
 
+Press **Ctrl+F** in a filterable tool to open its filter bar when necessary and focus its primary text filter. Press it again while the filter has focus to collapse an expandable filter bar. Clicking a tool's blank background keeps the tool focused so the shortcut remains available without selecting a grid row. The shortcut is available in Users, History, Workspaces, Bookmarks, Command Log, Pending, Labels, Streams, Search, Code Review, Merge/Copy, and shared file grids.
+
 ## Current Tool Catalog
 
 | Tool | Primary Use | Notes |

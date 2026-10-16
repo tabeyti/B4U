@@ -16,7 +16,8 @@
              d:DesignWidth="800"
              d:DesignHeight="600"
              x:DataType="cr:CodeReviewListingViewModel"
-             x:Class="B4U.Views.Tools.CodeReview.CodeReviewListingView">
+             x:Class="B4U.Views.Tools.CodeReview.CodeReviewListingView"
+             behav:FilterShortcutBehavior.TargetName="ReviewUserFilterTextBox">
 
     <Grid RowDefinitions="Auto,Auto,Auto,*"
           Background="{DynamicResource AppBrush.Surface.Primary}">
@@ -65,7 +66,8 @@
                 <i:Icon Value="{DynamicResource AppIcon.Action.FilterVariant}" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.6" VerticalAlignment="Center" />
 
                 <!-- User autocomplete -->
-                <AutoCompleteBox PlaceholderText="User..."
+                <AutoCompleteBox x:Name="ReviewUserFilterTextBox"
+                                 PlaceholderText="User..."
                                  Text="{Binding FilterUserText, Mode=TwoWay}"
                                  ItemsSource="{Binding UserSuggestions}"
                                  SelectedItem="{Binding SelectedFilterUser, Mode=TwoWay}"

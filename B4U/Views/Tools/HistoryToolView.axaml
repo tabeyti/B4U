@@ -12,7 +12,9 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              x:DataType="vm:Tools.HistoryToolViewModel"
-             x:Class="B4U.Views.Tools.HistoryToolView">
+             x:Class="B4U.Views.Tools.HistoryToolView"
+             behav:FilterShortcutBehavior.TargetName="HistoryFilterTextBox"
+             behav:FilterShortcutBehavior.ExpanderName="HistoryFilterExpander">
 
     <UserControl.Resources>
         <conv:FirstLineOnlyConverter x:Key="FirstLineOnlyConverter"/>
@@ -38,11 +40,12 @@
             </StackPanel>
         </Border>
             
-		<Expander Grid.Row="1" Header="Options" Padding="5" IsExpanded="True">
+		<Expander Grid.Row="1" x:Name="HistoryFilterExpander" Header="Options" Padding="5" IsExpanded="True">
 			<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
 				<StackPanel Orientation="Vertical" VerticalAlignment="Center">
 					<StackPanel Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-						<TextBox Classes="Bordered Small ClearButton"
+						<TextBox x:Name="HistoryFilterTextBox"
+                                 Classes="Bordered Small ClearButton"
 									Width="300"
 									Margin="0 0 5 0"
 									Text="{Binding DescriptionFilter}"

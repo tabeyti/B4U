@@ -17,7 +17,8 @@
              d:DesignWidth="1200"
              d:DesignHeight="700"
              x:DataType="mc2:MergeCopyToolViewModel"
-             x:Class="B4U.Views.Tools.MergeCopy.MergeCopyToolView">
+             x:Class="B4U.Views.Tools.MergeCopy.MergeCopyToolView"
+             behav:FilterShortcutBehavior.TargetName="BranchFilterTextBox">
 
     <u:LoadingContainer IsLoading="{Binding IsLoading}"
                         LoadingMessage="Loading branches..."
@@ -37,7 +38,8 @@
                             Spacing="8"
                             Background="{DynamicResource AppBrush.Surface.Raised}">
                     <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
-                        <TextBox Classes="Bordered Small ClearButton"
+                        <TextBox x:Name="BranchFilterTextBox"
+                                 Classes="Bordered Small ClearButton"
                                  Width="200"
                                  Text="{Binding NameFilter}"
                                  VerticalAlignment="Center"

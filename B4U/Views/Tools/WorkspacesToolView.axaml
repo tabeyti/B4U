@@ -13,6 +13,8 @@
                      xmlns:tools="using:B4U.ViewModels.Tools"
                      x:Class="B4U.Views.Tools.WorkspacesToolView"
                      x:DataType="tools:WorkspacesToolViewModel"
+                     behav:FilterShortcutBehavior.TargetName="WorkspaceFilterTextBox"
+                     behav:FilterShortcutBehavior.ExpanderName="WorkspaceFilterExpander"
                      mc:Ignorable="d"
                      d:DesignWidth="1100"
                      d:DesignHeight="700">
@@ -30,11 +32,12 @@
                               ToolTip.Tip="Create Workspace"/>
         </ui:ToolBar>
 
-        <Expander Grid.Row="1" Header="Filter" Padding="5"
+        <Expander Grid.Row="1" x:Name="WorkspaceFilterExpander" Header="Filter" Padding="5"
                   Background="{DynamicResource AppBrush.Surface.Primary}">
             <StackPanel Orientation="Vertical">
                 <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
-                    <AutoCompleteBox Width="260"
+                    <AutoCompleteBox x:Name="WorkspaceFilterTextBox"
+                                     Width="260"
                                      Margin="0,0,5,0"
                                      Text="{Binding UserFilter}"
                                      PlaceholderText="Owner"

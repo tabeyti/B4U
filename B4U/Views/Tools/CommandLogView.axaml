@@ -16,7 +16,9 @@
              d:DesignWidth="1000"
              d:DesignHeight="620"
              x:DataType="vm:Tools.CommandLogViewModel"
-             x:Class="B4U.Views.Tools.CommandLogView">
+             x:Class="B4U.Views.Tools.CommandLogView"
+             behav:FilterShortcutBehavior.TargetName="CommandLogFilterTextBox"
+             behav:FilterShortcutBehavior.ExpanderName="CommandLogFilterExpander">
 
     <UserControl.Resources>
         <conv:CommandStatusIconConverter x:Key="CommandStatusIconConverter"/>
@@ -49,13 +51,15 @@
             </Border>
         </Border>
         <!-- Filter -->
-        <Expander Grid.Row="1"
+		<Expander Grid.Row="1"
+				  x:Name="CommandLogFilterExpander"
 				  Header="Filter"
                   Padding="5">
             <StackPanel Orientation="Vertical" Spacing="8">
                 <ui:ToolBar HorizontalAlignment="Stretch"
                            Orientation="Horizontal">
-                    <TextBox Classes="Bordered Small ClearButton"
+                    <TextBox x:Name="CommandLogFilterTextBox"
+                             Classes="Bordered Small ClearButton"
                              Width="360"
                              HorizontalAlignment="Stretch"
                              VerticalAlignment="Center"

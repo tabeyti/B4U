@@ -12,7 +12,8 @@
              d:DesignWidth="1100"
              d:DesignHeight="650"
              x:DataType="vm:Tools.SearchToolViewModel"
-             x:Class="B4U.Views.Tools.SearchToolView">
+             x:Class="B4U.Views.Tools.SearchToolView"
+             behav:FilterShortcutBehavior.TargetName="SearchQueryTextBox">
 
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto"
           Background="{DynamicResource AppBrush.Surface.Primary}">
@@ -41,6 +42,7 @@
 
                 <TextBox Grid.Row="0"
                          Grid.Column="1"
+                         x:Name="SearchQueryTextBox"
                          Classes="Small ClearButton"
                          PlaceholderText="{Binding SearchPlaceholder}"
                          Text="{Binding QueryText}">

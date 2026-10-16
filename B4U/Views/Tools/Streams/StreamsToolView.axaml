@@ -11,7 +11,8 @@
              d:DesignWidth="1100"
              d:DesignHeight="650"
              x:DataType="vm:Tools.Streams.StreamsToolViewModel"
-             x:Class="B4U.Views.Tools.Streams.StreamsToolView">
+             x:Class="B4U.Views.Tools.Streams.StreamsToolView"
+             behav:FilterShortcutBehavior.TargetName="StreamFilterTextBox">
     <Grid RowDefinitions="Auto,Auto,*,Auto"
           Background="{DynamicResource AppBrush.Surface.Primary}">
             <Border Grid.Row="0"
@@ -38,6 +39,7 @@
                              Text="{Binding ParentFilter}"
                              PlaceholderText="Parent"/>
                     <TextBox Grid.Column="4"
+                             x:Name="StreamFilterTextBox"
                              Classes="Small ClearButton"
                              Text="{Binding TextFilter}"
                              PlaceholderText="Name, stream, parent, owner"/>
