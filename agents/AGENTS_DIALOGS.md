@@ -27,6 +27,13 @@ Load this file when work touches dialogs, modals, confirmations with custom UI, 
 4. Add `ShowYourDialogAsync()` to `IDialogService` and `DialogService`.
 5. Call the dialog through `_dialogService.ShowYourDialogAsync()` from ViewModels.
 
+## Bounded list dialogs
+
+- For dialogs with potentially long lists, constrain the list viewport rather than setting a fixed or relative height on the dialog root.
+- Keep action buttons in a sibling footer outside the scrollable list so they remain visible.
+- Set the list's vertical scrollbar visibility explicitly.
+- Use `DialogHostRelativeSizeBehavior` only when the entire dialog genuinely needs screen-relative sizing, not as a workaround for list growth.
+
 ## Ursa API usage: critical
 
 All B4U dialogs use `IDialogContext` through `DialogViewModelBase`.

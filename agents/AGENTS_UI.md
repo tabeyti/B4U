@@ -109,12 +109,18 @@ Full plan and migration status: `docs/src/content/docs/planning/ui-resource-abst
 - Keep bindings one-way unless user input must update the ViewModel.
 - Use `DataTemplate`s or the custom non-reflection `ViewLocator` for view lookup.
 
+## Existing keyboard and focus patterns
+
+- For tool Ctrl+F filters, attach `FilterShortcutBehavior` to the view with `TargetName` and optional `ExpanderName`; it handles background focus and repeated Ctrl+F toggling.
+- For docked-document Ctrl+W behavior, use `DocumentToolShellView` / `CloseDocumentShortcutBehavior`; the shared shell restores focus to the next active document.
+
 ## Data grids
 
 - Use `TreeDataGrid` as the default grid control for flat and hierarchical data.
 - Reuse a single `TreeDataGrid` implementation strategy across tools to minimize UI divergence.
 - Treat this as a current project constraint, not a permanent rule. It may change if stronger open-source MIT-licensed controls become available.
 - For flat file-list sections (pending files, submitted files, reconcile previews, label files), prefer `B4U/Controls/FlatFileGridControl.axaml` with an `IFlatFileGridViewModel` implementation instead of ad-hoc filter + pagination markup in each view.
+- For row double-click actions, reuse `TreeDataGridRowDoubleTapCommandBehavior` and bind a ViewModel command that accepts the row item. Do not depend on selection timing or add `DoubleTapped`/`RowPrepared` handlers in code-behind.
 
 ## Resizable sections
 

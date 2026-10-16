@@ -227,7 +227,8 @@ dotnet build B4U/B4U.csproj -nologo --no-restore -m:1 --disable-build-servers --
 dotnet build B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
 ```
 
-## Git commit workaround: agent environment
+## Agent sandbox permission workarounds
 
-- If `git commit` fails with `Unable to create '.git/index.lock': Permission denied`, retry the same `git commit` command with escalated permissions immediately.
-- Do not burn extra investigation calls on this error in this environment. It is a known sandbox lock behavior.
+- If `git add` or `git commit` fails with `Unable to create '.git/index.lock': Permission denied`, retry the same command with escalated permissions immediately.
+- If `scripts\b4u.ps1` fails only because PowerShell says script execution is disabled, retry the same script with escalated permissions instead of switching to raw `dotnet` commands.
+- Do not burn extra investigation calls on these known sandbox behaviors.
