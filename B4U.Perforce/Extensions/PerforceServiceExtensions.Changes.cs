@@ -44,6 +44,59 @@ public static partial class PerforceServiceExtensions
             nameof(GetRecentChanges));
     }
 
+    /// <summary>
+    /// Gets the newest submitted changelist represented by the have revisions of the supplied paths.
+    /// </summary>
+    public static async Task<ChangeRecord?> GetLatestHaveChangeAsync(
+        this PerforceService svc,
+        IReadOnlyList<string> paths,
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = svc.Logger.TimeOperation(nameof(GetLatestHaveChangeAsync));
+        IReadOnlyList<string> args = BuildLatestHaveChangeArgs(paths);
+        IReadOnlyList<JsonElement> records = await svc
+            .RunRecordsAsync("changes", args, cancellationToken)
+            .ConfigureAwait(false);
+        return PerforceJsonRecordParser.ParseRecords<ChangeRecord>(
+                records,
+                svc.SerializerOptions,
+                svc.Logger,
+                nameof(GetLatestHaveChangeAsync))
+            .FirstOrDefault();
+    }
+
+    internal static IReadOnlyList<string> BuildLatestHaveChangeArgs(IReadOnlyList<string> paths)
+    {
+        var args = new List<string>(paths.Count + 5)
+        {
+            "-s",
+            "submitted",
+            "-m",
+            "1",
+            "-t"
+        };
+
+        for (int index = 0; index < paths.Count; index++)
+        {
+            string path = paths[index];
+            if (string.IsNullOrWhiteSpace(path) || path[0] is '@' or '#')
+            {
+                continue;
+            }
+
+            int revisionIndex = path.IndexOfAny(['#', '@']);
+            string normalizedPath = revisionIndex >= 0 ? path[..revisionIndex] : path;
+            args.Add($"{normalizedPath}#have");
+        }
+
+        if (args.Count == 5)
+        {
+            args.Add("//...#have");
+        }
+
+        return args;
+    }
+
     public static async Task<IReadOnlyList<ChangeRecord>> GetRecentChangesByUser(
         this PerforceService svc,
         string user,

@@ -2,6 +2,7 @@ using B4U.ViewModels;
 using ReactiveUI.SourceGenerators;
 using B4U.Perforce.Records;
 using B4U.Perforce.Models;
+using B4U.Models;
 
 namespace B4U.State;
 
@@ -26,4 +27,6 @@ public partial class AppState : ViewModelBase
     [Reactive] private StreamRecord? _activeStreamRecord;
 
     [Reactive] private string? _activeStreamPath;
+
+    [Reactive] private LastSyncInfo? _lastSyncInfo;
 }

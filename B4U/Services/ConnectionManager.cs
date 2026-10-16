@@ -64,6 +64,7 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
         if (AvailableConnections.Count == 0)
         {
             ActiveConnection = null;
+            _appState.LastSyncInfo = null;
             _perforceService.Port = null;
             _perforceService.User = null;
             _perforceService.Client = null;
@@ -171,6 +172,7 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
 
             // Reset depot path to root when switching connections
             _appState.CurrentDepotPath = "/";
+            _appState.LastSyncInfo = null;
             SaveConnectionsToSettings();
 
             return true;
@@ -224,6 +226,8 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
             SaveConnectionsToSettings();
 
             await UpdateUserInfoAsync(ActiveConnection);
+
+            _appState.LastSyncInfo = null;
 
             _logger.Information("Switched active workspace to {Workspace}", workspaceName);
             return true;
@@ -441,6 +445,7 @@ public partial class ConnectionManager : ReactiveObject, IDisposable
                 else
                 {
                     ActiveConnection = null;
+                    _appState.LastSyncInfo = null;
                     _perforceService.Port = null;
                     _perforceService.User = null;
                     _perforceService.Client = null;

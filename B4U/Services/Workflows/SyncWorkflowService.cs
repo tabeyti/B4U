@@ -5,6 +5,7 @@ using B4U.Perforce;
 using B4U.Perforce.Models;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
+using B4U.State;
 using B4U.ViewModels;
 using B4U.ViewModels.Dialogs;
 using Serilog;
@@ -28,6 +29,7 @@ public class SyncWorkflowService : ISyncWorkflowService
     private readonly IDialogService _dialogService;
     private readonly IDiffCoordinatorService _diffCoordinatorService;
     private readonly IRefreshCoordinator _refreshCoordinator;
+    private readonly AppState _appState;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SyncWorkflowService"/> class.
@@ -39,7 +41,8 @@ public class SyncWorkflowService : ISyncWorkflowService
         INotificationService notificationService,
         IDialogService dialogService,
         IDiffCoordinatorService diffCoordinatorService,
-        IRefreshCoordinator refreshCoordinator)
+        IRefreshCoordinator refreshCoordinator,
+        AppState appState)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -48,6 +51,7 @@ public class SyncWorkflowService : ISyncWorkflowService
         _dialogService = dialogService;
         _diffCoordinatorService = diffCoordinatorService;
         _refreshCoordinator = refreshCoordinator;
+        _appState = appState;
     }
 
     /// <inheritdoc />
@@ -222,12 +226,14 @@ public class SyncWorkflowService : ISyncWorkflowService
                 if (results.Count == 0)
                 {
                     await RefreshSyncStateAsync(queuedPaths);
+                    await RecordLastSyncAsync(queuedPaths, revision);
                     await _notificationService.NotifyInfo(alreadyCurrentMessage);
                     taskSource.TrySetResult(new CommandResult { Success = true, Message = alreadyCurrentMessage });
                     return;
                 }
 
                 await RefreshSyncStateAsync(results.Select(r => r.DepotFile).ToList());
+                await RecordLastSyncAsync(queuedPaths, revision);
 
                 await _notificationService.NotifyAsync(new AppNotificationRequest
                 {
@@ -303,6 +309,30 @@ public class SyncWorkflowService : ISyncWorkflowService
         {
             _logger.Warning(ex, "Error refreshing UI after sync");
         }
+    }
+
+    private async Task RecordLastSyncAsync(IReadOnlyList<string> paths, string? revision)
+    {
+        string? changeId = LastSyncInfo.FindRequestedChangeId(paths, revision);
+        if (changeId is null)
+        {
+            try
+            {
+                ChangeRecord? latestHaveChange = await _perforceService.GetLatestHaveChangeAsync(paths);
+                changeId = latestHaveChange?.Change;
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Failed to resolve the changelist for last sync information");
+            }
+        }
+
+        LastSyncInfo lastSyncInfo = LastSyncInfo.Create(
+            changeId,
+            paths,
+            revision,
+            DateTimeOffset.Now);
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => _appState.LastSyncInfo = lastSyncInfo);
     }
 
     private static string BuildQueuedPathSummary(IReadOnlyList<string> paths) =>
