@@ -484,6 +484,16 @@ public partial class HistoryToolViewModel : ToolViewModelBase
         }
     }
 
+    [ReactiveCommand]
+    private Task OpenSubmittedChange(HistoryTreeRowViewModel? row)
+    {
+        return row is null
+            ? Task.CompletedTask
+            : _toolNavigationService.OpenSubmittedChangeAsync(
+                row.ChangeRecord,
+                bindToSingleInstance: BindToSubmittedInstance);
+    }
+
     private static int CompareChanges(string? left, string? right)
     {
         if (int.TryParse(left, out int leftInt) && int.TryParse(right, out int rightInt))
@@ -677,6 +687,14 @@ public partial class HistoryToolViewModel : ToolViewModelBase
         string leftSpec = $"{selectedRow.DepotFile}#{selectedRow.Revision - 1}";
         string rightSpec = selectedRow.RevisionSpec;
         await _diffCoordinatorService.ShowExplicitDiffAsync(leftSpec, rightSpec);
+    }
+
+    [ReactiveCommand]
+    private Task OpenFileHistoryChange(FileHistoryRowViewModel? row)
+    {
+        return row is null
+            ? Task.CompletedTask
+            : _toolNavigationService.OpenSubmittedChangeByIdAsync(row.Change);
     }
 
     [ReactiveCommand]

@@ -80,11 +80,11 @@
         <TreeDataGrid x:Name="HistoryTreeDataGrid"
                         Grid.Row="3"
                         Source="{Binding HistorySource}"
-						DoubleTapped="OnRowDoubleTapped"
                         CanUserSortColumns="True"
                         IsVisible="{Binding ViewMode, Converter={x:Static conv:EnumConverters.IsChangelistMode}}">
 			<Interaction.Behaviors>
 				<behav:TreeDataGridSmoothScrollBehavior/>
+                <behav:TreeDataGridRowDoubleTapCommandBehavior Command="{Binding OpenSubmittedChangeCommand}"/>
                 <behav:TreeDataGridChangelistContextMenuBehavior/>
 			</Interaction.Behaviors>
             <TreeDataGrid.Resources>
@@ -125,11 +125,11 @@
         <TreeDataGrid x:Name="FileHistoryTreeDataGrid"
                         Grid.Row="3"
                         Source="{Binding FileHistorySource}"
-                        DoubleTapped="OnFileHistoryRowDoubleTapped"
                         CanUserSortColumns="True"
                         IsVisible="{Binding ViewMode, Converter={x:Static conv:EnumConverters.IsFileHistoryMode}}">
             <Interaction.Behaviors>
                 <behav:TreeDataGridSmoothScrollBehavior/>
+                <behav:TreeDataGridRowDoubleTapCommandBehavior Command="{Binding OpenFileHistoryChangeCommand}"/>
                 <behav:TreeDataGridChangelistContextMenuBehavior/>
             </Interaction.Behaviors>
             <TreeDataGrid.Resources>

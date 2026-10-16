@@ -14,6 +14,7 @@ Use History to inspect submitted changes for files, folders, users, or search re
 - Review folder-level submitted history from Nav.
 - Inspect a file's revision timeline.
 - Open a submitted changelist in Change Details.
+- Double-click any changelist or file-revision row to open its submitted changelist directly in Change Details.
 - Diff a submitted file or revision.
 - Start an undo workflow for a submitted change or file where supported.
 - Focus history by user from Users.

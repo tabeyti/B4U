@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reactive.Threading.Tasks;
 using System.Threading.Tasks;
 using Avalonia.Headless.XUnit;
 using B4U.Configuration;
@@ -107,7 +108,42 @@ public sealed class HistoryToolViewModelTests
         Assert.Equal("200", viewModel.HistoryItems[0].Change);
     }
 
-    private static HistoryToolViewModel CreateViewModel(AppState appState)
+    [AvaloniaFact]
+    public async Task OpenSubmittedChange_OpensTheInvokedHistoryRow()
+    {
+        var navigation = new StubToolNavigationService();
+        var viewModel = CreateViewModel(new AppState(), navigation);
+        var change = new ChangeRecord { Change = "1234", User = "alice", Desc = "Submitted change" };
+        await viewModel.ShowChangelistResultsAsync([change]);
+
+        await viewModel.OpenSubmittedChangeCommand.Execute(viewModel.HistoryItems[0]).ToTask();
+
+        Assert.Same(change, navigation.LastOpenedChange);
+        Assert.False(navigation.LastBindToSingleInstance);
+    }
+
+    [AvaloniaFact]
+    public async Task OpenFileHistoryChange_OpensTheRowsSubmittedChange()
+    {
+        var navigation = new StubToolNavigationService();
+        var viewModel = CreateViewModel(new AppState(), navigation);
+        var row = new FileHistoryRowViewModel(
+            "//depot/main/file.txt",
+            revision: 3,
+            change: 4321,
+            unixTime: 0,
+            user: "alice",
+            action: "edit",
+            description: "Submitted change");
+
+        await viewModel.OpenFileHistoryChangeCommand.Execute(row).ToTask();
+
+        Assert.Equal(4321, navigation.LastOpenedChangeId);
+    }
+
+    private static HistoryToolViewModel CreateViewModel(
+        AppState appState,
+        StubToolNavigationService? navigation = null)
     {
         return new HistoryToolViewModel(
             Serilog.Log.Logger,
@@ -116,7 +152,7 @@ public sealed class HistoryToolViewModelTests
             new UserSettings(System.IO.Path.GetTempFileName()),
             null!,
             null!,
-            new StubToolNavigationService(),
+            navigation ?? new StubToolNavigationService(),
             new StubSyncWorkflowService(),
             new StubUndoWorkflowService(),
             new StubDiffCoordinatorService())
@@ -142,6 +178,10 @@ public sealed class HistoryToolViewModelTests
 
     private sealed class StubToolNavigationService : IToolNavigationService
     {
+        public ChangeRecord? LastOpenedChange { get; private set; }
+        public long? LastOpenedChangeId { get; private set; }
+        public bool LastBindToSingleInstance { get; private set; }
+
         public Task ShowInNavigatorAsync(string depotFile) => Task.CompletedTask;
         public Task ShowInHistoryAsync(string depotFile) => Task.CompletedTask;
         public Task ShowInRevisionGraphAsync(string depotFile) => Task.CompletedTask;
@@ -150,8 +190,17 @@ public sealed class HistoryToolViewModelTests
         public Task ShowUserInUsersAsync(string user) => Task.CompletedTask;
         public Task ShowWorkspaceDetailsAsync(string workspace) => Task.CompletedTask;
         public Task OpenSubmittedChangeAsync(string changeNumber, bool bindToSingleInstance = false) => Task.CompletedTask;
-        public Task OpenSubmittedChangeAsync(ChangeRecord changeRecord, bool bindToSingleInstance = false) => Task.CompletedTask;
-        public Task OpenSubmittedChangeByIdAsync(long changeId) => Task.CompletedTask;
+        public Task OpenSubmittedChangeAsync(ChangeRecord changeRecord, bool bindToSingleInstance = false)
+        {
+            LastOpenedChange = changeRecord;
+            LastBindToSingleInstance = bindToSingleInstance;
+            return Task.CompletedTask;
+        }
+        public Task OpenSubmittedChangeByIdAsync(long changeId)
+        {
+            LastOpenedChangeId = changeId;
+            return Task.CompletedTask;
+        }
         public Task ShowBlameAsync(B4U.Perforce.Models.BlameRequest request) => Task.CompletedTask;
         public Task ShowInSwarmAsync(string depotPath) => Task.CompletedTask;
         public Task OpenReviewAsync(int reviewId) => Task.CompletedTask;
