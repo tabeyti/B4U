@@ -17,6 +17,8 @@ Tool preferences can preserve view state such as filters, page sizes, layout mod
 
 Press **Ctrl+F** in a filterable tool to open its filter bar when necessary and focus its primary text filter. Press it again while the filter has focus to collapse an expandable filter bar. Clicking a tool's blank background keeps the tool focused so the shortcut remains available without selecting a grid row. The shortcut is available in Users, History, Workspaces, Bookmarks, Command Log, Pending, Labels, Streams, Search, Code Review, Merge/Copy, and shared file grids.
 
+Document-hosted tools support **Ctrl+W** for closing the active closable tab. Keyboard focus remains in the document shell after a close, so multiple tabs can be closed consecutively without clicking each next tab.
+
 ## Current Tool Catalog
 
 | Tool | Primary Use | Notes |

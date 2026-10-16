@@ -3,15 +3,17 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:view="using:B4U.Views.Shared"
+             xmlns:behav="using:B4U.Behaviors"
+             xmlns:interaction="using:Avalonia.Xaml.Interactivity"
              mc:Ignorable="d"
              x:Name="Root"
              d:DesignWidth="900"
              d:DesignHeight="600"
              x:DataType="view:DocumentToolShellView"
              x:Class="B4U.Views.Shared.DocumentToolShellView">
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+W" Command="{Binding #Root.CloseActiveDocumentCommand}" />
-    </UserControl.KeyBindings>
+    <interaction:Interaction.Behaviors>
+        <behav:CloseDocumentShortcutBehavior Command="{Binding #Root.CloseActiveDocumentCommand}" />
+    </interaction:Interaction.Behaviors>
     <Grid Margin="0 5 0 0">
         <DockControl Layout="{Binding #Root.DocumentLayout}"
                      Factory="{Binding #Root.DocumentFactory}"
