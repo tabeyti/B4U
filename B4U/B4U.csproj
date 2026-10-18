@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0</TargetFramework>
@@ -60,7 +60,7 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Semi.Avalonia" Version="12.0.1" />
+    <PackageReference Include="Semi.Avalonia" Version="12.1.0.1" />
     <PackageReference Include="Semi.Avalonia.AvaloniaEdit" Version="12.0.0" />
     <PackageReference Include="Semi.Avalonia.ColorPicker" Version="12.0.1" />
     <PackageReference Include="Semi.Avalonia.DataGrid" Version="12.0.0" />
@@ -89,42 +89,16 @@
     <ProjectReference Include="..\B4U.Perforce\B4U.Perforce.csproj" />
     <ProjectReference Include="..\B4U.UI\B4U.UI.csproj" />
     <ProjectReference Include="..\B4U.Shaders\B4U.Shaders.csproj" />
-    <ProjectReference Include="..\B4U.ShaderGenerator\B4U.ShaderGenerator.csproj"
-                      OutputItemType="Analyzer"
-                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\B4U.ShaderGenerator\B4U.ShaderGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
-    <AdditionalFiles Include="..\shaders\bg-ribbon.glsl"
-                     B4UShader="true"
-                     ShaderId="bg-ribbon"
-                     ShaderClassName="BgRibbonShader"
-                     ShaderDisplayName="Ribbon" />
-    <AdditionalFiles Include="..\shaders\ethereal.glsl"
-                     B4UShader="true"
-                     ShaderId="ethereal"
-                     ShaderClassName="EtherealShader"
-                     ShaderDisplayName="Ethereal" />
-    <AdditionalFiles Include="..\shaders\flagellum-void.glsl"
-                     B4UShader="true"
-                     ShaderId="flagellum-void"
-                     ShaderClassName="FlagellumVoidShader"
-                     ShaderDisplayName="Flagellum Void" />
-    <AdditionalFiles Include="..\shaders\flipping-glass.glsl"
-                     B4UShader="true"
-                     ShaderId="flipping-glass"
-                     ShaderClassName="FlippingGlassShader"
-                     ShaderDisplayName="Flipping Glass" />
-    <AdditionalFiles Include="..\shaders\groovy-seizure.glsl"
-                     B4UShader="true"
-                     ShaderId="groovy-seizure"
-                     ShaderClassName="GroovySeizureShader"
-                     ShaderDisplayName="Groovy Seizure" />
-    <AdditionalFiles Include="..\shaders\vanity.glsl"
-                     B4UShader="true"
-                     ShaderId="vanity"
-                     ShaderClassName="VanityShader"
-                     ShaderDisplayName="Vanity" />
+    <AdditionalFiles Include="..\shaders\bg-ribbon.glsl" B4UShader="true" ShaderId="bg-ribbon" ShaderClassName="BgRibbonShader" ShaderDisplayName="Ribbon" />
+    <AdditionalFiles Include="..\shaders\ethereal.glsl" B4UShader="true" ShaderId="ethereal" ShaderClassName="EtherealShader" ShaderDisplayName="Ethereal" />
+    <AdditionalFiles Include="..\shaders\flagellum-void.glsl" B4UShader="true" ShaderId="flagellum-void" ShaderClassName="FlagellumVoidShader" ShaderDisplayName="Flagellum Void" />
+    <AdditionalFiles Include="..\shaders\flipping-glass.glsl" B4UShader="true" ShaderId="flipping-glass" ShaderClassName="FlippingGlassShader" ShaderDisplayName="Flipping Glass" />
+    <AdditionalFiles Include="..\shaders\groovy-seizure.glsl" B4UShader="true" ShaderId="groovy-seizure" ShaderClassName="GroovySeizureShader" ShaderDisplayName="Groovy Seizure" />
+    <AdditionalFiles Include="..\shaders\vanity.glsl" B4UShader="true" ShaderId="vanity" ShaderClassName="VanityShader" ShaderDisplayName="Vanity" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
@@ -134,26 +108,16 @@
     <UpToDateCheckOutput Include="$(TargetDir)Diagnostics\B4U.Diagnostics.dll" />
   </ItemGroup>
 
-  <Target Name="BuildWindowsPlatformNotifications"
-          AfterTargets="Build"
-          Condition="'$(OS)' == 'Windows_NT' and '$(BuildingWindowsPlatformNotifications)' != 'true'">
-    <MSBuild Projects="..\B4U.Platform.Windows\B4U.Platform.Windows.csproj"
-             Targets="Restore;Build"
-             Properties="Configuration=$(Configuration);OutputPath=$(TargetDir);BuildingWindowsPlatformNotifications=true" />
+  <Target Name="BuildWindowsPlatformNotifications" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT' and '$(BuildingWindowsPlatformNotifications)' != 'true'">
+    <MSBuild Projects="..\B4U.Platform.Windows\B4U.Platform.Windows.csproj" Targets="Restore;Build" Properties="Configuration=$(Configuration);OutputPath=$(TargetDir);BuildingWindowsPlatformNotifications=true" />
   </Target>
 
-  <Target Name="BuildDebugDiagnosticsTool"
-          AfterTargets="Build"
-          Condition="'$(Configuration)' == 'Debug' and '$(BuildingDebugDiagnosticsTool)' != 'true'">
-    <MSBuild Projects="..\B4U.Diagnostics\B4U.Diagnostics.csproj"
-             Targets="Restore;Build"
-             Properties="Configuration=$(Configuration);BuildingDebugDiagnosticsTool=true"
-             Condition="!Exists('..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\B4U.Diagnostics.exe')" />
+  <Target Name="BuildDebugDiagnosticsTool" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug' and '$(BuildingDebugDiagnosticsTool)' != 'true'">
+    <MSBuild Projects="..\B4U.Diagnostics\B4U.Diagnostics.csproj" Targets="Restore;Build" Properties="Configuration=$(Configuration);BuildingDebugDiagnosticsTool=true" Condition="!Exists('..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\B4U.Diagnostics.exe')" />
     <ItemGroup>
       <DebugDiagnosticsToolOutput Include="..\B4U.Diagnostics\bin\$(Configuration)\$(TargetFramework)\**\*.*" />
     </ItemGroup>
-    <Copy SourceFiles="@(DebugDiagnosticsToolOutput)"
-          DestinationFiles="@(DebugDiagnosticsToolOutput->'$(TargetDir)Diagnostics\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(DebugDiagnosticsToolOutput)" DestinationFiles="@(DebugDiagnosticsToolOutput->'$(TargetDir)Diagnostics\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 
   <ItemGroup>
