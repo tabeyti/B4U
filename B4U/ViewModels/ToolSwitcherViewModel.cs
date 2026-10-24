@@ -23,6 +23,11 @@ public partial class ToolSwitcherViewModel : ViewModelBase
     private readonly DockFactory _dockFactory;
     private readonly List<IDock> _observedDocks = new();
     private bool _suppressHistoryRecording;
+
+    /// <summary>
+    /// Raised after the switcher activates a tool so the view can restore keyboard focus.
+    /// </summary>
+    public event Action<ToolViewModelBase>? ToolActivated;
     
     /// <summary>
     /// Tools displayed in the switcher, ordered by most recently used.
@@ -343,6 +348,8 @@ public partial class ToolSwitcherViewModel : ViewModelBase
             {
                 RecordToolActivation(tool);
             }
+
+            ToolActivated?.Invoke(tool);
         }
         finally
         {

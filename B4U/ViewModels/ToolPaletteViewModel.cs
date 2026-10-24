@@ -44,6 +44,11 @@ public partial class ToolPaletteViewModel : ViewModelBase
     [Reactive] private bool _hasNoMatches;
 
     /// <summary>
+    /// Raised after a palette selection activates a tool so the view can restore keyboard focus.
+    /// </summary>
+    public event Action<ToolViewModelBase>? ToolActivated;
+
+    /// <summary>
     /// Creates a new tool palette.
     /// </summary>
     public ToolPaletteViewModel(IToolPaletteService toolPaletteService)
@@ -109,8 +114,10 @@ public partial class ToolPaletteViewModel : ViewModelBase
             return;
         }
 
-        _toolPaletteService.ActivateTool(SelectedTool);
+        ToolViewModelBase activatedTool = SelectedTool;
+        _toolPaletteService.ActivateTool(activatedTool);
         IsOpen = false;
+        ToolActivated?.Invoke(activatedTool);
     }
 
     /// <summary>

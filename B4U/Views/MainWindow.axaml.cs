@@ -8,9 +8,11 @@ using System;
 using Avalonia.Input;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using B4U.Behaviors;
 using B4U.Configurations;
 using B4U.ViewModels;
 using B4U.Views.Tools;
+using System.Reactive.Disposables;
 
 namespace B4U.Views;
 
@@ -28,11 +30,22 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
         this.WhenActivated(d =>
         {
+            MainWindowViewModel viewModel = ViewModel!;
             // Register our window with the user message notify interaction do display the popup.
-            d(ViewModel!.NotificationService.NotifyInteraction.RegisterHandler(DoNotify));
+            d(viewModel.NotificationService.NotifyInteraction.RegisterHandler(DoNotify));
             // Register our view model's application shutdown interaction
-            d(ViewModel!.ApplicationShutdownInteraction.RegisterHandler(DoApplicationShutdown));
-            d(ViewModel!.PathBarViewModel.FocusPathBarInteraction.RegisterHandler(DoFocusPathBar));
+            d(viewModel.ApplicationShutdownInteraction.RegisterHandler(DoApplicationShutdown));
+            d(viewModel.PathBarViewModel.FocusPathBarInteraction.RegisterHandler(DoFocusPathBar));
+
+            Action<ToolViewModelBase> restoreToolFocus = tool =>
+                ToolActivationFocusBehavior.RequestFocus(DockControl, tool);
+            viewModel.ToolPalette.ToolActivated += restoreToolFocus;
+            viewModel.ToolSwitcher.ToolActivated += restoreToolFocus;
+            d(Disposable.Create(() =>
+            {
+                viewModel.ToolPalette.ToolActivated -= restoreToolFocus;
+                viewModel.ToolSwitcher.ToolActivated -= restoreToolFocus;
+            }));
         });
         
         // Handle keyboard events in the tunnel phase so tool switcher hotkeys are

@@ -31,6 +31,7 @@ using Serilog;
 using Splat;
 using Markdig;
 using MarkView.Avalonia;
+using MarkView.Avalonia.SyntaxHighlighting;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -112,6 +113,7 @@ public partial class App : Application
         MarkViewMarkdownExtensions.UseAlertBlocks(markdownPipelineBuilder);
         MarkViewMarkdownExtensions.UseFootnotes(markdownPipelineBuilder);
         MarkdownViewerDefaults.Pipeline = markdownPipelineBuilder.Build();
+        MarkdownViewerDefaults.Extensions.AddTextMateHighlighting();
 
         // Ensure our user folder exists for holding user data
         Directory.CreateDirectory(UserDataFolder);

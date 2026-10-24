@@ -72,12 +72,15 @@ public sealed class ToolPaletteViewModelTests
         var diff = new TestToolViewModel("Diff");
         var service = new StubToolPaletteService([pending, diff]);
         var palette = new ToolPaletteViewModel(service);
+        ToolViewModelBase? focusRequestedTool = null;
+        palette.ToolActivated += tool => focusRequestedTool = tool;
 
         palette.Open();
         palette.SelectNext();
         palette.ConfirmSelectionCommand.Execute().Subscribe();
 
         Assert.Same(diff, service.ActivatedTool);
+        Assert.Same(diff, focusRequestedTool);
         Assert.False(palette.IsOpen);
     }
 
