@@ -88,7 +88,7 @@
                                                                                                   ItemTemplate="{TemplateBinding ExpandedItemTemplate}">
                                                         <ui:CustomizeableToolBarExpansionItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
-                                                                <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}" />
+                                                                <StackPanel Spacing="{DynamicResource AppVar.Spacing.SuperTight}" />
                                                             </ItemsPanelTemplate>
                                                         </ui:CustomizeableToolBarExpansionItemsControl.ItemsPanel>
                                                     </ui:CustomizeableToolBarExpansionItemsControl>
