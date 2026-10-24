@@ -14,7 +14,6 @@
              xmlns:conv="using:B4U.Converters"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:ae="using:AvaloniaEdit"
-             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:pending="using:B4U.ViewModels.Tools.Pending"
              xmlns:u="https://irihi.tech/ursa"
              x:DataType="vm:Tools.Pending.PendingViewModel"

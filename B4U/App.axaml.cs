@@ -29,12 +29,15 @@ using Dock.Settings;
 using Semi.Avalonia;
 using Serilog;
 using Splat;
+using Markdig;
+using MarkView.Avalonia;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
 using B4U.Services.Tools;
+using MarkViewMarkdownExtensions = MarkView.Avalonia.MarkdownExtensions;
 
 namespace B4U;
 
@@ -104,6 +107,12 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        MarkdownPipelineBuilder markdownPipelineBuilder = new();
+        MarkViewMarkdownExtensions.UseSupportedExtensions(markdownPipelineBuilder);
+        MarkViewMarkdownExtensions.UseAlertBlocks(markdownPipelineBuilder);
+        MarkViewMarkdownExtensions.UseFootnotes(markdownPipelineBuilder);
+        MarkdownViewerDefaults.Pipeline = markdownPipelineBuilder.Build();
+
         // Ensure our user folder exists for holding user data
         Directory.CreateDirectory(UserDataFolder);
 

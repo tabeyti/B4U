@@ -1,7 +1,6 @@
 using System;
 using System.Reactive.Linq;
 using Avalonia.Controls;
-using LiveMarkdown.Avalonia;
 using B4U.ViewModels.Tools;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -22,17 +21,6 @@ public partial class ChangeDetailsDocumentView : ReactiveUserControl<ChangeDetai
 
         this.WhenActivated(d =>
         {
-            ObservableStringBuilder markdownBuilder = new();
-            MarkdownRenderer.MarkdownBuilder = markdownBuilder;
-
-            d(this.WhenAnyValue(x => x.ViewModel!.Description)
-                .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
-                .Subscribe(description =>
-                {
-                    markdownBuilder.Clear();
-                    markdownBuilder.Append(description);
-                }));
-
             d(this.WhenAnyValue(x => x.ViewModel!.IsDetailsPanelVisible)
                 .ObserveOnSafe(global::ReactiveUI.RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateDetailsRow));

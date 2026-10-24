@@ -1,5 +1,4 @@
 using AvaloniaEdit.TextMate;
-using LiveMarkdown.Avalonia;
 using Avalonia.Controls;
 using B4U.ViewModels.Tools.Pending;
 using ReactiveUI;
@@ -19,7 +18,6 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
 
     private readonly RegistryOptions _registryOptions = new(ThemeName.DarkPlus);
     private TextMate.Installation? _textMateInstallation;
-    private ObservableStringBuilder? _markdownBuilder;
     private GridLength? _lastDescriptionPanelHeight;
     private bool _isDescriptionPanelVisible;
 
@@ -33,11 +31,6 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
             _textMateInstallation = DescriptionEditor.InstallTextMate(_registryOptions);
             _textMateInstallation.SetGrammar("source.gfm"); // GitHub Flavored Markdown
 
-            // Setup LiveMarkdown preview for both display and edit preview modes
-            _markdownBuilder = new ObservableStringBuilder();
-            DescriptionPreview.MarkdownBuilder = _markdownBuilder;
-            EditPreview.MarkdownBuilder = _markdownBuilder;
-
             // Sync editor text with ViewModel.EditableDescription (two-way)
             // When ViewModel changes, update editor
             d(this.WhenAnyValue(x => x.ViewModel!.EditableDescription)
@@ -48,9 +41,6 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
                     {
                         DescriptionEditor.Text = description ?? string.Empty;
                     }
-                    // Update markdown preview
-                    _markdownBuilder?.Clear();
-                    _markdownBuilder?.Append(description ?? string.Empty);
                 }));
 
             // When editor changes, update ViewModel
@@ -64,9 +54,6 @@ public partial class PendingChangeDetailsView : ReactiveUserControl<PendingChang
                     {
                         ViewModel.EditableDescription = DescriptionEditor.Text;
                     }
-                    // Update markdown preview on each change
-                    _markdownBuilder?.Clear();
-                    _markdownBuilder?.Append(DescriptionEditor.Text ?? string.Empty);
                 }));
 
             d(this.WhenAnyValue(x => x.ViewModel!.DetailsSectionRowHeight)

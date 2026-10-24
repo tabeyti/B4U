@@ -164,6 +164,8 @@ Settings are split by responsibility:
 
 Shared UI resources are split from the main app. `B4U.UI` owns app-wide semantic resource dictionaries such as `AppIconResources.axaml`, `AppVariableResources.axaml`, `AppColorResources.axaml`, theme schemes, token overrides, Semi overrides, and generic control styles. `B4U` still owns app-specific styles such as Dock integration, markdown overrides, compact mode, and controls that depend on B4U types. This lets the diagnostics viewer reuse the same visual language without depending on the main app shell.
 
+Markdown content is rendered as native Avalonia controls with `MarkView.Avalonia`. Startup configures the shared Markdig pipeline with MarkView's supported CommonMark/GFM extensions, alert blocks, and footnotes. All markdown surfaces bind their ViewModel strings directly to `MarkdownViewer.Markdown`; semantic element classes are themed in `B4U/Styles/Controls/Markdown.axaml` through app-owned brush and layout tokens.
+
 Diagnostics are exposed through several layers:
 
 - Serilog-backed file logs for application troubleshooting.

@@ -1,78 +1,36 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
-        xmlns:semi="using:Semi.Avalonia"
-        xmlns:behav="using:B4U.Behaviors">
-    <Styles.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Default">
-                    <Color x:Key="ForegroundColor">#1F2328</Color>
-                    <Color x:Key="BorderColor">#D0D7DE</Color>
-                    <Color x:Key="CardBackgroundColor">#F6F8FA</Color>
-                    <Color x:Key="SecondaryCardBackgroundColor">#F0F3F6</Color>
-                    <Color x:Key="CodeInlineColor">#953800</Color>
-                    <Color x:Key="QuoteBorderColor">#D0D7DE</Color>
-                </ResourceDictionary>
-
-                <ResourceDictionary x:Key="Light">
-                    <Color x:Key="ForegroundColor">#1F2328</Color>
-                    <Color x:Key="BorderColor">#D0D7DE</Color>
-                    <Color x:Key="CardBackgroundColor">#F6F8FA</Color>
-                    <Color x:Key="SecondaryCardBackgroundColor">#F0F3F6</Color>
-                    <Color x:Key="CodeInlineColor">#953800</Color>
-                    <Color x:Key="QuoteBorderColor">#D0D7DE</Color>
-                </ResourceDictionary>
-
-                <ResourceDictionary x:Key="Dark">
-                    <Color x:Key="ForegroundColor">#F1EEFA</Color>
-                    <Color x:Key="BorderColor">#3F4148</Color>
-                    <Color x:Key="CardBackgroundColor">#232429</Color>
-                    <Color x:Key="SecondaryCardBackgroundColor">#35363C</Color>
-                    <Color x:Key="CodeInlineColor">#E8B15E</Color>
-                    <Color x:Key="QuoteBorderColor">#7A3FB4</Color>
-                </ResourceDictionary>
-
-                <ResourceDictionary x:Key="{x:Static semi:SemiTheme.Aquatic}">
-                    <Color x:Key="ForegroundColor">#EDF8FB</Color>
-                    <Color x:Key="BorderColor">#315967</Color>
-                    <Color x:Key="CardBackgroundColor">#162A32</Color>
-                    <Color x:Key="SecondaryCardBackgroundColor">#1F3F4A</Color>
-                    <Color x:Key="CodeInlineColor">#7BD5EE</Color>
-                    <Color x:Key="QuoteBorderColor">#3F9AB9</Color>
-                </ResourceDictionary>
-
-                <ResourceDictionary x:Key="{x:Static semi:SemiTheme.Desert}">
-                    <Color x:Key="ForegroundColor">#302014</Color>
-                    <Color x:Key="BorderColor">#D7B99D</Color>
-                    <Color x:Key="CardBackgroundColor">#FFF3E8</Color>
-                    <Color x:Key="SecondaryCardBackgroundColor">#F6E0CB</Color>
-                    <Color x:Key="CodeInlineColor">#8C522A</Color>
-                    <Color x:Key="QuoteBorderColor">#C07939</Color>
-                </ResourceDictionary>
-
-                <ResourceDictionary x:Key="{x:Static semi:SemiTheme.Dusk}">
-                    <Color x:Key="ForegroundColor">#F5F0FF</Color>
-                    <Color x:Key="BorderColor">#5E4C7D</Color>
-                    <Color x:Key="CardBackgroundColor">#261E35</Color>
-                    <Color x:Key="SecondaryCardBackgroundColor">#322846</Color>
-                    <Color x:Key="CodeInlineColor">#DAB9FF</Color>
-                    <Color x:Key="QuoteBorderColor">#9B6DE0</Color>
-                </ResourceDictionary>
-
-                <ResourceDictionary x:Key="{x:Static semi:SemiTheme.NightSky}">
-                    <Color x:Key="ForegroundColor">#EEF5FF</Color>
-                    <Color x:Key="BorderColor">#385675</Color>
-                    <Color x:Key="CardBackgroundColor">#172334</Color>
-                    <Color x:Key="SecondaryCardBackgroundColor">#20324A</Color>
-                    <Color x:Key="CodeInlineColor">#8BC7FF</Color>
-                    <Color x:Key="QuoteBorderColor">#4E8FD1</Color>
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
-        </ResourceDictionary>
-    </Styles.Resources>
-
-    <Style Selector="md|MarkdownRenderer">
-        <Setter Property="(behav:MarkdownThemeBehavior.IsEnabled)" Value="True" />
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- MarkView emits semantic classes; preserve its structure while matching B4U's active theme. -->
+    <Style Selector="TextBlock.markdown-h1">
+        <Setter Property="FontSize" Value="{DynamicResource AppVar.Markdown.FontSize.H1}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Primary}" />
+        <Setter Property="Margin" Value="{DynamicResource AppVar.Markdown.Margin.H1}" />
+    </Style>
+    <Style Selector="TextBlock.markdown-h2">
+        <Setter Property="FontSize" Value="{DynamicResource AppVar.Markdown.FontSize.H2}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Primary}" />
+        <Setter Property="Margin" Value="{DynamicResource AppVar.Markdown.Margin.Heading}" />
+    </Style>
+    <Style Selector="TextBlock.markdown-h3">
+        <Setter Property="FontSize" Value="{DynamicResource AppVar.Markdown.FontSize.H3}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Primary}" />
+        <Setter Property="Margin" Value="{DynamicResource AppVar.Markdown.Margin.Heading}" />
+    </Style>
+    <Style Selector="TextBlock.markdown-h4">
+        <Setter Property="FontSize" Value="{DynamicResource AppVar.Markdown.FontSize.H4}" />
+        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Primary}" />
+    </Style>
+    <Style Selector="TextBlock.markdown-h5, TextBlock.markdown-h6, TextBlock.markdown-paragraph">
+        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Primary}" />
+    </Style>
+    <Style Selector="Border.markdown-code-block, Border.markdown-code-inline">
+        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
+    </Style>
+    <Style Selector="Border.markdown-blockquote">
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
+    </Style>
+    <Style Selector="Separator.markdown-thematic-break">
+        <Setter Property="Background" Value="{DynamicResource AppBrush.Border.Subtle}" />
     </Style>
 </Styles>

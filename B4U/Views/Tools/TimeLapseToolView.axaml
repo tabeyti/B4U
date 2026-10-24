@@ -6,8 +6,7 @@
              xmlns:controls="using:B4U.Controls"
              xmlns:ui="using:B4U.UI.Controls"
              xmlns:code="using:B4U.Controls.CodeEditor"
-             xmlns:behav="using:B4U.Behaviors"
-             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             xmlns:md="using:MarkView.Avalonia"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="1200"
@@ -246,11 +245,7 @@
                                   IsVisible="{Binding HasDescription}"
                                   VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
-                        <md:MarkdownRenderer>
-                            <Interaction.Behaviors>
-                                <behav:MarkdownTextBehavior Text="{Binding DescriptionText}" />
-                            </Interaction.Behaviors>
-                        </md:MarkdownRenderer>
+                        <md:MarkdownViewer Markdown="{Binding DescriptionText}" />
                     </ScrollViewer>
                     <TextBlock Grid.Row="6"
                                VerticalAlignment="Top"

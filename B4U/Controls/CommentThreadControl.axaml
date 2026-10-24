@@ -5,8 +5,7 @@
              xmlns:crm="using:B4U.Models.CodeReview"
              xmlns:ctl="using:B4U.Controls"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
-             xmlns:behav="using:B4U.Behaviors"
-             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             xmlns:md="using:MarkView.Avalonia"
              xmlns:u="https://irihi.tech/ursa"
              mc:Ignorable="d"
              d:DesignWidth="400"
@@ -173,11 +172,7 @@
                                 </StackPanel>
                             </StackPanel>
                         </Grid>
-                        <md:MarkdownRenderer>
-                            <Interaction.Behaviors>
-                                <behav:MarkdownTextBehavior Text="{Binding Body}" />
-                            </Interaction.Behaviors>
-                        </md:MarkdownRenderer>
+                        <md:MarkdownViewer Markdown="{Binding Body}" />
                     </StackPanel>
                 </Border>
                 <ContentControl IsVisible="{Binding IsComposerVisible}"
@@ -374,11 +369,8 @@
                             </Label.IsVisible>
                         </Label>
                     </StackPanel>
-                    <md:MarkdownRenderer Margin="0,2,0,0">
-                        <Interaction.Behaviors>
-                            <behav:MarkdownTextBehavior Text="{Binding RootComment.Body}" />
-                        </Interaction.Behaviors>
-                    </md:MarkdownRenderer>
+                    <md:MarkdownViewer Margin="0,2,0,0"
+                                       Markdown="{Binding RootComment.Body}" />
                 </StackPanel>
             </Border>
 

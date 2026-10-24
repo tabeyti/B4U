@@ -21,6 +21,14 @@ public static class AppVarKeys
     public const string FontSizeDisplay2 = "AppVar.FontSize.Display2";
     public const string FontSizeDisplay1 = "AppVar.FontSize.Display1";
 
+    // Markdown typography
+    public const string MarkdownFontSizeH1 = "AppVar.Markdown.FontSize.H1";
+    public const string MarkdownFontSizeH2 = "AppVar.Markdown.FontSize.H2";
+    public const string MarkdownFontSizeH3 = "AppVar.Markdown.FontSize.H3";
+    public const string MarkdownFontSizeH4 = "AppVar.Markdown.FontSize.H4";
+    public const string MarkdownMarginH1 = "AppVar.Markdown.Margin.H1";
+    public const string MarkdownMarginHeading = "AppVar.Markdown.Margin.Heading";
+
     // ── Font Weights ─────────────────────────────────────────────────
     public const string FontWeightLight = "AppVar.FontWeight.Light";
     public const string FontWeightRegular = "AppVar.FontWeight.Regular";

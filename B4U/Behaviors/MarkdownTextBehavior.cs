@@ -1,21 +1,17 @@
-using System;
 using Avalonia;
 using Avalonia.Xaml.Interactivity;
-using LiveMarkdown.Avalonia;
+using MarkView.Avalonia;
 
 namespace B4U.Behaviors;
 
 /// <summary>
-/// Behavior that bridges a bindable <see cref="Text"/> string to a
-/// <see cref="MarkdownRenderer.MarkdownBuilder"/> (<see cref="ObservableStringBuilder"/>).
-/// Use inside DataTemplates where you cannot wire the renderer from code-behind.
+/// Compatibility behavior that binds a string to a <see cref="MarkdownViewer"/>.
+/// New markup should bind <see cref="MarkdownViewer.Markdown"/> directly.
 /// </summary>
-public sealed class MarkdownTextBehavior : Behavior<MarkdownRenderer>
+public sealed class MarkdownTextBehavior : Behavior<MarkdownViewer>
 {
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<MarkdownTextBehavior, string?>(nameof(Text));
-
-    private ObservableStringBuilder? _builder;
 
     /// <summary>
     /// The markdown text to render. Bind this to a ViewModel string property.
@@ -30,17 +26,10 @@ public sealed class MarkdownTextBehavior : Behavior<MarkdownRenderer>
     {
         base.OnAttached();
 
-        if (AssociatedObject is null) return;
-
-        _builder = new ObservableStringBuilder();
-        AssociatedObject.MarkdownBuilder = _builder;
-        ApplyText(Text);
-    }
-
-    protected override void OnDetaching()
-    {
-        _builder = null;
-        base.OnDetaching();
+        if (AssociatedObject is not null)
+        {
+            AssociatedObject.Markdown = Text ?? string.Empty;
+        }
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -55,11 +44,9 @@ public sealed class MarkdownTextBehavior : Behavior<MarkdownRenderer>
 
     private void ApplyText(string? text)
     {
-        if (_builder is null) return;
-        _builder.Clear();
-        if (!string.IsNullOrEmpty(text))
+        if (AssociatedObject is not null)
         {
-            _builder.Append(text);
+            AssociatedObject.Markdown = text ?? string.Empty;
         }
     }
 }

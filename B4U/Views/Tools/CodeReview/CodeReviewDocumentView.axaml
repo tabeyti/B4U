@@ -13,7 +13,6 @@
              xmlns:crm="using:B4U.Models.CodeReview"
              xmlns:swm="using:B4U.Models.Swarm"
              xmlns:ctl="using:B4U.Controls"
-             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:local="using:B4U.Views.Tools.CodeReview"
              mc:Ignorable="d"
              d:DesignWidth="1000"

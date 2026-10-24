@@ -2,14 +2,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:behav="using:B4U.Behaviors"
              xmlns:conv="using:B4U.Converters"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:cr="using:B4U.ViewModels.Tools.CodeReview"
              xmlns:crm="using:B4U.Models.CodeReview"
              xmlns:ctl="using:B4U.Controls"
-             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
-             xmlns:Interaction="using:Avalonia.Xaml.Interactivity"
+             xmlns:md="using:MarkView.Avalonia"
              mc:Ignorable="d"
              x:DataType="cr:CodeReviewDocumentViewModel"
              x:Class="B4U.Views.Tools.CodeReview.CodeReviewOverviewView">
@@ -52,7 +50,7 @@
                 </StackPanel>
             </Border>
             <Border Padding="14" CornerRadius="6" Background="{DynamicResource AppBrush.Surface.Raised}">
-                <StackPanel Spacing="8"><TextBlock Text="Description" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" /><md:MarkdownRenderer><Interaction.Behaviors><behav:MarkdownTextBehavior Text="{Binding ReviewDetail.Description}" /></Interaction.Behaviors></md:MarkdownRenderer></StackPanel>
+                <StackPanel Spacing="8"><TextBlock Text="Description" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}" Opacity="0.7" /><md:MarkdownViewer Markdown="{Binding ReviewDetail.Description}" /></StackPanel>
             </Border>
             <Border Padding="14" CornerRadius="6" Background="{DynamicResource AppBrush.Surface.Raised}" BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="1" DataContext="{Binding ThreadsVm}" x:DataType="cr:CodeReviewThreadsViewModel">
                 <StackPanel Spacing="8">

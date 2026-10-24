@@ -13,7 +13,7 @@
              xmlns:conv="using:B4U.Converters"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:ae="using:AvaloniaEdit"
-             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             xmlns:md="using:MarkView.Avalonia"
              x:DataType="vm:PendingChangeDetailsViewModel"
              x:Class="B4U.Views.Tools.Pending.PendingChangeDetailsView">
     <UserControl.Resources>
@@ -227,7 +227,8 @@
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                   VerticalAlignment="Stretch"
                                   VerticalScrollBarVisibility="Auto">
-                        <md:MarkdownRenderer x:Name="DescriptionPreview" VerticalAlignment="Stretch"/>
+                        <md:MarkdownViewer Markdown="{Binding EditableDescription}"
+                                           VerticalAlignment="Stretch"/>
                     </ScrollViewer>
                 </Border>
                 <!-- Edit mode: AvaloniaEdit (raw text) -->
@@ -266,7 +267,7 @@
                         </MultiBinding>
                     </Border.IsVisible>
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                        <md:MarkdownRenderer x:Name="EditPreview" />
+                        <md:MarkdownViewer Markdown="{Binding EditableDescription}" />
                     </ScrollViewer>      
 				</Border>
             </Grid>
