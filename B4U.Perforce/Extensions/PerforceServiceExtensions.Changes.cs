@@ -402,7 +402,7 @@ public static partial class PerforceServiceExtensions
         // Submit the updated spec using p4 change -i
         var result = await svc.RunWithInputAsync(
             "change",
-            ["-f","-i"],
+            ["-i"],
             () => updatedSpec).ConfigureAwait(false);
 
         svc.Logger.Information("Updated description for change {ChangeId}", changeId);
