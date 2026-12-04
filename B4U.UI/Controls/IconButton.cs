@@ -9,11 +9,13 @@ namespace B4U.UI.Controls;
 /// </summary>
 public class IconButton : Button
 {
+    private const double DefaultIconSize = 16d;
+
     public static readonly StyledProperty<string?> IconProperty =
         AvaloniaProperty.Register<IconButton, string?>(nameof(Icon));
 
     public static readonly StyledProperty<double> IconSizeProperty =
-        AvaloniaProperty.Register<IconButton, double>(nameof(IconSize));
+        AvaloniaProperty.Register<IconButton, double>(nameof(IconSize), DefaultIconSize);
 
     private readonly Icon _iconElement;
 

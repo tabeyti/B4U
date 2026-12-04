@@ -1,3 +1,5 @@
+using System;
+
 namespace B4U.Controls;
 
 /// <summary>
@@ -6,4 +8,6 @@ namespace B4U.Controls;
 /// </summary>
 public class IconButton : B4U.UI.Controls.IconButton
 {
+    /// <inheritdoc />
+    protected override Type StyleKeyOverride => typeof(B4U.UI.Controls.IconButton);
 }
