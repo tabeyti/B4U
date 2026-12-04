@@ -2,6 +2,8 @@
 
 Use Blame to answer who last changed a line and which submitted changelist introduced that line content.
 
+![blame](public/media/main/blame.png)
+
 ## What You See
 
 - Annotated line data for a selected file.
