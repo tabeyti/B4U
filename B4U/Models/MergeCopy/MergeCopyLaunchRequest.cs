@@ -1,14 +1,24 @@
 namespace B4U.Models.MergeCopy;
 
 /// <summary>
-/// Describes the initial state for a classic branch mapping operation workspace.
+/// Describes the initial state for a merge or copy operation workspace.
 /// </summary>
 public sealed record MergeCopyLaunchRequest
 {
     /// <summary>
-    /// Gets the branch mapping to operate on.
+    /// Gets the optional branch mapping to operate on.
     /// </summary>
-    public required string BranchSpec { get; init; }
+    public string? BranchSpec { get; init; }
+
+    /// <summary>
+    /// Gets the optional source depot path or file specification.
+    /// </summary>
+    public string? SourcePath { get; init; }
+
+    /// <summary>
+    /// Gets the optional target depot path or file specification.
+    /// </summary>
+    public string? TargetPath { get; init; }
 
     /// <summary>
     /// Gets the requested operation.

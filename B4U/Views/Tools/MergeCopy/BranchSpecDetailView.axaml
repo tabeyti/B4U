@@ -2,180 +2,162 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="using:B4U.ViewModels"
-             xmlns:view="using:B4U.Views"
-             xmlns:behav="using:B4U.Behaviors"
-             xmlns:common="using:B4U.Common"
-             xmlns:conv="using:B4U.Converters"
              xmlns:ctl="using:B4U.Controls"
-             xmlns:u="https://irihi.tech/ursa"
              xmlns:mc2="using:B4U.ViewModels.Tools.MergeCopy"
              mc:Ignorable="d"
-             d:DesignWidth="600"
+             d:DesignWidth="760"
              d:DesignHeight="700"
              x:DataType="mc2:BranchSpecDetailViewModel"
              x:Class="B4U.Views.Tools.MergeCopy.BranchSpecDetailView">
-
-    <UserControl.Styles>
-        <Style Selector="Border.EditModeFrame">
-            <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.Tight}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource AppVar.BorderRadius.Small}" />
-            <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.Control}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}" />
-            <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}" />
-        </Style>
-        <Style Selector="Border.EditModeFrame.Editing">
-            <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
-            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Subtle}" />
-        </Style>
-    </UserControl.Styles>
-
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                  VerticalScrollBarVisibility="Auto">
-        <Border Classes="EditModeFrame"
-                Classes.Editing="{Binding IsEditing}"
-                Margin="12">
-            <StackPanel Spacing="12">
-
-            <!-- Error Banner -->
-            <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Background="{DynamicResource AppBrush.Danger.Subtle}"
-                    CornerRadius="4"
-                    Padding="12,8">
-                <TextBlock Text="{Binding ErrorMessage}"
-                           Foreground="{DynamicResource AppBrush.Danger}"
-                           TextWrapping="Wrap"/>
-            </Border>
-
-            <!-- Header: Branch Name + Actions -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <StackPanel Grid.Column="0" Spacing="4">
-                    <TextBlock Text="Branch Mapping"
-                               FontSize="{DynamicResource AppVar.FontSize.Small}"
-                               Opacity="0.6"/>
-                    <TextBox Text="{Binding BranchName}"
-                             IsReadOnly="{Binding !IsNewSpec}"
-                             Classes="Bordered"
-                             PlaceholderText="Branch spec name"/>
-                </StackPanel>
-                <StackPanel Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="4"
-                            VerticalAlignment="Bottom">
-                    <Button Classes="Small Primary"
-                            Command="{Binding $parent[UserControl;1].((mc2:MergeCopyToolViewModel)DataContext).OpenIntegrateCommand}"
+    <Grid RowDefinitions="Auto,*" Background="{DynamicResource AppBrush.Surface.Primary}">
+        <Border Grid.Row="0"
+                Background="{DynamicResource AppBrush.Surface.Raised}"
+                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                BorderThickness="0,0,0,1"
+                Padding="{DynamicResource AppVar.Thickness.Tight}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Base}">
+                <TextBlock Grid.Column="0" Text="{Binding BranchName}"
+                           FontSize="{DynamicResource AppVar.FontSize.H6}"
+                           FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                            Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <Button Classes="Small" Content="Integrate..."
                             IsVisible="{Binding !IsEditing}"
-                            Content="Integrate..."/>
-                    <Button Classes="Small"
-                            Command="{Binding $parent[UserControl;1].((mc2:MergeCopyToolViewModel)DataContext).OpenCopyCommand}"
+                            Command="{Binding $parent[UserControl;1].((mc2:MergeCopyToolViewModel)DataContext).OpenIntegrateCommand}"/>
+                    <Button Classes="Small" Content="Copy..."
                             IsVisible="{Binding !IsEditing}"
-                            Content="Copy..."/>
-                    <ctl:IconButton Icon="{DynamicResource AppIcon.Action.Diff}"
-                                    Command="{Binding $parent[UserControl;1].((mc2:MergeCopyToolViewModel)DataContext).ShowBranchDiffCommand}"
-                                    IsVisible="{Binding !IsEditing}"
-                                    ToolTip.Tip="Compare files across both sides of this branch mapping"/>
+                            Command="{Binding $parent[UserControl;1].((mc2:MergeCopyToolViewModel)DataContext).OpenCopyCommand}"/>
+                    <Button Classes="Small" Content="Compare"
+                            IsVisible="{Binding !IsEditing}"
+                            Command="{Binding $parent[UserControl;1].((mc2:MergeCopyToolViewModel)DataContext).ShowBranchDiffCommand}"/>
                     <ctl:IconButton Icon="{DynamicResource AppIcon.Action.Edit}"
-                                    Command="{Binding EditCommand}"
                                     IsVisible="{Binding !IsEditing}"
-                                    ToolTip.Tip="Edit branch spec"/>
-                    <ctl:IconButton Icon="{DynamicResource AppIcon.Action.Save}"
-                                    Command="{Binding SaveCommand}"
-                                    IsVisible="{Binding IsEditing}"
-                                    Classes="Primary"
-                                    ToolTip.Tip="Save branch spec"/>
-                    <ctl:IconButton Icon="{DynamicResource AppIcon.Action.Cancel}"
-                                    Command="{Binding CancelEditCommand}"
-                                    IsVisible="{Binding IsEditing}"
-                                    ToolTip.Tip="Cancel editing"/>
+                                    Command="{Binding EditCommand}"
+                                    ToolTip.Tip="Edit mapping"/>
+                    <Button Classes="Primary" Content="Save Mapping"
+                            IsVisible="{Binding IsEditing}"
+                            Command="{Binding SaveCommand}"/>
+                    <Button Content="Cancel"
+                            IsVisible="{Binding IsEditing}"
+                            Command="{Binding CancelEditCommand}"/>
                 </StackPanel>
             </Grid>
+        </Border>
 
-            <Separator/>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="{DynamicResource AppVar.Thickness.Base}"
+                        Spacing="{DynamicResource AppVar.Spacing.Base}">
+                <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Background="{DynamicResource AppBrush.Danger.Subtle}"
+                        CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"
+                        Padding="{DynamicResource AppVar.Thickness.Tight}">
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="{DynamicResource AppBrush.Danger}"
+                               TextWrapping="Wrap"/>
+                </Border>
 
-            <!-- Metadata -->
-            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" Margin="0,0,0,4">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Owner:" Opacity="0.6" Margin="0,0,8,4"/>
-                <TextBox Grid.Row="0" Grid.Column="1"
-                         Text="{Binding Owner}"
-                         IsReadOnly="{Binding !IsEditing}"
-                         Classes="Bordered Small"
-                         Margin="0,0,16,4"/>
-                <TextBlock Grid.Row="0" Grid.Column="2" Text="Locked:" Opacity="0.6" Margin="0,0,8,4"/>
-                <CheckBox Grid.Row="0" Grid.Column="3"
-                          IsChecked="{Binding IsLocked}"
-                          IsEnabled="{Binding IsEditing}"
-                          Margin="0,0,0,4"/>
+                <Grid ColumnDefinitions="2*,2*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Base}">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                        <TextBlock Text="MAPPING NAME" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" FontWeight="SemiBold"/>
+                        <TextBox Text="{Binding BranchName}" IsReadOnly="{Binding !IsNewSpec}"
+                                 Classes="Bordered" PlaceholderText="main-to-development"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                        <TextBlock Text="OWNER" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" FontWeight="SemiBold"/>
+                        <TextBox Text="{Binding Owner}" IsReadOnly="{Binding !IsEditing}"
+                                 Classes="Bordered" PlaceholderText="Perforce user"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                        <TextBlock Text="OPTIONS" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" FontWeight="SemiBold"/>
+                        <CheckBox Content="Locked" IsChecked="{Binding IsLocked}"
+                                  IsEnabled="{Binding IsEditing}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
 
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="Updated:" Opacity="0.6" Margin="0,0,8,0"/>
-                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Update}" Opacity="0.8"/>
-                <TextBlock Grid.Row="1" Grid.Column="2" Text="Accessed:" Opacity="0.6" Margin="0,0,8,0"/>
-                <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding Access}" Opacity="0.8"/>
-            </Grid>
+                <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                    <TextBlock Text="DESCRIPTION" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" FontWeight="SemiBold"/>
+                    <TextBox Text="{Binding Description}" IsReadOnly="{Binding !IsEditing}"
+                             AcceptsReturn="True" MinHeight="72" MaxHeight="140"
+                             TextWrapping="Wrap" Classes="Bordered"
+                             PlaceholderText="Describe when this mapping should be used..."/>
+                </StackPanel>
 
-            <!-- Description -->
-            <StackPanel Spacing="4">
-                <TextBlock Text="Description" Opacity="0.6"
-                           FontSize="{DynamicResource AppVar.FontSize.Small}"/>
-                <TextBox Text="{Binding Description}"
-                         IsReadOnly="{Binding !IsEditing}"
-                         AcceptsReturn="True"
-                         MinHeight="60"
-                         MaxHeight="120"
-                         TextWrapping="Wrap"
-                         Classes="Bordered"/>
-            </StackPanel>
+                <Border Background="{DynamicResource AppBrush.Surface.Raised}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                        BorderThickness="0,1,0,1"
+                        Padding="{DynamicResource AppVar.Thickness.Tight}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <StackPanel Grid.Column="0" Spacing="{DynamicResource AppVar.Spacing.SuperTight}">
+                            <TextBlock Text="Path mappings" FontWeight="SemiBold"/>
+                            <TextBlock Text="Map each source depot path to its corresponding target path."
+                                       Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="Small Primary" Content="Add Path Pair"
+                                IsVisible="{Binding IsEditing}"
+                                Command="{Binding AddMappingLineCommand}"/>
+                    </Grid>
+                </Border>
 
-            <Separator/>
-
-            <!-- View Mappings -->
-            <StackPanel Spacing="4">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0"
-                               Text="View Mappings"
-                               Opacity="0.6"
-                               FontSize="{DynamicResource AppVar.FontSize.Small}"/>
-                    <ctl:IconButton Grid.Column="1"
-                                    Icon="{DynamicResource AppIcon.Action.Add}"
-                                    Command="{Binding AddMappingLineCommand}"
-                                    IsVisible="{Binding IsEditing}"
-                                    ToolTip.Tip="Add mapping line"/>
+                <Grid ColumnDefinitions="Auto,*,Auto,*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock Grid.Column="0" Text="TYPE" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" FontWeight="SemiBold"/>
+                    <TextBlock Grid.Column="1" Text="SOURCE" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" FontWeight="SemiBold"/>
+                    <TextBlock Grid.Column="2" Text=""/>
+                    <TextBlock Grid.Column="3" Text="TARGET" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}" FontWeight="SemiBold"/>
+                    <TextBlock Grid.Column="4" Text=""/>
                 </Grid>
 
                 <ItemsControl ItemsSource="{Binding ViewMappings}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="mc2:BranchViewMappingViewModel">
-                            <Grid ColumnDefinitions="30,*,8,*,Auto" Margin="0,2">
-                                <CheckBox Grid.Column="0"
-                                          IsChecked="{Binding IsExclusion}"
-                                          IsEnabled="{Binding $parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).IsEditing}"
-                                          ToolTip.Tip="Exclusion mapping"
-                                          VerticalAlignment="Center"/>
-                                <TextBox Grid.Column="1"
-                                         Text="{Binding LeftPath}"
-                                         IsReadOnly="{Binding !$parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).IsEditing}"
-                                         Classes="Bordered Small"
-                                         PlaceholderText="//source/path/..."/>
-                                <TextBox Grid.Column="3"
-                                         Text="{Binding RightPath}"
-                                         IsReadOnly="{Binding !$parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).IsEditing}"
-                                         Classes="Bordered Small"
-                                         PlaceholderText="//target/path/..."/>
-                                <ctl:IconButton Grid.Column="4"
-                                                Icon="{DynamicResource AppIcon.Action.Close}"
-                                                IconSize="12"
-                                                Command="{Binding $parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).RemoveMappingLineCommand}"
-                                                CommandParameter="{Binding}"
-                                                IsVisible="{Binding $parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).IsEditing}"
-                                                Classes="Danger"
-                                                Margin="4,0,0,0"
-                                                ToolTip.Tip="Remove mapping line"/>
-                            </Grid>
+                            <Border BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                    BorderThickness="0,0,0,1"
+                                    Padding="{DynamicResource AppVar.Thickness.ExtraTight}">
+                                <Grid ColumnDefinitions="Auto,*,Auto,*,Auto"
+                                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                                    <CheckBox Grid.Column="0" Content="Exclude"
+                                              IsChecked="{Binding IsExclusion}"
+                                              IsEnabled="{Binding $parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).IsEditing}"
+                                              VerticalAlignment="Center"/>
+                                    <ctl:DepotPathPickerControl Grid.Column="1" DataContext="{Binding LeftPathPicker}"/>
+                                    <TextBlock Grid.Column="2" Text="→" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                                    <ctl:DepotPathPickerControl Grid.Column="3" DataContext="{Binding RightPathPicker}"/>
+                                    <ctl:IconButton Grid.Column="4"
+                                                    Icon="{DynamicResource AppIcon.Action.DeleteOutline}"
+                                                    Command="{Binding $parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).RemoveMappingLineCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsVisible="{Binding $parent[UserControl].((mc2:BranchSpecDetailViewModel)DataContext).IsEditing}"
+                                                    Classes="Danger"
+                                                    ToolTip.Tip="Remove path pair"/>
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </StackPanel>
 
+                <Border IsVisible="{Binding IsEditing}"
+                        Background="{DynamicResource AppBrush.Surface.Sunken}"
+                        Padding="{DynamicResource AppVar.Thickness.Tight}">
+                    <TextBlock Text="Tip: exclusion rows remove matching paths from the mappings above them."
+                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                </Border>
+
+                <Grid IsVisible="{Binding !IsNewSpec}" ColumnDefinitions="Auto,*,Auto,*"
+                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock Grid.Column="0" Text="Updated" Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Update}"/>
+                    <TextBlock Grid.Column="2" Text="Accessed" Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    <TextBlock Grid.Column="3" Text="{Binding Access}"/>
+                </Grid>
             </StackPanel>
-        </Border>
-    </ScrollViewer>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

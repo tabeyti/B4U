@@ -89,7 +89,7 @@ public sealed class MergeCopyToolTests
             IsExclusion = false
         };
 
-        var vm = new BranchViewMappingViewModel(mapping);
+        var vm = new BranchViewMappingViewModel(mapping, new StubDepotPathSuggestionService(), Logger);
 
         Assert.Equal("//depot/main/...", vm.LeftPath);
         Assert.Equal("//depot/dev/...", vm.RightPath);
@@ -99,7 +99,7 @@ public sealed class MergeCopyToolTests
     [Fact]
     public void ViewMappingVm_ToViewLine_Normal()
     {
-        var vm = new BranchViewMappingViewModel
+        var vm = new BranchViewMappingViewModel(new StubDepotPathSuggestionService(), Logger)
         {
             LeftPath = "//depot/main/...",
             RightPath = "//depot/dev/..."
@@ -111,7 +111,7 @@ public sealed class MergeCopyToolTests
     [Fact]
     public void ViewMappingVm_ToViewLine_Exclusion()
     {
-        var vm = new BranchViewMappingViewModel
+        var vm = new BranchViewMappingViewModel(new StubDepotPathSuggestionService(), Logger)
         {
             LeftPath = "//depot/main/tmp/...",
             RightPath = "//depot/dev/tmp/...",
@@ -124,7 +124,7 @@ public sealed class MergeCopyToolTests
     [Fact]
     public void ViewMappingVm_ToViewLine_EmptyPaths_ReturnsEmpty()
     {
-        var vm = new BranchViewMappingViewModel();
+        var vm = new BranchViewMappingViewModel(new StubDepotPathSuggestionService(), Logger);
 
         Assert.Equal(string.Empty, vm.ToViewLine());
     }
@@ -148,7 +148,7 @@ public sealed class MergeCopyToolTests
             }
         };
 
-        var vm = new BranchSpecDetailViewModel(stub, Logger);
+        var vm = CreateDetailViewModel(stub);
         await vm.LoadAsync("main-to-dev");
 
         Assert.True(vm.HasSpec);
@@ -168,7 +168,7 @@ public sealed class MergeCopyToolTests
     {
         var stub = new StubBranchService { GetBranchSpecResult = null };
 
-        var vm = new BranchSpecDetailViewModel(stub, Logger);
+        var vm = CreateDetailViewModel(stub);
         await vm.LoadAsync("nonexistent");
 
         Assert.False(vm.HasSpec);
@@ -180,7 +180,7 @@ public sealed class MergeCopyToolTests
     public void DetailVm_StartNew_SetsEditingState()
     {
         var stub = new StubBranchService();
-        var vm = new BranchSpecDetailViewModel(stub, Logger);
+        var vm = CreateDetailViewModel(stub);
 
         vm.StartNew("currentuser");
 
@@ -196,7 +196,7 @@ public sealed class MergeCopyToolTests
     public void DetailVm_Clear_ResetsAll()
     {
         var stub = new StubBranchService();
-        var vm = new BranchSpecDetailViewModel(stub, Logger);
+        var vm = CreateDetailViewModel(stub);
 
         vm.StartNew("user");
         Assert.True(vm.HasSpec);
@@ -214,7 +214,7 @@ public sealed class MergeCopyToolTests
     public void DetailVm_CancelEdit_OnNewSpec_Clears()
     {
         var stub = new StubBranchService();
-        var vm = new BranchSpecDetailViewModel(stub, Logger);
+        var vm = CreateDetailViewModel(stub);
 
         vm.StartNew("user");
         vm.CancelEditCommand.Execute().Subscribe();
@@ -227,7 +227,7 @@ public sealed class MergeCopyToolTests
     public async Task DetailVm_Save_EmptyName_SetsError()
     {
         var stub = new StubBranchService();
-        var vm = new BranchSpecDetailViewModel(stub, Logger);
+        var vm = CreateDetailViewModel(stub);
 
         vm.StartNew("user");
         // BranchName is empty, should fail validation
@@ -235,6 +235,59 @@ public sealed class MergeCopyToolTests
 
         Assert.NotNull(vm.ErrorMessage);
         Assert.Contains("name", vm.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task DetailVm_Edit_AddAndRemovePathPairs()
+    {
+        var stub = new StubBranchService
+        {
+            GetBranchSpecResult = new BranchSpecRecord
+            {
+                Branch = "main-to-dev",
+                ViewText = "//depot/main/... //depot/dev/..."
+            }
+        };
+        var vm = CreateDetailViewModel(stub);
+        await vm.LoadAsync("main-to-dev");
+
+        Assert.True(vm.ViewMappings[0].IsReadOnly);
+        vm.EditCommand.Execute().Subscribe();
+        vm.AddMappingLineCommand.Execute().Subscribe();
+
+        Assert.False(vm.ViewMappings[0].IsReadOnly);
+        Assert.Equal(2, vm.ViewMappings.Count);
+
+        BranchViewMappingViewModel added = vm.ViewMappings[1];
+        vm.RemoveMappingLineCommand.Execute(added).Subscribe();
+
+        Assert.Single(vm.ViewMappings);
+    }
+
+    [Fact]
+    public async Task DetailVm_SaveNewMapping_SerializesPathPairsAndRaisesSaved()
+    {
+        var stub = new StubBranchService
+        {
+            GetBranchSpecResult = new BranchSpecRecord
+            {
+                Branch = "release mapping",
+                ViewText = "\"//depot/release source/...\" //depot/release/..."
+            }
+        };
+        var vm = CreateDetailViewModel(stub);
+        string? savedName = null;
+        vm.Saved += (_, name) => savedName = name;
+        vm.StartNew("jdoe");
+        vm.BranchName = "release mapping";
+        vm.ViewMappings[0].LeftPath = "//depot/release source/...";
+        vm.ViewMappings[0].RightPath = "//depot/release/...";
+
+        await vm.SaveCommand.Execute();
+
+        Assert.NotNull(stub.SavedSpec);
+        Assert.Equal("\"//depot/release source/...\" //depot/release/...", stub.SavedSpec.ViewText);
+        Assert.Equal("release mapping", savedName);
     }
 
     // ── MergeCopyToolViewModel ──────────────────────────────────────
@@ -248,7 +301,8 @@ public sealed class MergeCopyToolTests
 
         var diffCoordinator = new StubDiffCoordinatorService();
         var vm = new MergeCopyToolViewModel(
-            Logger, stub, notifications, diffCoordinator, p4, CreateOperationPanel(stub, notifications));
+            Logger, stub, notifications, diffCoordinator, p4, CreateOperationPanel(stub, notifications),
+            new StubDepotPathSuggestionService());
 
         Assert.Equal("Merge & Copy", vm.Title);
         Assert.Empty(vm.Branches);
@@ -267,7 +321,8 @@ public sealed class MergeCopyToolTests
 
         var diffCoordinator = new StubDiffCoordinatorService();
         var vm = new MergeCopyToolViewModel(
-            Logger, stub, notifications, diffCoordinator, p4, CreateOperationPanel(stub, notifications));
+            Logger, stub, notifications, diffCoordinator, p4, CreateOperationPanel(stub, notifications),
+            new StubDepotPathSuggestionService());
         vm.Branches.Add(new BranchListItemViewModel("a", "x"));
 
         vm.ResetForConnectionChange();
@@ -291,8 +346,12 @@ public sealed class MergeCopyToolTests
             new StubPendingChangelistPicker(),
             new StubMergeCopyWorkflowService(),
             new StubResolveWorkflowService(),
-            notificationService);
+            notificationService,
+            new StubDepotPathSuggestionService());
     }
+
+    private static BranchSpecDetailViewModel CreateDetailViewModel(IBranchService branchService) =>
+        new(branchService, Logger, new StubDepotPathSuggestionService());
 
     private sealed class StubMergeOperationService : IMergeOperationService
     {
@@ -332,6 +391,7 @@ public sealed class MergeCopyToolTests
         public IReadOnlyList<BranchRecord> ListBranchesResult { get; set; } = [];
         public BranchSpecRecord? GetBranchSpecResult { get; set; }
         public SpecSaveResult SaveResult { get; set; } = new() { Success = true, Message = "ok" };
+        public BranchSpecRecord? SavedSpec { get; private set; }
         public bool DeleteResult { get; set; } = true;
         public IReadOnlyList<InterchangeRecord> InterchangesResult { get; set; } = [];
         public IReadOnlyList<IntegratedRecord> IntegratedResult { get; set; } = [];
@@ -346,7 +406,10 @@ public sealed class MergeCopyToolTests
             => Task.FromResult(GetBranchSpecResult);
 
         public Task<SpecSaveResult> SaveBranchSpecAsync(BranchSpecRecord spec, CancellationToken ct = default)
-            => Task.FromResult(SaveResult);
+        {
+            SavedSpec = spec;
+            return Task.FromResult(SaveResult);
+        }
 
         public Task<bool> DeleteBranchSpecAsync(string branchName, CancellationToken ct = default)
             => Task.FromResult(DeleteResult);

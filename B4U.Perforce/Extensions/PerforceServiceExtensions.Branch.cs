@@ -314,6 +314,17 @@ public static partial class PerforceServiceExtensions
     }
 
     /// <summary>
+    /// Previews an integration between explicit source and target file specifications.
+    /// </summary>
+    public static Task<IReadOnlyList<IntegratePreviewRecord>> IntegratePreviewAsync(
+        this PerforceService svc,
+        string sourcePath,
+        string targetPath,
+        string? targetChangelist = null,
+        CancellationToken cancellationToken = default) =>
+        PreviewPathsAsync(svc, "integrate", sourcePath, targetPath, targetChangelist, cancellationToken);
+
+    /// <summary>
     /// Previews a copy using a branch spec.
     /// </summary>
     public static async Task<IReadOnlyList<IntegratePreviewRecord>> CopyPreviewAsync(
@@ -350,6 +361,49 @@ public static partial class PerforceServiceExtensions
             svc.SerializerOptions,
             svc.Logger,
             nameof(CopyPreviewAsync));
+    }
+
+    /// <summary>
+    /// Previews a copy between explicit source and target file specifications.
+    /// </summary>
+    public static Task<IReadOnlyList<IntegratePreviewRecord>> CopyPreviewAsync(
+        this PerforceService svc,
+        string sourcePath,
+        string targetPath,
+        string? targetChangelist = null,
+        CancellationToken cancellationToken = default) =>
+        PreviewPathsAsync(svc, "copy", sourcePath, targetPath, targetChangelist, cancellationToken);
+
+    private static async Task<IReadOnlyList<IntegratePreviewRecord>> PreviewPathsAsync(
+        PerforceService svc,
+        string command,
+        string sourcePath,
+        string targetPath,
+        string? targetChangelist,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(sourcePath) || string.IsNullOrWhiteSpace(targetPath))
+        {
+            return [];
+        }
+
+        var args = new List<string> { "-n" };
+        if (!string.IsNullOrWhiteSpace(targetChangelist))
+        {
+            args.Add("-c");
+            args.Add(targetChangelist);
+        }
+
+        args.Add(sourcePath);
+        args.Add(targetPath);
+
+        IReadOnlyList<System.Text.Json.JsonElement> records =
+            await svc.RunRecordsAsync(command, args, cancellationToken).ConfigureAwait(false);
+        return PerforceJsonRecordParser.ParseRecords<IntegratePreviewRecord>(
+            records,
+            svc.SerializerOptions,
+            svc.Logger,
+            nameof(PreviewPathsAsync));
     }
 
     /// <summary>

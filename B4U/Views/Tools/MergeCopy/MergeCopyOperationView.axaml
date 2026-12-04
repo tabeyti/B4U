@@ -3,134 +3,158 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ctl="using:B4U.Controls"
+             xmlns:u="https://irihi.tech/ursa"
              xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
              xmlns:mc2="using:B4U.ViewModels.Tools.MergeCopy"
              mc:Ignorable="d"
-             d:DesignWidth="900"
-             d:DesignHeight="650"
+             d:DesignWidth="1000"
+             d:DesignHeight="700"
              x:DataType="mc2:MergeCopyOperationViewModel"
              x:Class="B4U.Views.Tools.MergeCopy.MergeCopyOperationView">
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
-          Background="{DynamicResource AppBrush.Surface.Primary}">
-        <Border Grid.Row="0"
-                Background="{DynamicResource AppBrush.Surface.Raised}"
-                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-                BorderThickness="0,0,0,1"
-                Padding="{DynamicResource AppVar.Thickness.Tight}">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                <StackPanel Grid.Column="0" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
-                    <TextBlock Text="Branch Operation"
-                               FontSize="{DynamicResource AppVar.FontSize.H6}"
-                               FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding BranchName}"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                </StackPanel>
-                <StackPanel Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="{DynamicResource AppVar.Spacing.Tight}"
-                            VerticalAlignment="Center">
-                    <ComboBox ItemsSource="{Binding OperationTypes}"
-                              SelectedItem="{Binding OperationType}"/>
-                    <Button Classes="Small"
-                            Command="{Binding ChooseChangelistCommand}"
-                            Content="{Binding TargetChangelistLabel}"/>
-                    <Button Classes="Small Ghost"
-                            Command="{Binding UseDefaultChangelistCommand}"
-                            Content="Use Default"/>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <Border Grid.Row="1"
-                Background="{DynamicResource AppBrush.Surface.Sunken}"
-                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-                BorderThickness="0,0,0,1"
-                Padding="{DynamicResource AppVar.Thickness.Tight}">
-            <Grid RowDefinitions="Auto,Auto">
-                <Grid Grid.Row="0" ColumnDefinitions="*,Auto,*">
-                    <TextBlock Grid.Column="0"
-                               Text="Source"
-                               HorizontalAlignment="Center"
-                               FontWeight="SemiBold"/>
-                    <ctl:IconButton Grid.Column="1"
-                                    Icon="{DynamicResource AppIcon.Action.Swap}"
-                                    Command="{Binding ReverseDirectionCommand}"
-                                    ToolTip.Tip="Reverse source and target"/>
-                    <TextBlock Grid.Column="2"
-                               Text="Target"
-                               HorizontalAlignment="Center"
-                               FontWeight="SemiBold"/>
+    <u:LoadingContainer IsLoading="{Binding IsLoading}"
+                        LoadingMessage="Working with Perforce..."
+                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+        <Grid RowDefinitions="Auto,Auto,*,Auto" Background="{DynamicResource AppBrush.Surface.Primary}">
+            <Border Grid.Row="0" Background="{DynamicResource AppBrush.Surface.Raised}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1"
+                    Padding="{DynamicResource AppVar.Thickness.Tight}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Base}">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource AppVar.Spacing.SuperTight}">
+                        <TextBlock Text="Set up an operation" FontSize="{DynamicResource AppVar.FontSize.H6}" FontWeight="SemiBold"/>
+                        <TextBlock Text="Choose what to bring over, where it should go, and preview before opening files."
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Text="Operation" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                        <ComboBox ItemsSource="{Binding OperationTypes}" SelectedItem="{Binding OperationType}" MinWidth="120"/>
+                    </StackPanel>
                 </Grid>
-                <ItemsControl Grid.Row="1" ItemsSource="{Binding Mappings}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="mc2:MergeMappingRowViewModel">
-                            <Grid ColumnDefinitions="*,Auto,*"
-                                  Margin="{DynamicResource AppVar.Thickness.ExtraTight}">
-                                <TextBlock Grid.Column="0"
-                                           Text="{Binding SourcePath}"
-                                           TextTrimming="CharacterEllipsis"/>
-                                <i:Icon Grid.Column="1"
-                                        Value="{DynamicResource AppIcon.ChevronRight}"
-                                        Margin="{DynamicResource AppVar.Thickness.Tight}"/>
-                                <TextBlock Grid.Column="2"
-                                           Text="{Binding TargetPath}"
-                                           TextTrimming="CharacterEllipsis"/>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+            </Border>
+
+            <StackPanel Grid.Row="1" Margin="{DynamicResource AppVar.Thickness.Base}"
+                        Spacing="{DynamicResource AppVar.Spacing.Base}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Text="{Binding DraftContext}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Button Classes="Small Ghost" Content="Edit as direct paths"
+                                IsVisible="{Binding IsUsingBranchMapping}" Command="{Binding UseDirectPathsCommand}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <Button Classes="Small" Command="{Binding ChooseChangelistCommand}"
+                                ToolTip.Tip="Select the pending changelist that will receive opened files">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <i:Icon Value="{DynamicResource AppIcon.Entity.Branch}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Select Changelist" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding TargetChangelistLabel}"
+                                           Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                           VerticalAlignment="Center"/>
+                                <i:Icon Value="{DynamicResource AppIcon.ChevronDown}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Small Ghost" Content="Use Default"
+                                Command="{Binding UseDefaultChangelistCommand}"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border Background="{DynamicResource AppBrush.Surface.Sunken}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Strong}"
+                        BorderThickness="1" CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"
+                        Padding="{DynamicResource AppVar.Thickness.Base}">
+                    <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="{DynamicResource AppVar.Spacing.Base}">
+                        <StackPanel Grid.Column="0" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                            <TextBlock Text="SOURCE" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                       Foreground="{DynamicResource AppBrush.Text.Secondary}" FontWeight="SemiBold"/>
+                            <ctl:DepotPathPickerControl DataContext="{Binding SourcePathPicker}"/>
+                            <TextBlock Text="Files or folder to bring over"
+                                       Foreground="{DynamicResource AppBrush.Text.Tertiary}"
+                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="Primary" VerticalAlignment="Center"
+                                Command="{Binding SwapDirectionCommand}"
+                                ToolTip.Tip="Swap source and target paths">
+                            <StackPanel Orientation="Vertical" Spacing="{DynamicResource AppVar.Spacing.SuperTight}">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Swap}"
+                                        FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                        HorizontalAlignment="Center"/>
+                                <TextBlock Text="Swap" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <StackPanel Grid.Column="2" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                            <TextBlock Text="TARGET" FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                       Foreground="{DynamicResource AppBrush.Text.Secondary}" FontWeight="SemiBold"/>
+                            <ctl:DepotPathPickerControl DataContext="{Binding TargetPathPicker}"/>
+                            <TextBlock Text="Destination opened in the selected changelist"
+                                       Foreground="{DynamicResource AppBrush.Text.Tertiary}"
+                                       FontSize="{DynamicResource AppVar.FontSize.Small}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Expander Header="Branch mapping paths" IsVisible="{Binding IsUsingBranchMapping}">
+                    <ItemsControl ItemsSource="{Binding Mappings}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="mc2:MergeMappingRowViewModel">
+                                <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}"
+                                      Margin="{DynamicResource AppVar.Thickness.ExtraTight}">
+                                    <TextBlock Grid.Column="0" Text="{Binding SourcePath}" TextTrimming="CharacterEllipsis"/>
+                                    <i:Icon Grid.Column="1" Value="{DynamicResource AppIcon.ChevronRight}"
+                                            Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding TargetPath}" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Expander>
+
+                <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Background="{DynamicResource AppBrush.Danger.Subtle}"
+                        Padding="{DynamicResource AppVar.Thickness.Tight}">
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource AppBrush.Danger}" TextWrapping="Wrap"/>
+                </Border>
+            </StackPanel>
+
+            <Grid Grid.Row="2" RowDefinitions="Auto,*">
+                <Border Grid.Row="0" Background="{DynamicResource AppBrush.Surface.Raised}"
+                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,1,0,1"
+                        Padding="{DynamicResource AppVar.Thickness.Tight}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <TextBlock Grid.Column="0" Text="Preview" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Column="1" Text="{Binding StatusMessage}"
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}" TextTrimming="CharacterEllipsis"/>
+                    </Grid>
+                </Border>
+                <Grid Grid.Row="1">
+                    <TreeDataGrid Source="{Binding PreviewSource}" IsVisible="{Binding HasPreview}"/>
+                    <StackPanel IsVisible="{Binding !HasPreview}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <i:Icon Value="{DynamicResource AppIcon.Entity.List}"
+                                FontSize="{DynamicResource AppVar.FontSize.H1}" Opacity="0.3"/>
+                        <TextBlock Text="Preview to see which target files will be opened."
+                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
+                    </StackPanel>
+                </Grid>
             </Grid>
-        </Border>
 
-        <Border Grid.Row="2"
-                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                Background="{DynamicResource AppBrush.Danger.Subtle}"
-                Padding="{DynamicResource AppVar.Thickness.Tight}">
-            <TextBlock Text="{Binding ErrorMessage}"
-                       Foreground="{DynamicResource AppBrush.Danger}"
-                       TextWrapping="Wrap"/>
-        </Border>
-
-        <Grid Grid.Row="3" RowDefinitions="Auto,*">
-            <TextBlock Grid.Row="0"
-                       Text="{Binding StatusMessage}"
-                       Margin="{DynamicResource AppVar.Thickness.Tight}"
-                       Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-            <TreeDataGrid Grid.Row="1"
-                          Source="{Binding PreviewSource}"
-                          IsVisible="{Binding HasPreview}"/>
+            <Border Grid.Row="3" Background="{DynamicResource AppBrush.Surface.Raised}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,1,0,0"
+                    Padding="{DynamicResource AppVar.Thickness.Tight}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <Button Classes="Small" Command="{Binding OpenPendingChangelistCommand}"
+                                IsVisible="{Binding HasExecutionResult}" Content="Open Pending"/>
+                        <Button Classes="Small" Command="{Binding OpenResolveCommand}"
+                                IsVisible="{Binding CanOpenResolve}" Content="Resolve Now"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                        <Button Classes="Small" Command="{Binding PreviewCommand}" Content="Preview"/>
+                        <Button Classes="Primary" Command="{Binding ExecuteCommand}"
+                                IsEnabled="{Binding CanExecuteOperation}" Content="{Binding ExecuteButtonText}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </Grid>
-
-        <Border Grid.Row="4"
-                Background="{DynamicResource AppBrush.Surface.Raised}"
-                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-                BorderThickness="0,1,0,0"
-                Padding="{DynamicResource AppVar.Thickness.Tight}">
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0"
-                            Orientation="Horizontal"
-                            Spacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <Button Classes="Small"
-                            Command="{Binding OpenPendingChangelistCommand}"
-                            IsVisible="{Binding HasExecutionResult}"
-                            Content="Open Pending"/>
-                    <Button Classes="Small"
-                            Command="{Binding OpenResolveCommand}"
-                            IsVisible="{Binding CanOpenResolve}"
-                            Content="Resolve Now"/>
-                </StackPanel>
-                <StackPanel Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <Button Classes="Small"
-                            Command="{Binding PreviewCommand}"
-                            Content="Preview"/>
-                    <Button Classes="Primary"
-                            Command="{Binding ExecuteCommand}"
-                            IsEnabled="{Binding CanExecuteOperation}"
-                            Content="{Binding ExecuteButtonText}"/>
-                </StackPanel>
-            </Grid>
-        </Border>
-    </Grid>
+    </u:LoadingContainer>
 </UserControl>

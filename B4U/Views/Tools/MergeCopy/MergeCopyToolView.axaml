@@ -2,11 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="using:B4U.ViewModels"
-             xmlns:view="using:B4U.Views"
              xmlns:behav="using:B4U.Behaviors"
-             xmlns:common="using:B4U.Common"
-             xmlns:conv="using:B4U.Converters"
              xmlns:ctl="using:B4U.Controls"
              xmlns:u="https://irihi.tech/ursa"
              xmlns:ui="using:B4U.UI.Controls"
@@ -19,149 +15,101 @@
              x:DataType="mc2:MergeCopyToolViewModel"
              x:Class="B4U.Views.Tools.MergeCopy.MergeCopyToolView"
              behav:FilterShortcutBehavior.TargetName="BranchFilterTextBox">
-
-    <u:LoadingContainer IsLoading="{Binding IsLoading}"
-                        LoadingMessage="Loading branches..."
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        VerticalContentAlignment="Stretch">
-        <Grid ColumnDefinitions="350,Auto,*"
-              Background="{DynamicResource AppBrush.Surface.Primary}">
-
-            <!-- Left Panel: Branch List -->
-            <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto"
-                  Background="{DynamicResource AppBrush.Surface.Primary}">
-
-                <!-- Filter Bar -->
-                <StackPanel Grid.Row="0" Margin="4"
-                            Spacing="8"
-                            Background="{DynamicResource AppBrush.Surface.Raised}">
-                    <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
-                        <TextBox x:Name="BranchFilterTextBox"
-                                 Classes="Bordered Small ClearButton"
-                                 Width="200"
-                                 Text="{Binding NameFilter}"
-                                 VerticalAlignment="Center"
-                                 PlaceholderText="Filter by name..."/>
-                        <CheckBox Content="Mine"
-                                  IsChecked="{Binding ShowMyBranchesOnly}"
-                                  VerticalAlignment="Center"
-                                  Margin="8,0,0,0"/>
-                        <ctl:IconButton Margin="8,0,0,0"
-                                        Icon="{DynamicResource AppIcon.Refresh}"
-                                        ToolTip.Tip="Refresh"
-                                        Command="{Binding RefreshCommand}"/>
-                        <ctl:IconButton Margin="8,0,0,0"
-                                        Icon="{DynamicResource AppIcon.Action.Add}"
-                                        ToolTip.Tip="New Branch Spec"
-                                        Command="{Binding NewBranchCommand}"/>
-
-               
-                    </ui:ToolBar>
-                </StackPanel>
-
-                <!-- Branch TreeDataGrid -->
-                <TreeDataGrid Grid.Row="1"
-                              x:Name="BranchesTreeDataGrid"
-                              Source="{Binding BranchesSource}"
-                              CanUserSortColumns="True">
-                    <TreeDataGrid.ContextMenu>
-                        <ContextMenu>
-                            <MenuItem Header="Integrate..."
-                                      Command="{Binding OpenIntegrateCommand}">
-                                <MenuItem.Icon>
-                                    <i:Icon Value="{DynamicResource AppIcon.Tool.MergeCopy}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Copy..."
-                                      Command="{Binding OpenCopyCommand}">
-                                <MenuItem.Icon>
-                                    <i:Icon Value="{DynamicResource AppIcon.Action.Copy}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator/>
-                            <MenuItem Header="Delete"
-                                      Command="{Binding DeleteBranchCommand}">
-                                <MenuItem.Icon>
-                                    <i:Icon Value="{DynamicResource AppIcon.Action.DeleteOutline}"/>
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </ContextMenu>
-                    </TreeDataGrid.ContextMenu>
-                </TreeDataGrid>
-
-                <!-- Status Bar -->
-                <TextBlock Grid.Row="2"
-                           Text="{Binding TotalCount, StringFormat='{}{0} branch specs'}"
-                           FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                           Margin="6,2"/>
-            </Grid>
-
-            <!-- Splitter -->
-            <GridSplitter Grid.Column="1"
-                          Width="4"
-                          ResizeDirection="Columns"
-                          Background="{DynamicResource AppBrush.Border.Subtle}"
-                          Opacity="0.45"/>
-
-            <!-- Right Panel: Detail / Branch Diff -->
-            <Grid Grid.Column="2"
-                  Background="{DynamicResource AppBrush.Surface.Sunken}">
-
-                <!-- Empty State -->
-                <StackPanel IsVisible="{Binding !$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).HasDetailSpec}"
-                            VerticalAlignment="Center"
-                            HorizontalAlignment="Center"
-                            Spacing="8">
-                    <i:Icon Value="{DynamicResource AppIcon.Entity.Branch}"
-                            FontSize="48"
-                            Opacity="0.3"/>
-                    <TextBlock Text="Select a branch mapping to view details"
-                               Opacity="0.5"
-                               HorizontalAlignment="Center"/>
-                </StackPanel>
-
-                <!-- Detail Panel (hidden when branch diff is showing) -->
-                <mcv:BranchSpecDetailView DataContext="{Binding DetailPanel}">
-                    <mcv:BranchSpecDetailView.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).HasDetailSpec"/>
-                            <Binding Path="!$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowingBranchDiff"/>
-                            <Binding Path="!$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowingOperation"/>
-                        </MultiBinding>
-                    </mcv:BranchSpecDetailView.IsVisible>
-                </mcv:BranchSpecDetailView>
-
-                <!-- Branch Diff Panel -->
-                <Grid IsVisible="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowingBranchDiff}"
-                      RowDefinitions="Auto,*">
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4" Spacing="4"
-                                Background="{DynamicResource AppBrush.Surface.Raised}">
-                        <ctl:IconButton Icon="{DynamicResource AppIcon.Action.GoBack}"
-                                        ToolTip.Tip="Back to spec"
-                                        Command="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).CloseBranchDiffCommand}"/>
-                    </StackPanel>
-                    <mcv:BranchDiffDocumentView Grid.Row="1"
-                                                DataContext="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).BranchDiffPanel}"/>
+    <TabControl SelectedIndex="{Binding SelectedPageIndex}">
+        <TabItem Header="Merge / Copy">
+            <mcv:MergeCopyOperationView DataContext="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).OperationPanel}"/>
+        </TabItem>
+        <TabItem Header="Branch Mappings">
+            <u:LoadingContainer IsLoading="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).IsLoading}"
+                                LoadingMessage="Loading branch mappings..."
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch">
+                <Grid ColumnDefinitions="350,Auto,*" Background="{DynamicResource AppBrush.Surface.Primary}">
+                    <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" Background="{DynamicResource AppBrush.Surface.Primary}">
+                        <Border Grid.Row="0" Background="{DynamicResource AppBrush.Surface.Raised}"
+                                BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1"
+                                Padding="{DynamicResource AppVar.Thickness.ExtraTight}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                                <ui:ToolBar Grid.Column="0" HorizontalAlignment="Left" Orientation="Horizontal">
+                                    <TextBox x:Name="BranchFilterTextBox" Classes="Bordered Small ClearButton" Width="200"
+                                             Text="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).NameFilter}"
+                                             VerticalAlignment="Center" PlaceholderText="Filter mappings..."/>
+                                    <CheckBox Content="Mine"
+                                              IsChecked="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowMyBranchesOnly}"
+                                              VerticalAlignment="Center"/>
+                                    <ctl:IconButton Icon="{DynamicResource AppIcon.Refresh}" ToolTip.Tip="Refresh mappings"
+                                                    Command="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).RefreshCommand}"/>
+                                </ui:ToolBar>
+                                <ctl:IconButton Grid.Column="1" HorizontalAlignment="Right"
+                                                Icon="{DynamicResource AppIcon.Action.Add}"
+                                                ToolTip.Tip="New branch mapping"
+                                                Command="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).NewBranchCommand}"/>
+                            </Grid>
+                        </Border>
+                        <TreeDataGrid Grid.Row="1"
+                                      Source="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).BranchesSource}"
+                                      CanUserSortColumns="True">
+                            <TreeDataGrid.ContextMenu>
+                                <ContextMenu x:DataType="mc2:MergeCopyToolViewModel">
+                                    <MenuItem Header="Edit Mapping" Command="{Binding EditSelectedBranchCommand}">
+                                        <MenuItem.Icon><i:Icon Value="{DynamicResource AppIcon.Action.Edit}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator/>
+                                    <MenuItem Header="Use for Integrate..." Command="{Binding OpenIntegrateCommand}">
+                                        <MenuItem.Icon><i:Icon Value="{DynamicResource AppIcon.Tool.MergeCopy}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Use for Copy..." Command="{Binding OpenCopyCommand}">
+                                        <MenuItem.Icon><i:Icon Value="{DynamicResource AppIcon.Action.Copy}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator/>
+                                    <MenuItem Header="Delete" Command="{Binding DeleteBranchCommand}">
+                                        <MenuItem.Icon><i:Icon Value="{DynamicResource AppIcon.Action.DeleteOutline}"/></MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </TreeDataGrid.ContextMenu>
+                        </TreeDataGrid>
+                        <Border Grid.Row="2" Background="{DynamicResource AppBrush.Surface.Raised}"
+                                BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,1,0,0"
+                                Padding="{DynamicResource AppVar.Thickness.ExtraTight}">
+                            <TextBlock Text="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).TotalCount, StringFormat='{}{0} branch mappings'}"
+                                       FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
+                        </Border>
+                    </Grid>
+                    <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns"
+                                  Background="{DynamicResource AppBrush.Border.Subtle}" Opacity="0.45"/>
+                    <Grid Grid.Column="2" Background="{DynamicResource AppBrush.Surface.Sunken}">
+                        <StackPanel IsVisible="{Binding !$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).HasDetailSpec}"
+                                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                            <i:Icon Value="{DynamicResource AppIcon.Entity.Branch}"
+                                    FontSize="{DynamicResource AppVar.FontSize.H1}" Opacity="0.3"/>
+                            <TextBlock Text="Select a branch mapping to view or edit it"
+                                       Foreground="{DynamicResource AppBrush.Text.Secondary}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                        <mcv:BranchSpecDetailView DataContext="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).DetailPanel}">
+                            <mcv:BranchSpecDetailView.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).HasDetailSpec"/>
+                                    <Binding Path="!$parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowingBranchDiff"/>
+                                </MultiBinding>
+                            </mcv:BranchSpecDetailView.IsVisible>
+                        </mcv:BranchSpecDetailView>
+                        <Grid IsVisible="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowingBranchDiff}"
+                              RowDefinitions="Auto,*">
+                            <Border Grid.Row="0" Background="{DynamicResource AppBrush.Surface.Raised}"
+                                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}" BorderThickness="0,0,0,1"
+                                    Padding="{DynamicResource AppVar.Thickness.ExtraTight}">
+                                <ctl:IconButton Icon="{DynamicResource AppIcon.Action.GoBack}" ToolTip.Tip="Back to mapping"
+                                                Command="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).CloseBranchDiffCommand}"/>
+                            </Border>
+                            <mcv:BranchDiffDocumentView Grid.Row="1"
+                                                        DataContext="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).BranchDiffPanel}"/>
+                        </Grid>
+                    </Grid>
                 </Grid>
-
-                <!-- Integrate / Copy Operation -->
-                <Grid IsVisible="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).ShowingOperation}"
-                      RowDefinitions="Auto,*">
-                    <StackPanel Grid.Row="0"
-                                Orientation="Horizontal"
-                                Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
-                                Background="{DynamicResource AppBrush.Surface.Raised}">
-                        <ctl:IconButton Icon="{DynamicResource AppIcon.Action.GoBack}"
-                                        ToolTip.Tip="Back to branch mapping"
-                                        Command="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).CloseOperationCommand}"/>
-                    </StackPanel>
-                    <mcv:MergeCopyOperationView Grid.Row="1"
-                                                DataContext="{Binding $parent[UserControl].((mc2:MergeCopyToolViewModel)DataContext).OperationPanel}"/>
-                </Grid>
-            </Grid>
-        </Grid>
-    </u:LoadingContainer>
+            </u:LoadingContainer>
+        </TabItem>
+    </TabControl>
 </UserControl>
-

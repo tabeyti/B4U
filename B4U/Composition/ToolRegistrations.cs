@@ -27,6 +27,7 @@ public static class ToolRegistrations
         SplatRegistrations.RegisterLazySingleton<IStreamGraphLayoutService, StreamGraphLayoutService>();
         SplatRegistrations.RegisterLazySingleton<IUserCacheService, UserCacheService>();
         SplatRegistrations.RegisterLazySingleton<IUserAvatarService, UserAvatarService>();
+        SplatRegistrations.RegisterLazySingleton<IDepotPathSuggestionService, DepotPathSuggestionService>();
         SplatRegistrations.RegisterLazySingleton<NavToolViewModel>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new PathBarViewModel(
             Locator.Current.GetService<Serilog.ILogger>()!,
@@ -34,7 +35,8 @@ public static class ToolRegistrations
             Locator.Current.GetService<B4U.State.AppState>()!,
             Locator.Current.GetService<B4U.Configuration.UserSettings>()!,
             Locator.Current.GetService<NavToolViewModel>()!,
-            () => Locator.Current.GetService<DockFactory>()!),
+            () => Locator.Current.GetService<DockFactory>()!,
+            Locator.Current.GetService<IDepotPathSuggestionService>()!),
             typeof(PathBarViewModel));
         SplatRegistrations.RegisterLazySingleton<HeaderStatusViewModel>();
         Locator.CurrentMutable.RegisterLazySingleton(() => new SearchToolViewModel(

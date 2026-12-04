@@ -15,6 +15,7 @@ using ReactiveUI.SourceGenerators;
 using Serilog;
 using Avalonia;
 using B4U.Configuration;
+using B4U.Services.Base;
 
 namespace B4U.ViewModels;
 
@@ -32,6 +33,7 @@ public partial class PathBarViewModel : ViewModelBase
     private readonly AppState _appState;
     private readonly NavToolViewModel _navToolViewModel;
     private readonly Func<DockFactory> _dockFactoryFactory;
+    private readonly IDepotPathSuggestionService _depotPathSuggestionService;
 
     /// <summary>
     /// The current text displayed in the path bar.
@@ -86,7 +88,8 @@ public partial class PathBarViewModel : ViewModelBase
         AppState appState,
         UserSettings userSettings,
         NavToolViewModel navToolViewModel,
-        Func<DockFactory> dockFactoryFactory)
+        Func<DockFactory> dockFactoryFactory,
+        IDepotPathSuggestionService depotPathSuggestionService)
     {
         _logger = logger;
         _perforceService = perforceService;
@@ -94,6 +97,7 @@ public partial class PathBarViewModel : ViewModelBase
         _navToolViewModel = navToolViewModel;
         _userSettings = userSettings;
         _dockFactoryFactory = dockFactoryFactory;
+        _depotPathSuggestionService = depotPathSuggestionService;
 
         // Initialize with current depot path
         PathText = _appState.CurrentDepotPath;
@@ -470,6 +474,11 @@ public partial class PathBarViewModel : ViewModelBase
 
     private async Task<IReadOnlyList<string>> GetDepotPathSuggestionsAsync(string path)
     {
+        if (DepotsOverride is null && PathSuggestionFstatOverride is null)
+        {
+            return await _depotPathSuggestionService.GetSuggestionsAsync(path);
+        }
+
         if (!path.StartsWith("/", StringComparison.Ordinal))
         {
             return Array.Empty<string>();
@@ -506,6 +515,11 @@ public partial class PathBarViewModel : ViewModelBase
 
     private async Task<IReadOnlyList<string>> GetAllDepotPathSuggestionsAsync(string path)
     {
+        if (DepotsOverride is null && PathSuggestionFstatOverride is null)
+        {
+            return await _depotPathSuggestionService.GetChildrenAsync(path);
+        }
+
         if (!path.StartsWith("//", StringComparison.Ordinal))
         {
             path = "/" + path.TrimStart('/');

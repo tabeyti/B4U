@@ -34,14 +34,16 @@ public sealed class MergeCopyWorkflowService : IMergeCopyWorkflowService
     public async Task OpenOperationAsync(MergeCopyLaunchRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (string.IsNullOrWhiteSpace(request.BranchSpec))
+        bool hasBranchSpec = !string.IsNullOrWhiteSpace(request.BranchSpec);
+        bool hasPaths = !string.IsNullOrWhiteSpace(request.SourcePath)
+            && !string.IsNullOrWhiteSpace(request.TargetPath);
+        if (!hasBranchSpec && !hasPaths)
         {
-            throw new ArgumentException("A branch mapping is required.", nameof(request));
+            throw new ArgumentException("A branch mapping or source and target paths are required.", nameof(request));
         }
 
         MergeCopyToolViewModel tool = _mergeCopyToolFactory();
         _dockFactoryFactory().ShowTool(tool);
-        await tool.ShowBranchAsync(request.BranchSpec);
         await tool.OpenOperationAsync(request);
     }
 

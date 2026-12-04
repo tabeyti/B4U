@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:uiControls="using:B4U.UI.Controls"
+             xmlns:ctl="using:B4U.Controls"
+             xmlns:vm="using:B4U.ViewModels.Controls"
+             x:DataType="vm:DepotPathPickerViewModel"
+             x:Class="B4U.Controls.DepotPathPickerControl">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+        <uiControls:DeferredSelectionAutoCompleteBox Grid.Column="0"
+                                                     Classes="Small"
+                                                     Text="{Binding Path, Mode=TwoWay}"
+                                                     ItemsSource="{Binding Suggestions}"
+                                                     IsDropDownOpen="{Binding IsSuggestionPopupOpen, Mode=TwoWay}"
+                                                     IsTextCompletionEnabled="{Binding IsTextCompletionEnabled}"
+                                                     IsEnabled="{Binding !IsReadOnly}"
+                                                     MinimumPrefixLength="1"
+                                                     MinimumPopulateDelay="0"
+                                                     FilterMode="None"
+                                                     PlaceholderText="Enter or search a depot path..."
+                                                     ToolTip.Tip="Type a depot path or press Ctrl+Space to browse the current location">
+            <uiControls:DeferredSelectionAutoCompleteBox.KeyBindings>
+                <KeyBinding Gesture="Ctrl+Space" Command="{Binding ShowAllSuggestionsCommand}"/>
+            </uiControls:DeferredSelectionAutoCompleteBox.KeyBindings>
+        </uiControls:DeferredSelectionAutoCompleteBox>
+        <ctl:IconButton Grid.Column="1"
+                        Icon="{DynamicResource AppIcon.ChevronDown}"
+                        IsEnabled="{Binding !IsReadOnly}"
+                        Command="{Binding ShowAllSuggestionsCommand}"
+                        ToolTip.Tip="Browse depot paths"/>
+    </Grid>
+</UserControl>

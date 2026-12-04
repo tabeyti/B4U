@@ -7,6 +7,7 @@ using Avalonia.Controls.Models.TreeDataGrid;
 using B4U.Models.MergeCopy;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
+using B4U.ViewModels.Controls;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using ILogger = Serilog.ILogger;
@@ -14,7 +15,7 @@ using ILogger = Serilog.ILogger;
 namespace B4U.ViewModels.Tools.MergeCopy;
 
 /// <summary>
-/// Preview-first editor for a classic branch mapping integrate or copy operation.
+/// Preview-first editor for path-based and branch-mapping integrate or copy operations.
 /// </summary>
 public partial class MergeCopyOperationViewModel : ViewModelBase
 {
@@ -49,6 +50,16 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
     /// </summary>
     public FlatTreeDataGridSource<IntegratePreviewRecord> PreviewSource { get; }
 
+    /// <summary>
+    /// Gets the reusable source depot-path picker.
+    /// </summary>
+    public DepotPathPickerViewModel SourcePathPicker { get; }
+
+    /// <summary>
+    /// Gets the reusable target depot-path picker.
+    /// </summary>
+    public DepotPathPickerViewModel TargetPathPicker { get; }
+
     [Reactive] private string _branchName = string.Empty;
     [Reactive] private MergeOperationType _operationType = MergeOperationType.Integrate;
     [Reactive] private bool _reverse;
@@ -60,6 +71,36 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
     [Reactive] private bool _executionSucceeded;
     [Reactive] private string _statusMessage = "Configure the operation, then preview the affected files.";
     [Reactive] private string? _errorMessage;
+
+    /// <summary>
+    /// Gets or sets the source depot path.
+    /// </summary>
+    public string SourcePath
+    {
+        get => SourcePathPicker.Path;
+        set => SourcePathPicker.Path = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the target depot path.
+    /// </summary>
+    public string TargetPath
+    {
+        get => TargetPathPicker.Path;
+        set => TargetPathPicker.Path = value;
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the current draft is backed by a saved branch mapping.
+    /// </summary>
+    public bool IsUsingBranchMapping => _branchSpec is not null;
+
+    /// <summary>
+    /// Gets the contextual heading for the current operation draft.
+    /// </summary>
+    public string DraftContext => IsUsingBranchMapping
+        ? $"Using branch mapping: {BranchName}"
+        : "Direct depot paths";
 
     /// <summary>
     /// Gets the changelist label shown in the operation editor.
@@ -91,7 +132,8 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
         IPendingChangelistPicker pendingChangelistPicker,
         IMergeCopyWorkflowService workflowService,
         IResolveWorkflowService resolveWorkflowService,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IDepotPathSuggestionService depotPathSuggestionService)
     {
         _logger = logger;
         _branchService = branchService;
@@ -100,6 +142,8 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
         _workflowService = workflowService;
         _resolveWorkflowService = resolveWorkflowService;
         _notificationService = notificationService;
+        SourcePathPicker = new DepotPathPickerViewModel(depotPathSuggestionService, logger);
+        TargetPathPicker = new DepotPathPickerViewModel(depotPathSuggestionService, logger);
 
         PreviewSource = new FlatTreeDataGridSource<IntegratePreviewRecord>(PreviewFiles)
         {
@@ -116,14 +160,32 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
 
         this.WhenAnyValue(
                 viewModel => viewModel.OperationType,
-                viewModel => viewModel.Reverse,
                 viewModel => viewModel.TargetChangelist)
             .Subscribe(_ =>
             {
                 this.RaisePropertyChanged(nameof(ExecuteButtonText));
                 this.RaisePropertyChanged(nameof(TargetChangelistLabel));
                 this.RaisePropertyChanged(nameof(CanOpenResolve));
+                InvalidatePreview();
+            });
+
+        this.WhenAnyValue(viewModel => viewModel.Reverse)
+            .Subscribe(_ =>
+            {
                 RebuildMappings();
+                InvalidatePreview();
+            });
+
+        SourcePathPicker.WhenAnyValue(picker => picker.Path)
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(SourcePath));
+                InvalidatePreview();
+            });
+        TargetPathPicker.WhenAnyValue(picker => picker.Path)
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(TargetPath));
                 InvalidatePreview();
             });
 
@@ -148,31 +210,50 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
         ErrorMessage = null;
         try
         {
-            BranchSpecRecord? spec = await _branchService.GetBranchSpecAsync(request.BranchSpec);
-            if (spec == null)
+            _isLoadingRequest = true;
+            _branchSpec = null;
+            UpdatePickerEditability();
+            BranchName = string.Empty;
+            SourcePath = request.SourcePath?.Trim() ?? string.Empty;
+            TargetPath = request.TargetPath?.Trim() ?? string.Empty;
+            Mappings.Clear();
+
+            if (!string.IsNullOrWhiteSpace(request.BranchSpec))
             {
-                ErrorMessage = $"Branch mapping '{request.BranchSpec}' was not found.";
-                ResetPreviewState();
-                return;
+                BranchSpecRecord? spec = await _branchService.GetBranchSpecAsync(request.BranchSpec);
+                if (spec == null)
+                {
+                    ErrorMessage = $"Branch mapping '{request.BranchSpec}' was not found.";
+                    StatusMessage = "The requested branch mapping could not be loaded.";
+                    ResetPreviewState();
+                    RaiseDraftContextChanged();
+                    return;
+                }
+
+                _branchSpec = spec;
+                BranchName = spec.Branch;
             }
 
-            _isLoadingRequest = true;
-            _branchSpec = spec;
-            BranchName = spec.Branch;
             OperationType = request.OperationType;
             Reverse = request.Reverse;
             TargetChangelist = NormalizeChangelist(request.TargetChangelist);
+            RebuildMappings();
+            UpdatePickerEditability();
             _isLoadingRequest = false;
 
-            RebuildMappings();
             ResetPreviewState();
-            StatusMessage = "Review the direction and changelist, then preview the affected files.";
+            StatusMessage = IsUsingBranchMapping
+                ? "Review the branch direction and changelist, then preview the affected files."
+                : "Enter source and target depot paths, then preview the affected files.";
+            RaiseDraftContextChanged();
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "Failed to load merge/copy operation for {BranchSpec}", request.BranchSpec);
             ErrorMessage = ex.Message;
+            StatusMessage = "The operation draft could not be loaded.";
             ResetPreviewState();
+            RaiseDraftContextChanged();
         }
         finally
         {
@@ -188,6 +269,8 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
     {
         _branchSpec = null;
         BranchName = string.Empty;
+        SourcePath = string.Empty;
+        TargetPath = string.Empty;
         Mappings.Clear();
         TargetChangelist = null;
         Reverse = false;
@@ -195,12 +278,35 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
         ErrorMessage = null;
         StatusMessage = "Configure the operation, then preview the affected files.";
         ResetPreviewState();
+        UpdatePickerEditability();
+        RaiseDraftContextChanged();
     }
 
     [ReactiveCommand]
-    private void ReverseDirection()
+    private void SwapDirection()
     {
-        Reverse = !Reverse;
+        if (IsUsingBranchMapping)
+        {
+            Reverse = !Reverse;
+            return;
+        }
+
+        _isLoadingRequest = true;
+        (SourcePath, TargetPath) = (TargetPath, SourcePath);
+        _isLoadingRequest = false;
+        InvalidatePreview();
+    }
+
+    [ReactiveCommand]
+    private void UseDirectPaths()
+    {
+        _branchSpec = null;
+        BranchName = string.Empty;
+        Reverse = false;
+        Mappings.Clear();
+        UpdatePickerEditability();
+        RaiseDraftContextChanged();
+        InvalidatePreview();
     }
 
     [ReactiveCommand]
@@ -290,7 +396,18 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
 
             if (result.Success)
             {
-                await _notificationService.NotifySuccess(StatusMessage, "Merge & Copy");
+                if (result.HasFilesNeedingResolve)
+                {
+                    string resolveMessage = result.FilesNeedingResolve == 1
+                        ? "Integration completed, but 1 file still needs to be resolved."
+                        : $"Integration completed, but {result.FilesNeedingResolve} files still need to be resolved.";
+                    StatusMessage = resolveMessage;
+                    await _notificationService.NotifyWarning(resolveMessage, "Resolve Required");
+                }
+                else
+                {
+                    await _notificationService.NotifySuccess(StatusMessage, "Merge & Copy");
+                }
             }
             else
             {
@@ -337,7 +454,9 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
         return new MergeOperationRequest
         {
             Type = OperationType,
-            BranchSpec = BranchName,
+            BranchSpec = IsUsingBranchMapping ? BranchName : null,
+            FromPath = IsUsingBranchMapping ? null : SourcePath.Trim(),
+            ToPath = IsUsingBranchMapping ? null : TargetPath.Trim(),
             Reverse = Reverse,
             TargetChangelist = TargetChangelist
         };
@@ -351,12 +470,19 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
             return;
         }
 
+        bool previousLoadingState = _isLoadingRequest;
+        _isLoadingRequest = true;
         foreach (BranchViewMapping mapping in _branchSpec.ViewMappings)
         {
             Mappings.Add(Reverse
                 ? new MergeMappingRowViewModel(mapping.RightPath, mapping.LeftPath, mapping.IsExclusion)
                 : new MergeMappingRowViewModel(mapping.LeftPath, mapping.RightPath, mapping.IsExclusion));
         }
+
+        MergeMappingRowViewModel? primaryMapping = Mappings.Count > 0 ? Mappings[0] : null;
+        SourcePath = primaryMapping?.SourcePath ?? string.Empty;
+        TargetPath = primaryMapping?.TargetPath ?? string.Empty;
+        _isLoadingRequest = previousLoadingState;
     }
 
     private void InvalidatePreview()
@@ -368,6 +494,19 @@ public partial class MergeCopyOperationViewModel : ViewModelBase
 
         ResetPreviewState();
         StatusMessage = "Operation changed. Preview again before executing.";
+    }
+
+    private void RaiseDraftContextChanged()
+    {
+        this.RaisePropertyChanged(nameof(IsUsingBranchMapping));
+        this.RaisePropertyChanged(nameof(DraftContext));
+    }
+
+    private void UpdatePickerEditability()
+    {
+        bool isReadOnly = IsUsingBranchMapping;
+        SourcePathPicker.IsReadOnly = isReadOnly;
+        TargetPathPicker.IsReadOnly = isReadOnly;
     }
 
     private void ResetPreviewState()

@@ -43,7 +43,7 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
     [Reactive] private bool _hasDetailSpec;
     [Reactive] private bool _showingBranchDiff;
     [Reactive] private BranchDiffDocumentViewModel? _branchDiffPanel;
-    [Reactive] private bool _showingOperation;
+    [Reactive] private int _selectedPageIndex;
 
     [Reactive] private BranchListItemViewModel? _selectedBranch;
     [Reactive] private string _nameFilter = string.Empty;
@@ -56,7 +56,8 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         INotificationService notificationService,
         IDiffCoordinatorService diffCoordinator,
         PerforceService perforceService,
-        MergeCopyOperationViewModel operationPanel)
+        MergeCopyOperationViewModel operationPanel,
+        IDepotPathSuggestionService depotPathSuggestionService)
     {
         _logger = logger;
         _branchService = branchService;
@@ -64,11 +65,13 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         _diffCoordinator = diffCoordinator;
         _perforceService = perforceService;
         OperationPanel = operationPanel;
+        OperationPanel.Reset();
 
         IconKey = AppIconKeys.ToolMergeCopy;
         Id = Title = "Merge & Copy";
 
-        DetailPanel = new BranchSpecDetailViewModel(branchService, logger);
+        DetailPanel = new BranchSpecDetailViewModel(branchService, logger, depotPathSuggestionService);
+        DetailPanel.Saved += OnBranchSpecSaved;
 
         DetailPanel.WhenAnyValue(d => d.HasSpec)
             .Subscribe(hasSpec => HasDetailSpec = hasSpec);
@@ -106,8 +109,12 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
                 await Refresh();
             });
 
-        // Lazy load on first activation
-        this.WhenAnyValue(vm => vm.IsActive, vm => vm.IsSelected, (a, s) => a || s)
+        // Branch specs are secondary; load them only when their page is visible.
+        this.WhenAnyValue(
+                vm => vm.IsActive,
+                vm => vm.IsSelected,
+                vm => vm.SelectedPageIndex,
+                (active, selected, pageIndex) => (active || selected) && pageIndex == 1)
             .Where(visible => visible)
             .Subscribe(_ =>
             {
@@ -158,8 +165,9 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
     [ReactiveCommand]
     private void NewBranch()
     {
-        CloseOperation();
+        SelectedPageIndex = 1;
         CloseBranchDiff();
+        BranchesSource.RowSelection?.Clear();
         string currentUser = _perforceService.User ?? string.Empty;
         DetailPanel.StartNew(currentUser);
         SelectedBranch = null;
@@ -186,6 +194,21 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
     }
 
     [ReactiveCommand]
+    private async Task EditSelectedBranch()
+    {
+        string? branchName = SelectedBranch?.Name;
+        if (string.IsNullOrWhiteSpace(branchName))
+        {
+            await _notificationService.NotifyWarning("Select a branch mapping first.", "Edit Mapping");
+            return;
+        }
+
+        CloseBranchDiff();
+        await DetailPanel.LoadAsync(branchName);
+        DetailPanel.BeginEdit();
+    }
+
+    [ReactiveCommand]
     private async Task ShowBranchDiff()
     {
         string? branchName = SelectedBranch?.Name ?? DetailPanel.BranchName;
@@ -197,7 +220,6 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
 
         var diffVm = new BranchDiffDocumentViewModel(
             _logger, _branchService, _perforceService, _notificationService, _diffCoordinator);
-        ShowingOperation = false;
         BranchDiffPanel = diffVm;
         ShowingBranchDiff = true;
         await diffVm.LoadAsync(branchName);
@@ -229,13 +251,7 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
     {
         CloseBranchDiff();
         await OperationPanel.LoadAsync(request);
-        ShowingOperation = true;
-    }
-
-    [ReactiveCommand]
-    private void CloseOperation()
-    {
-        ShowingOperation = false;
+        SelectedPageIndex = 0;
     }
 
     private async Task OpenSelectedOperationAsync(MergeOperationType operationType)
@@ -262,8 +278,8 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         SelectedBranch = null;
         DetailPanel.Clear();
         CloseBranchDiff();
-        CloseOperation();
         OperationPanel.Reset();
+        SelectedPageIndex = 0;
     }
 
     /// <summary>
@@ -275,6 +291,8 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         {
             return;
         }
+
+        SelectedPageIndex = 1;
 
         NameFilter = branchName.Trim();
         ShowMyBranchesOnly = false;
@@ -300,7 +318,7 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
     public async Task OnConnectionChangedAsync(bool reloadIfVisible = true)
     {
         ResetForConnectionChange();
-        if (reloadIfVisible && (IsActive || IsSelected))
+        if (reloadIfVisible && (IsActive || IsSelected) && SelectedPageIndex == 1)
         {
             await Refresh();
         }
@@ -308,7 +326,6 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
 
     private void OnSelectionChanged(object? sender, TreeSelectionModelSelectionChangedEventArgs<BranchListItemViewModel> args)
     {
-        CloseOperation();
         CloseBranchDiff();
         SelectedBranch = BranchesSource.RowSelection?.SelectedItem;
         if (SelectedBranch is not null)
@@ -318,6 +335,18 @@ public partial class MergeCopyToolViewModel : ToolViewModelBase
         else
         {
             DetailPanel.Clear();
+        }
+    }
+
+    private async void OnBranchSpecSaved(object? sender, string branchName)
+    {
+        await Refresh();
+        BranchListItemViewModel? savedBranch = Branches.FirstOrDefault(branch =>
+            string.Equals(branch.Name, branchName, StringComparison.OrdinalIgnoreCase));
+        int index = savedBranch is null ? -1 : Branches.IndexOf(savedBranch);
+        if (index >= 0)
+        {
+            BranchesSource.RowSelection?.Select(index);
         }
     }
 

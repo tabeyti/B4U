@@ -1,10 +1,13 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
+using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using B4U.Perforce.Records;
 using B4U.Services.Base;
+using B4U.ViewModels.Controls;
 using ILogger = Serilog.ILogger;
 
 namespace B4U.ViewModels.Tools.MergeCopy;
@@ -16,6 +19,7 @@ public partial class BranchSpecDetailViewModel : ViewModelBase
 {
     private readonly IBranchService _branchService;
     private readonly ILogger _logger;
+    private readonly IDepotPathSuggestionService _depotPathSuggestionService;
     private BranchSpecRecord? _originalSpec;
 
     [Reactive] private string _branchName = string.Empty;
@@ -33,10 +37,31 @@ public partial class BranchSpecDetailViewModel : ViewModelBase
 
     public ObservableCollection<BranchViewMappingViewModel> ViewMappings { get; } = [];
 
-    public BranchSpecDetailViewModel(IBranchService branchService, ILogger logger)
+    /// <summary>
+    /// Raised after a branch mapping has been created or updated successfully.
+    /// </summary>
+    public event EventHandler<string>? Saved;
+
+    /// <summary>
+    /// Initializes a branch mapping detail editor.
+    /// </summary>
+    public BranchSpecDetailViewModel(
+        IBranchService branchService,
+        ILogger logger,
+        IDepotPathSuggestionService depotPathSuggestionService)
     {
         _branchService = branchService;
         _logger = logger;
+        _depotPathSuggestionService = depotPathSuggestionService;
+
+        this.WhenAnyValue(viewModel => viewModel.IsEditing)
+            .Subscribe(isEditing =>
+            {
+                foreach (BranchViewMappingViewModel mapping in ViewMappings)
+                {
+                    mapping.IsReadOnly = !isEditing;
+                }
+            });
     }
 
     /// <summary>
@@ -87,7 +112,7 @@ public partial class BranchSpecDetailViewModel : ViewModelBase
         Update = string.Empty;
         Access = string.Empty;
         ViewMappings.Clear();
-        ViewMappings.Add(new BranchViewMappingViewModel());
+        AddMapping(new BranchViewMappingViewModel(_depotPathSuggestionService, _logger));
         HasSpec = true;
         IsEditing = true;
         IsNewSpec = true;
@@ -117,6 +142,14 @@ public partial class BranchSpecDetailViewModel : ViewModelBase
 
     [ReactiveCommand]
     private void Edit()
+    {
+        BeginEdit();
+    }
+
+    /// <summary>
+    /// Enters edit mode for the loaded branch mapping.
+    /// </summary>
+    public void BeginEdit()
     {
         IsEditing = true;
     }
@@ -157,6 +190,13 @@ public partial class BranchSpecDetailViewModel : ViewModelBase
             return;
         }
 
+        if (ViewMappings.Any(mapping =>
+                string.IsNullOrWhiteSpace(mapping.LeftPath) != string.IsNullOrWhiteSpace(mapping.RightPath)))
+        {
+            ErrorMessage = "Every path mapping must include both a source and a target path.";
+            return;
+        }
+
         string viewText = string.Join("\n",
             ViewMappings.Select(m => m.ToViewLine()).Where(l => !string.IsNullOrWhiteSpace(l)));
 
@@ -187,6 +227,7 @@ public partial class BranchSpecDetailViewModel : ViewModelBase
 
             // Reload the saved spec to get server-side values
             await LoadAsync(spec.Branch);
+            Saved?.Invoke(this, spec.Branch);
         }
         catch (Exception ex)
         {
@@ -202,7 +243,7 @@ public partial class BranchSpecDetailViewModel : ViewModelBase
     [ReactiveCommand]
     private void AddMappingLine()
     {
-        ViewMappings.Add(new BranchViewMappingViewModel());
+        AddMapping(new BranchViewMappingViewModel(_depotPathSuggestionService, _logger));
         IsDirty = true;
     }
 
@@ -229,8 +270,26 @@ public partial class BranchSpecDetailViewModel : ViewModelBase
         ViewMappings.Clear();
         foreach (BranchViewMapping mapping in spec.ViewMappings)
         {
-            ViewMappings.Add(new BranchViewMappingViewModel(mapping));
+            AddMapping(new BranchViewMappingViewModel(mapping, _depotPathSuggestionService, _logger));
         }
+    }
+
+    private void AddMapping(BranchViewMappingViewModel mapping)
+    {
+        mapping.IsReadOnly = !IsEditing;
+        mapping.WhenAnyValue(
+                item => item.LeftPath,
+                item => item.RightPath,
+                item => item.IsExclusion)
+            .Skip(1)
+            .Subscribe(_ =>
+            {
+                if (IsEditing)
+                {
+                    IsDirty = true;
+                }
+            });
+        ViewMappings.Add(mapping);
     }
 }
 
@@ -239,19 +298,81 @@ public partial class BranchSpecDetailViewModel : ViewModelBase
 /// </summary>
 public partial class BranchViewMappingViewModel : ViewModelBase
 {
-    [Reactive] private string _leftPath = string.Empty;
-    [Reactive] private string _rightPath = string.Empty;
     [Reactive] private bool _isExclusion;
 
-    public BranchViewMappingViewModel() { }
+    /// <summary>
+    /// Gets the left-side depot path picker.
+    /// </summary>
+    public DepotPathPickerViewModel LeftPathPicker { get; }
 
-    public BranchViewMappingViewModel(BranchViewMapping mapping)
+    /// <summary>
+    /// Gets the right-side depot path picker.
+    /// </summary>
+    public DepotPathPickerViewModel RightPathPicker { get; }
+
+    /// <summary>
+    /// Gets or sets the left-side depot path.
+    /// </summary>
+    public string LeftPath
     {
-        _leftPath = mapping.LeftPath;
-        _rightPath = mapping.RightPath;
-        _isExclusion = mapping.IsExclusion;
+        get => LeftPathPicker.Path;
+        set => LeftPathPicker.Path = value;
     }
 
+    /// <summary>
+    /// Gets or sets the right-side depot path.
+    /// </summary>
+    public string RightPath
+    {
+        get => RightPathPicker.Path;
+        set => RightPathPicker.Path = value;
+    }
+
+    /// <summary>
+    /// Gets or sets whether both path pickers are read-only.
+    /// </summary>
+    public bool IsReadOnly
+    {
+        get => LeftPathPicker.IsReadOnly;
+        set
+        {
+            LeftPathPicker.IsReadOnly = value;
+            RightPathPicker.IsReadOnly = value;
+        }
+    }
+
+    /// <summary>
+    /// Initializes an empty editable path mapping.
+    /// </summary>
+    public BranchViewMappingViewModel(
+        IDepotPathSuggestionService depotPathSuggestionService,
+        ILogger logger)
+    {
+        LeftPathPicker = new DepotPathPickerViewModel(depotPathSuggestionService, logger);
+        RightPathPicker = new DepotPathPickerViewModel(depotPathSuggestionService, logger);
+        LeftPathPicker.WhenAnyValue(picker => picker.Path)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(LeftPath)));
+        RightPathPicker.WhenAnyValue(picker => picker.Path)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(RightPath)));
+    }
+
+    /// <summary>
+    /// Initializes a path mapping from a parsed branch view line.
+    /// </summary>
+    public BranchViewMappingViewModel(
+        BranchViewMapping mapping,
+        IDepotPathSuggestionService depotPathSuggestionService,
+        ILogger logger)
+        : this(depotPathSuggestionService, logger)
+    {
+        LeftPath = mapping.LeftPath;
+        RightPath = mapping.RightPath;
+        IsExclusion = mapping.IsExclusion;
+    }
+
+    /// <summary>
+    /// Serializes the path pair to a Perforce branch view line.
+    /// </summary>
     public string ToViewLine()
     {
         if (string.IsNullOrWhiteSpace(LeftPath) || string.IsNullOrWhiteSpace(RightPath))
@@ -260,6 +381,9 @@ public partial class BranchViewMappingViewModel : ViewModelBase
         }
 
         string prefix = IsExclusion ? "-" : "";
-        return $"{prefix}{LeftPath} {RightPath}";
+        return $"{prefix}{QuoteIfNeeded(LeftPath.Trim())} {QuoteIfNeeded(RightPath.Trim())}";
     }
+
+    private static string QuoteIfNeeded(string path) =>
+        path.Any(char.IsWhiteSpace) ? $"\"{path}\"" : path;
 }

@@ -413,7 +413,8 @@ public sealed class PathBarViewModelTests : IDisposable
             appState,
             new B4U.Configuration.UserSettings(string.Empty),
             navTool,
-            () => throw new InvalidOperationException("DockFactory should not be used in this test."));
+            () => throw new InvalidOperationException("DockFactory should not be used in this test."),
+            new StubDepotPathSuggestionService());
         viewModel.ShowToolOverride = showTool;
         return viewModel;
     }

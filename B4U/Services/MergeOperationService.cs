@@ -44,12 +44,60 @@ public sealed class MergeOperationService : IMergeOperationService
                 _ => throw new ArgumentOutOfRangeException(nameof(request), $"Unknown operation type: {request.Type}")
             };
 
-            return ParseResult(rawOutput ?? string.Empty);
+            MergeOperationResult result = ParseResult(rawOutput ?? string.Empty);
+            if (!result.Success || request.Type == MergeOperationType.Copy)
+            {
+                return result;
+            }
+
+            return await AttachResolveStatusAsync(result, request.TargetChangelist, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "Failed to execute {Type} operation", request.Type);
             return MergeOperationResult.Error(ex.Message);
+        }
+    }
+
+    private async Task<MergeOperationResult> AttachResolveStatusAsync(
+        MergeOperationResult result,
+        string? targetChangelist,
+        CancellationToken cancellationToken)
+    {
+        string effectiveChangelist = string.IsNullOrWhiteSpace(targetChangelist)
+            ? "default"
+            : targetChangelist;
+        try
+        {
+            IReadOnlyList<B4U.Perforce.Records.FStatRecord> unresolvedFiles =
+                await _p4.GetUnresolvedFilesInChangeAsync(effectiveChangelist, cancellationToken)
+                    .ConfigureAwait(false);
+            return new MergeOperationResult
+            {
+                Success = result.Success,
+                RawOutput = result.RawOutput,
+                FilesAffected = result.FilesAffected,
+                FilesNeedingResolve = unresolvedFiles.Count,
+                TargetChangelist = effectiveChangelist,
+                ErrorMessage = result.ErrorMessage,
+                PreviewFiles = result.PreviewFiles
+            };
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(
+                ex,
+                "Integration completed but unresolved status could not be checked for changelist {Changelist}",
+                effectiveChangelist);
+            return result;
         }
     }
 
@@ -79,20 +127,20 @@ public sealed class MergeOperationService : IMergeOperationService
             return MergeOperationResult.Error(validationError);
         }
 
-        if (string.IsNullOrWhiteSpace(request.BranchSpec))
-        {
-            return await ExecuteAsync(request, ct).ConfigureAwait(false);
-        }
-
         try
         {
-            IReadOnlyList<B4U.Perforce.Records.IntegratePreviewRecord> files = request.Type switch
+            bool usesBranchSpec = !string.IsNullOrWhiteSpace(request.BranchSpec);
+            IReadOnlyList<B4U.Perforce.Records.IntegratePreviewRecord> files = (request.Type, usesBranchSpec) switch
             {
-                MergeOperationType.Integrate => await _p4.IntegratePreviewAsync(
-                    request.BranchSpec, request.Reverse, request.TargetChangelist, ct).ConfigureAwait(false),
-                MergeOperationType.Copy => await _p4.CopyPreviewAsync(
-                    request.BranchSpec, request.Reverse, request.TargetChangelist, ct).ConfigureAwait(false),
-                _ => throw new InvalidOperationException("Classic branch mappings support Integrate and Copy operations.")
+                (MergeOperationType.Integrate, true) => await _p4.IntegratePreviewAsync(
+                    request.BranchSpec!, request.Reverse, request.TargetChangelist, ct).ConfigureAwait(false),
+                (MergeOperationType.Copy, true) => await _p4.CopyPreviewAsync(
+                    request.BranchSpec!, request.Reverse, request.TargetChangelist, ct).ConfigureAwait(false),
+                (MergeOperationType.Integrate, false) => await _p4.IntegratePreviewAsync(
+                    request.FromPath!, request.ToPath!, request.TargetChangelist, ct).ConfigureAwait(false),
+                (MergeOperationType.Copy, false) => await _p4.CopyPreviewAsync(
+                    request.FromPath!, request.ToPath!, request.TargetChangelist, ct).ConfigureAwait(false),
+                _ => throw new InvalidOperationException("This operation is not supported by the merge/copy workspace.")
             };
 
             return new MergeOperationResult
