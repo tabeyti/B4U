@@ -29,16 +29,16 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.1.3" />
-    <PackageReference Include="Avalonia" Version="12.1.3" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.3" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
     <PackageReference Include="AvaloniaEdit.TextMate" Version="12.0.0" />
     <PackageReference Include="HotAvalonia" Version="3.1.3" />
-    <PackageReference Include="Dock.Avalonia" Version="12.1.0-b4u.1" />
-    <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.1.0-b4u.1" />
-    <PackageReference Include="Dock.Model.ReactiveUI" Version="12.1.0-b4u.1" />
-    <PackageReference Include="Dock.Serializer.Newtonsoft" Version="12.1.0-b4u.1" />
+    <PackageReference Include="Dock.Avalonia" Version="12.2.0-b4u.1" />
+    <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.2.0-b4u.1" />
+    <PackageReference Include="Dock.Model.ReactiveUI" Version="12.2.0-b4u.1" />
+    <PackageReference Include="Dock.Serializer.Newtonsoft" Version="12.2.0-b4u.1" />
     <PackageReference Include="Optris.Icons.Avalonia.FontAwesome" Version="12.0.6" />
     <PackageReference Include="ProDiagnostics" Version="12.0.0" />
     <PackageReference Include="ProDiagnostics.Transport" Version="12.0.4" />

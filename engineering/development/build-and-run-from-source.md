@@ -99,8 +99,14 @@ p4 trust
 The repo includes a local `nuget.config` and checked-in compatibility packages:
 
 - `TreeDataGrid.12.0.0.*` provides the Avalonia 12-compatible TreeDataGrid build.
-- `Dock.*.12.1.0-b4u.1` is built from the local Dock 12.1 checkout and retains B4U's
-  `ForwardDropToAncestorDock` behavior.
+- `Dock.*.12.2.0-b4u.1` is built from upstream tag `v12.2.0` on the
+  `b4u/dock-12.2` branch at `C:\dev\projects\other\Dock`. This build retains
+  B4U's `ForwardDropToAncestorDock` behavior and the Newtonsoft JSON format
+  used by existing saved layouts. To repack from the B4U root, use `dotnet pack`
+  on the Dock projects matching the package IDs in `packages/`, with
+  `-c Release --version-suffix b4u.1`, `-p:ReactiveUIVersion=24.0.0`, and
+  `-p:ReactiveUISourceGeneratorsVersion=3.1.0-b4u.1`. Use `packages/` and
+  NuGet.org as restore sources so the patched generator is available.
 - `ReactiveUI.SourceGenerators.3.1.0-b4u.1` is based on upstream commit
   `3c0aa37f4c097350ce758ff778acaa079818b22b`. It changes the generated no-value
   command type from `System.Reactive.Unit` to ReactiveUI 24's
@@ -111,8 +117,9 @@ The repo includes a local `nuget.config` and checked-in compatibility packages:
   `b4u/rxvoid-compat` branch; run `build-b4u.ps1` there to reproduce both
   compatibility packages.
 
-HotAvalonia remains on the public `3.1.3` package; no custom Avalonia 12.1 build is
-currently required.
+The application, companion tools, and headless tests use Avalonia `12.2.1`.
+The Dock and TreeDataGrid compatibility packages above resolve against this
+version, and hot reload uses the public HotAvalonia `3.1.3` package.
 
 ## Configuration Files
 
