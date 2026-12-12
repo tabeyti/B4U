@@ -14,7 +14,7 @@ Use Code Review to work with Swarm/P4 Code Review without leaving the desktop cl
 
 - Open a review by ID or from a pending changelist's Swarm status.
 - Create or update a review from Pending.
-- Review changed files and open them in Diff.
+- Open **Files Changed** to load the files for the latest available review version, then select a file to open it in Diff. If Swarm is still preparing the listing, switching back to the tab checks again.
 - Add comments, replies, reactions, and task state updates.
 - Vote, approve, reject/request changes, join/leave, archive, append/replace changes, and edit participants where supported by Swarm.
 - Open the review, change, or file in the browser when the web UI is still the better fallback.

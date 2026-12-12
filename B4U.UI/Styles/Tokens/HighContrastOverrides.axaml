@@ -8,6 +8,7 @@
     
     <!-- Dock.Avalonia theme integration -->
     <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="{DynamicResource WindowColor}" />
+    <StaticResource x:Key="ListBoxItemPointeroverForeground" ResourceKey="SemiColorWindowText" />
 
     <!-- ================================================================ -->
     <!-- APP BRUSH ALIASES - Semantic brushes for B4U application code                   -->

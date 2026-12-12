@@ -16,10 +16,7 @@ namespace B4U.Tests;
 /// Tests for CodeReviewDocumentViewModel property defaults, computed tab
 /// visibility, MatchesReviewId, IsLivePreview, and Reset.
 ///
-/// Tab-switching via ReactiveCommand and LoadReviewAsync require a running
-/// Avalonia dispatcher + scheduler, so they are omitted here.
-/// The underlying service-layer mapping logic is thoroughly covered by
-/// CodeReviewServiceTests (24 tests).
+/// Includes Files Changed loading while a review is being opened.
 /// </summary>
 public sealed class CodeReviewDocumentViewModelTests
 {
@@ -107,6 +104,40 @@ public sealed class CodeReviewDocumentViewModelTests
 
         Assert.Empty(vm.Activities);
         Assert.Empty(vm.FilesVm.Files);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(null)]
+    [InlineData(1)]
+    public async Task FilesTabOpenedDuringReviewLoad_UsesLatestAvailableVersion(int? firstAvailableVersion)
+    {
+        var initialDetail = new TaskCompletionSource<CodeReviewDetail?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var service = new StubCodeReviewService
+        {
+            InitialDetail = initialDetail.Task,
+            RefreshedDetail = new CodeReviewDetail
+            {
+                ReviewId = 42,
+                Versions = firstAvailableVersion is int version ? [new() { VersionNumber = version, Change = 100 }] : []
+            },
+            FileResult = new CodeReviewFilesResult
+            {
+                Files = [new() { DepotPath = "//depot/main/file.txt", Action = "edit" }]
+            }
+        };
+        var vm = CreateViewModel(service);
+
+        Task opening = vm.LoadReviewAsync(42);
+        vm.ActiveTabIndex = 2;
+
+        Assert.Equal(1, service.DetailRequests);
+        Assert.Empty(service.RequestedFileVersions);
+
+        initialDetail.SetResult(new CodeReviewDetail { ReviewId = 42 });
+        await opening;
+
+        Assert.Equal(firstAvailableVersion, Assert.Single(service.RequestedFileVersions));
+        Assert.Equal("//depot/main/file.txt", Assert.Single(vm.FilesVm.Files).DepotPath);
     }
 
     [AvaloniaFact]
@@ -406,11 +437,11 @@ public sealed class CodeReviewDocumentViewModelTests
     // Helpers
     // ──────────────────────────────────────────────────────────────
 
-    private static CodeReviewDocumentViewModel CreateViewModel()
+    private static CodeReviewDocumentViewModel CreateViewModel(StubCodeReviewService? service = null)
     {
         return new CodeReviewDocumentViewModel(
             Serilog.Log.Logger,
-            new StubCodeReviewService(),
+            service ?? new StubCodeReviewService(),
             new CodeReviewStubSwarmService(),
             new StubDiffCoordinatorService(),
             new StubDiffToolProvider(),
@@ -435,12 +466,16 @@ public sealed class CodeReviewDocumentViewModelTests
     }
 
     /// <summary>
-    /// Minimal ICodeReviewService stub for testing — returns empty/null for all calls.
-    /// For override testing, see CodeReviewServiceTests which covers the mapping logic.
+    /// Minimal ICodeReviewService stub with configurable review detail and file results.
     /// </summary>
     private sealed class StubCodeReviewService : ICodeReviewService
     {
         public string? CurrentUser => "testuser";
+        public Task<CodeReviewDetail?>? InitialDetail { get; init; }
+        public CodeReviewDetail? RefreshedDetail { get; init; }
+        public CodeReviewFilesResult FileResult { get; init; } = new();
+        public int DetailRequests { get; private set; }
+        public List<int?> RequestedFileVersions { get; } = [];
 
         public Task<IReadOnlyList<CodeReviewSummary>> ListReviewsAsync(CodeReviewListFilter filter) =>
             Task.FromResult<IReadOnlyList<CodeReviewSummary>>([]);
@@ -449,10 +484,13 @@ public sealed class CodeReviewDocumentViewModelTests
             Task.FromResult<IReadOnlyList<CodeReviewSummary>>([]);
 
         public Task<CodeReviewDetail?> GetReviewDetailAsync(int reviewId) =>
-            Task.FromResult<CodeReviewDetail?>(null);
+            ++DetailRequests == 1 && InitialDetail != null ? InitialDetail : Task.FromResult(RefreshedDetail);
 
-        public Task<CodeReviewFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null) =>
-            Task.FromResult(new CodeReviewFilesResult());
+        public Task<CodeReviewFilesResult> GetReviewFilesAsync(int reviewId, int? fromVersion = null, int? toVersion = null)
+        {
+            RequestedFileVersions.Add(toVersion);
+            return Task.FromResult(FileResult);
+        }
 
         public Task<bool> SetReviewFileReadAsync(int reviewId, CodeReviewFileChange file, bool isRead, int version) =>
             Task.FromResult(false);

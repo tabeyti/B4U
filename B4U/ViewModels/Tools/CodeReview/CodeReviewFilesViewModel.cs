@@ -98,14 +98,11 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
         Versions = versions;
         RebuildVersionOptions(versions);
 
-        // Default: Base → latest
-        if (versions.Count > 0)
-        {
-            SelectedFromVersion = 0;
-            SelectedToVersion = versions[^1].VersionNumber;
-            SelectedFromOption = FromVersionOptions.FirstOrDefault();
-            SelectedToOption = ToVersionOptions.LastOrDefault();
-        }
+        // Default: Base → latest. A new review may not have explicit version metadata yet.
+        SelectedFromVersion = 0;
+        SelectedToVersion = versions.Count > 0 ? versions[^1].VersionNumber : 0;
+        SelectedFromOption = FromVersionOptions.FirstOrDefault();
+        SelectedToOption = ToVersionOptions.LastOrDefault();
     }
 
     public void SetThreads(IReadOnlyList<CodeReviewThread> threads)
@@ -164,7 +161,7 @@ public partial class CodeReviewFilesViewModel : ReactiveObject, IFlatFileGridVie
             int to = SelectedToVersion;
 
             CodeReviewFilesResult result = await _codeReviewService
-                .GetReviewFilesAsync(ReviewId, from, to);
+                .GetReviewFilesAsync(ReviewId, from, to > 0 ? to : null);
 
             ActiveVersionPair = _codeReviewService.BuildVersionPair(
                 Versions, SelectedFromVersion, SelectedToVersion);

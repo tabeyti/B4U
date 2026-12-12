@@ -1,14 +1,18 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using B4U.Services.Base;
 using B4U.ViewModels.Dialogs.Base;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Ursa.Controls;
 
 namespace B4U.Services;
@@ -38,7 +42,7 @@ public class DialogService : IDialogHost
         {
             _logger.Debug("Showing modal dialog: {ViewType} with {ViewModelType}", typeof(TView).Name, typeof(TViewModel).Name);
 
-            await Dialog.ShowCustomAsync<TView, TViewModel, object>(viewModel, options: options);
+            await Dialog.ShowCustomAsync<object>(CreateDialogView<TView>(viewModel), viewModel, options: options);
 
             _logger.Debug("Modal dialog closed: {ViewType}", typeof(TView).Name);
         }
@@ -63,7 +67,7 @@ public class DialogService : IDialogHost
                 typeof(TViewModel).Name,
                 typeof(TResult).Name);
 
-            TResult? result = await Dialog.ShowCustomAsync<TView, TViewModel, TResult>(viewModel, options: options);
+            TResult? result = await Dialog.ShowCustomAsync<TResult>(CreateDialogView<TView>(viewModel), viewModel, options: options);
 
             _logger.Debug("Modal dialog with result closed: {ViewType}, result: {Result}", typeof(TView).Name, result);
             return result;
@@ -85,7 +89,7 @@ public class DialogService : IDialogHost
         {
             _logger.Debug("Showing non-modal dialog: {ViewType} with {ViewModelType}", typeof(TView).Name, typeof(TViewModel).Name);
 
-            Dialog.ShowCustom<TView, TViewModel>(viewModel, options: options);
+            Dialog.ShowCustom(CreateDialogView<TView>(viewModel), viewModel, options: options);
         }
         catch (Exception ex)
         {
@@ -112,7 +116,7 @@ public class DialogService : IDialogHost
                 hostId ?? "default");
 
             await Dispatcher.UIThread.InvokeAsync(async () =>
-                await OverlayDialog.ShowCustomAsync<TView, TViewModel, object>(viewModel, hostId, options: options));
+                await OverlayDialog.ShowCustomAsync<object>(CreateDialogView<TView>(viewModel), viewModel, hostId, options: options));
 
             _logger.Debug("Overlay modal dialog closed: {ViewType}", typeof(TView).Name);
         }
@@ -141,7 +145,7 @@ public class DialogService : IDialogHost
                 typeof(TResult).Name,
                 hostId ?? "default");
 
-            TResult? result = await OverlayDialog.ShowCustomAsync<TView, TViewModel, TResult>(viewModel, hostId, options: options);
+            TResult? result = await OverlayDialog.ShowCustomAsync<TResult>(CreateDialogView<TView>(viewModel), viewModel, hostId, options: options);
 
             _logger.Debug("Overlay modal dialog with result closed: {ViewType}, result: {Result}", typeof(TView).Name, result);
             return result;
@@ -170,7 +174,7 @@ public class DialogService : IDialogHost
                 typeof(TViewModel).Name,
                 hostId ?? "default");
 
-            OverlayDialog.ShowCustom<TView, TViewModel>(viewModel, hostId, options: options);
+            OverlayDialog.ShowCustom(CreateDialogView<TView>(viewModel), viewModel, hostId, options: options);
         }
         catch (Exception ex)
         {
@@ -265,6 +269,43 @@ public class DialogService : IDialogHost
         {
             _logger.Error(ex, "Error showing folder picker dialog");
             return null;
+        }
+    }
+
+    internal static TView CreateDialogView<TView>(object viewModel) where TView : UserControl, new()
+    {
+        var view = new TView();
+        if (viewModel is not DialogViewModelBase dialog)
+        {
+            return view;
+        }
+
+        Control? host = null;
+        view.AttachedToVisualTree += (_, _) =>
+        {
+            host = (Control?)view.FindAncestorOfType<CustomDialogControl>() ?? TopLevel.GetTopLevel(view) as CustomDialogWindow;
+            host?.AddHandler(InputElement.KeyDownEvent, CancelOnEscape, RoutingStrategies.Bubble);
+        };
+        view.DetachedFromVisualTree += (_, _) =>
+        {
+            host?.RemoveHandler(InputElement.KeyDownEvent, CancelOnEscape);
+            host = null;
+        };
+        return view;
+
+        void CancelOnEscape(object? sender, KeyEventArgs args)
+        {
+            if (args.Key != Key.Escape || args.KeyModifiers != KeyModifiers.None)
+            {
+                return;
+            }
+
+            args.Handled = true;
+            ICommand cancel = dialog.CancelCommand;
+            if (((ICommand)dialog.OKCommand).CanExecute(null) && cancel.CanExecute(null))
+            {
+                cancel.Execute(null);
+            }
         }
     }
 

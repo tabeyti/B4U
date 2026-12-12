@@ -57,9 +57,7 @@
     <StaticResource x:Key="RibbonPalette3Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette3" />
     <StaticResource x:Key="RibbonPalette4Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette4" />
 
-    <!-- ListBox hover/selection overlays tuned for NightSky -->
+    <!-- ListBox hover tint -->
     <SolidColorBrush x:Key="ListBoxItemPointeroverBackground" Color="#332D4A80" />
-    <SolidColorBrush x:Key="ListBoxItemSelectedBackground" Color="#4D385A9B" />
-    <SolidColorBrush x:Key="ListBoxItemSelectedPointeroverBackground" Color="#664369B4" />
     <SolidColorBrush x:Key="RadioButtonCardCheckDefaultBorderBrush" Color="#4D385A9B" />
 </ResourceDictionary>

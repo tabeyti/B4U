@@ -41,6 +41,7 @@ public partial class CodeReviewDocumentViewModel : Document
     [Reactive] private bool _isActionBusy;
     [Reactive] private string? _actionErrorMessage;
 
+    private Task? _filesTabLoad;
 
     public ObservableCollection<CodeReviewActivity> Activities { get; } = new();
 
@@ -134,7 +135,7 @@ public partial class CodeReviewDocumentViewModel : Document
             .Subscribe(_ => RaiseActionProperties());
 
         this.WhenAnyValue(vm => vm.ActiveTabIndex)
-            .Subscribe(OnTabChanged);
+            .Subscribe(tabIndex => _ = OnTabChangedAsync(tabIndex));
 
         FilesVm.WhenAnyValue(vm => vm.ActiveDiffRequest)
             .Where(req => req != null)
@@ -158,6 +159,11 @@ public partial class CodeReviewDocumentViewModel : Document
 
         try
         {
+            if (_filesTabLoad is { IsCompleted: false } pendingFiles)
+            {
+                await pendingFiles;
+            }
+
             CodeReviewDetail? detail = await _codeReviewService.GetReviewDetailAsync(reviewId);
 
             await RunOnUiThreadAsync(() =>
@@ -186,11 +192,6 @@ public partial class CodeReviewDocumentViewModel : Document
                     string shortTitle = nl > 0 ? desc[..nl].Trim() : desc.Trim();
                     if (shortTitle.Length > 60) shortTitle = shortTitle[..57] + "...";
                     Title = $"#{detail.ReviewId} {shortTitle}";
-
-                    // Trigger lazy-load for the current tab (TabbedPage keeps all
-                    // ContentPage children mounted, so the tab's content won't load
-                    // unless we explicitly kick the lazy-load after review data arrives).
-                    OnTabChanged(ActiveTabIndex);
                 }
             });
         }
@@ -203,6 +204,9 @@ public partial class CodeReviewDocumentViewModel : Document
         {
             IsLoading = false;
         }
+
+        // The user may have selected a tab before review detail was ready.
+        await OnTabChangedAsync(ActiveTabIndex);
     }
 
     [ReactiveCommand]
@@ -456,19 +460,16 @@ public partial class CodeReviewDocumentViewModel : Document
         }
     }
 
-    private void OnTabChanged(int tabIndex)
+    private Task OnTabChangedAsync(int tabIndex)
     {
-        if (ReviewId <= 0) return;
+        if (IsLoading || ReviewDetail?.ReviewId != ReviewId) return Task.CompletedTask;
 
-        switch (tabIndex)
+        return tabIndex switch
         {
-            case 1 when !_isActivityLoaded:  // Activity tab
-                _ = LoadActivityAsync();
-                break;
-            case 2 when !_isFilesLoaded:  // Files Changed tab
-                _ = LoadFilesTabAsync();
-                break;
-        }
+            1 when !_isActivityLoaded => LoadActivityAsync(),
+            2 => EnsureFilesTabLoadedAsync(),
+            _ => Task.CompletedTask
+        };
     }
 
     private async Task LoadActivityAsync()
@@ -512,7 +513,7 @@ public partial class CodeReviewDocumentViewModel : Document
     /// Lightweight refresh that re-fetches just the review detail and re-initializes threads.
     /// Preserves the current file selection so the user doesn't lose context.
     /// </summary>
-    private async Task RefreshThreadsOnlyAsync()
+    private async Task RefreshThreadsOnlyAsync(bool initializeMissingFileVersions = false)
     {
         if (ReviewId <= 0) return;
 
@@ -525,6 +526,10 @@ public partial class CodeReviewDocumentViewModel : Document
                 {
                     string? currentFile = ThreadsVm.SelectedFilePath;
                     ReviewDetail = detail;
+                    if (initializeMissingFileVersions && FilesVm.Versions.Count == 0 && detail.Versions.Count > 0)
+                    {
+                        FilesVm.Initialize(detail.ReviewId, detail.Versions);
+                    }
                     FilesVm.SetThreads(detail.Threads);
                     ThreadsVm.Initialize(detail.ReviewId, detail.Threads);
                     if (currentFile != null)
@@ -544,19 +549,25 @@ public partial class CodeReviewDocumentViewModel : Document
 
     private async Task LoadFilesTabAsync()
     {
-        await RefreshThreadsOnlyAsync();
+        await RefreshThreadsOnlyAsync(initializeMissingFileVersions: true);
         await FilesVm.LoadFilesAsync();
-        _isFilesLoaded = true;
+        // Swarm can briefly return an empty listing for a newly created review.
+        _isFilesLoaded = FilesVm.ErrorMessage == null && FilesVm.Files.Count > 0 && FilesVm.Versions.Count > 0;
     }
 
-    private async Task EnsureFilesTabLoadedAsync()
+    private Task EnsureFilesTabLoadedAsync()
     {
         if (_isFilesLoaded)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        await LoadFilesTabAsync();
+        if (_filesTabLoad is not { IsCompleted: false })
+        {
+            _filesTabLoad = LoadFilesTabAsync();
+        }
+
+        return _filesTabLoad;
     }
 
     private CodeReviewThread? FindActivityThread(CodeReviewActivity activity)

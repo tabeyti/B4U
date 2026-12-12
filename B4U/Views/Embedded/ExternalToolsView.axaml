@@ -23,21 +23,23 @@
         </StackPanel>
 
         <Grid Grid.Row="1" ColumnDefinitions="250, 16, *" RowDefinitions="*">
-            <Border Grid.Column="0"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                    Background="{DynamicResource AppBrush.Surface.Primary}"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    MinHeight="0">
-                <Grid RowDefinitions="*, Auto, Auto">
-                    <ScrollViewer Grid.Row="0"
-                                  MinHeight="0"
-                                  VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
-                        <ListBox ItemsSource="{Binding Tools}"
+            <Grid Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                <Border Background="{DynamicResource AppBrush.Surface.Primary}"
+                        CornerRadius="{DynamicResource AppVar.BorderRadius.Small}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <Border Background="{DynamicResource AppBrush.Surface.Raised}"
+                                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                BorderThickness="0,0,0,1"
+                                Padding="{DynamicResource AppVar.Thickness.Tight}">
+                            <TextBlock Text="Tool Definitions"
+                                       FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                       FontWeight="SemiBold" />
+                        </Border>
+                        <ListBox Grid.Row="1"
+                                 ItemsSource="{Binding Tools}"
                                  SelectedItem="{Binding SelectedTool}"
-                                 Padding="4"
-                                 ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                 Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ExternalToolItemViewModel">
@@ -73,91 +75,89 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                    </ScrollViewer>
 
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" Margin="4">
-                        <Button Command="{Binding AddToolCommand}"
-                                ToolTip.Tip="Add new tool"
-                                Theme="{DynamicResource BorderlessButton}">
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Add}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                        </Button>
-                        <Button Command="{Binding RemoveToolCommand}"
-                                IsEnabled="{Binding HasSelection}"
-                                ToolTip.Tip="Remove selected tool"
-                                Theme="{DynamicResource BorderlessButton}">
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Remove}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                        </Button>
-                        <Button Command="{Binding DuplicateToolCommand}"
-                                IsEnabled="{Binding HasSelection}"
-                                ToolTip.Tip="Duplicate selected tool"
-                                Theme="{DynamicResource BorderlessButton}">
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Copy}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                        </Button>
-                        <Rectangle Width="1" Fill="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" Margin="4,2" />
-                        <Button Command="{Binding MoveUpCommand}"
-                                IsEnabled="{Binding HasSelection}"
-                                ToolTip.Tip="Move up"
-                                Theme="{DynamicResource BorderlessButton}">
-                            <i:Icon Value="{DynamicResource AppIcon.Action.MoveUp}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                        </Button>
-                        <Button Command="{Binding MoveDownCommand}"
-                                IsEnabled="{Binding HasSelection}"
-                                ToolTip.Tip="Move down"
-                                Theme="{DynamicResource BorderlessButton}">
-                            <i:Icon Value="{DynamicResource AppIcon.Action.MoveDown}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
-                        </Button>
-                        <Rectangle Width="1" Fill="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" Margin="4,2" />
-                        <Button Command="{Binding ImportFromP4VCommand}"
-                                ToolTip.Tip="Import from P4V custom tools"
-                                Theme="{DynamicResource BorderlessButton}">
-                            <i:Icon Value="{DynamicResource AppIcon.Action.Import}" FontSize="{DynamicResource AppVar.FontSize.H4}"
-                                    Foreground="{DynamicResource AppBrush.Accent.Interactive}" />
-                        </Button>
-                    </StackPanel>
-
-                    <Border Grid.Row="2"
-                            BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
-                            BorderThickness="0,1,0,0"
-                            Padding="8,8,8,4">
-                        <StackPanel Spacing="4">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <i:Icon Value="{DynamicResource AppIcon.Entity.Commit}" FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                        Foreground="{DynamicResource AppBrush.Accent.Primary}" />
-                                <TextBlock Text="Submit Override" FontSize="{DynamicResource AppVar.FontSize.Regular}" FontWeight="SemiBold" />
-                            </StackPanel>
-                            <CheckBox IsChecked="{Binding IsSubmitOverrideEnabled}"
-                                      Content="Enable submit override" />
-                            <ComboBox ItemsSource="{Binding Tools}"
-                                      SelectedItem="{Binding SubmitOverrideTool}"
-                                      HorizontalAlignment="Stretch"
-                                      Margin="0,4,0,0"
-                                      IsVisible="{Binding IsSubmitOverrideEnabled}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:ExternalToolItemViewModel">
-                                        <TextBlock Text="{Binding Name}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <ComboBox ItemsSource="{Binding SubmitOverrideBehaviorOptions}"
-                                      SelectedItem="{Binding SubmitOverrideBehavior}"
-                                      HorizontalAlignment="Stretch"
-                                      IsVisible="{Binding IsSubmitOverrideEnabled}"
-                                      IsEnabled="{Binding SubmitOverrideTool, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:ExternalToolOverrideBehaviorOption">
-                                        <TextBlock Text="{Binding DisplayName}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <TextBlock Text="{Binding SubmitOverrideBehavior.Description}"
-                                       IsVisible="{Binding IsSubmitOverrideEnabled}"
-                                       FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                       TextWrapping="Wrap" />
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="4" Margin="4">
+                            <Button Command="{Binding AddToolCommand}"
+                                    ToolTip.Tip="Add new tool"
+                                    Theme="{DynamicResource BorderlessButton}">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Add}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                            </Button>
+                            <Button Command="{Binding RemoveToolCommand}"
+                                    IsEnabled="{Binding HasSelection}"
+                                    ToolTip.Tip="Remove selected tool"
+                                    Theme="{DynamicResource BorderlessButton}">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Remove}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                            </Button>
+                            <Button Command="{Binding DuplicateToolCommand}"
+                                    IsEnabled="{Binding HasSelection}"
+                                    ToolTip.Tip="Duplicate selected tool"
+                                    Theme="{DynamicResource BorderlessButton}">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Copy}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                            </Button>
+                            <Rectangle Width="1" Fill="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" Margin="4,2" />
+                            <Button Command="{Binding MoveUpCommand}"
+                                    IsEnabled="{Binding HasSelection}"
+                                    ToolTip.Tip="Move up"
+                                    Theme="{DynamicResource BorderlessButton}">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.MoveUp}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                            </Button>
+                            <Button Command="{Binding MoveDownCommand}"
+                                    IsEnabled="{Binding HasSelection}"
+                                    ToolTip.Tip="Move down"
+                                    Theme="{DynamicResource BorderlessButton}">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.MoveDown}" FontSize="{DynamicResource AppVar.FontSize.H6}" />
+                            </Button>
+                            <Rectangle Width="1" Fill="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" Margin="4,2" />
+                            <Button Command="{Binding ImportFromP4VCommand}"
+                                    ToolTip.Tip="Import from P4V custom tools"
+                                    Theme="{DynamicResource BorderlessButton}">
+                                <i:Icon Value="{DynamicResource AppIcon.Action.Import}" FontSize="{DynamicResource AppVar.FontSize.H4}"
+                                        Foreground="{DynamicResource AppBrush.Accent.Interactive}" />
+                            </Button>
                         </StackPanel>
-                    </Border>
-                </Grid>
-            </Border>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1"
+                        Background="{DynamicResource AppBrush.Surface.Raised}"
+                        CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"
+                        Padding="{DynamicResource AppVar.Thickness.Tight}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Overrides"
+                                   FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                   FontWeight="SemiBold" />
+                        <CheckBox IsChecked="{Binding IsSubmitOverrideEnabled}"
+                                  Content="Enable submit override" />
+                        <ComboBox ItemsSource="{Binding Tools}"
+                                  SelectedItem="{Binding SubmitOverrideTool}"
+                                  HorizontalAlignment="Stretch"
+                                  Margin="0,4,0,0"
+                                  IsVisible="{Binding IsSubmitOverrideEnabled}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ExternalToolItemViewModel">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <ComboBox ItemsSource="{Binding SubmitOverrideBehaviorOptions}"
+                                  SelectedItem="{Binding SubmitOverrideBehavior}"
+                                  HorizontalAlignment="Stretch"
+                                  IsVisible="{Binding IsSubmitOverrideEnabled}"
+                                  IsEnabled="{Binding SubmitOverrideTool, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ExternalToolOverrideBehaviorOption">
+                                    <TextBlock Text="{Binding DisplayName}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Text="{Binding SubmitOverrideBehavior.Description}"
+                                   IsVisible="{Binding IsSubmitOverrideEnabled}"
+                                   FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Grid>
 
             <Border Grid.Column="2" Background="{DynamicResource AppBrush.Surface.Primary}" CornerRadius="4" Padding="10" MinHeight="0">
                 <ScrollViewer Grid.Column="2"

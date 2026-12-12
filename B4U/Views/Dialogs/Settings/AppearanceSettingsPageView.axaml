@@ -43,12 +43,6 @@
                             <Setter Property="CornerRadius" Value="6"/>
                             <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}"/>
                         </Style>
-                        <Style Selector="ListBoxItem:selected">
-                            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Primary}"/>
-                        </Style>
-                        <Style Selector="ListBoxItem:selected TextBlock">
-                            <Setter Property="Foreground" Value="White"/>
-                        </Style>
                     </ListBox.Styles>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ThemeOption">
@@ -56,8 +50,7 @@
                                 <TextBlock Text="{Binding Name}"
                                             FontWeight="SemiBold"/>
                                 <TextBlock Text="{Binding Description}"
-                                            FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                            Opacity="0.7"/>
+                                            FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>

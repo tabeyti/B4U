@@ -15,6 +15,8 @@ External tools let users register command-line programs or scripts and launch th
 
 ## Tool Definition
 
+Use **Tool Definitions** in the left sidebar to select, add, remove, reorder, or import tools. Use **Overrides** below it to choose a tool and behavior for submit.
+
 External tool settings are stored in `ExternalToolSettings` and each tool is represented by `ExternalToolDefinition`.
 
 Important fields:

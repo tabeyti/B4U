@@ -375,10 +375,13 @@
                                     IsVisible="{Binding ProgressQueueViewModel.HasActiveProgress}"
                                     Command="{Binding ShowProgressDetailsCommand}"
                                     ToolTip.Tip="Show progress details"
+                                    ToolTip.Placement="Top"
+                                    ToolTip.VerticalOffset="-6"
                                     Padding="4"
                                     Margin="0,0,4,0">
                                 <StackPanel Orientation="Horizontal"
-                                            Spacing="6">
+                                            Spacing="6"
+                                            IsHitTestVisible="False">
                                     <i:Icon Value="{DynamicResource AppIcon.Entity.ProgressDetails}"
                                             FontSize="{DynamicResource AppVar.FontSize.H6}"
                                             Foreground="{DynamicResource AppBrush.Info}" />

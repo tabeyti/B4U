@@ -26,9 +26,7 @@
     <StaticResource x:Key="RibbonPalette3Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette3" />
     <StaticResource x:Key="RibbonPalette4Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette4" />
 
-    <!-- ListBox hover/selection overlays tuned for Aquatic -->
+    <!-- ListBox hover tint -->
     <SolidColorBrush x:Key="ListBoxItemPointeroverBackground" Color="#332B6A80" />
-    <SolidColorBrush x:Key="ListBoxItemSelectedBackground" Color="#4D3F9AB9" />
-    <SolidColorBrush x:Key="ListBoxItemSelectedPointeroverBackground" Color="#664FB3D1" />
     <SolidColorBrush x:Key="RadioButtonCardCheckDefaultBorderBrush" Color="#4D3F9AB9" />
 </ResourceDictionary>

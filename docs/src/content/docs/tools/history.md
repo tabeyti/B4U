@@ -12,6 +12,7 @@ Use History to inspect submitted changes for files, folders, users, or search re
 ## Common Tasks
 
 - Review folder-level submitted history from Nav.
+- Hover over the info icon in either history grid to see the full changelist description.
 - Inspect a file's revision timeline.
 - Open a submitted changelist in Change Details.
 - Double-click any changelist or file-revision row to open its submitted changelist directly in Change Details.

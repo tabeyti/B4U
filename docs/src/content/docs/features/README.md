@@ -1,5 +1,7 @@
 # Features and Settings
 
+Press **Esc** in a B4U dialog to cancel or dismiss it. An open dropdown or other editor control can handle the first press. Dialogs that are applying changes stay open until the operation finishes.
+
 This section documents behavior that spans multiple tools, including authentication, layouts, syncing, menus, and settings.
 
 ## Feature Index

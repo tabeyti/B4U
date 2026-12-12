@@ -101,11 +101,17 @@
                 </DataTemplate>
                 <DataTemplate x:Key="DescriptionCell" x:DataType="vm:Tools.HistoryTreeRowViewModel">
                     <StackPanel Orientation="Horizontal" Spacing="5" Margin="5,0" VerticalAlignment="Center">
-                        <i:Icon Value="{DynamicResource AppIcon.Status.Info}"
-								FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                Foreground="{DynamicResource AppBrush.Entity.Account}"
-                                VerticalAlignment="Center"
-                                ToolTip.Tip="{Binding Description}"/>
+                        <Border Background="Transparent"
+                                ToolTip.Tip="{Binding Description}"
+                                ToolTip.Placement="Right"
+                                ToolTip.HorizontalOffset="6"
+                                ToolTip.VerticalOffset="0">
+                            <i:Icon Value="{DynamicResource AppIcon.Status.Info}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                    Foreground="{DynamicResource AppBrush.Entity.Account}"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False"/>
+                        </Border>
                         <TextBlock Text="{Binding Description, Converter={StaticResource FirstLineOnlyConverter}}"
                                     VerticalAlignment="Center"/>
                     </StackPanel>
@@ -145,11 +151,17 @@
                 </DataTemplate>
                 <DataTemplate x:Key="FileDescriptionCell" x:DataType="vm:Tools.FileHistoryRowViewModel">
                     <StackPanel Orientation="Horizontal" Spacing="5" Margin="5,0" VerticalAlignment="Center">
-                        <i:Icon Value="{DynamicResource AppIcon.Status.Info}"
-                                FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                Foreground="{DynamicResource AppBrush.Entity.Account}"
-                                VerticalAlignment="Center"
-                                ToolTip.Tip="{Binding Description}"/>
+                        <Border Background="Transparent"
+                                ToolTip.Tip="{Binding Description}"
+                                ToolTip.Placement="Right"
+                                ToolTip.HorizontalOffset="6"
+                                ToolTip.VerticalOffset="0">
+                            <i:Icon Value="{DynamicResource AppIcon.Status.Info}"
+                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                    Foreground="{DynamicResource AppBrush.Entity.Account}"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False"/>
+                        </Border>
                         <TextBlock Text="{Binding Description, Converter={StaticResource FirstLineOnlyConverter}}"
                                     VerticalAlignment="Center"/>
                     </StackPanel>

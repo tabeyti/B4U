@@ -51,6 +51,8 @@ Expected result: diff/merge behavior starts closer to your existing setup.
 2. Use `Appearance` to choose the theme, compact mode, and font scale.
 3. Use `Animation` to choose and tune the top bar background.
 
+Aquatic, Desert, Dusk, and Night Sky use a solid highlight and matching text color for selected list items, including the theme picker.
+
 Expected result: B4U starts with your preferred visual theme and top bar animation.
 
 ## Step 5: Open Core Help Pages

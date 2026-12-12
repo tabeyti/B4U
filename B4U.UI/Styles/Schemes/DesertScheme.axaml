@@ -29,9 +29,7 @@
     <StaticResource x:Key="RibbonPalette3Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette3" />
     <StaticResource x:Key="RibbonPalette4Color" ResourceKey="AppBrush.Surface.AppPrimary.Palette4" />
 
-    <!-- ListBox hover/selection overlays tuned for Desert -->
+    <!-- ListBox hover tint -->
     <SolidColorBrush x:Key="ListBoxItemPointeroverBackground" Color="#338C522A" />
-    <SolidColorBrush x:Key="ListBoxItemSelectedBackground" Color="#4DA76431" />
-    <SolidColorBrush x:Key="ListBoxItemSelectedPointeroverBackground" Color="#66C07939" />
     <SolidColorBrush x:Key="RadioButtonCardCheckDefaultBorderBrush" Color="#4DA76431" />
 </ResourceDictionary>
