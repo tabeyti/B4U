@@ -51,7 +51,7 @@ export const features = [
   {
     key: 'customize',
     eyebrow: 'Customize',
-    title: 'You\'re life',
+    title: 'Your life',
     mediaType: 'video',
     src: 'media/main/customize.mp4',
     caption: 'Font sizing, compact hud, top bar animation, context menu options, and so so much more.',
