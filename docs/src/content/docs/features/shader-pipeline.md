@@ -5,7 +5,7 @@ description: Architecture, contracts, generation, runtime hosting, and promotion
 
 The shader production pipeline turns repository GLSL into a generated, theme-aware Skia runtime effect without copying shader source into a control or loading authoring files at runtime. GLSL remains the canonical source. The Shader Workbench and B4U production application share the same adapter contract, while an incremental source generator embeds the adapted SkSL and uniform metadata into B4U during compilation.
 
-All six canonical workspace shaders now use the generated path: Ribbon, Ethereal, Flagellum Void, Flipping Glass, Groovy Seizure, and Vanity. Flow Canvas is no longer selectable or rendered; its old persisted enum value is retained only for compatibility and routes to Ribbon. The retired Ribbon, Ethereal, and Flipping Glass controls remain in source temporarily as rollback references but are no longer instantiated by the header or settings preview.
+The four canonical workspace shaders use the generated path: Ribbon, Ethereal, Flagellum Void, and Groovy Seizure. The retired Flow Canvas, Flipping Glass, and Vanity settings values route to Ribbon. The embedded Ribbon and Ethereal controls remain as rollback references.
 
 ## Architectural Decision
 
@@ -359,7 +359,7 @@ The shared host is already present in the header and settings preview. Do not ad
 Validate selected production candidates through the workbench adapter and real Skia compiler:
 
 ```powershell
-dotnet run --project B4U.ShaderWorkbench -- --validate flagellum-void.glsl vanity.glsl
+dotnet run --project B4U.ShaderWorkbench -- --validate flagellum-void.glsl groovy-seizure.glsl
 ```
 
 Validate every discoverable asset:
@@ -437,12 +437,10 @@ The pipeline does not currently:
 | --- | --- | --- |
 | Ribbon | Generated `BgRibbonShader` through shared host | Generated descriptors |
 | Ethereal | Generated `EtherealShader` through shared host | Generated descriptors |
-| Flipping Glass | Generated `FlippingGlassShader` through shared host | Generated descriptors |
 | Flagellum Void | Generated `FlagellumVoidShader` through shared host | Generated descriptors |
 | Groovy Seizure | Generated `GroovySeizureShader` through shared host | Generated descriptors |
-| Vanity | Generated `VanityShader` through shared host | Generated descriptors |
 | Flow Canvas | Legacy serialized value normalized to Ribbon | No live settings entry |
 
-Explicit enum values preserve existing serialized patterns; Groovy Seizure and Vanity append values `6` and `7`. The removed Flow Canvas value and the three retired generated-pattern controls are retained only as compatibility/rollback data, while the live UI and renderer use generated descriptor values.
+Explicit enum values preserve saved choices. Startup maps the retired Flipping Glass, Flow Canvas, and Vanity values to Ribbon and discards Flipping Glass and Vanity uniform overrides.
 
 These boundaries keep generation deterministic while leaving product naming, exposure, migration, performance review, and licensing decisions explicit.

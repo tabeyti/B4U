@@ -24,10 +24,10 @@ dotnet run --project B4U.ShaderWorkbench -- --validate
 Validate only named promotion candidates when unrelated exploratory assets are intentionally incomplete:
 
 ```powershell
-dotnet run --project B4U.ShaderWorkbench -- --validate flagellum-void.glsl vanity.glsl
+dotnet run --project B4U.ShaderWorkbench -- --validate flagellum-void.glsl groovy-seizure.glsl
 ```
 
-The source editor saves directly to the selected asset. `Export handoff` writes a sibling `.b4u-preset.json`, reports its absolute path in the footer, and exposes an `Open export folder` action. For example, exporting `shaders/vanity.glsl` creates `shaders/vanity.b4u-preset.json`.
+The source editor saves directly to the selected asset. `Export handoff` writes a sibling `.b4u-preset.json`, reports its absolute path in the footer, and exposes an `Open export folder` action. For example, exporting `shaders/flagellum-void.glsl` creates `shaders/flagellum-void.b4u-preset.json`.
 
 ## What The Handoff Contains
 

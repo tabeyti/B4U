@@ -12,10 +12,8 @@ public static class GeneratedShaderCatalog
     {
         TopBarAnimationPattern.Ribbon => BgRibbonShader.Definition,
         TopBarAnimationPattern.Ethereal => EtherealShader.Definition,
-        TopBarAnimationPattern.FlippingGlass => FlippingGlassShader.Definition,
         TopBarAnimationPattern.FlagellumVoid => FlagellumVoidShader.Definition,
         TopBarAnimationPattern.GroovySeizure => GroovySeizureShader.Definition,
-        TopBarAnimationPattern.Vanity => VanityShader.Definition,
         _ => null
     };
 }

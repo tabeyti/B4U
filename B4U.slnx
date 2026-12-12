@@ -25,11 +25,8 @@
     <File Path="shaders/ethereal.glsl" />
     <File Path="shaders/flagellum-void.b4u-preset.json" />
     <File Path="shaders/flagellum-void.glsl" />
-    <File Path="shaders/flipping-glass.b4u-preset.json" />
-    <File Path="shaders/flipping-glass.glsl" />
     <File Path="shaders/groovy-seizure.b4u-preset.json" />
     <File Path="shaders/groovy-seizure.glsl" />
-    <File Path="shaders/vanity.glsl" />
   </Folder>
   <Folder Name="/Tools/">
     <Project Path="B4U.Diagnostics.Core/B4U.Diagnostics.Core.csproj" />

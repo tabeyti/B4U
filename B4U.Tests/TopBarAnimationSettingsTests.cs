@@ -1,12 +1,34 @@
 using System.Text.Json;
 using B4U.Configuration;
-using B4U.Controls;
 using B4U.Generated.Shaders;
 
 namespace B4U.Tests;
 
 public sealed class TopBarAnimationSettingsTests
 {
+    [Theory]
+    [InlineData(TopBarAnimationPattern.FlippingGlass)]
+    [InlineData(TopBarAnimationPattern.Vanity)]
+    [InlineData(TopBarAnimationPattern.FlowCanvas)]
+    public void RemovedPattern_MigratesToRibbonAndDropsOnlyRetiredUniforms(TopBarAnimationPattern pattern)
+    {
+        var settings = new TopBarAnimationSettings
+        {
+            Pattern = pattern,
+            ShaderUniformValues = new()
+            {
+                ["flipping-glass/u_time_scale"] = 1,
+                ["vanity/u_time_scale"] = 2,
+                ["bg-ribbon/u_speed"] = 3
+            }
+        };
+
+        settings.MigrateRemovedPatterns();
+
+        Assert.Equal(TopBarAnimationPattern.Ribbon, settings.Pattern);
+        Assert.Equal("bg-ribbon/u_speed", Assert.Single(settings.ShaderUniformValues).Key);
+    }
+
     [Fact]
     public void GeneratedShaderSettings_CloneAndSerializeWithoutLoss()
     {
@@ -48,87 +70,6 @@ public sealed class TopBarAnimationSettingsTests
 
         AssertFlowCanvasSettingsEqual(settings, clone);
         AssertFlowCanvasSettingsEqual(settings, restored);
-    }
-
-    [Fact]
-    public void FlippingGlassSettings_CloneAndSerializeWithoutLoss()
-    {
-        var settings = new TopBarAnimationSettings
-        {
-            Pattern = TopBarAnimationPattern.FlippingGlass,
-            FlippingGlassOrbCount = 27,
-            FlippingGlassZoom = 1400.5,
-            FlippingGlassAnimationSpeed = 0.75,
-            FlippingGlassShearStrength = 0.004,
-            FlippingGlassWarpIndexDivisor = 0.3,
-            FlippingGlassWarpStrength = 0.42,
-            FlippingGlassWarpXFrequency = 12.5,
-            FlippingGlassWarpYFrequency = 18.5,
-            FlippingGlassWarpTimeDivisor = 42.0,
-            FlippingGlassOrbScale = 11.0,
-            FlippingGlassOrbDepth = 8.0,
-            FlippingGlassPathMultiplier = 4.0,
-            FlippingGlassPathFrequency = 31.0,
-            FlippingGlassPathYFrequency = 5.0,
-            FlippingGlassFieldFrequency = 240.0,
-            FlippingGlassPathTimeDivisor = 120.0,
-            FlippingGlassColorPhase = 3.0,
-            FlippingGlassColorCycle = 7.0,
-            FlippingGlassColorSpread = 0.8,
-            FlippingGlassColorAxisRed = -2.0,
-            FlippingGlassColorAxisGreen = 8.0,
-            FlippingGlassColorAxisBlue = 1.0,
-            FlippingGlassBrightness = 1.4,
-            FlippingGlassGamma = 2.8,
-            FlippingGlassRotation = 270.0
-        };
-
-        TopBarAnimationSettings clone = settings.Clone();
-        string json = JsonSerializer.Serialize(clone);
-        TopBarAnimationSettings restored = JsonSerializer.Deserialize<TopBarAnimationSettings>(json)
-            ?? throw new InvalidOperationException("Top-bar animation settings did not deserialize.");
-
-        AssertFlippingGlassSettingsEqual(settings, restored);
-    }
-
-    [Avalonia.Headless.XUnit.AvaloniaFact]
-    public void FlippingGlassBackground_CompilesRuntimeShader()
-    {
-        var control = new FlippingGlassBackground();
-
-        Assert.NotNull(control);
-    }
-
-    private static void AssertFlippingGlassSettingsEqual(
-        TopBarAnimationSettings expected,
-        TopBarAnimationSettings actual)
-    {
-        Assert.Equal(expected.Pattern, actual.Pattern);
-        Assert.Equal(expected.FlippingGlassOrbCount, actual.FlippingGlassOrbCount);
-        Assert.Equal(expected.FlippingGlassZoom, actual.FlippingGlassZoom);
-        Assert.Equal(expected.FlippingGlassAnimationSpeed, actual.FlippingGlassAnimationSpeed);
-        Assert.Equal(expected.FlippingGlassShearStrength, actual.FlippingGlassShearStrength);
-        Assert.Equal(expected.FlippingGlassWarpIndexDivisor, actual.FlippingGlassWarpIndexDivisor);
-        Assert.Equal(expected.FlippingGlassWarpStrength, actual.FlippingGlassWarpStrength);
-        Assert.Equal(expected.FlippingGlassWarpXFrequency, actual.FlippingGlassWarpXFrequency);
-        Assert.Equal(expected.FlippingGlassWarpYFrequency, actual.FlippingGlassWarpYFrequency);
-        Assert.Equal(expected.FlippingGlassWarpTimeDivisor, actual.FlippingGlassWarpTimeDivisor);
-        Assert.Equal(expected.FlippingGlassOrbScale, actual.FlippingGlassOrbScale);
-        Assert.Equal(expected.FlippingGlassOrbDepth, actual.FlippingGlassOrbDepth);
-        Assert.Equal(expected.FlippingGlassPathMultiplier, actual.FlippingGlassPathMultiplier);
-        Assert.Equal(expected.FlippingGlassPathFrequency, actual.FlippingGlassPathFrequency);
-        Assert.Equal(expected.FlippingGlassPathYFrequency, actual.FlippingGlassPathYFrequency);
-        Assert.Equal(expected.FlippingGlassFieldFrequency, actual.FlippingGlassFieldFrequency);
-        Assert.Equal(expected.FlippingGlassPathTimeDivisor, actual.FlippingGlassPathTimeDivisor);
-        Assert.Equal(expected.FlippingGlassColorPhase, actual.FlippingGlassColorPhase);
-        Assert.Equal(expected.FlippingGlassColorCycle, actual.FlippingGlassColorCycle);
-        Assert.Equal(expected.FlippingGlassColorSpread, actual.FlippingGlassColorSpread);
-        Assert.Equal(expected.FlippingGlassColorAxisRed, actual.FlippingGlassColorAxisRed);
-        Assert.Equal(expected.FlippingGlassColorAxisGreen, actual.FlippingGlassColorAxisGreen);
-        Assert.Equal(expected.FlippingGlassColorAxisBlue, actual.FlippingGlassColorAxisBlue);
-        Assert.Equal(expected.FlippingGlassBrightness, actual.FlippingGlassBrightness);
-        Assert.Equal(expected.FlippingGlassGamma, actual.FlippingGlassGamma);
-        Assert.Equal(expected.FlippingGlassRotation, actual.FlippingGlassRotation);
     }
 
     private static void AssertFlowCanvasSettingsEqual(TopBarAnimationSettings expected, TopBarAnimationSettings actual)

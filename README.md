@@ -4,7 +4,7 @@
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
 [![Avalonia](https://img.shields.io/badge/Avalonia-12.1-8B44AC)](https://avaloniaui.net/)
-[![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **B4U** is a modern, cross-platform Perforce desktop client built with Avalonia.
 It is designed as a faster, more connected daily workflow than P4V, with dockable tools, richer review flows, and better large-result handling.
@@ -160,17 +160,7 @@ On Windows, the script installs GitHub CLI with `winget` or Chocolatey if `gh` i
 
 The release workflow builds and tests on Windows, publishes a self-contained single-file `win-x64` archive, adds a SHA-256 checksum, creates tag `v<version>`, and creates a GitHub Release.
 
-### Access Keys
-
-Release builds require a signed offline access key on first launch. The app embeds only the public verification key.
-
-Generate a key locally:
-
-```powershell
-.\scripts\new-access-key.ps1 -Subject "user@example.com"
-```
-
-The signing private key is generated under `.scratch/access-keys/b4u-access-private.pem` during setup work and is not committed. Move it to secure storage before issuing real keys.
+Pass `-PackageOnly` to produce the archive and checksum as workflow artifacts. See [Releasing B4U](engineering/development/releasing.md) for local rehearsals, desktop verification, and distribution checks.
 
 ## Project Structure
 
@@ -209,4 +199,4 @@ Native bridge sources and build scripts live in [native/](native/), while user-f
 
 ## License
 
-This project is proprietary and confidential. See [LICENSE](LICENSE).
+B4U source code is available under the [MIT License](LICENSE). Third-party components retain their own licenses. See [Third-Party Notices](THIRD_PARTY_NOTICES.md).

@@ -32,6 +32,7 @@ public static class AppComposition
         var externalToolSettings = ExternalToolSettings.Load(externalToolSettingsPath);
         configuration.Bind(appSettings);
         configuration.Bind(userSettings);
+        userSettings.TopBarAnimation.MigrateRemovedPatterns();
         configuration.Bind(layoutSettings);
         int loadedToolPreferenceCount = userSettings.LoadJsonBackedSettings();
         Log.Logger.Information("Loaded {ToolPreferenceCount} tool preference sets from user settings", loadedToolPreferenceCount);

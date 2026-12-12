@@ -123,5 +123,5 @@ For significant features:
 
 ## License
 
-By contributing, you agree that your contributions may be used under the terms of the repository license and any contributor agreement or assignment requested by the project owner.
+By submitting a contribution, you agree to license it under the repository's [MIT License](LICENSE).
 

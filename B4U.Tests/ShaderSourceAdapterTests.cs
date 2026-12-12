@@ -36,12 +36,10 @@ public sealed class ShaderSourceAdapterTests
             BgRibbonShader.Definition,
             EtherealShader.Definition,
             FlagellumVoidShader.Definition,
-            FlippingGlassShader.Definition,
             GroovySeizureShader.Definition,
-            VanityShader.Definition
         ];
 
-        Assert.Equal(6, definitions.Select(definition => definition.Id).Distinct().Count());
+        Assert.Equal(4, definitions.Select(definition => definition.Id).Distinct().Count());
         foreach (B4U.Shaders.ShaderDefinition definition in definitions)
         {
             using SKRuntimeEffect? effect = SKRuntimeEffect.CreateShader(definition.Source, out string? errors);
@@ -58,10 +56,8 @@ public sealed class ShaderSourceAdapterTests
         [
             TopBarAnimationPattern.Ribbon,
             TopBarAnimationPattern.Ethereal,
-            TopBarAnimationPattern.FlippingGlass,
             TopBarAnimationPattern.FlagellumVoid,
             TopBarAnimationPattern.GroovySeizure,
-            TopBarAnimationPattern.Vanity
         ];
 
         Assert.All(generatedPatterns, pattern => Assert.NotNull(GeneratedShaderCatalog.GetDefinition(pattern)));
@@ -322,10 +318,8 @@ public sealed class ShaderSourceAdapterTests
         [
             "bg-ribbon.glsl",
             "ethereal.glsl",
-            "flipping-glass.glsl",
             "groovy-seizure.glsl",
             "flagellum-void.glsl",
-            "vanity.glsl"
         ];
 
         foreach (string candidate in candidates)

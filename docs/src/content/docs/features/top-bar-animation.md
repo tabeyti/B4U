@@ -8,8 +8,8 @@ Generated shader architecture and promotion contracts are documented in [Shader 
 
 The Settings dialog Animation page exposes a pattern selector plus pattern-specific controls:
 
-- Ribbon, Ethereal, Flipping Glass, Flagellum Void, Groovy Seizure, and Vanity controls are generated from each canonical GLSL file's defaults, ranges, descriptions, and integral hints.
-- Previously persisted Flow Canvas selections are migrated to Ribbon because the legacy embedded shader has been removed.
+- Ribbon, Ethereal, Flagellum Void, and Groovy Seizure controls are generated from each canonical GLSL file's defaults, ranges, descriptions, and integral hints.
+- Existing settings that select Flow Canvas, Flipping Glass, or Vanity switch to Ribbon on startup.
 
 All authored generated parameters are intentionally visible for this production pass and can be pruned without changing the runtime host or persistence contract.
 
@@ -19,8 +19,8 @@ Generated shader parameters can be edited directly as validated numeric text or 
 
 ## Implementation
 
-`RuntimeShaderBackground` renders every promoted shader, and `GeneratedShaderCatalog` maps persisted patterns to their generated definitions. The generator adapts and embeds all six canonical `shaders/*.glsl` inputs at build time; the runtime supplies generated numeric bindings and engine-managed theme uniforms. The old embedded Flow Canvas control is no longer instantiated; its persisted enum value routes to Ribbon for compatibility. The old Ribbon, Ethereal, and Flipping Glass controls remain in source only as rollback references and are not instantiated.
+`RuntimeShaderBackground` renders every promoted shader, and `GeneratedShaderCatalog` maps persisted patterns to their generated definitions. The generator adapts and embeds the four canonical `shaders/*.glsl` inputs at build time; the runtime supplies generated numeric bindings and engine-managed theme uniforms. The embedded Ribbon and Ethereal controls are retained as rollback references.
 
-All shader controls resolve top-bar colors from the active `AppBrush.Surface.AppPrimary*` theme resources. Ribbon uses the full palette for layered bands. Generated effects reproduce the semantic background exactly outside their visible geometry, avoiding seams even when Avalonia uses an intermediate custom-draw surface. The host also supplies relative theme luminance, allowing Groovy Seizure, Flipping Glass, Flagellum Void, and Ethereal to move toward `Palette0` on light surfaces instead of saturating into white. Ethereal's RGB tint sliders remain weights applied on top of the selected themed accent.
+All shader controls resolve top-bar colors from the active `AppBrush.Surface.AppPrimary*` theme resources. Ribbon uses the full palette for layered bands. Generated effects reproduce the semantic background exactly outside their visible geometry, avoiding seams even when Avalonia uses an intermediate custom-draw surface. The host also supplies relative theme luminance, allowing Groovy Seizure, Flagellum Void, and Ethereal to move toward `Palette0` on light surfaces instead of saturating into white. Ethereal's RGB tint sliders remain weights applied on top of the selected themed accent.
 
 The shared host pauses its frame timer and elapsed shader clock while the containing window is inactive. This avoids queuing animation invalidations while the OS throttles background rendering and resumes from the same shader time when focus returns.
