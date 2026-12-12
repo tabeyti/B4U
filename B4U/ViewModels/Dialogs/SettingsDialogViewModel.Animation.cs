@@ -141,7 +141,7 @@ public partial class SettingsDialogViewModel
         new AnimationPatternOption("Ribbon", TopBarAnimationPattern.Ribbon, "Layered wave ribbons"),
         new AnimationPatternOption("Ethereal", TopBarAnimationPattern.Ethereal, "Volumetric horizontal light streaks"),
         new AnimationPatternOption("Flagellum Void", TopBarAnimationPattern.FlagellumVoid, "Pulsating plasma ring and ethereal sheets"),
-        new AnimationPatternOption("Groovy Seizure", TopBarAnimationPattern.GroovySeizure, "Kaleidoscopic animated spiral field"),
+        new AnimationPatternOption("Groovy Seizure", TopBarAnimationPattern.GroovySeizure, "Animated rings of staggered light tiles"),
     ];
 
     /// <summary>

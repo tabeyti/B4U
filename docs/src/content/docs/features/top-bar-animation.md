@@ -10,6 +10,7 @@ The Settings dialog Animation page exposes a pattern selector plus pattern-speci
 
 - Ribbon, Ethereal, Flagellum Void, and Groovy Seizure controls are generated from each canonical GLSL file's defaults, ranges, descriptions, and integral hints.
 - Existing settings that select Flow Canvas, Flipping Glass, or Vanity switch to Ribbon on startup.
+- Groovy Seizure now renders staggered rings of light tiles. The pattern choice and saved controls still load.
 
 All authored generated parameters are intentionally visible for this production pass and can be pruned without changing the runtime host or persistence contract.
 
