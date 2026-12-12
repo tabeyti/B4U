@@ -108,7 +108,25 @@
   </ItemGroup>
 
   <Target Name="BuildWindowsPlatformNotifications" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT' and '$(BuildingWindowsPlatformNotifications)' != 'true'">
-    <MSBuild Projects="..\B4U.Platform.Windows\B4U.Platform.Windows.csproj" Targets="Restore;Build" Properties="Configuration=$(Configuration);OutputPath=$(TargetDir);BuildingWindowsPlatformNotifications=true" />
+    <MSBuild Projects="..\B4U.Platform.Windows\B4U.Platform.Windows.csproj" Targets="Restore;Build"
+             Properties="Configuration=$(Configuration);OutputPath=$(TargetDir);BuildingWindowsPlatformNotifications=true;SelfContained=false;PublishSingleFile=false" />
+  </Target>
+
+  <Target Name="IncludeWindowsPlatformNotificationsInPublish"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(OS)' == 'Windows_NT' and $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win-'))">
+    <MSBuild Projects="..\B4U.Platform.Windows\B4U.Platform.Windows.csproj"
+             Targets="GetNotificationPublishFiles"
+             Properties="Configuration=$(Configuration);OutputPath=$(TargetDir);BuildingWindowsPlatformNotifications=true;SelfContained=false;PublishSingleFile=false">
+      <Output TaskParameter="TargetOutputs" ItemName="_WindowsNotificationPublishFiles" />
+    </MSBuild>
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(_WindowsNotificationPublishFiles)">
+        <RelativePath>Platform\Windows\%(_WindowsNotificationPublishFiles.Filename)%(_WindowsNotificationPublishFiles.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
   </Target>
 
   <Target Name="BuildDebugDiagnosticsTool" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug' and '$(BuildingDebugDiagnosticsTool)' != 'true'">

@@ -2,6 +2,8 @@
 
 CI builds the Windows solution and runs the non-functional tests against the same build output. The release workflow uses the same native dependency setup, then publishes a self-contained Windows x64 ZIP and SHA-256 checksum.
 
+The ZIP contains the single-file B4U executable, native Perforce dependencies, and a separate Windows notification provider under `Platform/Windows`. This layout lets B4U load the provider dynamically when the app runs on Windows.
+
 ## Rehearse or Draft a Release
 
 From a branch available on GitHub, use the release script with an authenticated GitHub CLI account.

@@ -22,4 +22,13 @@
   <ItemGroup>
     <ProjectReference Include="..\B4U.NativeNotifications.Abstractions\B4U.NativeNotifications.Abstractions.csproj" />
   </ItemGroup>
+
+  <Target Name="GetNotificationPublishFiles" DependsOnTargets="ResolveReferences" Returns="@(_NotificationPublishFiles)">
+    <ItemGroup>
+      <_NotificationPublishFiles Include="$(TargetPath)" />
+      <!-- The app already shares the notification contract and Serilog. -->
+      <_NotificationPublishFiles Include="@(ReferenceCopyLocalPaths)"
+                                 Condition="'%(Extension)' == '.dll' and '%(Filename)' != 'B4U.NativeNotifications.Abstractions' and '%(Filename)' != 'Serilog'" />
+    </ItemGroup>
+  </Target>
 </Project>

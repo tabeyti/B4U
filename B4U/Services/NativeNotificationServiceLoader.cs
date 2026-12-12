@@ -81,7 +81,12 @@ public static class NativeNotificationServiceLoader
         }
         catch (FileNotFoundException)
         {
-            string assemblyPath = Path.Combine(AppContext.BaseDirectory, assemblyName + ".dll");
+            string assemblyFileName = assemblyName + ".dll";
+            string assemblyPath = Path.Combine(AppContext.BaseDirectory, "Platform", "Windows", assemblyFileName);
+            if (!File.Exists(assemblyPath))
+            {
+                assemblyPath = Path.Combine(AppContext.BaseDirectory, assemblyFileName);
+            }
             if (!File.Exists(assemblyPath))
             {
                 throw;

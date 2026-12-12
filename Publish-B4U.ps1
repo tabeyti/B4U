@@ -187,6 +187,13 @@ if (-not (Test-Path $exePath)) {
     throw "Publish succeeded but B4U.exe was not found in '$outputDir'."
 }
 
+if ($RuntimeIdentifier.StartsWith("win-", [System.StringComparison]::OrdinalIgnoreCase)) {
+    $notificationProvider = Join-Path $outputDir "Platform\Windows\B4U.Platform.Windows.dll"
+    if (-not (Test-Path -LiteralPath $notificationProvider -PathType Leaf)) {
+        throw "The Windows notification provider is missing from '$outputDir'."
+    }
+}
+
 if (-not (Test-Path $nativeSourceDir)) {
     throw "Native source directory not found: '$nativeSourceDir'. Run native setup/build first."
 }
