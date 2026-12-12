@@ -16,10 +16,10 @@
     <PackageReference Include="Irihi.Ursa.Themes.Semi" Version="2.0.0" />
     <PackageReference Include="Optris.Icons.Avalonia" Version="12.0.6" />
     <PackageReference Include="Optris.Icons.Avalonia.MaterialDesign" Version="12.0.6" />
-    <PackageReference Include="Semi.Avalonia" Version="12.1.0.1" />
+    <PackageReference Include="Semi.Avalonia" Version="12.2.0-beta2" />
     <PackageReference Include="Semi.Avalonia.AvaloniaEdit" Version="12.0.0" />
-    <PackageReference Include="Semi.Avalonia.ColorPicker" Version="12.0.1" />
-    <PackageReference Include="Semi.Avalonia.DataGrid" Version="12.0.0" />
+    <PackageReference Include="Semi.Avalonia.ColorPicker" Version="12.2.0-beta2" />
+    <PackageReference Include="Semi.Avalonia.DataGrid" Version="12.2.0-beta2" />
     <PackageReference Include="TreeDataGrid" Version="12.0.0" />
   </ItemGroup>
 </Project>

@@ -3,18 +3,8 @@
 		xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia"
         xmlns:views="using:B4U.Views">
     
-    <!-- 
-        Compact Mode Styles
-        
-        Usage: Add Classes.compact="{Binding IsCompactMode}" to a container element.
-        Child elements will automatically adjust based on the :compact pseudo-class.
-        
-        Example:
-        <Border Classes.compact="{Binding IsCompactMode}">
-            <Image x:Name="HeaderIcon" ... />
-        </Border>
-    -->
-    
+    <!-- MainWindow defines the compact header styles for runtime and live preview. -->
+
     <!-- HeaderStatusView compact mode styles -->
     
     <!-- Top spacer: visible in normal mode, hidden in compact -->
@@ -22,49 +12,29 @@
         <Setter Property="Height" Value="25"/>
         <Setter Property="IsVisible" Value="True"/>
     </Style>
-    <Style Selector="views|HeaderStatusView:compact Border#TopSpacer">
-        <Setter Property="Height" Value="0"/>
-        <Setter Property="IsVisible" Value="False"/>
-    </Style>
     
     <!-- Header icon: 48px normal, 24px compact -->
     <Style Selector="views|HeaderStatusView Image#HeaderIcon">
         <Setter Property="Width" Value="48"/>
         <Setter Property="Margin" Value="5,0,10,0"/>
     </Style>
-    <Style Selector="views|HeaderStatusView:compact Image#HeaderIcon">
-        <Setter Property="Width" Value="24"/>
-        <Setter Property="Margin" Value="0,0,10,0"/>
-    </Style>
     
     <!-- Connection info box: full details in normal, hidden in compact -->
     <Style Selector="views|HeaderStatusView Border#ConnectionInfoBox">
         <Setter Property="IsVisible" Value="True"/>
-    </Style>
-    <Style Selector="views|HeaderStatusView:compact Border#ConnectionInfoBox">
-        <Setter Property="IsVisible" Value="False"/>
     </Style>
     
     <!-- Compact connection bar: hidden in normal, visible in compact -->
     <Style Selector="views|HeaderStatusView StackPanel#CompactConnectionBar">
         <Setter Property="IsVisible" Value="False"/>
     </Style>
-    <Style Selector="views|HeaderStatusView:compact StackPanel#CompactConnectionBar">
-        <Setter Property="IsVisible" Value="True"/>
-    </Style>
 
 	<!--Compact buttons and icons: 24px normal, 14px compact -->
 	<Style Selector="views|HeaderStatusView Button">
 		<Setter Property="Padding" Value="3" />
 	</Style>
-	<Style Selector="views|HeaderStatusView:compact Button">
-		<Setter Property="Padding" Value="2" />
-	</Style>    
     <Style Selector="views|HeaderStatusView i|Icon">
         <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H2}"/>
-    </Style>
-    <Style Selector="views|HeaderStatusView:compact i|Icon">
-        <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H6}"/>
     </Style>
 
     <Style Selector="views|HeaderStatusView Border#UserAvatarBadge">
@@ -73,19 +43,9 @@
         <Setter Property="CornerRadius" Value="24" />
         <Setter Property="Margin" Value="0,0,8,0" />
     </Style>
-    <Style Selector="views|HeaderStatusView:compact Border#UserAvatarBadge">
-        <Setter Property="Width" Value="28" />
-        <Setter Property="Height" Value="28" />
-        <Setter Property="CornerRadius" Value="14" />
-        <Setter Property="Margin" Value="0,0,128,0" />
-    </Style>
     <Style Selector="views|HeaderStatusView ProgressBar#UserAvatarLoading">
         <Setter Property="Width" Value="24" />
         <Setter Property="Height" Value="24" />
-    </Style>
-    <Style Selector="views|HeaderStatusView:compact ProgressBar#UserAvatarLoading">
-        <Setter Property="Width" Value="18" />
-        <Setter Property="Height" Value="18" />
     </Style>
 
 	<!-- Layouts Bar Styles -->

@@ -3,9 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:bindingConverters="using:Avalonia.Data.Converters"
         mc:Ignorable="d"
-        d:DesignWidth="800"
-        d:DesignHeight="450"
+        d:DesignWidth="1440"
+        d:DesignHeight="860"
         xmlns:conv="using:B4U.Converters"
         xmlns:controls="using:B4U.UI.Controls"
         xmlns:views="clr-namespace:B4U.Views"
@@ -15,27 +16,80 @@
         xmlns:u="https://irihi.tech/ursa"
         xmlns:drag="clr-namespace:B4U.Drag;assembly=B4U"
         Icon="/Assets/icon.ico"
-        Title=""
+        Title="B4U"
         KeyboardNavigation.TabNavigation="None"
         Width="{Binding LayoutSettings.WindowLayout.Width, Mode=TwoWay}"
         Height="{Binding LayoutSettings.WindowLayout.Height, Mode=TwoWay}"
         WindowState="{Binding LayoutSettings.WindowLayout.State, Mode=TwoWay}"
-        Closing="Window_Closing"
         Focusable="True"
         Loaded="Window_Loaded"
         x:DataType="vm:MainWindowViewModel"
         x:Class="B4U.Views.MainWindow"
         TransparencyLevelHint="AcrylicBlur"
-        ExtendClientAreaToDecorationsHint="True">
+        ExtendClientAreaToDecorationsHint="True"
+        WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton">
     <Window.KeyBindings>
         <KeyBinding Gesture="Alt+D" Command="{Binding PathBarViewModel.FocusPathBarCommand}" />
         <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding PathBarViewModel.UpdateAppFontSizeCommand}" CommandParameter="{x:True}" />
         <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding PathBarViewModel.UpdateAppFontSizeCommand}" CommandParameter="{x:False}" />
     </Window.KeyBindings>
     <Window.Resources>
+        <!-- Toggle this value in source to switch the designer between compact and regular spacing. -->
+        <x:Boolean x:Key="PreviewIsCompactMode">True</x:Boolean>
+        <ResourceDictionary x:Key="MainWindowPreviewData">
+            <x:String x:Key="PreviewUser">Benjamin DDD</x:String>
+            <x:String x:Key="PreviewWorkspace">demo-eddddgine-devsdfsdfs</x:String>
+            <x:String x:Key="PreviewServer">perforce.example:1666</x:String>
+            <x:String x:Key="PreviewPath">//demo/main/Engine</x:String>
+            <x:String x:Key="PreviewChangelist">10482  Update scene loading</x:String>
+            <x:String x:Key="PreviewFolder">Engine / Rendering</x:String>
+            <x:String x:Key="PreviewFile">Renderer.cs</x:String>
+            <x:String x:Key="PreviewSecondFile">SceneLoader.cs</x:String>
+            <x:String x:Key="PreviewThirdFile">RenderSettings.axaml</x:String>
+            <x:String x:Key="PreviewStatus">3 files open for edit</x:String>
+        </ResourceDictionary>
         <drag:PreviewOffsetCalculator x:Key="PreviewOffsetCalculator" />
     </Window.Resources>
     <Panel>
+        <Classes.preview-compact>
+            <MultiBinding Converter="{x:Static bindingConverters:BoolConverters.And}">
+                <CompiledBinding Source="{x:Static Design.IsDesignMode}" />
+                <CompiledBinding Source="{StaticResource PreviewIsCompactMode}" />
+            </MultiBinding>
+        </Classes.preview-compact>
+        <!-- Keep compact styles in the AXAML sent to the live designer. -->
+        <Panel.Styles>
+            <Style Selector="views|HeaderStatusView:compact Border#TopSpacer, .preview-compact views|HeaderStatusView Border#TopSpacer">
+                <Setter Property="Height" Value="0"/>
+                <Setter Property="IsVisible" Value="False"/>
+            </Style>
+            <Style Selector="views|HeaderStatusView:compact Image#HeaderIcon, .preview-compact views|HeaderStatusView Image#HeaderIcon">
+                <Setter Property="Width" Value="24"/>
+                <Setter Property="Margin" Value="0,0,10,0"/>
+            </Style>
+            <Style Selector="views|HeaderStatusView:compact Border#ConnectionInfoBox, .preview-compact views|HeaderStatusView Border#ConnectionInfoBox">
+                <Setter Property="IsVisible" Value="False"/>
+            </Style>
+            <Style Selector="views|HeaderStatusView:compact StackPanel#CompactConnectionBar, .preview-compact views|HeaderStatusView StackPanel#CompactConnectionBar">
+                <Setter Property="IsVisible" Value="True"/>
+            </Style>
+            <Style Selector="views|HeaderStatusView:compact Button, .preview-compact views|HeaderStatusView Button">
+                <Setter Property="Padding" Value="2" />
+            </Style>
+            <Style Selector="views|HeaderStatusView:compact i|Icon, .preview-compact views|HeaderStatusView i|Icon">
+                <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H6}"/>
+            </Style>
+            <Style Selector="views|HeaderStatusView:compact Border#UserAvatarBadge, .preview-compact views|HeaderStatusView Border#UserAvatarBadge">
+                <Setter Property="Width" Value="28" />
+                <Setter Property="Height" Value="28" />
+                <Setter Property="CornerRadius" Value="14" />
+                <Setter Property="Margin" Value="0,0,128,0" />
+            </Style>
+            <Style Selector="views|HeaderStatusView:compact ProgressBar#UserAvatarLoading, .preview-compact views|HeaderStatusView ProgressBar#UserAvatarLoading">
+                <Setter Property="Width" Value="18" />
+                <Setter Property="Height" Value="18" />
+            </Style>
+        </Panel.Styles>
         <Panel>
             <Panel.RenderTransform>
                 <TransformGroup>
@@ -57,6 +111,7 @@
                         </views:HeaderStatusView.HeaderContent>
                     </views:HeaderStatusView>
                 </StackPanel>
+
                 <!-- Under carriage coloring *blush* to even out grabby bar coloring -->
                 <Border Grid.Row="2"
                         Background="{DynamicResource AppBrush.Surface.AppPrimary}"
@@ -86,6 +141,14 @@
                                 <KeyBinding Gesture="Ctrl+Space" Command="{Binding PathBarViewModel.ShowAllPathSuggestionsCommand}" />
                             </controls:DeferredSelectionAutoCompleteBox.KeyBindings>
                         </controls:DeferredSelectionAutoCompleteBox>
+                        <TextBox Grid.Column="1"
+                                 x:DataType="ResourceDictionary"
+                                 DataContext="{StaticResource MainWindowPreviewData}"
+                                 Classes="Small"
+                                 IsVisible="{x:Static Design.IsDesignMode}"
+                                 IsReadOnly="True"
+                                 Background="{DynamicResource AppBrush.Surface.Sunken}"
+                                 Text="{Binding [PreviewPath], Mode=OneWay}" />
                         <Button Classes="Primary"
                                 Theme="{DynamicResource BorderlessButton}"
                                 VerticalAlignment="Center"
@@ -152,6 +215,50 @@
                                         Grid.Column="0"
                                         Grid.ColumnSpan="2"
                                         DragOffsetCalculator="{StaticResource PreviewOffsetCalculator}" />
+                        <!-- Sample content for the dock area in the AXAML designer. -->
+                        <Border Grid.ColumnSpan="2"
+                                x:DataType="ResourceDictionary"
+                                DataContext="{StaticResource MainWindowPreviewData}"
+                                IsVisible="{x:Static Design.IsDesignMode}"
+                                Background="{DynamicResource AppBrush.Surface.Primary}"
+                                Margin="4">
+                            <Grid ColumnDefinitions="2*,3*">
+                                <Grid RowDefinitions="Auto,*">
+                                    <Border Background="{DynamicResource AppBrush.Surface.Raised}"
+                                            BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="12,8">
+                                        <TextBlock Text="Depot" FontWeight="SemiBold" />
+                                    </Border>
+                                    <StackPanel Grid.Row="1" Margin="12" Spacing="8">
+                                        <TextBlock Text="{Binding [PreviewPath]}" />
+                                        <TextBlock Margin="16,0,0,0" Text="{Binding [PreviewFolder]}" />
+                                        <TextBlock Margin="32,0,0,0" Text="{Binding [PreviewFile]}" />
+                                        <TextBlock Margin="32,0,0,0" Text="{Binding [PreviewSecondFile]}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Border Grid.Column="1"
+                                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                        BorderThickness="1,0,0,0">
+                                    <Grid RowDefinitions="Auto,*">
+                                        <Border Background="{DynamicResource AppBrush.Surface.Raised}"
+                                                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                                BorderThickness="0,0,0,1"
+                                                Padding="12,8">
+                                            <TextBlock Text="Pending" FontWeight="SemiBold" />
+                                        </Border>
+                                        <StackPanel Grid.Row="1" Margin="12" Spacing="8">
+                                            <TextBlock Text="{Binding [PreviewChangelist]}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding [PreviewStatus]}"
+                                                       Foreground="{DynamicResource AppBrush.Text.Secondary}" />
+                                            <TextBlock Margin="16,0,0,0" Text="{Binding [PreviewFile]}" />
+                                            <TextBlock Margin="16,0,0,0" Text="{Binding [PreviewSecondFile]}" />
+                                            <TextBlock Margin="16,0,0,0" Text="{Binding [PreviewThirdFile]}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
                         <u:OverlayDialogHost HostId="{x:Static vm:MainWindowViewModel.LocalHost}"
                                                 Grid.Column="0"
                                                 Grid.ColumnSpan="2">
@@ -166,7 +273,7 @@
                         <!-- Tool Switcher Overlay (Ctrl+Tab) -->
                         <Border Grid.Column="0"
                                 Grid.ColumnSpan="2"
-                                IsVisible="{Binding ToolSwitcher.IsOpen}"
+                                IsVisible="{Binding ToolSwitcher.IsOpen, FallbackValue=False}"
                                 Background="#80000000"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch">
@@ -178,7 +285,7 @@
                         <!-- Tool Palette Overlay (Ctrl+P) -->
                         <Border Grid.Column="0"
                                 Grid.ColumnSpan="2"
-                                IsVisible="{Binding ToolPalette.IsOpen}"
+                                IsVisible="{Binding ToolPalette.IsOpen, FallbackValue=False}"
                                 Background="#80000000"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch">
@@ -191,7 +298,7 @@
                         <!-- Go To Spec Overlay (Ctrl+G) -->
                         <Border Grid.Column="0"
                                 Grid.ColumnSpan="2"
-                                IsVisible="{Binding GoToSpec.IsOpen}"
+                                IsVisible="{Binding GoToSpec.IsOpen, FallbackValue=False}"
                                 Background="#80000000"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch">

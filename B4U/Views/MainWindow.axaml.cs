@@ -248,12 +248,20 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         };
     }
 
-    private void Window_Closing(object? sender, Avalonia.Controls.WindowClosingEventArgs e)
+    protected override void OnClosing(WindowClosingEventArgs e)
     {
-        // Save our layout settings
+        base.OnClosing(e);
+        if (Design.IsDesignMode || ViewModel is not { } viewModel)
+        {
+            return;
+        }
+
         if (WindowState != WindowState.Minimized)
-            ViewModel!.LayoutSettings.WindowLayout.Position = new Position(Position);
-        ViewModel!.LayoutSettings.Save();
+        {
+            viewModel.LayoutSettings.WindowLayout.Position = new Position(Position);
+        }
+
+        viewModel.LayoutSettings.Save();
     }
 
     private void DoNotify(IInteractionContext<Notification, bool> interaction)

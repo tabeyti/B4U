@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
@@ -167,7 +168,10 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
-        Dispatcher.UIThread.Post(StartApplicationServices);
+        if (!Design.IsDesignMode)
+        {
+            Dispatcher.UIThread.Post(StartApplicationServices);
+        }
     }
 
     private IConfigurationRoot? CreateConfiguration()
