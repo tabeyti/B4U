@@ -13,7 +13,9 @@ param(
 
     [int] $BlameHangTimeoutSeconds = 60,
 
-    [int] $RunSmokeSeconds = 0
+    [int] $RunSmokeSeconds = 0,
+
+    [switch] $NoBuild
 )
 
 $ErrorActionPreference = "Stop"
@@ -97,7 +99,9 @@ function Invoke-Build {
 
 function Invoke-Test {
     Stop-TestProcesses
-    Invoke-Restore "Tests"
+    if (-not $NoBuild) {
+        Invoke-Restore "Tests"
+    }
 
     $arguments = @(
         "test", "B4U.Tests\B4U.Tests.csproj",
@@ -114,6 +118,10 @@ function Invoke-Test {
 
     if (-not [string]::IsNullOrWhiteSpace($Filter)) {
         $arguments += @("--filter", $Filter)
+    }
+
+    if ($NoBuild) {
+        $arguments += "--no-build"
     }
 
     try {

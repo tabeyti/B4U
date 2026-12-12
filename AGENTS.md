@@ -19,6 +19,8 @@ This is the always-loaded agent guide for the B4U project. Keep this file small.
 
 - Use `scripts\b4u.ps1` for build, run, restore, and test tasks. It always uses isolated `.scratch` artifacts because Visual Studio is expected to be open on this solution.
 - Load `agents/AGENTS_TESTING_BUILD.md` before changing or running validation commands.
+- Start with the affected entry points and a focused test filter. A test run also compiles its project references. After a solution build, use `-Task Test -NoBuild` to reuse the output.
+- For Windows desktop verification and releases, use the commands in [Testing](engineering/development/testing.md) and [Releasing B4U](engineering/development/releasing.md).
 
 ## Core principles: non-negotiable
 

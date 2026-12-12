@@ -121,7 +121,9 @@ Build-only validation:
 .\scripts\b4u.ps1 -Task Build -Project Solution
 ```
 
-All tests, including functional tests, require explicit permission because they may use live Perforce or Swarm resources.
+The default run uses local, non-functional tests. Ask for permission before including the functional category because it can use live Perforce or Swarm resources.
+
+After building the solution, add `-NoBuild` to run the tests from the same configuration and artifacts directory without restoring or compiling again.
 
 Raw `dotnet test` is a fallback for script debugging or unusual environments. If you use it, keep isolated artifacts, serial builds, disabled build servers, `UsedAvaloniaProducts=`, and hang blame:
 
@@ -138,3 +140,20 @@ dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build
 - Do not use plain `[Fact]` for `TreeDataGrid`-backed tests just because it "seems to pass" on one machine.
 - When test-only hooks are added to production code, annotate them with a comment explaining the test need.
 - Keep functional/live-Perforce validation separate from routine local verification.
+
+## Windows Desktop Smoke Test
+
+`scripts/verify-desktop.ps1` uses Windows UI Automation to launch B4U with an isolated user-settings folder, open Settings from the application menu, cancel it, and verify that the main window remains available. The fixture has no Perforce connection and uses a retired animation value to exercise startup migration. Use the same test against a built executable or an extracted release executable.
+
+```powershell
+.\scripts\b4u.ps1 -Task Build -Project App
+powershell.exe -NoProfile -File .\scripts\verify-desktop.ps1 -Capture
+```
+
+Run in an interactive Windows session. With `-Capture`, keep the B4U window unobstructed. The script records a screenshot of Settings and prints the run folder under `.scratch/desktop-smoke/`. Inspect the image for visual requirements. The script checks interaction and window state. It does not compare pixels.
+
+### Extending Verification
+
+- Keep B4U's root agent instructions short and link to scoped guidance. Current Claude Code can read `AGENTS.md` directly. UVtools keeps project and build guidance together, and Semi.Avalonia publishes an on-demand theme reference. Beutl exposes a separate automation surface for app users. [Claude Code project instructions](https://code.claude.com/docs/en/overview), [UVtools contributor guidance](https://github.com/sn4k3/UVtools/blob/master/CLAUDE.md), [Semi.Avalonia AI assistants](https://github.com/irihitech/Semi.Avalonia#ai-assistants), [Beutl AI agents](https://github.com/b-editor/beutl#ai-agents)
+- Prefer headless tests for bindings, commands, layout, and input. For native windows, popups, focus, or accessibility, extend the Windows smoke script with stable automation IDs and assertions. Avalonia also documents Appium for real-window automation on Windows and macOS. [Avalonia testing guide](https://docs.avaloniaui.net/docs/testing/)
+- For predictable rendering, collect headless frame baselines by OS and theme and keep failure-only image diffs. Devolutions' Avalonia controls use platform-specific baselines and focused visual test commands. [Devolutions visual regression testing](https://github.com/Devolutions/avalonia-extensions#testing)

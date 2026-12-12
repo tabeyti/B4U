@@ -5,36 +5,34 @@ on:
     branches:
       - main
     paths:
-      - 'B4U/**'
-      - 'B4U.Core/**'
-      - 'B4U.ExternalToolsProbe/**'
-      - 'B4U.Perforce/**'
-      - 'B4U.Seeding/**'
-      - 'B4U.Tests/**'
+      - 'B4U*/**'
       - 'native/**'
       - 'packages/**'
-      - 'scripts/b4u.ps1'
+      - 'shaders/**'
+      - 'scripts/**'
+      - 'Publish-B4U.ps1'
       - 'B4U.slnx'
-      - 'Directory.Build.props'
+      - 'Directory.Build.*'
       - 'global.json'
       - 'nuget.config'
+      - '.github/actions/**'
       - '.github/workflows/ci.yml'
+      - '.github/workflows/release.yml'
   pull_request:
     paths:
-      - 'B4U/**'
-      - 'B4U.Core/**'
-      - 'B4U.ExternalToolsProbe/**'
-      - 'B4U.Perforce/**'
-      - 'B4U.Seeding/**'
-      - 'B4U.Tests/**'
+      - 'B4U*/**'
       - 'native/**'
       - 'packages/**'
-      - 'scripts/b4u.ps1'
+      - 'shaders/**'
+      - 'scripts/**'
+      - 'Publish-B4U.ps1'
       - 'B4U.slnx'
-      - 'Directory.Build.props'
+      - 'Directory.Build.*'
       - 'global.json'
       - 'nuget.config'
+      - '.github/actions/**'
       - '.github/workflows/ci.yml'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
 
 permissions:
@@ -51,49 +49,21 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       - name: Show .NET SDK
         shell: pwsh
         run: dotnet --info
 
       - name: Restore native runtime dependencies
-        shell: pwsh
-        run: |
-          $requiredDlls = @(
-            "libcrypto-1_1-x64.dll",
-            "libssl-1_1-x64.dll"
-          )
-
-          $missingDlls = @(
-            $requiredDlls | Where-Object { -not (Test-Path -LiteralPath (Join-Path "native" $_)) }
-          )
-
-          if ($missingDlls.Count -gt 0) {
-            $opensslRoot = ".scratch\openssl-1.1.1"
-            .\native\fetch-openssl.ps1 -Destination $opensslRoot -Force
-
-            foreach ($dll in $missingDlls) {
-              $source = Get-ChildItem -Path $opensslRoot -Recurse -File -Filter $dll | Select-Object -First 1
-              if ($null -eq $source) {
-                throw "OpenSSL runtime DLL not found after restore: $dll"
-              }
-
-              Copy-Item -LiteralPath $source.FullName -Destination (Join-Path "native" $dll) -Force
-            }
-          }
-
-          foreach ($dll in $requiredDlls) {
-            $path = Join-Path "native" $dll
-            if (-not (Test-Path -LiteralPath $path)) {
-              throw "Required native runtime dependency missing: $path"
-            }
-          }
+        uses: ./.github/actions/windows-runtime
 
       - name: Build
         shell: pwsh
@@ -101,4 +71,4 @@ jobs:
 
       - name: Test
         shell: pwsh
-        run: .\scripts\b4u.ps1 -Task Test
+        run: .\scripts\b4u.ps1 -Task Test -NoBuild

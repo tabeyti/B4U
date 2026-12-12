@@ -224,6 +224,8 @@
                                 Spacing="8"
                                 VerticalAlignment="Center">
                         <Button x:Name="SettingsButton"
+                                AutomationProperties.Name="Application menu"
+                                AutomationProperties.AutomationId="ApplicationMenu"
                                 Classes="Primary"
                                 Theme="{DynamicResource BorderlessButton}"
                                 ToolTip.Tip="Settings"
@@ -259,6 +261,7 @@
                                     </MenuItem>
                                     <Separator/>
                                     <MenuItem Header="Settings"
+                                              AutomationProperties.AutomationId="OpenSettings"
                                               Command="{Binding OpenSettingsCommand}">
                                         <MenuItem.Icon>
                                             <i:Icon Value="{DynamicResource AppIcon.Settings}" />

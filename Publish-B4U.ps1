@@ -10,7 +10,8 @@ param(
     [switch]$NoBuild,
     [switch]$NoDocsBuild,
     [switch]$Restore,
-    [switch]$KeepProxy
+    [switch]$KeepProxy,
+    [string]$ArtifactsPath = ""
 )
 
 Set-StrictMode -Version Latest
@@ -114,7 +115,21 @@ function Test-RestoreTargetExists {
     }
 }
 
+$artifactArgs = @()
+$publishProperties = @(
+    "-p:UsedAvaloniaProducts=",
+    "-p:PublishSingleFile=$($SingleFile.IsPresent.ToString().ToLowerInvariant())",
+    "-p:IncludeNativeLibrariesForSelfExtract=true",
+    "-p:PublishTrimmed=false"
+)
 $assetsFilePath = Join-Path $repoRoot "B4U\obj\project.assets.json"
+if (-not [string]::IsNullOrWhiteSpace($ArtifactsPath)) {
+    if (-not [System.IO.Path]::IsPathRooted($ArtifactsPath)) {
+        $ArtifactsPath = Join-Path $repoRoot $ArtifactsPath
+    }
+    $artifactArgs = @("--artifacts-path", $ArtifactsPath)
+    $assetsFilePath = Join-Path $ArtifactsPath "obj\B4U\project.assets.json"
+}
 $hasRidAssets = Test-RestoreTargetExists -AssetsPath $assetsFilePath -TargetFramework "net10.0" -Rid $RuntimeIdentifier
 $shouldRunRestore = $Restore -or (-not $NoBuild -and -not $hasRidAssets)
 
@@ -124,9 +139,10 @@ if ($shouldRunRestore) {
         "restore", $projectPath,
         "--disable-build-servers",
         "-m:1",
-        "-p:UsedAvaloniaProducts=",
+        "-p:Configuration=$Configuration",
+        "-p:SelfContained=true",
         "-r", $RuntimeIdentifier
-    )
+    ) + $artifactArgs + $publishProperties
     Write-Host "dotnet $($restoreArgs -join ' ')" -ForegroundColor DarkGray
     & dotnet @restoreArgs
     if ($LASTEXITCODE -ne 0) {
@@ -140,13 +156,10 @@ $publishArgs = @(
     "-r", $RuntimeIdentifier,
     "--self-contained", "true",
     "--disable-build-servers",
+    "--no-restore",
     "-m:1",
-    "-p:UsedAvaloniaProducts=",
-    "-p:PublishSingleFile=$($SingleFile.IsPresent.ToString().ToLowerInvariant())",
-    "-p:IncludeNativeLibrariesForSelfExtract=true",
-    "-p:PublishTrimmed=false",
     "-o", $outputDir
-)
+) + $artifactArgs + $publishProperties
 
 if (-not [string]::IsNullOrWhiteSpace($ReleaseVersion)) {
     $publishArgs += @(
@@ -159,9 +172,6 @@ if (-not [string]::IsNullOrWhiteSpace($ReleaseVersion)) {
 
 if ($NoBuild) {
     $publishArgs += "--no-build"
-}
-if (-not $shouldRunRestore) {
-    $publishArgs += "--no-restore"
 }
 
 Write-Host "Publishing B4U -> $outputDir" -ForegroundColor Cyan
@@ -196,6 +206,11 @@ foreach ($file in $requiredNativeFiles) {
 
 Write-Host "Validated native dependencies in: $nativePublishDir" -ForegroundColor Green
 
+foreach ($notice in "LICENSE", "THIRD_PARTY_NOTICES.md") {
+    Copy-Item -LiteralPath (Join-Path $repoRoot $notice) -Destination $outputDir -Force
+}
+Copy-Item -LiteralPath (Join-Path $repoRoot "third-party-licenses") -Destination $outputDir -Recurse -Force
+
 $zipPath = "$outputDir.zip"
 if ($Zip) {
     if (Test-Path $zipPath) {
@@ -204,6 +219,10 @@ if ($Zip) {
 
     Compress-Archive -Path (Join-Path $outputDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
     Write-Host "Created archive: $zipPath" -ForegroundColor Green
+    $checksum = Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath
+    $checksumPath = "$zipPath.sha256"
+    Set-Content -LiteralPath $checksumPath -Value "$($checksum.Hash.ToLowerInvariant())  $(Split-Path -Leaf $zipPath)" -NoNewline
+    Write-Host "Created checksum: $checksumPath" -ForegroundColor Green
 }
 
 Write-Host "Publish complete." -ForegroundColor Green

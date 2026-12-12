@@ -14,6 +14,7 @@ Reference: https://github.com/AvaloniaUI/Avalonia
 - Define styles and resources in dedicated resource dictionaries and merge them in `App.axaml`.
 - Prefer `StaticResource` for immutable resources and `DynamicResource` when runtime updates are required.
 - Do not edit Semi.Avalonia sources.
+- For an unfamiliar upstream control, consult its installed/source-equivalent template first. The [Semi.Avalonia AI assistant reference](https://github.com/irihitech/Semi.Avalonia#ai-assistants) indexes upstream classes, themes, and tokens. Read the relevant section when needed and use B4U's semantic resources in feature XAML.
 - Override Semi.Avalonia through typed `ControlTheme` keys loaded after Semi resources.
 - Create reusable per-control override files under `B4U.UI/Styles/Controls/` when they do not depend on B4U app types. Keep B4U-specific overrides under `B4U/Styles/Controls/`.
 

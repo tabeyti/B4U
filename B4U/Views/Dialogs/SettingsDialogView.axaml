@@ -164,6 +164,7 @@
 
             <Button Grid.Column="1"
                     Content="Cancel"
+                    AutomationProperties.AutomationId="CancelSettings"
                     Command="{Binding CancelCommand}"
                     Margin="0,0,8,0"
                     MinWidth="80"/>

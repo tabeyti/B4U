@@ -93,7 +93,7 @@ Get-Content "$env:USERPROFILE\.b4u\dev\logs\<latest-log-file>" -Tail 300
 Select-String -Path "$env:USERPROFILE\.b4u\dev\logs\*.log" -Pattern "Dock|Exception|Error|Failed" | Select-Object -Last 100
 ```
 
-All tests, including functional tests, require a live Perforce workspace and explicit user permission:
+An unfiltered run includes functional tests. Use it only with a live Perforce workspace and explicit user permission:
 
 ```powershell
 .\scripts\b4u.ps1 -Task Test -Filter ""
@@ -101,6 +101,7 @@ All tests, including functional tests, require a live Perforce workspace and exp
 
 Additional rules:
 
+- Test builds compile their project references. Use one focused or full test run per relevant code state. For CI or an already validated solution build, add `-NoBuild` with the same configuration and artifacts path.
 - Use the script instead of raw `dotnet build` or `dotnet test` unless debugging the script itself.
 - Do not run build and test commands in parallel. They share the default `.scratch` artifacts path and compiler/testhost file locks will collide. Run script commands sequentially unless you intentionally pass separate `-ArtifactsPath` values.
 - Keep `--blame-hang --blame-hang-timeout 60s` on test commands when running raw `dotnet test`.

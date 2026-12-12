@@ -1,0 +1,40 @@
+name: Restore Windows native runtime
+description: Restore the OpenSSL DLLs required by the Windows Perforce bridge
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      run: |
+        if (-not (Test-Path -LiteralPath "native/perforce_native.dll")) {
+          throw "Windows Perforce bridge is missing. Build it with native/build.ps1."
+        }
+
+        $requiredDlls = @(
+          "libcrypto-1_1-x64.dll",
+          "libssl-1_1-x64.dll"
+        )
+
+        $missingDlls = @(
+          $requiredDlls | Where-Object { -not (Test-Path -LiteralPath (Join-Path "native" $_)) }
+        )
+
+        if ($missingDlls.Count -gt 0) {
+          $opensslRoot = ".scratch\openssl-1.1.1"
+          .\native\fetch-openssl.ps1 -Destination $opensslRoot -Force
+
+          foreach ($dll in $missingDlls) {
+            $source = Get-ChildItem -Path $opensslRoot -Recurse -File -Filter $dll | Select-Object -First 1
+            if ($null -eq $source) {
+              throw "OpenSSL runtime DLL not found after restore: $dll"
+            }
+
+            Copy-Item -LiteralPath $source.FullName -Destination (Join-Path "native" $dll) -Force
+          }
+        }
+
+        foreach ($dll in $requiredDlls) {
+          $path = Join-Path "native" $dll
+          if (-not (Test-Path -LiteralPath $path)) {
+            throw "Required native runtime dependency missing: $path"
+          }
+        }

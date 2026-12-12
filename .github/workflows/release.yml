@@ -24,6 +24,10 @@ on:
         required: true
         default: false
         type: boolean
+      package_only:
+        description: "Upload the workflow artifact without creating a tag or GitHub release"
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -40,14 +44,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       - name: Validate release inputs
         id: release_inputs
@@ -55,6 +59,7 @@ jobs:
         env:
           RELEASE_VERSION_INPUT: ${{ inputs.version }}
           RELEASE_RID: ${{ inputs.runtime_identifier }}
+          RELEASE_PACKAGE_ONLY: ${{ inputs.package_only }}
         run: |
           $version = $env:RELEASE_VERSION_INPUT.Trim()
           if ($version.StartsWith("v", [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -66,10 +71,11 @@ jobs:
           }
 
           $tag = "v$version"
-          git fetch --tags --force
-          $existingTag = git tag --list $tag
-          if (-not [string]::IsNullOrWhiteSpace($existingTag)) {
-            throw "Tag '$tag' already exists. Choose a new version."
+          if ($env:RELEASE_PACKAGE_ONLY -ne "true") {
+            $existingTag = git tag --list $tag
+            if (-not [string]::IsNullOrWhiteSpace($existingTag)) {
+              throw "Tag '$tag' already exists. Choose a new version."
+            }
           }
 
           $artifactName = "B4U-$tag-$($env:RELEASE_RID)-singlefile"
@@ -79,37 +85,7 @@ jobs:
           "artifact_name=$artifactName" >> $env:GITHUB_OUTPUT
 
       - name: Restore native runtime dependencies
-        shell: pwsh
-        run: |
-          $requiredDlls = @(
-            "libcrypto-1_1-x64.dll",
-            "libssl-1_1-x64.dll"
-          )
-
-          $missingDlls = @(
-            $requiredDlls | Where-Object { -not (Test-Path -LiteralPath (Join-Path "native" $_)) }
-          )
-
-          if ($missingDlls.Count -gt 0) {
-            $opensslRoot = ".scratch\openssl-1.1.1"
-            .\native\fetch-openssl.ps1 -Destination $opensslRoot -Force
-
-            foreach ($dll in $missingDlls) {
-              $source = Get-ChildItem -Path $opensslRoot -Recurse -File -Filter $dll | Select-Object -First 1
-              if ($null -eq $source) {
-                throw "OpenSSL runtime DLL not found after restore: $dll"
-              }
-
-              Copy-Item -LiteralPath $source.FullName -Destination (Join-Path "native" $dll) -Force
-            }
-          }
-
-          foreach ($dll in $requiredDlls) {
-            $path = Join-Path "native" $dll
-            if (-not (Test-Path -LiteralPath $path)) {
-              throw "Required native runtime dependency missing: $path"
-            }
-          }
+        uses: ./.github/actions/windows-runtime
 
       - name: Build
         shell: pwsh
@@ -117,7 +93,7 @@ jobs:
 
       - name: Test
         shell: pwsh
-        run: .\scripts\b4u.ps1 -Task Test -Configuration Release
+        run: .\scripts\b4u.ps1 -Task Test -Configuration Release -NoBuild
 
       - name: Publish application
         id: publish
@@ -131,6 +107,7 @@ jobs:
             Configuration = "Release"
             RuntimeIdentifier = $env:RELEASE_RID
             ReleaseVersion = $env:RELEASE_VERSION
+            ArtifactsPath = ".scratch\publish-build"
             OutputRoot = ".scratch\release"
             OutputName = $env:RELEASE_ARTIFACT_NAME
             Zip = $true
@@ -144,16 +121,16 @@ jobs:
             throw "Expected release archive was not created: $zipPath"
           }
 
-          $checksum = Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath
-          $checksumLine = "$($checksum.Hash.ToLowerInvariant())  $(Split-Path -Leaf $zipPath)"
           $checksumPath = "$zipPath.sha256"
-          Set-Content -LiteralPath $checksumPath -Value $checksumLine -NoNewline
+          if (-not (Test-Path -LiteralPath $checksumPath)) {
+            throw "Expected checksum was not created: $checksumPath"
+          }
 
           "zip_path=$zipPath" >> $env:GITHUB_OUTPUT
           "checksum_path=$checksumPath" >> $env:GITHUB_OUTPUT
 
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.release_inputs.outputs.artifact_name }}
           path: |
@@ -162,6 +139,7 @@ jobs:
           if-no-files-found: error
 
       - name: Create GitHub release
+        if: ${{ !inputs.package_only }}
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

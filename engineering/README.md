@@ -13,6 +13,7 @@ This directory is the repository-facing engineering reference for developers and
 
 - [Build and Run From Source](development/build-and-run-from-source.md)
 - [Testing Guide](development/testing.md)
+- [Releasing B4U](development/releasing.md)
 - [Adding a Tool](development/adding-a-tool.md)
 - [Adding a Service](development/adding-a-service.md)
 - [Adding a Dialog](development/adding-a-dialog.md)

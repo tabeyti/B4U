@@ -9,7 +9,9 @@ param(
 
     [switch] $Prerelease,
 
-    [switch] $PublishImmediately
+    [switch] $PublishImmediately,
+
+    [switch] $PackageOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -91,6 +93,10 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') {
     throw "Version must be numeric SemVer without prerelease labels, such as 1.0.0."
 }
 
+if ($PackageOnly -and ($PublishImmediately -or $Prerelease)) {
+    throw "PackageOnly cannot be combined with PublishImmediately or Prerelease."
+}
+
 $gh = Get-GitHubCliCommand
 if (-not $gh) {
     Install-GitHubCli
@@ -114,14 +120,16 @@ $arguments = @(
     "-f", "version=$Version",
     "-f", "runtime_identifier=$RuntimeIdentifier",
     "-f", "draft=$($draft.ToString().ToLowerInvariant())",
-    "-f", "prerelease=$($Prerelease.IsPresent.ToString().ToLowerInvariant())"
+    "-f", "prerelease=$($Prerelease.IsPresent.ToString().ToLowerInvariant())",
+    "-f", "package_only=$($PackageOnly.IsPresent.ToString().ToLowerInvariant())"
 )
 
 Write-Host "Triggering B4U release workflow..." -ForegroundColor Cyan
 Write-Host "Version: v$Version" -ForegroundColor Cyan
 Write-Host "Runtime: $RuntimeIdentifier" -ForegroundColor Cyan
 Write-Host "Package: single file" -ForegroundColor Cyan
-Write-Host "Draft:   $draft" -ForegroundColor Cyan
+$releaseMode = if ($PackageOnly) { "Workflow artifact only" } elseif ($draft) { "Draft release" } else { "Publish immediately" }
+Write-Host "Mode:    $releaseMode" -ForegroundColor Cyan
 
 & $gh @arguments
 if ($LASTEXITCODE -ne 0) {
