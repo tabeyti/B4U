@@ -90,13 +90,14 @@ public sealed class BookmarkToolViewModelTests
         (BookmarkToolViewModel viewModel, ConnectionManager connectionManager) = CreateViewModelWithConnectionManager(service);
 
         connectionManager.ActiveConnection = new ConnectionInfo("First", "ssl:server:1666", "alice", "ws-a", password: null);
-        await WaitForAsync(() => viewModel.AllBookmarks.Count == 1);
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
+        Assert.Single(viewModel.AllBookmarks);
 
         viewModel.SelectedBookmark = viewModel.AllBookmarks[0];
 
         connectionManager.ActiveConnection = new ConnectionInfo("Other", "ssl:server:1666", "alice", "ws-b", password: null);
 
-        await WaitForAsync(() => viewModel.AllBookmarks.Count == 1);
+        await WaitForAsync(() => viewModel.SelectedBookmark == null && viewModel.AllBookmarks.Count == 1);
 
         Assert.Null(viewModel.SelectedBookmark);
         Assert.True(viewModel.HasBookmarks);

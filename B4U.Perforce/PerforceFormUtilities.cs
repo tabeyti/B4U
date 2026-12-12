@@ -149,7 +149,7 @@ internal static class PerforceFormUtilities
                     builder.AppendLine();
                 }
 
-                builder.Append(line.TrimStart('\t'));
+                builder.Append(line.AsSpan(1));
             }
 
             return builder.ToString();

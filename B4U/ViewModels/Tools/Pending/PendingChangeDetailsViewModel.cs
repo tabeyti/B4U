@@ -109,6 +109,8 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
                 IsDescriptionDirty = false;
                 IsDescriptionEditMode = false;
                 IsDescriptionPreviewMode = false;
+                OpenedFilesGrid.Clear();
+                ShelvedFilesGrid.Clear();
                 BeginActiveChangeRefresh();
             }
             else

@@ -276,9 +276,21 @@ public class PerforceService
         string[] args,
         Func<string> inputProvider)
     {
+        PerforceCommandResult result = await RunWithInputDetailedAsync(command, args, inputProvider).ConfigureAwait(false);
+        return result.Records;
+    }
+
+    /// <summary>Runs a native command with input and returns its status, errors, and records.</summary>
+    // Virtual so tests can verify form submission without a live connection.
+    public virtual async Task<PerforceCommandResult> RunWithInputDetailedAsync(
+        string command,
+        string[] args,
+        Func<string> inputProvider,
+        CancellationToken cancellationToken = default)
+    {
         if (!TryBuildNativeConnectionSettings(out PerforceConnectionSettings? connection))
         {
-            return [];
+            return new PerforceCommandResult { Success = false, ErrorOutput = "Perforce connection not configured." };
         }
 
         var request = new PerforceCommandRequest
@@ -295,8 +307,7 @@ public class PerforceService
         };
         ApplyCurrentCommandGroup(request);
 
-        PerforceCommandResult result = await _nativeExecutor.ExecuteAsync(request).ConfigureAwait(false);
-        return result.Records;
+        return await _nativeExecutor.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
     internal async Task<string?> RunNativeWithProgressAsync(

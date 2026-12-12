@@ -19,10 +19,16 @@ public sealed class StubPerforceService : PerforceService
 
     public override Task<string?> RunRawAsync(string command, params string[] args) => Task.FromResult<string?>(null);
 
+    public override Task<string?> RunRawAsync(string command, IReadOnlyList<string> args, CancellationToken cancellationToken) =>
+        Task.FromResult<string?>(null);
+
     public override Task<string?> RunCliTextAsync(string command, params string[] args) => Task.FromResult<string?>(null);
 
     public override Task<string?> RunCliAsync(string command, params string[] args) => Task.FromResult<string?>(null);
 
     public override Task<IReadOnlyList<JsonElement>> RunRecordsAsync(string command, params string[] args) =>
+        Task.FromResult<IReadOnlyList<JsonElement>>([]);
+
+    public override Task<IReadOnlyList<JsonElement>> RunRecordsAsync(string command, IReadOnlyList<string> args, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<JsonElement>>([]);
 }

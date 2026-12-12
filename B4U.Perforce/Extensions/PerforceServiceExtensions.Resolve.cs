@@ -46,7 +46,7 @@ public static partial class PerforceServiceExtensions
         }
 
         string clientPath = string.IsNullOrWhiteSpace(svc.Client) ? "//..." : $"//{svc.Client}/...";
-        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("fstat", ["-Olhp", "-Rcu", "-e", changeId, clientPath]).ConfigureAwait(false);
+        IReadOnlyList<JsonElement> records = await svc.RunRecordsAsync("fstat", ["-Olhp", "-Rcu", "-e", changeId, clientPath], cancellationToken).ConfigureAwait(false);
         return PerforceJsonRecordParser.ParseRecords<FStatRecord>(
             records,
             svc.SerializerOptions,

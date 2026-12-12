@@ -385,8 +385,10 @@ public static partial class PerforceServiceExtensions
         if (string.IsNullOrEmpty(svc.Port) || string.IsNullOrEmpty(svc.User) || string.IsNullOrEmpty(svc.Client))
             throw new InvalidOperationException("Perforce connection not configured");
 
-        // Get the current change spec
-        string? changeSpec = await svc.RunRawAsync("change", ["-o", changeId]).ConfigureAwait(false);
+        if (newDescription.Contains('\0'))
+            throw new ArgumentException("A changelist description cannot contain a null character.", nameof(newDescription));
+
+        string? changeSpec = await svc.RunRawAsync("change", ["-o", changeId], cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrEmpty(changeSpec))
             throw new InvalidOperationException($"Failed to get change spec for {changeId}");
 
@@ -397,15 +399,28 @@ public static partial class PerforceServiceExtensions
         form.SetMultiline("Description", newDescription);
         string updatedSpec = form.ToText();
 
-        svc.Logger.Debug("Submitting updated change spec:\n{Spec}", updatedSpec);
-
-        // Submit the updated spec using p4 change -i
-        var result = await svc.RunWithInputAsync(
+        PerforceCommandResult result = await svc.RunWithInputDetailedAsync(
             "change",
             ["-i"],
-            () => updatedSpec).ConfigureAwait(false);
+            () => updatedSpec,
+            cancellationToken).ConfigureAwait(false);
+
+        if (!result.Success)
+            throw new PerforceException(result.ErrorOutput ?? $"Failed to update description for change {changeId}");
+
+        string? savedSpec = await svc.RunRawAsync("change", ["-o", changeId], cancellationToken).ConfigureAwait(false);
+        if (savedSpec == null || !string.Equals(
+                NormalizeDescription(PerforceFormUtilities.ReadMultilineField(savedSpec, "Description")),
+                NormalizeDescription(newDescription),
+                StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"Perforce did not store the complete description for change {changeId}.");
+        }
 
         svc.Logger.Information("Updated description for change {ChangeId}", changeId);
+
+        static string NormalizeDescription(string value) =>
+            value.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').TrimEnd('\n');
     }
 
     public static async Task<IReadOnlyList<DescribeRecord>> DescribeAsync(this PerforceService svc, IEnumerable<string> changeIds, int numFiles, bool shelfOnly = false, CancellationToken cancellationToken = default)
