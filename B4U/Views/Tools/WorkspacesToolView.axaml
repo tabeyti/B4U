@@ -32,20 +32,19 @@
                               ToolTip.Tip="Create Workspace"/>
         </ui:ToolBar>
 
-        <Expander Grid.Row="1" x:Name="WorkspaceFilterExpander" Header="Filter" Padding="5"
+        <Expander Grid.Row="1" x:Name="WorkspaceFilterExpander" Header="Filter"
                   Background="{DynamicResource AppBrush.Surface.Primary}">
-            <StackPanel Orientation="Vertical">
+            <StackPanel Classes="tool-filter" Orientation="Vertical">
                 <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                     <AutoCompleteBox x:Name="WorkspaceFilterTextBox"
                                      Width="260"
-                                     Margin="0,0,5,0"
                                      Text="{Binding UserFilter}"
                                      PlaceholderText="Owner"
                                      ItemsSource="{Binding UserSuggestions}"
                                      MinimumPrefixLength="0"
                                      IsTextCompletionEnabled="True"/>
                 </ui:ToolBar>
-                <TextBlock Text="{Binding ResultTotals}" FontSize="{DynamicResource AppVar.FontSize.Small}" Margin="2"/>
+                <TextBlock Classes="filter-totals" Text="{Binding ResultTotals}"/>
             </StackPanel>
         </Expander>
 

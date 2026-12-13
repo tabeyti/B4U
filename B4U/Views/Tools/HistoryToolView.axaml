@@ -40,20 +40,19 @@
             </StackPanel>
         </Border>
             
-		<Expander Grid.Row="1" x:Name="HistoryFilterExpander" Header="Options" Padding="5" IsExpanded="True">
+		<Expander Grid.Row="1" x:Name="HistoryFilterExpander" Header="Options" IsExpanded="True">
 			<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-				<StackPanel Orientation="Vertical" VerticalAlignment="Center">
-					<StackPanel Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+				<StackPanel Classes="tool-filter" Orientation="Vertical" VerticalAlignment="Center">
+					<StackPanel Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                Spacing="{DynamicResource AppVar.Spacing.Tight}">
 						<TextBox x:Name="HistoryFilterTextBox"
                                  Classes="Bordered Small ClearButton"
 									Width="300"
-									Margin="0 0 5 0"
 									Text="{Binding DescriptionFilter}"
 									HorizontalAlignment="Stretch"
 									VerticalAlignment="Center"
 									PlaceholderText="Filter on Description"/>
 						<AutoCompleteBox Width="150"
-											Margin="0 0 5 0"
 											Text="{Binding UserFilter}"
 											PlaceholderText="Filter by User"
 											ItemsSource="{Binding UserSuggestions}"
@@ -63,7 +62,7 @@
                                              Command="{Binding RefreshCommand}"
                                              ToolTip.Tip="Refresh History"/>
 					</StackPanel>
-					<TextBlock Text="{Binding ResultTotals}" FontSize="{DynamicResource AppVar.FontSize.Small}" Margin="2"/>
+					<TextBlock Classes="filter-totals" Text="{Binding ResultTotals}"/>
 				</StackPanel>
 			</StackPanel>
 		</Expander>

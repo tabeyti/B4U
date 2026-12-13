@@ -53,9 +53,8 @@
         <!-- Filter -->
 		<Expander Grid.Row="1"
 				  x:Name="CommandLogFilterExpander"
-				  Header="Filter"
-                  Padding="5">
-            <StackPanel Orientation="Vertical" Spacing="8">
+				  Header="Filter">
+            <StackPanel Classes="tool-filter" Orientation="Vertical">
                 <ui:ToolBar HorizontalAlignment="Stretch"
                            Orientation="Horizontal">
                     <TextBox x:Name="CommandLogFilterTextBox"
@@ -66,9 +65,7 @@
                              PlaceholderText="Filter by command, status, or connection"
                              Text="{Binding TextFilter}"/>
                 </ui:ToolBar>
-                <TextBlock Text="{Binding ResultTotals}"
-                           FontSize="{DynamicResource AppVar.FontSize.Small}"
-                           Margin="2"/>
+                <TextBlock Classes="filter-totals" Text="{Binding ResultTotals}"/>
             </StackPanel>
         </Expander>
 
