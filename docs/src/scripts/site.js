@@ -133,12 +133,12 @@ function setupDiagramLightbox(diagrams) {
   });
 }
 
-if ("IntersectionObserver" in window) {
+if ("IntersectionObserver" in window && !motionQuery.matches) {
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
+          entry.target.classList.remove("reveal-pending");
           observer.unobserve(entry.target);
         }
       }
@@ -147,11 +147,10 @@ if ("IntersectionObserver" in window) {
   );
 
   for (const item of revealItems) {
-    observer.observe(item);
-  }
-} else {
-  for (const item of revealItems) {
-    item.classList.add("is-visible");
+    if (item.getBoundingClientRect().top >= window.innerHeight) {
+      item.classList.add("reveal-pending");
+      observer.observe(item);
+    }
   }
 }
 

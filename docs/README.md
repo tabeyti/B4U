@@ -12,6 +12,7 @@ This is the Astro source for the static product site and documentation. The migr
 - The desktop app opens the published docs in the user's browser at `https://tabeyti.github.io/B4U/docs/`; do not bundle `dist/` into routine app releases.
 - Keep tool icons in `public/media/icons`.
 - Keep screenshots and videos in `public/media/main`.
+- Keep layered artwork in `design/`. Astro copies everything under `public/` into the deployed site.
 - Shared layout lives in `src/layouts/SiteLayout.astro`.
 - Reusable markup lives in `src/components`.
 

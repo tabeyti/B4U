@@ -30,6 +30,9 @@ function rewriteDocMarkdownLinks() {
     const hashSuffix = hash ? `#${hash}` : '';
 
     if (/\.(png|jpg|jpeg|gif|svg|mp4|webm)$/i.test(target)) {
+      const publicPath = target.replace(/^(?:\.\.\/)*public\//, '');
+      if (publicPath !== target) return `${basePath}${publicPath}${hashSuffix}`;
+
       const asset = target
         .replace(/^(\.\.\/)*images\//, '')
         .replace(/^images\//, '')

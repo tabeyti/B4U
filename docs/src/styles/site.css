@@ -148,8 +148,8 @@ select {
 }
 
 .page-disclaimer {
-  color: rgba(255, 250, 245, 0.34);
-  font-size: 0.72em;
+  color: var(--text);
+  font-size: 0.8em;
   line-height: 1.45;
   margin: 0 auto -2.2em;
   max-width: 52rem;
@@ -160,20 +160,18 @@ select {
 }
 
 [data-reveal] {
-  opacity: 0;
-  transform: translateY(18px);
   transition: opacity 520ms ease, transform 520ms ease;
 }
 
-[data-reveal].is-visible {
-  opacity: 1;
-  transform: none;
+[data-reveal].reveal-pending:not(:focus-within) {
+  opacity: 0;
+  transform: translateY(12px);
 }
 
 .hero {
   margin: 0 auto;
   max-width: 78rem;
-  padding: 5.4em 30px 3.1em;
+  padding: 4.5em 30px 3.1em;
   position: relative;
   text-align: center;
 }
@@ -304,8 +302,8 @@ select {
 .hero h1 {
   color: var(--title);
   font-family: var(--display-font);
-  font-size: 3em;
-  line-height: 0.95;
+  font-size: clamp(1.65rem, 6vw, 3rem);
+  line-height: 1.08;
   margin: 0 auto 0.34em;
   max-width: 58rem;
   position: relative;
@@ -319,7 +317,7 @@ select {
 }
 
 .hero-copy {
-  color: var(--text);
+  color: var(--strong-text);
   margin: 0 auto;
   max-width: 33rem;
   position: relative;
@@ -361,6 +359,11 @@ select {
 .button:focus-visible {
   outline: none;
   transform: translateY(-1px);
+}
+
+main :is(a, button):focus-visible, .site-header a:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 4px;
 }
 
 .button.primary {
@@ -1730,7 +1733,7 @@ select {
 
   .hero-image {
     margin-bottom: 2.6em;
-    width: min(112vw, 58rem);
+    width: 100%;
   }
 
   .hero-actions,
@@ -1825,6 +1828,7 @@ select {
   }
 
   .hero-image-b4u {
+    animation: none;
     clip-path: none;
   }
 }
