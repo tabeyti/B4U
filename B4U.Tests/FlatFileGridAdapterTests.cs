@@ -1,12 +1,32 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Headless.XUnit;
+using B4U.Controls;
 using B4U.ViewModels;
 
 namespace B4U.Tests;
 
 public sealed class FlatFileGridAdapterTests
 {
+    [AvaloniaFact]
+    public void FilePager_TracksFilteredResults()
+    {
+        var adapter = CreateAdapter();
+        var grid = new FlatFileGridControl { DataContext = adapter };
+        var pager = grid.FindControl<Ursa.Controls.Pagination>("FilePager");
+        Assert.NotNull(pager);
+        Assert.False(pager.IsVisible);
+
+        adapter.ReplaceItems([new("//depot/a.cs", "edit", "text")]);
+        Assert.True(pager.IsVisible);
+
+        adapter.TextFilter = "missing";
+        Assert.False(pager.IsVisible);
+
+        adapter.TextFilter = string.Empty;
+        Assert.True(pager.IsVisible);
+    }
+
     [AvaloniaFact]
     public void ReplaceItems_PagesRowsAndReportsTotal()
     {

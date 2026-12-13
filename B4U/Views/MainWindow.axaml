@@ -116,14 +116,13 @@
                 <Border Grid.Row="2"
                         Background="{DynamicResource AppBrush.Surface.AppPrimary}"
                         IsHitTestVisible="False" />
-                <Border Margin="0"
-                        Grid.Row="3"
+                <Border Grid.Row="3"
                         Background="{DynamicResource AppBrush.Surface.AppPrimary}"
-                        Padding="10 0 10 10">
-                    <Grid ColumnDefinitions="Auto,*">
+                        Padding="{DynamicResource AppVar.Workspace.PathPadding}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                         <controls:DeferredSelectionAutoCompleteBox Classes="Small"
                                             HorizontalAlignment="Stretch"
-                                            DockPanel.Dock="Right"
+                                            AutomationProperties.Name="Depot or local path"
                                             Name="PathBarTextBox"
                                             Grid.Column="1"
                                             VerticalAlignment="Center"
@@ -149,14 +148,22 @@
                                  IsReadOnly="True"
                                  Background="{DynamicResource AppBrush.Surface.Sunken}"
                                  Text="{Binding [PreviewPath], Mode=OneWay}" />
+                        <Button Grid.Column="2"
+                                Classes="Small"
+                                FontSize="{DynamicResource AppVar.FontSize.Small}"
+                                FontWeight="Normal"
+                                Content="Alt+D"
+                                AutomationProperties.Name="Focus path bar"
+                                ToolTip.Tip="Focus and select the path"
+                                Command="{Binding PathBarViewModel.FocusPathBarCommand}"
+                                VerticalAlignment="Center" />
                         <Button Classes="Primary"
                                 Theme="{DynamicResource BorderlessButton}"
                                 VerticalAlignment="Center"
-                                Padding="3"
+                                AutomationProperties.Name="Bookmarks"
+                                ToolTip.Tip="Bookmarks"
+                                Padding="{DynamicResource AppVar.Thickness.ExtraTight}"
                                 IsEnabled="{Binding BookmarkToolViewModel.HasBookmarks}"
-                                BorderThickness="1"
-                                BorderBrush="{DynamicResource AppBrush.Interaction.Secondary}"
-                                Margin="0 0 5 0"
                                 HorizontalAlignment="Right">
                             <i:Icon Value="{DynamicResource AppIcon.Entity.Bookmarks}"
                                     FontSize="{DynamicResource AppVar.FontSize.H6}" />

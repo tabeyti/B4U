@@ -91,6 +91,13 @@ public static class AppVarKeys
     public const string ControlHeightSmall = "AppVar.ControlHeight.Small";
     public const string ControlHeightDefault = "AppVar.ControlHeight.Default";
     public const string ControlHeightLarge = "AppVar.ControlHeight.Large";
+    /// <summary>Insets for section headers and pagination bars.</summary>
+    public const string WorkspaceBarPadding = "AppVar.Workspace.BarPadding";
+    /// <summary>Outer spacing for the main path bar.</summary>
+    public const string WorkspacePathPadding = "AppVar.Workspace.PathPadding";
+    /// <summary>Insets for multi-row workspace filters.</summary>
+    public const string WorkspaceFilterPadding = "AppVar.Workspace.FilterPadding";
+
     // Dock chrome layout
     public const string DockToolTabSpacing = "AppVar.Dock.ToolTabSpacing";
     public const string DockPinnedToolTabPadding = "AppVar.Dock.PinnedToolTabPadding";

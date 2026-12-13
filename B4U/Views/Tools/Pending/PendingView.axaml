@@ -34,10 +34,9 @@
                     ItemsSource="{Binding LayoutModeOptions}"
                     SelectedItem="{Binding SelectedLayoutModeOption}">
                     <u:SelectionList.Indicator>
-                        <Border BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
-                                BorderThickness=".5"
-                                CornerRadius="3"
-                                HorizontalAlignment="Stretch"/>
+                        <Border Background="{DynamicResource AppBrush.Accent.Primary}"
+                                Height="{DynamicResource AppVar.Spacing.SuperTight}"
+                                VerticalAlignment="Bottom"/>
                     </u:SelectionList.Indicator>
                     <u:SelectionList.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -62,18 +61,21 @@
                     Background="{DynamicResource AppBrush.Surface.Raised}"
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
-                    Margin="0">
+                    Padding="{DynamicResource AppVar.Workspace.FilterPadding}">
 
                 <StackPanel Orientation="Vertical"
-                            Spacing="8"
-                            VerticalAlignment="Center"
-                            Margin="8">
-                    <Grid ColumnDefinitions="Auto,Auto,Auto,*"
-                                ColumnSpacing="6"
-                                IsVisible="{Binding !IsViewingOtherUser}">
+                            Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto"
+                          ColumnSpacing="{DynamicResource AppVar.Spacing.ExtraTight}"
+                          IsVisible="{Binding !IsViewingOtherUser}">
+                        <TextBox Grid.Column="0"
+                                 x:Name="PendingFilterTextBox"
+                                 Classes="Bordered Small ClearButton"
+                                 Text="{Binding DescriptionFilter}"
+                                 PlaceholderText="Filter changelists..." />
                         <Button Command="{Binding CreateNewChangelistCommand}"
                                 Classes="Small"
-                                Grid.Column="0"
+                                Grid.Column="1"
                                 Theme="{DynamicResource BorderlessButton}"
                                 ToolTip.Tip="Create New Changelist"
                                 HorizontalContentAlignment="Center"
@@ -88,7 +90,7 @@
                         </Button>
                         <Button Command="{Binding ChangeGroups.NewChangeGroupCommand}"
                                 ToolTip.Tip="Create New Group"
-                                Grid.Column="1"
+                                Grid.Column="2"
                                 Theme="{DynamicResource BorderlessButton}"
                                 HorizontalContentAlignment="Center"
                                 Classes="Small">
@@ -101,47 +103,33 @@
                             </StackPanel>
                         </Button>
                         <Button Classes="Small"
-                                Grid.Column="2"
+                                Grid.Column="3"
                                 Theme="{DynamicResource BorderlessButton}"
                                 ToolTip.Tip="Refresh Pending"
                                 Command="{Binding RefreshPendingListCommand}">
                             <i:Icon Value="{DynamicResource AppIcon.Refresh}"
                                     FontSize="{DynamicResource AppVar.FontSize.H6}" />
                         </Button>
-                         <TextBox Grid.Column="3"
-                                 x:Name="PendingFilterTextBox"
-                                 Classes="Bordered Small ClearButton"
-                                 Text="{Binding DescriptionFilter}"
-                                 PlaceholderText="Filter changelists..." />
                     </Grid>
 
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <WrapPanel ItemSpacing="{DynamicResource AppVar.Spacing.Base}"
+                               LineSpacing="{DynamicResource AppVar.Spacing.Tight}">
                         <CheckBox IsChecked="{Binding ShowGroups}"
                                   ToolTip.Tip="Toggle grouped vs flat changelist display"
                                   Classes="Small"
                                   VerticalAlignment="Center"
                                   IsVisible="{Binding !IsViewingOtherUser}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <i:Icon Value="{DynamicResource AppIcon.Entity.List}"
-                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                        VerticalAlignment="Center" />
-                                <TextBlock Text="Groups" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <TextBlock Text="Groups" VerticalAlignment="Center" />
                         </CheckBox>
 
                         <CheckBox IsChecked="{Binding FilterByCurrentWorkspace}"
                                   ToolTip.Tip="Only show changelists from the current workspace"
                                   VerticalAlignment="Center"
                                   Classes="Small">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <i:Icon Value="{DynamicResource AppIcon.Entity.Desktop}"
-                                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                        VerticalAlignment="Center" />
-                                <TextBlock Text="Current Workspace" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <TextBlock Text="Current Workspace" VerticalAlignment="Center" />
                         </CheckBox>
 
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}" VerticalAlignment="Center">
                             <TextBlock Text="Sort:" VerticalAlignment="Center" Classes="Tertiary" />
                             <ComboBox SelectedIndex="{Binding SortMode, Converter={x:Static conv:EnumToIndexConverter.Instance}}"
                                       Classes="Small"
@@ -151,14 +139,14 @@
                                 <ComboBoxItem Content="Date (Oldest)" />
                             </ComboBox>
                         </StackPanel>
-                    </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
             </Border>
 
             <Expander Header="Options"
                       Grid.Row="1"
                       Background="{DynamicResource AppBrush.Surface.Primary}"
-                      Margin="0,4,0,6">
+                      Margin="{DynamicResource AppVar.Thickness.ExtraTight}">
                 <Grid RowDefinitions="Auto">
                     <Border Grid.Row="0"
                             Padding="8"
@@ -482,6 +470,8 @@
             </ListBox>
         </Grid>
         <GridSplitter Grid.Column="1"
+                      Background="{DynamicResource AppBrush.Border.Subtle}"
+                      Opacity="0.45"
                       IsVisible="{Binding IsSplitLayoutMode}" />
         <!-- Right-hand details panel - now a separate view -->
         <pnv:PendingChangeDetailsView Grid.Column="{Binding $parent[UserControl].((vmp:PendingViewModel)DataContext).DetailsPaneColumn}"

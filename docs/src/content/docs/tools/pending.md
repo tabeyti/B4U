@@ -5,11 +5,11 @@ Use Pending to manage pending changelists, opened files, shelved files, and loca
 ## What You See
 
 - A changelist browser with optional local change groups.
-- Split, changelists-only, and details-only layout modes.
+- The underlined tab shows the active layout. Choose Changelists, Split, or Details to switch views.
 - Current-user and other-user pending views.
 - Current-workspace filtering for your own pending work.
-- Description filtering and alphabetical/date sort modes.
-- Selected changelist details with opened files and shelves.
+- Filter by description at the top of the changelist pane. The group, workspace, and sort controls wrap onto another line when space is tight.
+- Opened and shelved files show total and selected counts on the left. Page controls appear on the right when the list has results.
 - Swarm review status badges when Swarm is configured.
 
 ## Common Tasks

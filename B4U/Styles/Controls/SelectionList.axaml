@@ -9,7 +9,7 @@
         <Setter Property="ItemTemplate">
             <Setter.Value>
                 <DataTemplate x:DataType="vm:SelectionListOption">
-                    <Border Height="25"
+                    <Border MinHeight="{DynamicResource AppVar.ControlHeight.Small}"
                             MinWidth="105"
                             Background="Transparent"
                             BorderBrush="Transparent"
@@ -17,15 +17,18 @@
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
-                                    Spacing="6">
+                                    Spacing="{DynamicResource AppVar.Spacing.Tight}">
                             <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
                                     FontSize="{DynamicResource AppVar.FontSize.Regular}"
                                     IsVisible="{Binding HasIcon}" />
                             <TextBlock Text="{Binding Text}"
-                                       Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                       Classes.Inactive="{Binding !$parent[u:SelectionListItem].IsSelected, Mode=OneWay}"
                                        VerticalAlignment="Center"
                                        Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}">
                                 <TextBlock.Styles>
+                                    <Style Selector="TextBlock.Inactive">
+                                        <Setter Property="Opacity" Value="0.72" />
+                                    </Style>
                                     <Style Selector="TextBlock.Active">
                                         <Setter Property="FontWeight" Value="SemiBold" />
                                         <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Primary}" />

@@ -21,16 +21,14 @@
         <Border Background="{DynamicResource AppBrush.Surface.Raised}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="*,Auto">
+            <Grid ColumnDefinitions="*,Auto" Margin="{DynamicResource AppVar.Workspace.BarPadding}">
                 <TextBlock Grid.Column="0"
                            Text="{Binding HeaderText}"
                            FontWeight="SemiBold"
-                           Margin="8,5,0,5"
                            VerticalAlignment="Center"/>
                 <Button Grid.Column="1"
                         Classes="Small"
-                        Padding="0"
-                        Margin="0,0,4,0"
+                        Padding="{DynamicResource AppVar.Thickness.None}"
                         VerticalAlignment="Center"
                         Theme="{DynamicResource BorderlessButton}"
                         Command="{Binding ToggleContentVisibilityCommand}"
@@ -53,9 +51,8 @@
             <Expander Grid.Row="0"
                       x:Name="FileFilterExpander"
                       Header="Filter"
-                      Background="{DynamicResource AppBrush.Surface.Primary}"
-                      Padding="5">
-                <StackPanel Orientation="Vertical">
+                      Background="{DynamicResource AppBrush.Surface.Primary}">
+                <StackPanel Classes="tool-filter" Orientation="Vertical">
                     <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                         <TextBox x:Name="FileFilterTextBox"
                                  Classes="Bordered Small ClearButton"
@@ -259,53 +256,37 @@
                 </TreeDataGrid.Styles>
             </TreeDataGrid>
 
-            <StackPanel Grid.Row="2"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        Spacing="{DynamicResource AppVar.Spacing.Tight}"
-                        Margin="{DynamicResource AppVar.Thickness.ExtraTight}">
-                <Border Background="{DynamicResource AppBrush.Surface.Raised}"
-                        BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
-                        BorderThickness="1"
-                        CornerRadius="4"
-                        Padding="5 0 5 0">
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
-                        <TextBlock Text="Total files:"
-                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
-                                   VerticalAlignment="Center"
-                                   IsVisible="{Binding ShowResultTotals}"/>
-                        <TextBlock Text="{Binding TotalCount}"
-                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                   VerticalAlignment="Center"
-                                   IsVisible="{Binding ShowResultTotals}"/>
-                        <TextBlock Text="|"
-                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
-                                   VerticalAlignment="Center"
-                                   IsVisible="{Binding ShowSelectedCount}"/>
-                        <TextBlock Text="Selected:"
-                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
-                                   VerticalAlignment="Center"
-                                   IsVisible="{Binding ShowSelectedCount}"/>
-                        <TextBlock Text="{Binding SelectedCount}"
-                                   FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                   VerticalAlignment="Center"
-                                   IsVisible="{Binding ShowSelectedCount}"/>
-                    </StackPanel>
-                </Border>
-                <u:Pagination PageSize="{Binding PageSize}"
-                              PageSizeOptions="{Binding PageSizeOptions}"
-                              CurrentPage="{Binding CurrentPage}"
-                              ShowQuickJump="True"
-                              ShowPageSizeSelector="True"
-                              Theme="{DynamicResource TinyPagination}"
-                              Command="{Binding LoadPageCommand}"
-                              CommandParameter="{Binding $self.CurrentPage}"
-                              TotalCount="{Binding TotalCount}" />
-            </StackPanel>
+            <Border Grid.Row="2"
+                    Background="{DynamicResource AppBrush.Surface.Raised}"
+                    BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                    BorderThickness="0,1,0,0"
+                    Padding="{DynamicResource AppVar.Workspace.BarPadding}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <WrapPanel VerticalAlignment="Center" ItemSpacing="{DynamicResource AppVar.Spacing.Base}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}"
+                                    IsVisible="{Binding ShowResultTotals}">
+                            <TextBlock Text="Total files" Opacity="0.72"/>
+                            <TextBlock Text="{Binding TotalCount}" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}"
+                                    IsVisible="{Binding ShowSelectedCount}">
+                            <TextBlock Text="Selected" Opacity="0.72"/>
+                            <TextBlock Text="{Binding SelectedCount}" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </WrapPanel>
+                    <u:Pagination x:Name="FilePager" Grid.Column="1" VerticalAlignment="Center"
+                                  IsVisible="{Binding !!TotalCount}"
+                                  PageSize="{Binding PageSize}"
+                                  PageSizeOptions="{Binding PageSizeOptions}"
+                                  CurrentPage="{Binding CurrentPage}"
+                                  ShowQuickJump="True"
+                                  ShowPageSizeSelector="True"
+                                  Theme="{DynamicResource TinyPagination}"
+                                  Command="{Binding LoadPageCommand}"
+                                  CommandParameter="{Binding $self.CurrentPage}"
+                                  TotalCount="{Binding TotalCount}" />
+                </Grid>
+            </Border>
         </Grid>
 
     </Grid>

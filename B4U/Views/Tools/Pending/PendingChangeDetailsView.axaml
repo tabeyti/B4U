@@ -36,17 +36,15 @@
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1"
                 IsVisible="{Binding ShowDescriptionPanel}">
-            <Grid ColumnDefinitions="*,Auto">
+            <Grid ColumnDefinitions="*,Auto" Margin="{DynamicResource AppVar.Workspace.BarPadding}">
                 <TextBlock Grid.Column="0"
                            Text="Details"
                            FontWeight="SemiBold"
-                           Margin="8,5,0,5"
                            VerticalAlignment="Center" />
                 <ToggleButton Grid.Column="1"
                               IsChecked="{Binding IsDetailsSectionVisible, Mode=TwoWay}"
                               Classes="Small"
-                              Padding="0"
-                              Margin="0,0,4,0"
+                              Padding="{DynamicResource AppVar.Thickness.None}"
                               VerticalAlignment="Center"
                               Theme="{DynamicResource BorderlessButton}"
                               ToolTip.Tip="Collapse or expand section">

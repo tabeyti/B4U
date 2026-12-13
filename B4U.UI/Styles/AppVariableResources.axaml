@@ -91,6 +91,11 @@
     <StaticResource x:Key="AppVar.ControlHeight.Default" ResourceKey="SemiHeightControlDefault" />
     <StaticResource x:Key="AppVar.ControlHeight.Large" ResourceKey="SemiHeightControlLarge" />
 
+    <!-- Workspace bars -->
+    <Thickness x:Key="AppVar.Workspace.BarPadding">12,4</Thickness>
+    <Thickness x:Key="AppVar.Workspace.PathPadding">8,0,8,8</Thickness>
+    <Thickness x:Key="AppVar.Workspace.FilterPadding">12,8</Thickness>
+
     <!-- Dock chrome layout -->
     <Thickness x:Key="AppVar.Dock.ToolTabSpacing">0,4,6,0</Thickness>
     <Thickness x:Key="AppVar.Dock.PinnedToolTabPadding">12,3</Thickness>
