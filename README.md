@@ -2,7 +2,7 @@
 
 # B4U Submit
 
-[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-11.0-512BD4)](https://dotnet.microsoft.com/)
 [![Avalonia](https://img.shields.io/badge/Avalonia-12.2-8B44AC)](https://avaloniaui.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -74,7 +74,7 @@ Start with the [Engineering Reviewer Guide](engineering/reviewer-guide.md). It p
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) matching `global.json`
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) matching `global.json`
 - [Perforce Command-Line Client (p4)](https://www.perforce.com/downloads/helix-command-line-client-p4) installed and in PATH
 - Windows native builds require Visual Studio 2022 with the Desktop development with C++ workload.
 
@@ -96,7 +96,7 @@ sudo apt-get install -y curl unzip pkg-config g++ libssl-dev libcurl4-openssl-de
 # Install dotnet in WSL and ensure it is on PATH
 curl -sSL https://dot.net/v1/dotnet-install.sh -O
 chmod +x ./dotnet-install.sh
-./dotnet-install.sh --channel 10.0
+./dotnet-install.sh --channel 11.0
 export PATH="$PATH:$HOME/.dotnet"
 
 # Keep dotnet first-run state inside the repo

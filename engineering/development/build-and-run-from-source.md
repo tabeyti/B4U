@@ -6,7 +6,7 @@ For user onboarding, use [Quick Start](../../docs/src/content/docs/quick-start.m
 
 ## Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) matching `global.json`
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) matching `global.json`
 - [Perforce Command-Line Client (p4)](https://www.perforce.com/downloads/helix-command-line-client-p4) installed and in `PATH`
 - A Perforce server and valid credentials
 
@@ -22,7 +22,7 @@ Install .NET in WSL and expose it on `PATH`:
 ```bash
 curl -sSL https://dot.net/v1/dotnet-install.sh -O
 chmod +x ./dotnet-install.sh
-./dotnet-install.sh --channel 10.0
+./dotnet-install.sh --channel 11.0
 export PATH="$PATH:$HOME/.dotnet"
 ```
 

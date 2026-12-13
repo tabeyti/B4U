@@ -6,7 +6,7 @@ Thank you for your interest in contributing to B4U! This document provides guide
 
 ### Prerequisites
 
-- **.NET 10 SDK** matching `global.json`
+- **.NET 11 SDK** matching `global.json`
 - **Visual Studio 2022**, **Rider**, or **VS Code** with C# extensions
 - **Perforce Command-Line Client (p4)** installed and in PATH
 - Access to a Perforce server for testing

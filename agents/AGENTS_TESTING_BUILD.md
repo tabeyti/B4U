@@ -109,13 +109,13 @@ Additional rules:
 
 ## Local build environment
 
-- Respect `global.json`; the repo is pinned to .NET SDK `10.0.203`.
+- Respect `global.json`; the repo is pinned to .NET SDK `11.0.100`.
 - On WSL/Linux, if distro packages do not provide the required SDK cleanly, use this proven bootstrap path:
 
 ```bash
 curl -sSL https://dot.net/v1/dotnet-install.sh -O
 chmod +x ./dotnet-install.sh
-./dotnet-install.sh --channel 10.0
+./dotnet-install.sh --channel 11.0
 export PATH="$PATH:$HOME/.dotnet"
 ```
 
@@ -155,7 +155,7 @@ Run builds serially and disable shared build servers:
 -m:1 --disable-build-servers
 ```
 
-Reason: parallel builds in this repo can lock `obj\Debug\net10.0\*.cache`, `Resources.Inputs.cache`, or Roslyn outputs in `B4U.Tests`.
+Reason: parallel builds in this repo can lock `obj\Debug\net11.0\*.cache`, `Resources.Inputs.cache`, or Roslyn outputs in `B4U.Tests`.
 
 When Visual Studio may be open on this solution, use `scripts/b4u.ps1`. If you must run raw commands, use a repo-local SDK artifacts path from the first CLI validation attempt:
 

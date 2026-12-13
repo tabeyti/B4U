@@ -130,7 +130,7 @@ if (-not [string]::IsNullOrWhiteSpace($ArtifactsPath)) {
     $artifactArgs = @("--artifacts-path", $ArtifactsPath)
     $assetsFilePath = Join-Path $ArtifactsPath "obj\B4U\project.assets.json"
 }
-$hasRidAssets = Test-RestoreTargetExists -AssetsPath $assetsFilePath -TargetFramework "net10.0" -Rid $RuntimeIdentifier
+$hasRidAssets = Test-RestoreTargetExists -AssetsPath $assetsFilePath -TargetFramework "net11.0" -Rid $RuntimeIdentifier
 $shouldRunRestore = $Restore -or (-not $NoBuild -and -not $hasRidAssets)
 
 if ($shouldRunRestore) {

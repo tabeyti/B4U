@@ -37,7 +37,7 @@ Those switches are useful when testing submit override replacement versus submit
 
 ## Ready-to-import snippet
 
-After building, use `bin\Debug\net10.0\b4u-external-tool-probe.sample.json` as a template.
+After building, use `bin\Debug\net11.0\b4u-external-tool-probe.sample.json` as a template.
 Copy the `Tools[0]` object into your `externaltoolsettings.json` and adjust the `Arguments` and `IconPath` values if your repo location or build configuration differs.
 
 ## Exit codes

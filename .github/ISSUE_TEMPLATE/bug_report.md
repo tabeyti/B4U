@@ -29,7 +29,7 @@ If applicable, add screenshots to help explain your problem.
 ## Environment
 - **OS**: [e.g., Windows 11, macOS 14, Ubuntu 24.04]
 - **B4U Version**: [e.g., 1.0.0]
-- **.NET Version**: [e.g., 10.0.x]
+- **.NET Version**: [e.g., 11.0.x]
 - **Perforce Server Version**: [if relevant]
 
 ## Additional Context
