@@ -150,7 +150,7 @@ dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build
 powershell.exe -NoProfile -File .\scripts\verify-desktop.ps1 -Capture
 ```
 
-Run in an interactive Windows session. With `-Capture`, keep the B4U window unobstructed. The script records a screenshot of Settings and prints the run folder under `.scratch/desktop-smoke/`. Inspect the image for visual requirements. The script checks interaction and window state. It does not compare pixels.
+Run in an interactive Windows session. With `-Capture`, keep the B4U window unobstructed. The script records the main window (`main.png`) and Settings (`settings.png`) and prints the run folder under `.scratch/desktop-smoke/`. Inspect the image for visual requirements. The script checks interaction and window state. It does not compare pixels.
 
 ### Extending Verification
 

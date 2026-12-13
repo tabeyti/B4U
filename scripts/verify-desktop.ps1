@@ -67,7 +67,7 @@ function Save-WindowScreenshot($Window, [string] $Path) {
     $windowRect = [Drawing.Rectangle]::FromLTRB($bounds.Left, $bounds.Top, $bounds.Right, $bounds.Bottom)
     $region = [Drawing.Rectangle]::Intersect($windowRect, [Windows.Forms.SystemInformation]::VirtualScreen)
     if ($region.Width -lt 1 -or $region.Height -lt 1) {
-        throw "The Settings dialog is outside the visible desktop."
+        throw "The application window is outside the visible desktop."
     }
     $bitmap = [Drawing.Bitmap]::new($region.Width, $region.Height)
     $graphics = [Drawing.Graphics]::FromImage($bitmap)
@@ -85,12 +85,19 @@ Write-Host "Desktop smoke artifacts: $runFolder"
 $appProcess = Start-Process -FilePath $exe -ArgumentList @("--config-dir", ('"{0}"' -f $runFolder)) -PassThru -WindowStyle Hidden
 try {
     $menu = Wait-AppElement ApplicationMenu
+    if ($Capture) {
+        $menu.Element.SetFocus()
+        # Let the first dock layout and startup transitions settle before capturing.
+        Start-Sleep -Milliseconds 900
+        Save-WindowScreenshot -Window $menu.Window -Path (Join-Path $runFolder "main.png")
+    }
     Invoke-AppButton $menu.Element
     $settings = Wait-AppElement OpenSettings
     Invoke-AppButton $settings.Element
     $cancel = Wait-AppElement CancelSettings
     if ($Capture) {
         $cancel.Element.SetFocus()
+        Start-Sleep -Milliseconds 400
         Save-WindowScreenshot -Window $cancel.Window -Path (Join-Path $runFolder "settings.png")
     }
     Invoke-AppButton $cancel.Element
