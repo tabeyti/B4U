@@ -50,23 +50,36 @@
             
 			<!--Background Animation-->
 			<Panel Grid.Row="1" IsHitTestVisible="False" Background="{DynamicResource AppBrush.Surface.AppPrimary}">
-                <ctrls:RuntimeShaderBackground Opacity="1"/>
+                <ctrls:RuntimeShaderBackground/>
+                <!-- Fade the animation behind the connection details and avatar. -->
+                <Border Background="{DynamicResource AppBrush.Surface.AppPrimary}"
+                        Opacity="0.9">
+                    <Border.OpacityMask>
+                        <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                            <GradientStop Offset="0" Color="Black"/>
+                            <GradientStop Offset="0.09" Color="Black"/>
+                            <GradientStop Offset="0.33" Color="Transparent"/>
+                            <GradientStop Offset="0.85" Color="Transparent"/>
+                            <GradientStop Offset="1" Color="Black"/>
+                        </LinearGradientBrush>
+                    </Border.OpacityMask>
+                </Border>
 			</Panel>
 
             <Border Grid.Row="1"
-                    Padding="10"
-                    Margin="0 0 0 0">
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                    Padding="{DynamicResource AppVar.Thickness.Tight}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto"
+                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
 					<!-- Connection area -->
                     <StackPanel Orientation="Horizontal" Grid.Column="0" VerticalAlignment="Center">
                         <!-- Full connection info box (normal mode) -->
                         <Border x:Name="ConnectionInfoBox"
                                 Classes.DiagnosticsMode="{Binding IsDiagnosticsTelemetryRunning}"
-                                BorderBrush="{DynamicResource AppBrush.Border.Emphasis}"
-                                BorderThickness=".5"
-                                CornerRadius="5"
+                                BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}"
                                 HorizontalAlignment="Left"
-                                Padding="5">
+                                Padding="{DynamicResource AppVar.Thickness.Tight}">
                             <Border.Background>
                                 <DynamicResource ResourceKey="AppBrush.Surface.ConnectionPanel" />
                             </Border.Background>
@@ -78,30 +91,28 @@
                                 <Grid RowDefinitions="Auto,Auto,Auto"
                                       Grid.Column="1"
                                       ColumnDefinitions="Auto,*"
+                                      ColumnSpacing="{DynamicResource AppVar.Spacing.BaseTight}"
+                                      RowSpacing="{DynamicResource AppVar.Spacing.SuperTight}"
                                       VerticalAlignment="Center"
                                       IsVisible="{Binding ConnManager.ActiveConnection, Converter={x:Static conv:CommonStaticConverters.IsNotNull}}">
                                     <TextBlock Grid.Row="0"
                                                Grid.Column="0"
                                                VerticalAlignment="Center"
-                                               Foreground="{DynamicResource AppBrush.Text.Primary}"
-                                               Text="User"
-                                               Margin="0,0,5,0" />
+                                               Opacity="0.78"
+                                               Text="User" />
                                     <SelectableTextBlock Grid.Row="0"
                                                          Grid.Column="1"
                                                          VerticalAlignment="Center"
-                                                         Margin="0,0,5,2"
                                                          Text="{Binding ConnManager.ActiveConnection.User, FallbackValue=''}" />
                                     <TextBlock Grid.Row="1"
                                                Grid.Column="0"
                                                VerticalAlignment="Center"
-                                               Foreground="{DynamicResource AppBrush.Text.Primary}"
-                                               Text="Client"
-                                               Margin="0,0,5,0" />
+                                               Opacity="0.78"
+                                               Text="Client" />
                                     <ComboBox Grid.Row="1"
                                               Grid.Column="1"
                                               Classes="Bordered ConnectionPicker"
                                               VerticalAlignment="Center"
-                                              Margin="0,0,5,2"
                                               ItemsSource="{Binding HeaderWorkspaceOptions}"
                                               SelectedItem="{Binding SelectedWorkspace}">
                                         <ComboBox.ItemTemplate>
@@ -113,12 +124,10 @@
                                     <TextBlock Grid.Row="2"
                                                Grid.Column="0"
                                                VerticalAlignment="Center"
-                                               Foreground="{DynamicResource AppBrush.Text.Primary}"
-                                               Text="Server"
-                                               Margin="0,0,5,0" />
+                                               Opacity="0.78"
+                                               Text="Server" />
                                     <SelectableTextBlock Grid.Row="2"
                                                          Grid.Column="1"
-                                                         Margin="0,0,5,2"
                                                          Text="{Binding ConnManager.ActiveConnection.Port, FallbackValue=''}"
                                                          VerticalAlignment="Center" />
                                 </Grid>
@@ -221,7 +230,7 @@
                     <!-- Action buttons -->
                     <StackPanel Grid.Column="1"
                                 Orientation="Horizontal"
-                                Spacing="8"
+                                Spacing="{DynamicResource AppVar.Spacing.Tight}"
                                 VerticalAlignment="Center">
                         <Button x:Name="SettingsButton"
                                 AutomationProperties.Name="Application menu"

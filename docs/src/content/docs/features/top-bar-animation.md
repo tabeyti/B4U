@@ -4,6 +4,8 @@ B4U renders the header background with selectable Skia runtime shader controls b
 
 Generated shader architecture and promotion contracts are documented in [Shader Production Pipeline](shader-pipeline.md). This page focuses on the user-visible top-bar feature and its current patterns.
 
+The animation fades near the connection details and avatar so the controls stay readable as the pattern moves.
+
 ## Settings
 
 The Settings dialog Animation page exposes a pattern selector plus pattern-specific controls:
