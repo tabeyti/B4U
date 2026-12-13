@@ -38,6 +38,8 @@ Use `[AvaloniaFact]` when the test:
 - exercises code that posts work back to the Avalonia dispatcher,
 - constructs a ViewModel that creates UI-thread-bound grid sources during initialization.
 
+Create menu items and icons directly inside an `[AvaloniaFact]`. A plain `[Fact]` that calls `Dispatcher.UIThread.Invoke` can block indefinitely between headless sessions because no dispatcher loop is guaranteed to be running.
+
 ## Example Patterns
 
 ### Plain unit test

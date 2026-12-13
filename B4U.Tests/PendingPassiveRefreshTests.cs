@@ -19,120 +19,104 @@ public class PendingPassiveRefreshTests
     [AvaloniaFact]
     public void OpenedFilesGrid_Update_PreservesExistingInstanceAndSelection()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = new OpenedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
-            PendingFileViewModel original = CreateOpenedFile("//depot/main/a.txt", "edit");
-            viewModel.Update([original, CreateOpenedFile("//depot/main/b.txt", "add")]);
-            viewModel.SelectedFile = original;
+        var viewModel = new OpenedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
+        PendingFileViewModel original = CreateOpenedFile("//depot/main/a.txt", "edit");
+        viewModel.Update([original, CreateOpenedFile("//depot/main/b.txt", "add")]);
+        viewModel.SelectedFile = original;
 
-            viewModel.Update([CreateOpenedFile("//depot/main/a.txt", "integrate"), CreateOpenedFile("//depot/main/c.txt", "edit")]);
+        viewModel.Update([CreateOpenedFile("//depot/main/a.txt", "integrate"), CreateOpenedFile("//depot/main/c.txt", "edit")]);
 
-            PendingFileViewModel updated = Assert.Single(viewModel.AllFiles, file => file.DepotFile == "//depot/main/a.txt");
-            Assert.Same(original, updated);
-            Assert.Equal("integrate", updated.Action);
-            Assert.Same(updated, viewModel.SelectedFile);
-            Assert.DoesNotContain(viewModel.AllFiles, file => file.DepotFile == "//depot/main/b.txt");
-        });
+        PendingFileViewModel updated = Assert.Single(viewModel.AllFiles, file => file.DepotFile == "//depot/main/a.txt");
+        Assert.Same(original, updated);
+        Assert.Equal("integrate", updated.Action);
+        Assert.Same(updated, viewModel.SelectedFile);
+        Assert.DoesNotContain(viewModel.AllFiles, file => file.DepotFile == "//depot/main/b.txt");
     }
 
     [AvaloniaFact]
     public void OpenedFilesGrid_Update_PreservesMultipleSelectionForRemainingFiles()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = new OpenedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
-            viewModel.Update(
-            [
-                CreateOpenedFile("//depot/main/a.txt", "edit"),
-                CreateOpenedFile("//depot/main/b.txt", "edit"),
-                CreateOpenedFile("//depot/main/c.txt", "edit")
-            ]);
+        var viewModel = new OpenedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
+        viewModel.Update(
+        [
+            CreateOpenedFile("//depot/main/a.txt", "edit"),
+            CreateOpenedFile("//depot/main/b.txt", "edit"),
+            CreateOpenedFile("//depot/main/c.txt", "edit")
+        ]);
 
-            viewModel.FilesSource.RowSelection!.Select(0);
-            viewModel.FilesSource.RowSelection!.Select(1);
+        viewModel.FilesSource.RowSelection!.Select(0);
+        viewModel.FilesSource.RowSelection!.Select(1);
 
-            viewModel.Update(
-            [
-                CreateOpenedFile("//depot/main/a.txt", "integrate"),
-                CreateOpenedFile("//depot/main/b.txt", "move/add"),
-                CreateOpenedFile("//depot/main/d.txt", "edit")
-            ]);
+        viewModel.Update(
+        [
+            CreateOpenedFile("//depot/main/a.txt", "integrate"),
+            CreateOpenedFile("//depot/main/b.txt", "move/add"),
+            CreateOpenedFile("//depot/main/d.txt", "edit")
+        ]);
 
-            Assert.Equal(2, viewModel.SelectedFiles.Count);
-            Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt");
-            Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/b.txt");
-            Assert.True(viewModel.IsMultipleSelected);
-            Assert.Equal(2, viewModel.FilesSource.RowSelection!.SelectedItems.Count);
-        });
+        Assert.Equal(2, viewModel.SelectedFiles.Count);
+        Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt");
+        Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/b.txt");
+        Assert.True(viewModel.IsMultipleSelected);
+        Assert.Equal(2, viewModel.FilesSource.RowSelection!.SelectedItems.Count);
     }
 
     [AvaloniaFact]
     public void ShelvedFilesGrid_Update_UsesStableKeyIncludingRevision()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = new ShelvedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
-            PendingFileViewModel original = CreateShelvedFile("//depot/main/a.txt", "3");
-            viewModel.Update([original]);
-            viewModel.SelectedFile = original;
+        var viewModel = new ShelvedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
+        PendingFileViewModel original = CreateShelvedFile("//depot/main/a.txt", "3");
+        viewModel.Update([original]);
+        viewModel.SelectedFile = original;
 
-            viewModel.Update([CreateShelvedFile("//depot/main/a.txt", "3"), CreateShelvedFile("//depot/main/a.txt", "4")]);
+        viewModel.Update([CreateShelvedFile("//depot/main/a.txt", "3"), CreateShelvedFile("//depot/main/a.txt", "4")]);
 
-            Assert.Equal(2, viewModel.AllFiles.Count);
-            Assert.Same(original, Assert.Single(viewModel.AllFiles, file => file.Rev == "3"));
-            Assert.Same(original, viewModel.SelectedFile);
-        });
+        Assert.Equal(2, viewModel.AllFiles.Count);
+        Assert.Same(original, Assert.Single(viewModel.AllFiles, file => file.Rev == "3"));
+        Assert.Same(original, viewModel.SelectedFile);
     }
 
     [AvaloniaFact]
     public void ShelvedFilesGrid_Update_PreservesMultipleSelectionByRevisionKey()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = new ShelvedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
-            viewModel.Update(
-            [
-                CreateShelvedFile("//depot/main/a.txt", "3"),
-                CreateShelvedFile("//depot/main/a.txt", "4"),
-                CreateShelvedFile("//depot/main/b.txt", "1")
-            ]);
+        var viewModel = new ShelvedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
+        viewModel.Update(
+        [
+            CreateShelvedFile("//depot/main/a.txt", "3"),
+            CreateShelvedFile("//depot/main/a.txt", "4"),
+            CreateShelvedFile("//depot/main/b.txt", "1")
+        ]);
 
-            viewModel.FilesSource.RowSelection!.Select(0);
-            viewModel.FilesSource.RowSelection!.Select(1);
+        viewModel.FilesSource.RowSelection!.Select(0);
+        viewModel.FilesSource.RowSelection!.Select(1);
 
-            viewModel.Update(
-            [
-                CreateShelvedFile("//depot/main/a.txt", "3"),
-                CreateShelvedFile("//depot/main/a.txt", "4"),
-                CreateShelvedFile("//depot/main/c.txt", "1")
-            ]);
+        viewModel.Update(
+        [
+            CreateShelvedFile("//depot/main/a.txt", "3"),
+            CreateShelvedFile("//depot/main/a.txt", "4"),
+            CreateShelvedFile("//depot/main/c.txt", "1")
+        ]);
 
-            Assert.Equal(2, viewModel.SelectedFiles.Count);
-            Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt" && file.Rev == "3");
-            Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt" && file.Rev == "4");
-            Assert.True(viewModel.IsMultipleSelected);
-            Assert.Equal(2, viewModel.FilesSource.RowSelection!.SelectedItems.Count);
-        });
+        Assert.Equal(2, viewModel.SelectedFiles.Count);
+        Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt" && file.Rev == "3");
+        Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt" && file.Rev == "4");
+        Assert.True(viewModel.IsMultipleSelected);
+        Assert.Equal(2, viewModel.FilesSource.RowSelection!.SelectedItems.Count);
     }
 
     [AvaloniaFact]
     public async Task ShelvedFilesGrid_DeleteSelectedShelvedFiles_DeletesMultipleSelectedDepotFiles()
     {
-        TestableShelvedFilesGridViewModel viewModel = null!;
-        RunOnUiThread(() =>
-        {
-            viewModel = new TestableShelvedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
-            viewModel.Update(
-            [
-                CreateShelvedFile("//depot/main/a.txt", "3"),
-                CreateShelvedFile("//depot/main/b.txt", "4"),
-                CreateShelvedFile("//depot/main/c.txt", "1")
-            ]);
+        var viewModel = new TestableShelvedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
+        viewModel.Update(
+        [
+            CreateShelvedFile("//depot/main/a.txt", "3"),
+            CreateShelvedFile("//depot/main/b.txt", "4"),
+            CreateShelvedFile("//depot/main/c.txt", "1")
+        ]);
 
-            viewModel.FilesSource.RowSelection!.Select(0);
-            viewModel.FilesSource.RowSelection!.Select(1);
-        });
+        viewModel.FilesSource.RowSelection!.Select(0);
+        viewModel.FilesSource.RowSelection!.Select(1);
 
         await viewModel.DeleteSelectedShelvedFiles();
 
@@ -143,248 +127,221 @@ public class PendingPassiveRefreshTests
     [AvaloniaFact]
     public void OpenedFilesGrid_SelectAllFilteredItems_SelectsAcrossPages()
     {
-        RunOnUiThread(() =>
-        {
-            UserSettings settings = CreateUserSettings();
-            settings.DefaultPageSize = 2;
-            var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
-            viewModel.Update(
-            [
-                CreateOpenedFile("//depot/main/a.txt", "edit"),
-                CreateOpenedFile("//depot/main/b.txt", "add"),
-                CreateOpenedFile("//depot/main/c.txt", "edit"),
-                CreateOpenedFile("//depot/main/d.txt", "delete")
-            ]);
-            viewModel.ActionFilter = "edit";
+        UserSettings settings = CreateUserSettings();
+        settings.DefaultPageSize = 2;
+        var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
+        viewModel.Update(
+        [
+            CreateOpenedFile("//depot/main/a.txt", "edit"),
+            CreateOpenedFile("//depot/main/b.txt", "add"),
+            CreateOpenedFile("//depot/main/c.txt", "edit"),
+            CreateOpenedFile("//depot/main/d.txt", "delete")
+        ]);
+        viewModel.ActionFilter = "edit";
 
-            viewModel.SelectAllFilteredFiles();
+        viewModel.SelectAllFilteredFiles();
 
-            Assert.Equal(2, viewModel.SelectedFiles.Count);
-            Assert.True(viewModel.ShowSelectedCount);
-            Assert.Equal(2, viewModel.SelectedCount);
-            Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt");
-            Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/c.txt");
-            Assert.True(viewModel.IsMultipleSelected);
-            Assert.Equal(["//depot/main/a.txt", "//depot/main/c.txt"], viewModel.CaptureSelectionKeys());
-            Assert.Equal(2, viewModel.GetDragItems(viewModel.DisplayableFiles[0]).Count);
-        });
+        Assert.Equal(2, viewModel.SelectedFiles.Count);
+        Assert.True(viewModel.ShowSelectedCount);
+        Assert.Equal(2, viewModel.SelectedCount);
+        Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt");
+        Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/c.txt");
+        Assert.True(viewModel.IsMultipleSelected);
+        Assert.Equal(["//depot/main/a.txt", "//depot/main/c.txt"], viewModel.CaptureSelectionKeys());
+        Assert.Equal(2, viewModel.GetDragItems(viewModel.DisplayableFiles[0]).Count);
     }
 
     [AvaloniaFact]
     public void OpenedFilesGrid_GetDragItems_UsesDraggedItemWhenRowIsNotSelected()
     {
-        RunOnUiThread(() =>
-        {
-            UserSettings settings = CreateUserSettings();
-            settings.DefaultPageSize = 2;
-            var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
-            viewModel.Update(
-            [
-                CreateOpenedFile("//depot/main/a.txt", "edit"),
-                CreateOpenedFile("//depot/main/b.txt", "add"),
-                CreateOpenedFile("//depot/main/c.txt", "edit")
-            ]);
-            viewModel.ActionFilter = "edit";
-            viewModel.SelectAllFilteredFiles();
+        UserSettings settings = CreateUserSettings();
+        settings.DefaultPageSize = 2;
+        var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
+        viewModel.Update(
+        [
+            CreateOpenedFile("//depot/main/a.txt", "edit"),
+            CreateOpenedFile("//depot/main/b.txt", "add"),
+            CreateOpenedFile("//depot/main/c.txt", "edit")
+        ]);
+        viewModel.ActionFilter = "edit";
+        viewModel.SelectAllFilteredFiles();
 
-            IReadOnlyList<object> dragItems = viewModel.GetDragItems(viewModel.AllFiles[1]);
+        IReadOnlyList<object> dragItems = viewModel.GetDragItems(viewModel.AllFiles[1]);
 
-            object item = Assert.Single(dragItems);
-            Assert.Same(viewModel.AllFiles[1], item);
-        });
+        object item = Assert.Single(dragItems);
+        Assert.Same(viewModel.AllFiles[1], item);
     }
 
     [AvaloniaFact]
     public void OpenedFilesGrid_ClearSelection_ClearsCrossPageSelection()
     {
-        RunOnUiThread(() =>
-        {
-            UserSettings settings = CreateUserSettings();
-            settings.DefaultPageSize = 1;
-            var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
-            viewModel.Update(
-            [
-                CreateOpenedFile("//depot/main/a.txt", "edit"),
-                CreateOpenedFile("//depot/main/b.txt", "edit")
-            ]);
-            viewModel.SelectAllFilteredFiles();
+        UserSettings settings = CreateUserSettings();
+        settings.DefaultPageSize = 1;
+        var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
+        viewModel.Update(
+        [
+            CreateOpenedFile("//depot/main/a.txt", "edit"),
+            CreateOpenedFile("//depot/main/b.txt", "edit")
+        ]);
+        viewModel.SelectAllFilteredFiles();
 
-            viewModel.ClearFileSelection();
+        viewModel.ClearFileSelection();
 
-            Assert.Empty(viewModel.SelectedFiles);
-            Assert.Equal(0, viewModel.SelectedCount);
-            Assert.Null(viewModel.SelectedFile);
-            Assert.False(viewModel.IsMultipleSelected);
-            Assert.Empty(viewModel.FilesSource.RowSelection!.SelectedItems);
-        });
+        Assert.Empty(viewModel.SelectedFiles);
+        Assert.Equal(0, viewModel.SelectedCount);
+        Assert.Null(viewModel.SelectedFile);
+        Assert.False(viewModel.IsMultipleSelected);
+        Assert.Empty(viewModel.FilesSource.RowSelection!.SelectedItems);
     }
 
     [AvaloniaFact]
     public void ChangeGrid_Update_ClearsSelectionWhenFileDisappears()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = new OpenedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
-            PendingFileViewModel original = CreateOpenedFile("//depot/main/a.txt", "edit");
-            viewModel.Update([original]);
-            viewModel.SelectedFile = original;
+        var viewModel = new OpenedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
+        PendingFileViewModel original = CreateOpenedFile("//depot/main/a.txt", "edit");
+        viewModel.Update([original]);
+        viewModel.SelectedFile = original;
 
-            viewModel.Update([CreateOpenedFile("//depot/main/b.txt", "edit")]);
+        viewModel.Update([CreateOpenedFile("//depot/main/b.txt", "edit")]);
 
-            Assert.Null(viewModel.SelectedFile);
-        });
+        Assert.Null(viewModel.SelectedFile);
     }
 
     [AvaloniaFact]
     public void ChangeGrid_Update_TrimsMultipleSelectionToRemainingFiles()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = new OpenedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
-            viewModel.Update(
-            [
-                CreateOpenedFile("//depot/main/a.txt", "edit"),
-                CreateOpenedFile("//depot/main/b.txt", "edit")
-            ]);
+        var viewModel = new OpenedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
+        viewModel.Update(
+        [
+            CreateOpenedFile("//depot/main/a.txt", "edit"),
+            CreateOpenedFile("//depot/main/b.txt", "edit")
+        ]);
 
-            viewModel.FilesSource.RowSelection!.Select(0);
-            viewModel.FilesSource.RowSelection!.Select(1);
+        viewModel.FilesSource.RowSelection!.Select(0);
+        viewModel.FilesSource.RowSelection!.Select(1);
 
-            viewModel.Update([CreateOpenedFile("//depot/main/b.txt", "integrate")]);
+        viewModel.Update([CreateOpenedFile("//depot/main/b.txt", "integrate")]);
 
-            PendingFileViewModel selected = Assert.Single(viewModel.SelectedFiles);
-            Assert.Equal("//depot/main/b.txt", selected.DepotFile);
-            Assert.False(viewModel.IsMultipleSelected);
-            Assert.Same(selected, viewModel.SelectedFile);
-        });
+        PendingFileViewModel selected = Assert.Single(viewModel.SelectedFiles);
+        Assert.Equal("//depot/main/b.txt", selected.DepotFile);
+        Assert.False(viewModel.IsMultipleSelected);
+        Assert.Same(selected, viewModel.SelectedFile);
     }
 
     [AvaloniaFact]
     public void ChangeGrid_Update_WithCapturedSelection_PreservesSelectionAcrossExplicitClear()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = new OpenedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
-            viewModel.Update(
-            [
-                CreateOpenedFile("//depot/main/a.txt", "edit"),
-                CreateOpenedFile("//depot/main/b.txt", "edit")
-            ]);
+        var viewModel = new OpenedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
+        viewModel.Update(
+        [
+            CreateOpenedFile("//depot/main/a.txt", "edit"),
+            CreateOpenedFile("//depot/main/b.txt", "edit")
+        ]);
 
-            viewModel.FilesSource.RowSelection!.Select(0);
-            viewModel.FilesSource.RowSelection!.Select(1);
-            List<string> selectionKeys = viewModel.CaptureSelectionKeys();
+        viewModel.FilesSource.RowSelection!.Select(0);
+        viewModel.FilesSource.RowSelection!.Select(1);
+        List<string> selectionKeys = viewModel.CaptureSelectionKeys();
 
-            viewModel.Clear();
-            viewModel.Update(
-            [
-                CreateOpenedFile("//depot/main/a.txt", "integrate"),
-                CreateOpenedFile("//depot/main/b.txt", "move/add")
-            ],
-            selectionKeys);
+        viewModel.Clear();
+        viewModel.Update(
+        [
+            CreateOpenedFile("//depot/main/a.txt", "integrate"),
+            CreateOpenedFile("//depot/main/b.txt", "move/add")
+        ],
+        selectionKeys);
 
-            Assert.Equal(2, viewModel.SelectedFiles.Count);
-            Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt");
-            Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/b.txt");
-            Assert.True(viewModel.IsMultipleSelected);
-        });
+        Assert.Equal(2, viewModel.SelectedFiles.Count);
+        Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/a.txt");
+        Assert.Contains(viewModel.SelectedFiles, file => file.DepotFile == "//depot/main/b.txt");
+        Assert.True(viewModel.IsMultipleSelected);
     }
 
     [AvaloniaFact]
     public void ShelvedGrid_Update_WithCapturedSelection_PreservesRevisionSpecificSelectionAcrossExplicitClear()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = new ShelvedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
-            viewModel.Update(
-            [
-                CreateShelvedFile("//depot/main/a.txt", "3"),
-                CreateShelvedFile("//depot/main/a.txt", "4")
-            ]);
+        var viewModel = new ShelvedFilesGridViewModel(CreateUserSettings(), new StubFileOpenService());
+        viewModel.Update(
+        [
+            CreateShelvedFile("//depot/main/a.txt", "3"),
+            CreateShelvedFile("//depot/main/a.txt", "4")
+        ]);
 
-            viewModel.FilesSource.RowSelection!.Select(0);
-            viewModel.FilesSource.RowSelection!.Select(1);
-            List<string> selectionKeys = viewModel.CaptureSelectionKeys();
+        viewModel.FilesSource.RowSelection!.Select(0);
+        viewModel.FilesSource.RowSelection!.Select(1);
+        List<string> selectionKeys = viewModel.CaptureSelectionKeys();
 
-            viewModel.Clear();
-            viewModel.Update(
-            [
-                CreateShelvedFile("//depot/main/a.txt", "3"),
-                CreateShelvedFile("//depot/main/a.txt", "4")
-            ],
-            selectionKeys);
+        viewModel.Clear();
+        viewModel.Update(
+        [
+            CreateShelvedFile("//depot/main/a.txt", "3"),
+            CreateShelvedFile("//depot/main/a.txt", "4")
+        ],
+        selectionKeys);
 
-            Assert.Equal(2, viewModel.SelectedFiles.Count);
-            Assert.Contains(viewModel.SelectedFiles, file => file.Rev == "3");
-            Assert.Contains(viewModel.SelectedFiles, file => file.Rev == "4");
-            Assert.True(viewModel.IsMultipleSelected);
-        });
+        Assert.Equal(2, viewModel.SelectedFiles.Count);
+        Assert.Contains(viewModel.SelectedFiles, file => file.Rev == "3");
+        Assert.Contains(viewModel.SelectedFiles, file => file.Rev == "4");
+        Assert.True(viewModel.IsMultipleSelected);
     }
 
     [AvaloniaFact]
     public void ChangeGrid_Update_PreservesFilterAndClampsPage()
     {
-        RunOnUiThread(() =>
+        var settings = CreateUserSettings();
+        settings.DefaultPageSize = 2;
+        var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService())
         {
-            var settings = CreateUserSettings();
-            settings.DefaultPageSize = 2;
-            var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService())
-            {
-                TextFilter = "keep"
-            };
+            TextFilter = "keep"
+        };
 
-            viewModel.Update(
-            [
-                CreateOpenedFile("//depot/keep1.txt", "edit"),
-                CreateOpenedFile("//depot/keep2.txt", "edit"),
-                CreateOpenedFile("//depot/keep3.txt", "edit"),
-                CreateOpenedFile("//depot/drop.txt", "edit")
-            ]);
+        viewModel.Update(
+        [
+            CreateOpenedFile("//depot/keep1.txt", "edit"),
+            CreateOpenedFile("//depot/keep2.txt", "edit"),
+            CreateOpenedFile("//depot/keep3.txt", "edit"),
+            CreateOpenedFile("//depot/drop.txt", "edit")
+        ]);
 
-            viewModel.CurrentPage = 2;
-            viewModel.Refresh();
-            Assert.Equal(2, viewModel.CurrentPage);
-            Assert.Single(viewModel.DisplayableFiles);
+        viewModel.CurrentPage = 2;
+        viewModel.Refresh();
+        Assert.Equal(2, viewModel.CurrentPage);
+        Assert.Single(viewModel.DisplayableFiles);
 
-            viewModel.Update([CreateOpenedFile("//depot/keep1.txt", "edit")]);
+        viewModel.Update([CreateOpenedFile("//depot/keep1.txt", "edit")]);
 
-            Assert.Equal("keep", viewModel.TextFilter);
-            Assert.Equal(1, viewModel.CurrentPage);
-            Assert.Single(viewModel.DisplayableFiles);
-            Assert.Equal("//depot/keep1.txt", viewModel.DisplayableFiles[0].DepotFile);
-        });
+        Assert.Equal("keep", viewModel.TextFilter);
+        Assert.Equal(1, viewModel.CurrentPage);
+        Assert.Single(viewModel.DisplayableFiles);
+        Assert.Equal("//depot/keep1.txt", viewModel.DisplayableFiles[0].DepotFile);
     }
 
     [AvaloniaFact]
     public void ChangeGrid_Update_ReconcilesPagedRowsInPlace()
     {
-        RunOnUiThread(() =>
-        {
-            var settings = CreateUserSettings();
-            settings.DefaultPageSize = 2;
-            var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
-            PendingFileViewModel original = CreateOpenedFile("//depot/main/a.txt", "edit");
+        var settings = CreateUserSettings();
+        settings.DefaultPageSize = 2;
+        var viewModel = new OpenedFilesGridViewModel(settings, new StubFileOpenService());
+        PendingFileViewModel original = CreateOpenedFile("//depot/main/a.txt", "edit");
 
-            viewModel.Update(
-            [
-                original,
-                CreateOpenedFile("//depot/main/b.txt", "add"),
-                CreateOpenedFile("//depot/main/c.txt", "branch")
-            ]);
+        viewModel.Update(
+        [
+            original,
+            CreateOpenedFile("//depot/main/b.txt", "add"),
+            CreateOpenedFile("//depot/main/c.txt", "branch")
+        ]);
 
-            PendingFileViewModel displayed = viewModel.DisplayableFiles[0];
+        PendingFileViewModel displayed = viewModel.DisplayableFiles[0];
 
-            viewModel.Update(
-            [
-                CreateOpenedFile("//depot/main/a.txt", "integrate"),
-                CreateOpenedFile("//depot/main/b.txt", "move/add"),
-                CreateOpenedFile("//depot/main/d.txt", "edit")
-            ]);
+        viewModel.Update(
+        [
+            CreateOpenedFile("//depot/main/a.txt", "integrate"),
+            CreateOpenedFile("//depot/main/b.txt", "move/add"),
+            CreateOpenedFile("//depot/main/d.txt", "edit")
+        ]);
 
-            Assert.Same(displayed, viewModel.DisplayableFiles[0]);
-            Assert.Equal("integrate", viewModel.DisplayableFiles[0].Action);
-            Assert.Equal("//depot/main/b.txt", viewModel.DisplayableFiles[1].DepotFile);
-        });
+        Assert.Same(displayed, viewModel.DisplayableFiles[0]);
+        Assert.Equal("integrate", viewModel.DisplayableFiles[0].Action);
+        Assert.Equal("//depot/main/b.txt", viewModel.DisplayableFiles[1].DepotFile);
     }
 
     [AvaloniaFact]
@@ -432,68 +389,54 @@ public class PendingPassiveRefreshTests
     [AvaloniaFact]
     public void PendingChangeDetails_SetSelectedChange_ClearsPreviousGridContent()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = CreateDetailsViewModel();
-            viewModel.OpenedFilesGrid.Update([CreateOpenedFile("//depot/old-opened.txt", "edit")]);
-            viewModel.ShelvedFilesGrid.Update([CreateShelvedFile("//depot/old-shelved.txt", "2")]);
+        var viewModel = CreateDetailsViewModel();
+        viewModel.OpenedFilesGrid.Update([CreateOpenedFile("//depot/old-opened.txt", "edit")]);
+        viewModel.ShelvedFilesGrid.Update([CreateShelvedFile("//depot/old-shelved.txt", "2")]);
 
-            viewModel.SetSelectedChange(CreateChangelist("2001", "new description"));
+        viewModel.SetSelectedChange(CreateChangelist("2001", "new description"));
 
-            Assert.Empty(viewModel.OpenedFilesGrid.AllFiles);
-            Assert.Empty(viewModel.ShelvedFilesGrid.AllFiles);
-            Assert.Equal("new description", viewModel.EditableDescription);
-            Assert.Equal("new description", viewModel.OriginalDescription);
-        });
+        Assert.Empty(viewModel.OpenedFilesGrid.AllFiles);
+        Assert.Empty(viewModel.ShelvedFilesGrid.AllFiles);
+        Assert.Equal("new description", viewModel.EditableDescription);
+        Assert.Equal("new description", viewModel.OriginalDescription);
     }
 
     [AvaloniaFact]
     public void PendingChangeDetails_Clear_ResetsLoadingAndContent()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = CreateDetailsViewModel();
-            viewModel.IsDetailsLoading = true;
-            viewModel.OpenedFilesGrid.IsLoading = true;
-            viewModel.ShelvedFilesGrid.IsLoading = true;
-            viewModel.OpenedFilesGrid.Update([CreateOpenedFile("//depot/opened.txt", "edit")]);
-            viewModel.ShelvedFilesGrid.Update([CreateShelvedFile("//depot/shelved.txt", "3")]);
+        var viewModel = CreateDetailsViewModel();
+        viewModel.IsDetailsLoading = true;
+        viewModel.OpenedFilesGrid.IsLoading = true;
+        viewModel.ShelvedFilesGrid.IsLoading = true;
+        viewModel.OpenedFilesGrid.Update([CreateOpenedFile("//depot/opened.txt", "edit")]);
+        viewModel.ShelvedFilesGrid.Update([CreateShelvedFile("//depot/shelved.txt", "3")]);
 
-            viewModel.Clear();
+        viewModel.Clear();
 
-            Assert.False(viewModel.IsDetailsLoading);
-            Assert.False(viewModel.OpenedFilesGrid.IsLoading);
-            Assert.False(viewModel.ShelvedFilesGrid.IsLoading);
-            Assert.Empty(viewModel.OpenedFilesGrid.AllFiles);
-            Assert.Empty(viewModel.ShelvedFilesGrid.AllFiles);
-            Assert.Null(viewModel.SelectedChange);
-        });
+        Assert.False(viewModel.IsDetailsLoading);
+        Assert.False(viewModel.OpenedFilesGrid.IsLoading);
+        Assert.False(viewModel.ShelvedFilesGrid.IsLoading);
+        Assert.Empty(viewModel.OpenedFilesGrid.AllFiles);
+        Assert.Empty(viewModel.ShelvedFilesGrid.AllFiles);
+        Assert.Null(viewModel.SelectedChange);
     }
 
     [AvaloniaFact]
     public void PendingChangeDetails_GridCollapseState_PersistsAcrossSelectedChanges()
     {
-        RunOnUiThread(() =>
-        {
-            var viewModel = CreateDetailsViewModel();
-            viewModel.OpenedFilesGrid.IsContentVisible = false;
-            viewModel.ShelvedFilesGrid.IsContentVisible = false;
+        var viewModel = CreateDetailsViewModel();
+        viewModel.OpenedFilesGrid.IsContentVisible = false;
+        viewModel.ShelvedFilesGrid.IsContentVisible = false;
 
-            viewModel.SetSelectedChange(CreateChangelist("2001", "first"));
-            viewModel.SetSelectedChange(CreateChangelist("2002", "second"));
+        viewModel.SetSelectedChange(CreateChangelist("2001", "first"));
+        viewModel.SetSelectedChange(CreateChangelist("2002", "second"));
 
-            Assert.False(viewModel.OpenedFilesGrid.IsContentVisible);
-            Assert.False(viewModel.ShelvedFilesGrid.IsContentVisible);
-            Assert.Equal("Auto", viewModel.OpenedFilesSectionRowHeight);
-            Assert.Equal("Auto", viewModel.ShelvedFilesSectionRowHeight);
-            Assert.Equal(0, viewModel.OpenedFilesSectionMinHeight);
-            Assert.Equal(0, viewModel.ShelvedFilesSectionMinHeight);
-        });
-    }
-
-    private static void RunOnUiThread(Action action)
-    {
-        AvaloniaTestHelper.Run(action);
+        Assert.False(viewModel.OpenedFilesGrid.IsContentVisible);
+        Assert.False(viewModel.ShelvedFilesGrid.IsContentVisible);
+        Assert.Equal("Auto", viewModel.OpenedFilesSectionRowHeight);
+        Assert.Equal("Auto", viewModel.ShelvedFilesSectionRowHeight);
+        Assert.Equal(0, viewModel.OpenedFilesSectionMinHeight);
+        Assert.Equal(0, viewModel.ShelvedFilesSectionMinHeight);
     }
 
     private static UserSettings CreateUserSettings() => new(Path.GetTempFileName());
