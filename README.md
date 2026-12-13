@@ -3,11 +3,13 @@
 # B4U Submit
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
-[![Avalonia](https://img.shields.io/badge/Avalonia-12.1-8B44AC)](https://avaloniaui.net/)
+[![Avalonia](https://img.shields.io/badge/Avalonia-12.2-8B44AC)](https://avaloniaui.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **B4U** is a modern, cross-platform Perforce desktop client built with Avalonia.
 It is designed as a faster, more connected daily workflow than P4V, with dockable tools, richer review flows, and better large-result handling.
+
+[Quick start](docs/src/content/docs/quick-start.md) | [Build from source](#build-from-source) | [Contribute](CONTRIBUTING.md)
 
 ## Why Use B4U Over P4V?
 
@@ -74,10 +76,11 @@ Start with the [Engineering Reviewer Guide](engineering/reviewer-guide.md). It p
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) matching `global.json`
 - [Perforce Command-Line Client (p4)](https://www.perforce.com/downloads/helix-command-line-client-p4) installed and in PATH
+- Windows native builds require Visual Studio 2022 with the Desktop development with C++ workload.
 
 ### Build from Source
 
-The native Perforce bridge must be built before the managed projects. The commands below set up the native dependencies, build the bridge, and then build the managed solution.
+Build the native Perforce bridge first, then build the managed app. The Windows release workflow targets `win-x64`. See the [native build guide](native/README.md) for SDK and dependency details.
 
 #### Linux / WSL
 
@@ -101,8 +104,8 @@ export DOTNET_CLI_HOME="$PWD/.dotnet-home"
 export AVALONIA_TELEMETRY_OPTOUT=1
 
 # Build the native bridge
-./native/setup.sh --perforce-release-version r25.3
-./native/build.sh
+bash ./native/setup.sh --perforce-release-version r25.3
+bash ./native/build.sh
 
 # Restore and build managed projects
 dotnet restore B4U.slnx
@@ -121,18 +124,12 @@ cd B4U
 .\native\setup.ps1 -PerforceReleaseVersion "r25.3"
 .\native\build.ps1
 
-dotnet restore B4U.slnx
-dotnet build B4U.slnx -nologo -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
-dotnet run --project B4U\B4U.csproj
-```
-
-For day-to-day development with Visual Studio open, use the isolated build and test wrapper instead:
-
-```powershell
 .\scripts\b4u.ps1 -Task Build -Project App
 .\scripts\b4u.ps1 -Task Test
 .\scripts\b4u.ps1 -Task Run
 ```
+
+The Windows wrapper uses isolated output under `.scratch` and excludes live functional tests by default. See [Testing](engineering/development/testing.md) for focused runs.
 
 ### Publishing / Packaging
 

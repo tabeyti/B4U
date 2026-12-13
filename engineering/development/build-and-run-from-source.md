@@ -31,8 +31,8 @@ Persist it for future shells if needed (`~/.bashrc`).
 Bootstrap the native bridge:
 
 ```bash
-./native/setup.sh --perforce-release-version r25.3
-./native/build.sh
+bash ./native/setup.sh --perforce-release-version r25.3
+bash ./native/build.sh
 ```
 
 ## Clone And Build
@@ -84,8 +84,8 @@ Windows:
 Linux:
 
 ```bash
-./native/setup.sh
-./native/build.sh
+bash ./native/setup.sh
+bash ./native/build.sh
 ```
 
 ## Verify Perforce Connectivity

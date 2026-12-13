@@ -11,6 +11,7 @@ This directory is the repository-facing engineering reference for developers and
 
 ## Development Reference
 
+- [Open-source readiness](open-source-readiness.md)
 - [Build and Run From Source](development/build-and-run-from-source.md)
 - [Testing Guide](development/testing.md)
 - [Releasing B4U](development/releasing.md)

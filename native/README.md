@@ -27,10 +27,10 @@ dotnet build
 
 ```bash
 # First time: install system packages, download P4API, and fetch docs
-./native/setup.sh --perforce-release-version r25.3
+bash ./native/setup.sh --perforce-release-version r25.3
 
 # Build the native shared library
-./native/build.sh
+bash ./native/build.sh
 
 # Then build the managed solution
 dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
