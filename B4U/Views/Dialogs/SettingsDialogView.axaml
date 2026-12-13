@@ -34,11 +34,11 @@
 
 
     <Grid RowDefinitions="Auto,*,Auto"
-          Margin="24"
-          RowSpacing="12"
+          Margin="{DynamicResource AppVar.Thickness.Loose}"
+          RowSpacing="{DynamicResource AppVar.Spacing.Base}"
           ClipToBounds="True">
         <Grid Grid.Row="0">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
                 <i:Icon Value="{DynamicResource AppIcon.Settings}" FontSize="{DynamicResource AppVar.FontSize.H3}" Foreground="{DynamicResource AppBrush.Accent.Primary}"/>
                 <TextBlock Text="Settings"
                            VerticalAlignment="Center"
@@ -49,13 +49,13 @@
         </Grid>
 
         <Grid Grid.Row="1"
-              ColumnDefinitions="250,16,*"
-              Margin="0,10,0,0"
+              ColumnDefinitions="260,*"
+              ColumnSpacing="{DynamicResource AppVar.Spacing.Base}"
               ClipToBounds="True">
             <Border Grid.Column="0"
                     Background="{DynamicResource AppBrush.Surface.Primary}"
-                    CornerRadius="8"
-                    Padding="8">
+                    CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}"
+                    Padding="{DynamicResource AppVar.Thickness.Tight}">
                 <u:SelectionList ItemsSource="{Binding SettingsPages}"
                                  SelectedItem="{Binding SelectedPage}">
                     <u:SelectionList.ItemsPanel>
@@ -64,16 +64,16 @@
                         </ItemsPanelTemplate>
                     </u:SelectionList.ItemsPanel>
                     <u:SelectionList.Indicator>
-                        <Border 
-								Padding="0"
-								Opacity=".5"
-								HorizontalAlignment="Stretch"
-                                Background="{DynamicResource AppBrush.Accent.Primary}"/>
+                        <Border Background="{DynamicResource AppBrush.Accent.Subtle}"
+                                BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
+                                BorderThickness="3,0,0,0"
+                                CornerRadius="{DynamicResource AppVar.BorderRadius.Small}"/>
                     </u:SelectionList.Indicator>
                     <u:SelectionList.ItemTemplate>
                         <DataTemplate x:DataType="vm:SettingsPageOption">
-                            <Border Padding="0,8" CornerRadius="6" HorizontalAlignment="Center">
-                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+                            <Border Padding="{DynamicResource AppVar.Thickness.Tight}" HorizontalAlignment="Stretch">
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.BaseTight}"
+                                      RowSpacing="{DynamicResource AppVar.Spacing.ExtraTight}">
                                     <i:Icon Grid.Column="0" Grid.RowSpan="2"
                                             Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
                                             FontSize="{DynamicResource AppVar.FontSize.H5}"
@@ -84,12 +84,10 @@
                                                 FontWeight="SemiBold"
                                                 Classes.Active="{Binding $parent[u:SelectionListItem].IsSelected, Mode=OneWay}"/>
                                     <TextBlock Text="{Binding Description}"
-                                                Grid.ColumnSpan="2" Grid.Row="1"
+                                                Grid.Column="1" Grid.Row="1"
                                                 FontSize="{DynamicResource AppVar.FontSize.Small}"
-                                                Opacity="0.75"
-                                                Margin="0 5 5 5"
-                                                
-                                                MaxWidth="170"/>
+                                                Opacity="0.76"
+                                                TextWrapping="Wrap"/>
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -97,17 +95,17 @@
                 </u:SelectionList>
             </Border>
 
-            <Border Grid.Column="2"
+            <Border Grid.Column="1"
                     Background="{DynamicResource AppBrush.Surface.Primary}"
-                    CornerRadius="8"
-                    Padding="16"
+                    CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}"
+                    Padding="{DynamicResource AppVar.Thickness.BaseLoose}"
                     ClipToBounds="True">
                 <Grid RowDefinitions="Auto,Auto,*"
-                      RowSpacing="10"
+                      RowSpacing="{DynamicResource AppVar.Spacing.BaseTight}"
                       ClipToBounds="True">
                     <TextBlock Grid.Row="0"
                                Text="{Binding SelectedPage.Title}"
-                               FontSize="{DynamicResource AppVar.FontSize.H6}"
+                               FontSize="{DynamicResource AppVar.FontSize.H5}"
                                FontWeight="SemiBold"/>
                     <TextBlock Grid.Row="1"
                                Text="{Binding SelectedPage.Description}"
@@ -147,10 +145,10 @@
             </Border>
         </Grid>
 
-        <Grid ColumnDefinitions="*,Auto,Auto" Grid.Row="2" Margin="0,10,0,0">
+        <Grid ColumnDefinitions="*,Auto,Auto" Grid.Row="2" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
             <StackPanel Grid.Column="0"
                         Orientation="Horizontal"
-                        Spacing="6"
+                        Spacing="{DynamicResource AppVar.Spacing.Tight}"
                         VerticalAlignment="Center"
                         IsVisible="{Binding HasChanges}">
                 <i:Icon Value="{DynamicResource AppIcon.Warning}"
@@ -166,7 +164,6 @@
                     Content="Cancel"
                     AutomationProperties.AutomationId="CancelSettings"
                     Command="{Binding CancelCommand}"
-                    Margin="0,0,8,0"
                     MinWidth="80"/>
             <Button Grid.Column="2"
                     Content="Save"

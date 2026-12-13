@@ -4,6 +4,10 @@ Press **Esc** in a B4U dialog to cancel or dismiss it. An open dropdown or other
 
 This section documents behavior that spans multiple tools, including authentication, layouts, syncing, menus, and settings.
 
+## Appearance
+
+Open **Settings > Appearance** to preview a theme. A checkmark identifies the selected theme in the grid. Use **Compact Mode** to reduce spacing or adjust **Font Scale** and check the sample text before saving.
+
 ## Feature Index
 
 | Feature | What It Covers |

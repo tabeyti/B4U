@@ -15,41 +15,50 @@
              x:Class="B4U.Views.Dialogs.Settings.AppearanceSettingsPageView"
              HorizontalAlignment="Stretch"
              VerticalAlignment="Top">
-    <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
-            CornerRadius="8"
-            Padding="14"
+    <Border Background="{DynamicResource AppBrush.Surface.Raised}"
+            CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}"
+            Padding="{DynamicResource AppVar.Thickness.BaseLoose}"
             IsVisible="{Binding IsAppearancePageSelected}">
-        <StackPanel Spacing="14">
-            <StackPanel Spacing="8">
-                <TextBlock Text="Theme" Classes="Subtitle"/>
+        <StackPanel Spacing="{DynamicResource AppVar.Spacing.Loose}">
+            <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                <TextBlock Text="Theme" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                 <TextBlock Text="Select a color theme for the application. Changes are previewed in real-time."
-                            Classes="Tertiary"
+                            Opacity="0.76"
                             TextWrapping="Wrap"
                             FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                 <ListBox ItemsSource="{Binding ThemeOptions}"
                             SelectedItem="{Binding SelectedTheme}"
                             Background="Transparent"
                             BorderThickness="0"
-                            Margin="0,8,0,0">
+                            ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal"/>
+                            <UniformGrid Columns="3"/>
                         </ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
                     <ListBox.Styles>
                         <Style Selector="ListBoxItem">
-                            <Setter Property="Padding" Value="12,8"/>
-                            <Setter Property="Margin" Value="0,0,8,8"/>
-                            <Setter Property="CornerRadius" Value="6"/>
+                            <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.BaseTight}"/>
+                            <Setter Property="Margin" Value="{DynamicResource AppVar.Thickness.ExtraTight}"/>
+                            <Setter Property="CornerRadius" Value="{DynamicResource AppVar.BorderRadius.Medium}"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                             <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}"/>
+                        </Style>
+                        <Style Selector="ListBoxItem:selected">
+                            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Subtle}"/>
                         </Style>
                     </ListBox.Styles>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ThemeOption">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{Binding Name}"
-                                            FontWeight="SemiBold"/>
-                                <TextBlock Text="{Binding Description}"
+                            <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                    <i:Icon Grid.Column="1" Value="{DynamicResource AppIcon.Status.CheckedOut}"
+                                            Foreground="{DynamicResource AppBrush.Accent.Primary}"
+                                            FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                            IsVisible="{Binding $parent[ListBoxItem].IsSelected}"/>
+                                </Grid>
+                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
                                             FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                             </StackPanel>
                         </DataTemplate>
@@ -57,20 +66,21 @@
                 </ListBox>
             </StackPanel>
 
-            <StackPanel Spacing="8">
-                <TextBlock Text="Compact Mode" Classes="Subtitle"/>
+            <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                <TextBlock Text="Compact Mode" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                 <CheckBox IsChecked="{Binding IsCompactMode}" Content="Use compact spacing across controls" />
             </StackPanel>
 
-            <StackPanel Spacing="8">
-                <TextBlock Text="Font Scale" Classes="Subtitle"/>
+            <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                <TextBlock Text="Font Scale" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                 <TextBlock Text="Scale Semi typography variables globally. Changes are previewed in real-time."
-                            Classes="Tertiary"
+                            Opacity="0.76"
                             TextWrapping="Wrap"
                             FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                 <Grid ColumnDefinitions="*,Auto"
                         RowDefinitions="Auto,Auto"
-                        ColumnSpacing="8">
+                        ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}"
+                        RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                     <Slider Grid.Row="0"
                             Grid.Column="0"
                             Value="{Binding FontScale, Mode=TwoWay}"
@@ -87,15 +97,12 @@
                     <Border Grid.Row="1"
                             Grid.Column="0"
                             Grid.ColumnSpan="2"
-                            Margin="0,4,0,0"
-                            Padding="8"
-                            CornerRadius="6"
-                            Background="{DynamicResource AppBrush.Surface.Primary}"
-                            BorderBrush="{DynamicResource AppBrush.Border.Default}"
-                            BorderThickness="1">
-                        <StackPanel Spacing="2">
+                            Padding="{DynamicResource AppVar.Thickness.Base}"
+                            CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}"
+                            Background="{DynamicResource AppBrush.Surface.Sunken}">
+                        <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
                             <TextBlock Text="Preview"
-                                        Classes="Tertiary"
+                                        Opacity="0.76"
                                         FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                             <TextBlock Text="The quick brown fox"
                                         FontSize="{DynamicResource AppVar.FontSize.Regular}"/>
@@ -107,16 +114,15 @@
                 </Grid>
             </StackPanel>
 
-            <StackPanel Spacing="8">
-                <TextBlock Text="Icon Overrides" Classes="Subtitle"/>
+            <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                <TextBlock Text="Icon Overrides" FontWeight="SemiBold" FontSize="{DynamicResource AppVar.FontSize.H6}"/>
                 <TextBlock Text="Customize the icons used throughout the application by replacing any AppIcon with a different icon."
-                            Classes="Tertiary"
+                            Opacity="0.76"
                             TextWrapping="Wrap"
                             FontSize="{DynamicResource AppVar.FontSize.Small}"/>
                 <Button Content="Open Icon Editor..."
                         Command="{Binding OpenIconEditorCommand}"
-                        HorizontalAlignment="Left"
-                        Margin="0,4,0,0"/>
+                        HorizontalAlignment="Left"/>
             </StackPanel>
         </StackPanel>
     </Border>
