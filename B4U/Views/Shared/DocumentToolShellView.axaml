@@ -14,11 +14,9 @@
     <interaction:Interaction.Behaviors>
         <behav:CloseDocumentShortcutBehavior Command="{Binding #Root.CloseActiveDocumentCommand}" />
     </interaction:Interaction.Behaviors>
-    <Grid Margin="0 5 0 0">
-        <DockControl Layout="{Binding #Root.DocumentLayout}"
-                     Factory="{Binding #Root.DocumentFactory}"
-                     InitializeFactory="True"
-                     InitializeLayout="False"
-                     ForwardDropToAncestorDock="True" />
-    </Grid>
+    <DockControl Layout="{Binding #Root.DocumentLayout}"
+                 Factory="{Binding #Root.DocumentFactory}"
+                 InitializeFactory="True"
+                 InitializeLayout="False"
+                 ForwardDropToAncestorDock="True" />
 </UserControl>

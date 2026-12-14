@@ -49,6 +49,8 @@ public static class AppBrushKeys
     public const string AccentSecondaryActive = "AppBrush.Accent.SecondaryActive";
 
     // ── Text ─────────────────────────────────────────────────────────
+    /// <summary>Neutral high-contrast foreground for tool titles and navigation glyphs.</summary>
+    public const string TextNeutral = "AppBrush.Text.Neutral";
     public const string TextPrimary = "AppBrush.Text.Primary";
     public const string TextSecondary = "AppBrush.Text.Secondary";
     public const string TextTertiary = "AppBrush.Text.Tertiary";

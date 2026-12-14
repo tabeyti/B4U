@@ -19,6 +19,7 @@
         <DataTemplate x:Key="ShellBarExpandedLeftItemTemplate"
                       x:DataType="vm:ShellBarItemViewModel">
             <Button Classes="ShellBarExpandedItemButton"
+                    AutomationProperties.Name="{Binding Title}"
                     ToolTip.Tip="{Binding ToolTip}"
                     Command="{Binding Command}"
                     CommandParameter="{Binding CommandParameter}">
@@ -51,6 +52,7 @@
         <DataTemplate x:Key="ShellBarExpandedRightItemTemplate"
                       x:DataType="vm:ShellBarItemViewModel">
             <Button Classes="ShellBarExpandedItemButton"
+                    AutomationProperties.Name="{Binding Title}"
                     ToolTip.Tip="{Binding ToolTip}"
                     Command="{Binding Command}"
                     CommandParameter="{Binding CommandParameter}">
@@ -83,6 +85,17 @@
     </UserControl.Resources>
 
     <UserControl.Styles>
+        <Style Selector="Button.ShellBarItemButton i|Icon, Button.ShellBarExpandedItemButton i|Icon">
+            <Setter Property="FontSize" Value="{DynamicResource AppVar.IconSize.Large}" />
+        </Style>
+        <Style Selector="Button.ToolShortcut i|Icon">
+            <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Neutral}" />
+            <Setter Property="Opacity" Value="0.76" />
+        </Style>
+        <Style Selector="Button.ToolShortcut:pointerover i|Icon, Button.ToolShortcut:focus-visible i|Icon">
+            <Setter Property="Foreground" Value="{DynamicResource AppBrush.Accent.Primary}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
         <Style Selector="Border.ShellBarIconChip">
             <Setter Property="CornerRadius" Value="{DynamicResource AppVar.BorderRadius.ExtraSmall}" />
             <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.ExtraTight}" />
@@ -92,7 +105,7 @@
         </Style>
         <Style Selector="Border.ShellBarIconChip.Active">
             <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
-            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.PrimaryActive}" />
+            <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Subtle}" />
         </Style>
         <Style Selector="Button.ShellBarItemButton">
             <Setter Property="Theme" Value="{DynamicResource BorderlessButton}" />
@@ -151,7 +164,7 @@
             <Setter Property="Width" Value="{DynamicResource AppVar.ControlHeight.Small}" />
             <Setter Property="Height" Value="{DynamicResource AppVar.ControlHeight.Small}" />
         </Style>
-        <Style Selector="views|ShellBarView:compact i|Icon">
+        <Style Selector="views|ShellBarView:compact Button.ShellBarItemButton i|Icon, views|ShellBarView:compact Button.ShellBarExpandedItemButton i|Icon">
             <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.H6}" />
         </Style>
     </UserControl.Styles>
@@ -190,6 +203,7 @@
     <UserControl.DataTemplates>
         <DataTemplate x:DataType="vm:LayoutShellBarItemViewModel">
             <Button Classes="ShellBarItemButton"
+                    AutomationProperties.Name="{Binding Title}"
                     ToolTip.Tip="{Binding ToolTip}"
                     Command="{Binding Command}"
                     CommandParameter="{Binding CommandParameter}">
@@ -230,6 +244,7 @@
 
         <DataTemplate x:DataType="vm:CreateLayoutShellBarItemViewModel">
             <Button Classes="ShellBarItemButton"
+                    AutomationProperties.Name="{Binding Title}"
                     ToolTip.Tip="{Binding ToolTip}"
                     Command="{Binding Command}">
                 <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
@@ -238,17 +253,18 @@
         </DataTemplate>
 
         <DataTemplate x:DataType="vm:ToolShellBarItemViewModel">
-            <Button Classes="ShellBarItemButton"
+            <Button Classes="ShellBarItemButton ToolShortcut"
+                    AutomationProperties.Name="{Binding Title}"
                     ToolTip.Tip="{Binding ToolTip}"
                     Command="{Binding Command}"
                     CommandParameter="{Binding CommandParameter}">
-                <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}"
-                        Foreground="{Binding EffectiveIconColor, Converter={StaticResource StringToBrushConverter}}" />
+                <i:Icon Value="{Binding IconKey, Converter={StaticResource IconResourceKeyConverter}}" />
             </Button>
         </DataTemplate>
 
         <DataTemplate x:DataType="vm:ExternalToolShellBarItemViewModel">
             <Button Classes="ShellBarItemButton"
+                    AutomationProperties.Name="{Binding Title}"
                     ToolTip.Tip="{Binding ToolTip}"
                     Command="{Binding Command}"
                     CommandParameter="{Binding CommandParameter}">

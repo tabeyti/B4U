@@ -95,6 +95,7 @@
     <StaticResource x:Key="AppBrush.Accent.SecondaryActive" ResourceKey="SemiColorSecondaryActive" />
 
     <!-- Text brushes -->
+    <StaticResource x:Key="AppBrush.Text.Neutral" ResourceKey="SemiColorText0" />
     <StaticResource x:Key="AppBrush.Text.Primary" ResourceKey="SemiColorPrimary" />
     <StaticResource x:Key="AppBrush.Text.Secondary" ResourceKey="SemiColorSecondary" />
     <StaticResource x:Key="AppBrush.Text.Tertiary" ResourceKey="SemiColorTertiary" />

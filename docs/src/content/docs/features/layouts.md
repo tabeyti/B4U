@@ -2,6 +2,10 @@
 
 Layouts are named arrangements of docked tools. Use them to keep separate workspaces for pending work, reviews, investigation, integrations, or other recurring tasks.
 
+## Find the active tool
+
+A short accent line beside the title marks the focused pane. The selected tool has a line above its bottom tab. Inside document tools such as Diff, a line below the document tab marks the current file. Hover over a title bar button to see its action.
+
 ## Manage Layouts
 
 - **Create** captures the current dock arrangement as a new layout.

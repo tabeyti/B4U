@@ -211,27 +211,31 @@
                                 Grid.Row="{Binding GripMode, Converter={x:Static GripModeConverters.GridRowAutoHideConverter}}">
             
                             <Grid x:Name="PART_Grip">
-                                <DockPanel LastChildFill="True" Margin="{DynamicResource AppVar.Dock.ToolChrome.HeaderMargin}">
-                                    <!-- Icon + Title panel -->
-                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <i:Icon x:Name="PART_ToolIcon"
-                                                Value="{ReflectionBinding ActiveDockable.IconKey, FallbackValue=mdi-tools, Converter={StaticResource IconResourceKeyConverter}}"
-                                                FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                                Margin="{DynamicResource AppVar.Dock.ToolChrome.IconMargin}"
-                                                
-                                                Opacity="0.78"
-                                                VerticalAlignment="Center" />
-                                        <TextBlock x:Name="PART_Title"
-                                                    HorizontalAlignment="Left"
-                                                    TextAlignment="Left"
-												    VerticalAlignment="Center"
-                                                    Margin="{DynamicResource AppVar.Thickness.None}"
-                                                    FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                                    FontWeight="SemiBold"
-                                                    Text="{Binding ActiveDockable.Title, FallbackValue=TITLE}" />
-                                    </StackPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                                <Border x:Name="FocusMark"
+                                        Width="{DynamicResource AppVar.Spacing.SuperTight}"
+                                        Margin="{DynamicResource AppVar.Dock.FocusMarkMargin}"
+                                        Background="{DynamicResource AppBrush.Accent.Primary}"
+                                        HorizontalAlignment="Left"
+                                        IsHitTestVisible="False"
+                                        IsVisible="{TemplateBinding IsActive}" />
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource AppVar.Dock.ToolChrome.HeaderMargin}">
+                                    <i:Icon x:Name="PART_ToolIcon"
+                                            Value="{ReflectionBinding ActiveDockable.IconKey, FallbackValue=mdi-tools, Converter={StaticResource IconResourceKeyConverter}}"
+                                            FontSize="{DynamicResource AppVar.FontSize.H6}"
+                                            Margin="{DynamicResource AppVar.Dock.ToolChrome.IconMargin}"
+                                            VerticalAlignment="Center" />
+                                    <TextBlock x:Name="PART_Title"
+                                               Grid.Column="1"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"
+                                               FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding ActiveDockable.Title}" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal"
+                                                Spacing="{DynamicResource AppVar.Spacing.SuperTight}">
                                         <Button x:Name="PART_MenuButton"
+                                                AutomationProperties.Name="Tool menu"
+                                                ToolTip.Tip="Tool menu"
                                                 Width="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
                                                 Height="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
                                                 MinHeight="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
@@ -244,6 +248,8 @@
                                             </Viewbox>
                                         </Button>
                                         <Button x:Name="PART_PinButton"
+                                                AutomationProperties.Name="Toggle auto-hide"
+                                                ToolTip.Tip="Toggle auto-hide"
                                                 Width="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
                                                 Height="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
                                                 MinHeight="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
@@ -268,6 +274,8 @@
                                             </Viewbox>
                                         </Button>
                                         <Button x:Name="PART_MaximizeRestoreButton"
+                                                AutomationProperties.Name="Maximize or restore"
+                                                ToolTip.Tip="Maximize or restore"
                                                 Width="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
                                                 Height="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
                                                 MinHeight="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
@@ -279,6 +287,8 @@
                                             </Viewbox>
                                         </Button>
                                         <Button x:Name="PART_CloseButton"
+                                                AutomationProperties.Name="Close tool"
+                                                ToolTip.Tip="Close tool"
                                                 Width="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
                                                 Height="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
                                                 MinHeight="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}"
@@ -305,9 +315,7 @@
                                             </Viewbox>
                                         </Button>
                                     </StackPanel>
-                                    <!-- Hide the gripper texture. This aint' 2015!-->
-                                    <Grid x:Name="PART_Grid" Opacity="0"/>
-                                </DockPanel>
+                                </Grid>
                             </Grid>
                         </Border>
                         <Panel x:Name="PART_Panel"
@@ -341,8 +349,7 @@
                 <Setter Property="IsVisible" Value="False" />
             </Style>
             <Style Selector="^/template/ TextBlock#PART_Title">
-                <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Tertiary}" />
+                <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Neutral}" />
                 <Setter Property="Opacity" Value="0.78" />
             </Style>
             <Style Selector="^:active /template/ TextBlock#PART_Title">
@@ -360,20 +367,13 @@
             <Style Selector="^:active /template/ Grid#PART_Grip">
                 <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}" />
             </Style>
-            <Style Selector="^/template/ Grid#PART_Grid">
-                <Setter Property="Height" Value="{DynamicResource AppVar.Dock.ToolChrome.GripHeight}" />
-                <Setter Property="MinWidth" Value="{DynamicResource AppVar.Dock.ToolChrome.ButtonSize}" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="Margin" Value="{DynamicResource AppVar.Dock.ToolChrome.GripMargin}" />
-                <Setter Property="Background" Value="{DynamicResource AppBrush.Border.Subtle}" />
-            </Style>
             <Style Selector="^/template/ Path">
                 <Setter Property="Stretch" Value="UniformToFill" />
                 <Setter Property="Fill" Value="{DynamicResource AppBrush.Text.Secondary}" />
                 <Setter Property="Opacity" Value="0.72" />
             </Style>
             <Style Selector="^/template/ Path#PART_MenuPath, ^/template/ Path#PART_PinPath, ^/template/ Path#PART_MaximizeRestorePath, ^/template/ Path#PART_ClosePath">
-                <Setter Property="Fill" Value="{DynamicResource AppBrush.Text.Tertiary}" />
+                <Setter Property="Fill" Value="{DynamicResource AppBrush.Text.Neutral}" />
                 <Setter Property="Opacity" Value="0.72" />
             </Style>
             <Style Selector="^/template/ Button#PART_CloseButton:pointerover">
@@ -407,7 +407,7 @@
             </Style>
             <!-- Icon styling -->
             <Style Selector="^/template/ i|Icon#PART_ToolIcon">
-                <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Tertiary}" />
+                <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Neutral}" />
                 <Setter Property="Opacity" Value="0.78" />
             </Style>
             <Style Selector="^:active /template/ i|Icon#PART_ToolIcon">
@@ -557,53 +557,54 @@
     <Style Selector="dock|HostWindow /template/ Panel">
         <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Base}"/>
     </Style>
-    <!-- Make their borders...OUR BORDERS! -->
-	<Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl /template/ Border#PART_Border">
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.ToolChrome.Border}"/>
-    </Style>
-    <Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:active /template/ ContentPresenter#PART_ContentPresenter">
-		<Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.ToolChrome.TopCornerRadius}"/>
-    </Style>
-    <Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:active /template/ Border#PART_Border">
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.ToolChrome.Border}"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.ToolChrome.TopCornerRadius}"/>
-    </Style>   
+    <!-- Keep the active pane marker in the title bar, away from resize handles. -->
     <Style Selector="dock|ToolDockControl /template/ dock|ToolControl /template/ Border#PART_Border">
-		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
     </Style>
-    <Style Selector="dock|ToolDockControl /template/ dock|ToolControl.active /template/ Border#PART_Border">
-		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
+    <Style Selector="dock|ToolTabStrip#PART_TabStrip /template/ Border#PART_BorderLeftFill,
+                     dock|ToolTabStrip#PART_TabStrip /template/ Border#PART_BorderRightFill">
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
     </Style>
-    <Style Selector="dock|ToolTabStrip#PART_TabStrip /template/ Border#PART_BorderLeftFill">
-		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
-    </Style>
-    <Style Selector="dock|ToolControl.active /template/ dock|ToolTabStrip#PART_TabStrip /template/ Border#PART_BorderLeftFill">
-		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
-    </Style>
-    <Style Selector="dock|ToolTabStrip#PART_TabStrip /template/ Border#PART_BorderRightFill">
-		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
-    </Style>
-    <Style Selector="dock|ToolControl.active /template/ dock|ToolTabStrip#PART_TabStrip /template/ Border#PART_BorderRightFill">
-		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
+
+    <!-- Give the selected edge a fixed slot so switching tabs cannot move the label. -->
+    <Style Selector="dock|ToolTabStripItem">
+        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Neutral}"/>
+        <Setter Property="Padding" Value="{DynamicResource AppVar.Dock.TabPadding}"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.ToolTabStripItem.ActiveBorderThickness}"/>
     </Style>
     <Style Selector="dock|ToolTabStripItem:selected">
-		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
-    </Style>
-    <Style Selector="dock|ToolControl.active dock|ToolTabStripItem:selected">
-		<Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
-    </Style>
-	<Style Selector="dock|ToolTabStripItem /template/ Border">
-        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
-        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.BorderThickness.None}"/>
-		<Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.ToolTabStripItem.BottomCornerRadius}"/>
-	</Style>
-    <Style Selector="dock|ToolTabStripItem:active /template/ Border">
-        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
+        <Setter Property="Padding" Value="{DynamicResource AppVar.Dock.TabPadding}"/>
         <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.ToolTabStripItem.ActiveBorderThickness}"/>
+        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Accent.Primary}"/>
+    </Style>
+    <Style Selector="dock|ToolTabStripItem:pointerover:not(:selected), dock|DocumentTabStripItem:pointerover:not(:selected)">
+        <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
+    </Style>
+    <Style Selector="dock|ToolTabStripItem:selected:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}"/>
+    </Style>
+    <Style Selector="dock|ToolTabStripItem:not(:selected):not(:pointerover) /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Opacity" Value="0.78"/>
+    </Style>
+
+    <!-- Document tabs sit above their editor. Put the accent on the edge facing the content. -->
+    <Style Selector="dock|DocumentTabStripItem">
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="{DynamicResource AppVar.Dock.DocumentTabStripItem.SelectedEdge}"/>
+        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Neutral}"/>
+    </Style>
+    <Style Selector="dock|DocumentTabStripItem:selected">
+        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Accent.Primary}"/>
+    </Style>
+    <Style Selector="dock|DocumentControl /template/ Panel#PART_DocumentSeperator,
+                     dock|DocumentControl:active /template/ Panel#PART_DocumentSeperator">
+        <Setter Property="Background" Value="{DynamicResource AppBrush.Border.Subtle}"/>
     </Style>
     <Style Selector="dock|DocumentDockControl /template/ dock|DocumentControl:active /template/ Border#PART_Border">
          <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
@@ -613,18 +614,18 @@
         <Setter Property="CornerRadius" Value="{DynamicResource AppVar.Dock.DocumentTabStripItem.TopCornerRadius}"/>
     </Style>
        
-    <!-- Don't know why the margin is odd for dock: 0 6 6 0 -->
+    <!-- DockControl owns the outer inset. -->
     <Style Selector="dock|ToolChromeControl">
 		<Setter Property="Margin" Value="0"/>
 	</Style>
 
-	<!--Disable active coloring in grip bar as it's on the grid, and place it on the border above-->
+	<!-- Keep maximized tools consistent with docked tools. -->
 	<Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:maximized:active /template/ Grid#PART_Grip">
 		<Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}"/>
 	</Style>
 	<Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:maximized:active /template/ Border#PART_Border">
 		<Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Dock.ActiveBorderHighlight}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Border.Subtle}"/>
 	</Style>
 
     <Style Selector="dock|DockControl GridSplitter">
@@ -632,12 +633,12 @@
         <Setter Property="Opacity" Value="0.45"/>
     </Style>
 
-	<!--Remove that annoying 'im highlighted' line above control header showing that it's being hovered over-->
+	<!-- Focus is indicated by the title marker. -->
 	<Style Selector="dock|ToolDockControl /template/ dock|ToolChromeControl:pointerover /template/ Panel#PART_Panel">
       <Setter Property="Background" Value="Transparent"/>
 	</Style>
 
-    <!--Ensure all tab label fonts are bound to our theme font's for scaling-->
+    <!-- Tab labels follow application font scaling. -->
 	<Style Selector="dock|ToolTabStripItem /template/ ContentPresenter#PART_HeaderPresenter">
 		<Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.Regular}"/>
 	</Style>

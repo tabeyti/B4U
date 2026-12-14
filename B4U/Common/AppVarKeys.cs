@@ -99,6 +99,10 @@ public static class AppVarKeys
     public const string WorkspaceFilterPadding = "AppVar.Workspace.FilterPadding";
 
     // Dock chrome layout
+    /// <summary>Inset shared by selected and inactive bottom tabs.</summary>
+    public const string DockTabPadding = "AppVar.Dock.TabPadding";
+    /// <summary>Vertical inset for the active dock header marker.</summary>
+    public const string DockFocusMarkMargin = "AppVar.Dock.FocusMarkMargin";
     public const string DockToolTabSpacing = "AppVar.Dock.ToolTabSpacing";
     public const string DockPinnedToolTabPadding = "AppVar.Dock.PinnedToolTabPadding";
     public const string DockToolChromeHeaderMargin = "AppVar.Dock.ToolChrome.HeaderMargin";
@@ -119,5 +123,7 @@ public static class AppVarKeys
     public const string DockToolChromeContentCornerRadius = "AppVar.Dock.ToolChrome.ContentCornerRadius";
     public const string DockToolTabStripItemBottomCornerRadius = "AppVar.Dock.ToolTabStripItem.BottomCornerRadius";
     public const string DockToolTabStripItemActiveBorderThickness = "AppVar.Dock.ToolTabStripItem.ActiveBorderThickness";
+    /// <summary>Selection edge below an active document tab.</summary>
+    public const string DockDocumentTabStripItemSelectedEdge = "AppVar.Dock.DocumentTabStripItem.SelectedEdge";
     public const string DockDocumentTabStripItemTopCornerRadius = "AppVar.Dock.DocumentTabStripItem.TopCornerRadius";
 }
