@@ -17,6 +17,9 @@ public partial class OpenedFilesGridViewModel : PendingChangeGridViewModel
     /// </summary>
     public override string HeaderText => "Opened Files";
 
+    /// <inheritdoc />
+    public override string EmptyMessage => "No open files match this view.";
+
     /// <summary>
     /// Gets the loading message shown by the shared file-grid control.
     /// </summary>
@@ -54,17 +57,17 @@ public partial class OpenedFilesGridViewModel : PendingChangeGridViewModel
                     "Action",
                     "ActionCell",
                     "ActionCell",
-                    new GridLength(1, GridUnitType.Star)),
+                    new GridLength(IndicatorColumnWidth)),
                 new TemplateColumn<PendingFileViewModel>(
                     "Status",
                     "StatusCell",
                     "StatusCell",
-                    new GridLength(1, GridUnitType.Star)),
+                    new GridLength(IndicatorColumnWidth)),
                 new TemplateColumn<PendingFileViewModel>(
                     "Path",
                     "PathCell",
                     "PathCell",
-                    new GridLength(10, GridUnitType.Star))
+                    new GridLength(1, GridUnitType.Star))
             }
         };
         ConfigureRowSelection();

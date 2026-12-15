@@ -21,6 +21,9 @@ namespace B4U.ViewModels.Tools.Pending;
 
 public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModelBase<PendingFileViewModel>, IFlatFileGridDragSelectionProvider
 {
+    // Keep the Action and Status headers readable when the path column shrinks.
+    protected const double IndicatorColumnWidth = 72;
+
     private bool _isSyncingSelection;
 
     /// <summary>
@@ -139,12 +142,12 @@ public abstract partial class PendingChangeGridViewModel : FlatFileGridViewModel
                     "Action",
                     "ActionCell",
                     "ActionCell",
-                    new GridLength(1, GridUnitType.Star)),
+                    new GridLength(IndicatorColumnWidth)),
                 new TemplateColumn<PendingFileViewModel>(
                     "Path",
                     "PathCell",
                     "PathCell",
-                    new GridLength(10, GridUnitType.Star))
+                    new GridLength(1, GridUnitType.Star))
             }
         };
         ConfigureRowSelection();

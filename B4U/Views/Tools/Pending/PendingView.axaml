@@ -23,7 +23,45 @@
         <conv:TimeAgoDateConverter x:Key="TimeAgoDateConverter" />
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,*" Background="{DynamicResource AppBrush.Surface.Primary}">
+    <UserControl.Styles>
+        <!-- Both panes span the full grid in single-pane modes. Split mode changes
+             only placement, keeping selection and the two splitter positions intact. -->
+        <Style Selector="Grid.pending-pane">
+            <Setter Property="Grid.RowSpan" Value="3" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+        </Style>
+        <Style Selector="Grid.split > Grid.pending-pane">
+            <Setter Property="Grid.ColumnSpan" Value="1" />
+        </Style>
+        <Style Selector="Grid.split > Grid.details-pane">
+            <Setter Property="Grid.Column" Value="2" />
+        </Style>
+        <Style Selector="GridSplitter.pending-divider">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Grid.RowSpan" Value="3" />
+            <Setter Property="ResizeDirection" Value="Columns" />
+        </Style>
+        <!-- Below 840 DIPs the two file tables and the changelist actions compete for space. -->
+        <ContainerQuery Name="PendingDock" Query="max-width:840">
+            <Style Selector="Grid.split > Grid.pending-pane">
+                <Setter Property="Grid.ColumnSpan" Value="3" />
+                <Setter Property="Grid.RowSpan" Value="1" />
+            </Style>
+            <Style Selector="Grid.split > Grid.details-pane">
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.Row" Value="2" />
+            </Style>
+            <Style Selector="GridSplitter.pending-divider">
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="3" />
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.RowSpan" Value="1" />
+                <Setter Property="ResizeDirection" Value="Rows" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*" Container.Name="PendingDock" Container.Sizing="Width" Background="{DynamicResource AppBrush.Surface.Primary}">
         <Border Grid.Row="0"
                 Background="{DynamicResource AppBrush.Surface.Raised}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
@@ -34,9 +72,7 @@
                     ItemsSource="{Binding LayoutModeOptions}"
                     SelectedItem="{Binding SelectedLayoutModeOption}">
                     <u:SelectionList.Indicator>
-                        <Border Background="{DynamicResource AppBrush.Accent.Primary}"
-                                Height="{DynamicResource AppVar.Spacing.SuperTight}"
-                                VerticalAlignment="Bottom"/>
+                        <Border Classes="tool-mode-indicator" />
                     </u:SelectionList.Indicator>
                     <u:SelectionList.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -46,14 +82,10 @@
                 </u:SelectionList>
             </Grid>
         </Border>
-        <Grid Grid.Row="1" Background="{DynamicResource AppBrush.Surface.Primary}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="0.36*" MinWidth="480" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-        <Grid Grid.Column="0"
-              Grid.ColumnSpan="{Binding ChangelistPaneColumnSpan}"
+        <Grid Grid.Row="1" Classes.split="{Binding IsSplitLayoutMode}"
+              ColumnDefinitions="0.65*,Auto,*" RowDefinitions="0.85*,Auto,*"
+              Background="{DynamicResource AppBrush.Surface.Primary}">
+        <Grid Classes="pending-pane"
               RowDefinitions="Auto,Auto,1,*"
               IsVisible="{Binding ShowChangelistPane}">
             
@@ -445,16 +477,25 @@
                     </DataTemplate>
                 </ListBox.DataTemplates>
             </ListBox>
+            <ContentControl Grid.Row="3" Classes="empty-state"
+                            Tag="{DynamicResource AppIcon.Tool.Pending}"
+                            Content="Connect to Perforce or adjust the changelist filters."
+                            Classes.occupied="{Binding !!UnifiedPendingList.Count}"
+                            Classes.busy="{Binding IsLoading}" />
         </Grid>
-        <GridSplitter Grid.Column="1"
+        <GridSplitter Classes="pending-divider"
                       Background="{DynamicResource AppBrush.Border.Subtle}"
                       Opacity="0.45"
                       IsVisible="{Binding IsSplitLayoutMode}" />
-        <!-- Right-hand details panel - now a separate view -->
-        <pnv:PendingChangeDetailsView Grid.Column="{Binding $parent[UserControl].((vmp:PendingViewModel)DataContext).DetailsPaneColumn}"
-                                      Grid.ColumnSpan="{Binding $parent[UserControl].((vmp:PendingViewModel)DataContext).DetailsPaneColumnSpan}"
-                                      IsVisible="{Binding $parent[UserControl].((vmp:PendingViewModel)DataContext).ShowDetailsPane}"
-                                      DataContext="{Binding DetailsPanel}" />
+        <Grid Classes="pending-pane details-pane" IsVisible="{Binding ShowDetailsPane}">
+            <!-- Constrain the virtualized grids even when the outer viewport needs to scroll. -->
+            <ScrollViewer x:Name="DetailsViewport" HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <pnv:PendingChangeDetailsView DataContext="{Binding DetailsPanel}"
+                                              Height="{Binding #DetailsViewport.Bounds.Height}"
+                                              MinHeight="{Binding PanelMinHeight}" />
+            </ScrollViewer>
+        </Grid>
         </Grid>
     </Grid>
 </UserControl>

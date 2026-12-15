@@ -59,6 +59,11 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
     [Reactive] private bool _isViewingOtherUser;
     private int _activeChangeLoadVersion;
     private const double CollapsedFileSectionHeaderMinHeight = 32;
+    private const double SectionSplitterHeight = 8;
+    private const double DescriptionWithMetadataMinHeight = 200;
+
+    /// <summary>Minimum height required by the visible sections before the details pane scrolls.</summary>
+    [Reactive] private double _panelMinHeight;
 
     /// <summary>
     /// Parent Pending tool that owns this details panel.
@@ -218,6 +223,11 @@ public partial class PendingChangeDetailsViewModel : ViewModelBase
         FilesSectionMinHeight = GetFileSectionMinHeight(openedBodyVisible, shelvedBodyVisible);
         ShowDetailsFilesSplitter = detailsBodyVisible && (openedBodyVisible || shelvedBodyVisible);
         ShowFileSectionSplitter = openedBodyVisible && shelvedBodyVisible;
+        PanelMinHeight = FilesSectionMinHeight
+            + (ShowDescriptionPanel ? CollapsedFileSectionHeaderMinHeight : 0)
+            + (detailsBodyVisible ? DescriptionWithMetadataMinHeight : 0)
+            + (ShowDetailsFilesSplitter ? SectionSplitterHeight : 0)
+            + (ShowFileSectionSplitter ? SectionSplitterHeight : 0);
     }
 
     private double GetFileSectionMinHeight(bool openedBodyVisible, bool shelvedBodyVisible)

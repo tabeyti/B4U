@@ -26,6 +26,7 @@
             </DataTemplate>
             <DataTemplate x:Key="PathCell" x:DataType="penvm:PendingFileViewModel">
                 <TextBlock VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
                            ToolTip.Tip="{Binding DepotFile}">
                     <TextBlock.Text>
                         <MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}">

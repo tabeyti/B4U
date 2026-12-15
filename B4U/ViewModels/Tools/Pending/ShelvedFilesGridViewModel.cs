@@ -25,6 +25,9 @@ public partial class ShelvedFilesGridViewModel : PendingChangeGridViewModel
     /// </summary>
     public override string HeaderText => "Shelved Files";
 
+    /// <inheritdoc />
+    public override string EmptyMessage => "No shelved files match this view.";
+
     /// <summary>
     /// Gets the loading message shown by the shared file-grid control.
     /// </summary>

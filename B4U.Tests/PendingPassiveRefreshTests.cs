@@ -422,6 +422,25 @@ public class PendingPassiveRefreshTests
     }
 
     [AvaloniaFact]
+    public void PendingChangeDetails_ScrollExtentTracksSelectionAndCollapsedSections()
+    {
+        var viewModel = CreateDetailsViewModel();
+        viewModel.Clear();
+        double filesOnly = viewModel.PanelMinHeight;
+        Assert.True(filesOnly >= viewModel.OpenedFilesSectionMinHeight + viewModel.ShelvedFilesSectionMinHeight);
+
+        viewModel.SetSelectedChange(CreateChangelist("2001", "first"));
+        double expanded = viewModel.PanelMinHeight;
+        Assert.True(expanded > filesOnly);
+
+        viewModel.IsDetailsSectionVisible = false;
+        double collapsed = viewModel.PanelMinHeight;
+        Assert.True(collapsed < expanded);
+        viewModel.ShelvedFilesGrid.IsContentVisible = false;
+        Assert.True(viewModel.PanelMinHeight < collapsed);
+    }
+
+    [AvaloniaFact]
     public void PendingChangeDetails_GridCollapseState_PersistsAcrossSelectedChanges()
     {
         var viewModel = CreateDetailsViewModel();
