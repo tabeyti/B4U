@@ -214,11 +214,12 @@
 
 
             <!-- Unified List showing Groups + Changes -->
-            <ListBox ItemsSource="{Binding UnifiedPendingList}"
-                        Grid.Row="3"
-                        Background="{DynamicResource AppBrush.Surface.Primary}"
-                        SelectionMode="Multiple"
-                        SelectedItem="{Binding SelectedListItem}">
+            <ListBox AutomationProperties.AutomationId="PendingChangelists"
+                     ItemsSource="{Binding UnifiedPendingList}"
+                     Grid.Row="3"
+                     Background="{DynamicResource AppBrush.Surface.Primary}"
+                     SelectionMode="Multiple"
+                     SelectedItem="{Binding SelectedListItem}">
                 <Interaction.Behaviors>
                     <behav:ListBoxSmoothScrollBehavior />
                     <behav:ListBoxDragSourceBehavior ControlId="UnifiedPendingList"
@@ -229,43 +230,28 @@
                 </Interaction.Behaviors>
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem">
-                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Padding" Value="{DynamicResource AppVar.Thickness.None}" />
+                        <Setter Property="Margin" Value="{DynamicResource AppVar.Thickness.None}" />
                         <Setter Property="CornerRadius" Value="0" />
+                        <Setter Property="BorderThickness" Value="0" />
                     </Style>
-                    <Style Selector="Border.PendingChangeRow.Default">
+                    <Style Selector="Border.PendingChangeRow">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}" />
+                    </Style>
+                    <Style Selector="Border.PendingChangeRow.Grouped">
+                        <Setter Property="Margin" Value="{DynamicResource AppVar.Pending.GroupIndent}" />
+                    </Style>
+                    <Style Selector="ListBoxItem:nth-child(2n) Border.PendingChangeRow">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                        <Setter Property="BorderBrush" Value="Transparent" />
-                        <Setter Property="BorderThickness" Value="0" />
                     </Style>
-                    <Style Selector="Border.PendingChangeRow.NonDefault">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}" />
-                        <Setter Property="BorderBrush" Value="Transparent" />
-                        <Setter Property="BorderThickness" Value="0" />
+                    <Style Selector="ListBoxItem:pointerover Border.PendingChangeRow">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}" />
                     </Style>
-                    <Style Selector="TextBox.PendingChangeRow.Default">
-                        <Setter Property="Foreground" Value="{DynamicResource AppBrush.Interaction.Secondary}" />
-                    </Style>
-                    <Style Selector="Border#ChangeSelectedIndicator">
-                        <Setter Property="Background" Value="Transparent" />
+                    <Style Selector="ListBoxItem:selected Border.PendingChangeRow">
+                        <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Subtle}" />
                     </Style>
                     <Style Selector="ListBoxItem:selected Border#ChangeSelectedIndicator">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Primary}" />
-                    </Style>
-                    <Style Selector="ListBoxItem:selected /template/ Border#HoverOverlay">
-                        <Setter Property="Background" Value="Transparent" />
-                    </Style>
-                    <Style Selector="ListBoxItem:selected Border.PendingChangeRow">
-                        <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}" />
-                        <Setter Property="BorderThickness" Value="0,0,0,0" />
-                    </Style>
-                    <Style Selector="ListBoxItem:selected Border.PendingChangeRow.NonDefault">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Secondary}" />
-                    </Style>
-                    <Style Selector="ListBoxItem:selected Border.PendingChangeRow.Default">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Secondary}" />
-                    </Style>
-                    <Style Selector="ListBoxItem:pointerover">
-                        <Setter Property="CornerRadius" Value="0" />
                     </Style>
                     <Style Selector="ListBoxItem:not(:dragging)">
                         <Setter Property="Transitions">
@@ -390,47 +376,38 @@
 
                     <!-- Individual Change Template -->
                     <DataTemplate DataType="{x:Type vmp:ChangelistBrowserEntry}">
-                        <Border Classes="Shadow Hover Pop PendingChangeRow"
-                                Classes.Default="{Binding ., Converter={x:Static conv:PendingChangeClassConverters.IsDefault}}"
-                                Classes.NonDefault="{Binding ., Converter={x:Static conv:PendingChangeClassConverters.IsNonDefault}}"
-                                Theme="{StaticResource CardBorder}"
-                                CornerRadius="3"
-                                Margin="{Binding IsGrouped, Converter={x:Static conv:BoolToMarginConverter.Instance}}"
+                        <Border Classes="PendingChangeRow"
+                                Classes.Grouped="{Binding IsGrouped}"
                                 HorizontalAlignment="Stretch"
-                                Padding="0 2 6 2">
+                                MinHeight="{DynamicResource AppVar.ControlHeight.Default}"
+                                Padding="{DynamicResource AppVar.Pending.RowInset}">
                             <Interaction.Behaviors>
                                 <behav:PendingChangelistContextMenuBehavior/>
                             </Interaction.Behaviors>
-                            <Grid ColumnDefinitions="15,75,*,Auto" HorizontalAlignment="Stretch">
-                                <Border Grid.Column="0" 
-                                        CornerRadius="3 0 0 3"
-                                        Margin="0 0 3 0"
-                                        x:Name="ChangeSelectedIndicator"/>
-                                <StackPanel Grid.Column="1"
-                                            Orientation="Horizontal"
-                                            Spacing="6"
-                                            VerticalAlignment="Center"
-                                            Margin="5,0,5,0">
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                                <Border x:Name="ChangeSelectedIndicator" Width="{DynamicResource AppVar.Spacing.ExtraTight}" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                            MinWidth="{DynamicResource AppVar.Pending.ChangeIdMinWidth}"
+                                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}"
+                                            VerticalAlignment="Center">
                                     <i:Icon Value="{DynamicResource AppIcon.Action.Star}"
+                                            VerticalAlignment="Center"
                                             FontSize="{DynamicResource AppVar.FontSize.Small}"
                                             IsVisible="{Binding IsDefaultChangelist}" />
                                     <TextBlock Text="{Binding Changelist.Change}"
-                                                Classes="H6"
-                                                Classes.Default="{Binding ., Converter={x:Static conv:PendingChangeClassConverters.IsDefault}}"
-                                                VerticalAlignment="Center"
-                                                FontWeight="{DynamicResource AppVar.FontWeight.Bold}" />
+                                               VerticalAlignment="Center"
+                                               FontWeight="SemiBold" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="2"
-                                            Text="{Binding Changelist.Header}"
-                                            FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                                            TextWrapping="Wrap"
+                                           Text="{Binding Changelist.Header}"
+                                           FontSize="{DynamicResource AppVar.FontSize.Regular}"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AppBrush.Text.Neutral}" />
+                                <StackPanel Grid.Column="3" Orientation="Horizontal"
                                             VerticalAlignment="Center"
-                                            Classes="Secondary"
-                                            Margin="2" />
-                                <StackPanel Orientation="Horizontal"
                                             HorizontalAlignment="Right"
-                                            Spacing="4"
-                                            Grid.Column="3">
+                                            Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
                                     <!-- Code Review Status Indicator -->
                                     <Border Background="Transparent"
                                             ToolTip.Tip="Swarm review status"

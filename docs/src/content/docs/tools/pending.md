@@ -4,7 +4,7 @@ Use Pending to manage pending changelists, opened files, shelved files, and loca
 
 ## What You See
 
-- A changelist browser with optional local change groups.
+- A changelist browser with optional local change groups. Grouped changes are indented. A star marks the default changelist and an accent bar marks each selected row.
 - The underlined tab shows the active layout. Choose Changelists, Split, or Details to switch views.
 - Current-user and other-user pending views.
 - Current-workspace filtering for your own pending work.

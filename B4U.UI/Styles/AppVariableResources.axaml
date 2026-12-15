@@ -91,6 +91,11 @@
     <StaticResource x:Key="AppVar.ControlHeight.Default" ResourceKey="SemiHeightControlDefault" />
     <StaticResource x:Key="AppVar.ControlHeight.Large" ResourceKey="SemiHeightControlLarge" />
 
+    <!-- Changelist rows -->
+    <Thickness x:Key="AppVar.Pending.GroupIndent">24,0,0,0</Thickness>
+    <Thickness x:Key="AppVar.Pending.RowInset">0,4,12,4</Thickness>
+    <x:Double x:Key="AppVar.Pending.ChangeIdMinWidth">76</x:Double>
+
     <!-- Workspace bars -->
     <Thickness x:Key="AppVar.Workspace.BarPadding">12,4</Thickness>
     <Thickness x:Key="AppVar.Workspace.PathPadding">8,0,8,8</Thickness>

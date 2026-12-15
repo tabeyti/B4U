@@ -98,6 +98,13 @@ public static class AppVarKeys
     /// <summary>Insets for multi-row workspace filters.</summary>
     public const string WorkspaceFilterPadding = "AppVar.Workspace.FilterPadding";
 
+    /// <summary>Indent applied to changes inside a local group.</summary>
+    public const string PendingGroupIndent = "AppVar.Pending.GroupIndent";
+    /// <summary>Changelist padding with space for a flush selection mark.</summary>
+    public const string PendingRowInset = "AppVar.Pending.RowInset";
+    /// <summary>Minimum space for the change identifier and default star.</summary>
+    public const string PendingChangeIdMinWidth = "AppVar.Pending.ChangeIdMinWidth";
+
     // Dock chrome layout
     /// <summary>Inset shared by selected and inactive bottom tabs.</summary>
     public const string DockTabPadding = "AppVar.Dock.TabPadding";
