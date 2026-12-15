@@ -9,6 +9,27 @@ namespace B4U.Common;
 /// </summary>
 public static class AppVarKeys
 {
+    /// <summary>Minimum width of standard dialog actions.</summary>
+    public const string DialogActionMinWidth = "AppVar.Dialog.ActionMinWidth";
+    /// <summary>Insets for full-width dialog footers.</summary>
+    public const string DialogActionInset = "AppVar.Dialog.ActionInset";
+    /// <summary>Gap below a dialog heading or form section.</summary>
+    public const string DialogSectionGap = "AppVar.Dialog.SectionGap";
+    /// <summary>Gap before dialog actions.</summary>
+    public const string DialogActionGap = "AppVar.Dialog.ActionGap";
+    /// <summary>Maximum width for a single filter field.</summary>
+    public const string WorkspaceFilterWidth = "AppVar.Workspace.FilterWidth";
+    /// <summary>Width of a short filter in a wrapping toolbar.</summary>
+    public const string WorkspaceShortFilterWidth = "AppVar.Workspace.ShortFilterWidth";
+    /// <summary>Width of a descriptive filter in a wrapping toolbar.</summary>
+    public const string WorkspaceLongFilterWidth = "AppVar.Workspace.LongFilterWidth";
+
+    /// <summary>Reserve room above an empty file list for column headers.</summary>
+    public const string WorkspaceFileHintInset = "AppVar.Workspace.FileHintInset";
+
+    /// <summary>Square corners for contiguous surfaces.</summary>
+    public const string CornerRadiusNone = "AppVar.CornerRadius.None";
+
     // ── Font Sizes ───────────────────────────────────────────────────
     public const string FontSizeSmall = "AppVar.FontSize.Small";
     public const string FontSizeRegular = "AppVar.FontSize.Regular";

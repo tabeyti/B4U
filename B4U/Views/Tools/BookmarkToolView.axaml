@@ -26,20 +26,22 @@
                   x:Name="BookmarkFilterExpander"
                   Header="Options">
             <StackPanel Classes="tool-filter" Orientation="Vertical">
-                <ui:ToolBar HorizontalAlignment="Stretch"
-                           Orientation="Horizontal">
+                <Grid ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="{DynamicResource AppVar.Workspace.FilterWidth}" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <TextBox x:Name="BookmarkFilterTextBox"
                              Classes="Bordered Small ClearButton"
-                             Width="360"
                              HorizontalAlignment="Stretch"
                              VerticalAlignment="Center"
                              PlaceholderText="Filter by name or path"
                              Text="{Binding TextFilter}"/>
-                    <controls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
+                    <controls:IconButton Grid.Column="1" Icon="{DynamicResource AppIcon.Refresh}"
                                          IconSize="{DynamicResource AppVar.FontSize.Regular}"
                                          ToolTip.Tip="Refresh bookmarks"
                                          Command="{Binding RefreshCommand}"/>
-                </ui:ToolBar>
+                </Grid>
                 <TextBlock Classes="filter-totals" Text="{Binding ResultTotals}"/>
             </StackPanel>
         </Expander>
@@ -101,17 +103,11 @@
                             HorizontalAlignment="Center"/>
                 </DataTemplate>
             </TreeDataGrid.Resources>
-            <TreeDataGrid.Styles>
-                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                </Style>
-                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                </Style>
-            </TreeDataGrid.Styles>
         </TreeDataGrid>
+        <ContentControl Grid.Row="1" Classes="empty-state"
+                        Tag="{DynamicResource AppIcon.Tool.Bookmark}"
+                        Content="Bookmark a path in Nav or check the bookmark filter."
+                        Classes.occupied="{Binding !!VisibleBookmarks.Count}" />
     </Grid>
 </UserControl>
 

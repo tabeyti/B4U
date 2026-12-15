@@ -18,7 +18,7 @@
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto"
           Background="{DynamicResource AppBrush.Surface.Primary}">
         <Border Grid.Row="0"
-                Padding="{DynamicResource AppVar.Thickness.Tight}"
+                Padding="{DynamicResource AppVar.Workspace.FilterPadding}"
                 Background="{DynamicResource AppBrush.Surface.Raised}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
@@ -33,6 +33,9 @@
                                  VerticalAlignment="Center"
                                  ItemsSource="{Binding ModeOptions}"
                                  SelectedItem="{Binding SelectedModeOption}">
+                    <u:SelectionList.Indicator>
+                        <Border Classes="tool-mode-indicator" />
+                    </u:SelectionList.Indicator>
                     <u:SelectionList.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal"/>
@@ -76,21 +79,17 @@
                     </StackPanel>
                 </Button>
 
-                <StackPanel Grid.Row="1"
-                            Grid.Column="1"
-                            Grid.ColumnSpan="3"
-                            Orientation="Horizontal"
-                            Spacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <TextBlock Text="{Binding SearchHint}"
+                <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
+                      ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock Text="{Binding SearchHint}" ToolTip.Tip="{Binding SearchHint}"
+                               TextTrimming="CharacterEllipsis"
                                FontSize="{DynamicResource AppVar.FontSize.Small}"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                    <TextBlock Text="•"
+                               Foreground="{DynamicResource AppBrush.Text.Neutral}" />
+                    <TextBlock Grid.Column="1" Text="{Binding ScopeSummary}" ToolTip.Tip="{Binding ScopeSummary}"
+                               TextTrimming="CharacterEllipsis" HorizontalAlignment="Right"
                                FontSize="{DynamicResource AppVar.FontSize.Small}"
-                               Foreground="{DynamicResource AppBrush.Text.Tertiary}"/>
-                    <TextBlock Text="{Binding ScopeSummary}"
-                               FontSize="{DynamicResource AppVar.FontSize.Small}"
-                               Foreground="{DynamicResource AppBrush.Text.Secondary}"/>
-                </StackPanel>
+                               Foreground="{DynamicResource AppBrush.Text.Neutral}" />
+                </Grid>
             </Grid>
         </Border>
 
@@ -277,6 +276,12 @@
                     </ContextMenu>
                 </TreeDataGrid.ContextMenu>
             </TreeDataGrid>
+            <ContentControl Classes="empty-state"
+                            Tag="{DynamicResource AppIcon.Tool.Search}"
+                            Content="Enter a file name or path and run Search."
+                            Classes.occupied="{Binding !!FileResults.Count}"
+                            Classes.inactive="{Binding !IsFileMode}"
+                            Classes.busy="{Binding IsLoading}" />
 
             <TreeDataGrid Source="{Binding ChangeResultsSource}"
                           CanUserSortColumns="True"
@@ -334,6 +339,12 @@
                     </ContextMenu>
                 </TreeDataGrid.ContextMenu>
             </TreeDataGrid>
+            <ContentControl Classes="empty-state"
+                            Tag="{DynamicResource AppIcon.Tool.Search}"
+                            Content="Enter a description and search for changelists."
+                            Classes.occupied="{Binding !!ChangeResults.Count}"
+                            Classes.inactive="{Binding !IsChangelistMode}"
+                            Classes.busy="{Binding IsLoading}" />
         </Grid>
 
         <Expander Grid.Row="4"

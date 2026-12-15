@@ -2,6 +2,10 @@
 
 Tools are the dockable work surfaces in B4U. Every registered tool can be opened from the sidebar, restored through layout persistence, and routed to from context menus or related tools. Tools stay inside the application shell so saved layouts remain reliable.
 
+## Reading a tool
+
+Table headers share a raised background. A message in the middle of an empty list suggests what to try next. You can still right-click the list or use the filters. If a list looks empty after a search, check the active filters before refreshing.
+
 ## Opening Tools
 
 - Use the sidebar to open a registered tool.

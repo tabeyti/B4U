@@ -130,17 +130,20 @@
         <Expander Grid.Row="0" x:Name="UserFilterExpander" Header="Filter"
                   Background="{DynamicResource AppBrush.Surface.Primary}">
             <StackPanel Classes="tool-filter" Orientation="Vertical">
-                <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
+                <Grid ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="{DynamicResource AppVar.Workspace.FilterWidth}" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <TextBox x:Name="UserFilterTextBox"
                              Classes="Bordered Small ClearButton"
-                             Width="300"
                              Text="{Binding TextFilter}"
                              HorizontalAlignment="Stretch"
                              VerticalAlignment="Center"
                              PlaceholderText="Filter by user, name, email or type"/>
-                    <ctrls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
-                                      Command="{Binding RefreshCommand}"/>
-                </ui:ToolBar>
+                    <ctrls:IconButton Grid.Column="1" Icon="{DynamicResource AppIcon.Refresh}"
+                                      ToolTip.Tip="Refresh users" Command="{Binding RefreshCommand}"/>
+                </Grid>
                 <TextBlock Classes="filter-totals" Text="{Binding ResultTotals}"/>
             </StackPanel>
         </Expander>
@@ -153,7 +156,7 @@
                          HorizontalAlignment="Stretch"/>
         </Border>
 
-        <Grid Grid.Row="2" ColumnDefinitions="*,320"
+        <Grid Grid.Row="2" ColumnDefinitions="*,0.36*"
               Background="{DynamicResource AppBrush.Surface.Primary}">
             <TreeDataGrid Grid.Column="0"
                           x:Name="UsersTreeDataGrid"
@@ -179,15 +182,12 @@
                         </MenuItem>
                     </ContextMenu>
                 </TreeDataGrid.ContextMenu>
-                <TreeDataGrid.Styles>
-                    <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                    </Style>
-                    <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                    </Style>
-                </TreeDataGrid.Styles>
             </TreeDataGrid>
+            <ContentControl Classes="empty-state"
+                            Tag="{DynamicResource AppIcon.Tool.Users}"
+                            Content="Connect to Perforce or adjust the user filter."
+                            Classes.occupied="{Binding !!TotalCount}"
+                            Classes.busy="{Binding IsLoading}" />
 
             <Border Grid.Column="1"
                     Background="{DynamicResource AppBrush.Surface.Sunken}">
@@ -202,7 +202,7 @@
                                 HorizontalAlignment="Center"/>
                         <TextBlock Text="Select a user"
                                    FontSize="{DynamicResource AppVar.FontSize.H6}"
-                                   Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                   Foreground="{DynamicResource AppBrush.Text.Neutral}"
                                    HorizontalAlignment="Center"/>
                     </StackPanel>
                     <ContentControl Content="{Binding SelectedUser}"
@@ -212,7 +212,8 @@
         </Grid>
 
         <u:Pagination Grid.Row="3"
-                     Margin="{DynamicResource AppVar.Thickness.Tight}"
+                      IsVisible="{Binding !!TotalCount}"
+                      Margin="{DynamicResource AppVar.Workspace.BarPadding}"
                      HorizontalAlignment="Right"
                      PageSize="{Binding PageSize}"
                      PageSizeOptions="25, 50, 100, 250"

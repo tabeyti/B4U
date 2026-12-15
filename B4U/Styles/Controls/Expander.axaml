@@ -120,11 +120,11 @@
 
   <!-- The expander template presents content directly. Keep insets inside the collapsible panel. -->
   <Style Selector="StackPanel.tool-filter">
-    <Setter Property="Margin" Value="{DynamicResource AppVar.Thickness.Tight}" />
+    <Setter Property="Margin" Value="{DynamicResource AppVar.Workspace.FilterPadding}" />
     <Setter Property="Spacing" Value="{DynamicResource AppVar.Spacing.Tight}" />
   </Style>
   <Style Selector="TextBlock.filter-totals">
     <Setter Property="FontSize" Value="{DynamicResource AppVar.FontSize.Small}" />
-    <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Secondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Neutral}" />
   </Style>
 </Styles>

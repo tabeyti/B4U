@@ -4,7 +4,7 @@ Use Labels to browse and manage Perforce labels and the files attached to them.
 
 ## What You See
 
-- Label list with static/automatic filtering.
+- Filter by name or description, owner, depot path, and label type. In a narrow dock the actions move together to the next line.
 - Selected-label details and labeled files.
 - Actions for creating, editing, cloning, and deleting labels.
 - Tag and untag flows from supported file contexts.

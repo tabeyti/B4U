@@ -110,6 +110,12 @@
                 </Grid>
             </Border>
         </u:LoadingContainer>
+        <ContentControl Grid.Row="2" Classes="empty-state"
+                        Tag="{DynamicResource AppIcon.Tool.Diff}"
+                        Content="Choose a file in Pending or History to see its diff."
+                        Classes.occupied="{Binding FileDiff.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Classes.inactive="{Binding CanOpenSnapshot}"
+                        Classes.busy="{Binding IsLoading}" />
 
         <!-- Inline comment panel -->
         <Border Grid.Row="2" x:Name="CommentPanel"

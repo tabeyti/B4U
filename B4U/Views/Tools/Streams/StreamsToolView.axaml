@@ -16,42 +16,41 @@
     <Grid RowDefinitions="Auto,Auto,*,Auto"
           Background="{DynamicResource AppBrush.Surface.Primary}">
             <Border Grid.Row="0"
-                    Padding="{DynamicResource AppVar.Thickness.Tight}"
+                    Padding="{DynamicResource AppVar.Workspace.FilterPadding}"
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
                     Background="{DynamicResource AppBrush.Surface.Raised}">
-                <Grid ColumnDefinitions="1.2*,1.1*,1*,1.6*,2*,Auto,Auto,Auto,Auto,Auto,Auto"
-                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <TextBox Grid.Column="0"
+                <WrapPanel ItemSpacing="{DynamicResource AppVar.Spacing.Tight}" LineSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBox Width="{DynamicResource AppVar.Workspace.ShortFilterWidth}"
                              Classes="Small ClearButton"
                              Text="{Binding DepotFilter}"
                              PlaceholderText="Depot"/>
-                    <TextBox Grid.Column="1"
+                    <TextBox Width="{DynamicResource AppVar.Workspace.ShortFilterWidth}"
                              Classes="Small ClearButton"
                              Text="{Binding OwnerFilter}"
                              PlaceholderText="Owner"/>
-                    <TextBox Grid.Column="2"
+                    <TextBox Width="{DynamicResource AppVar.Workspace.ShortFilterWidth}"
                              Classes="Small ClearButton"
                              Text="{Binding TypeFilter}"
                              PlaceholderText="Type"/>
-                    <TextBox Grid.Column="3"
+                    <TextBox Width="{DynamicResource AppVar.Workspace.ShortFilterWidth}"
                              Classes="Small ClearButton"
                              Text="{Binding ParentFilter}"
                              PlaceholderText="Parent"/>
-                    <TextBox Grid.Column="4"
+                    <TextBox Width="{DynamicResource AppVar.Workspace.LongFilterWidth}"
                              x:Name="StreamFilterTextBox"
                              Classes="Small ClearButton"
                              Text="{Binding TextFilter}"
                              PlaceholderText="Name, stream, parent, owner"/>
-                    <CheckBox Grid.Column="5"
+                    <CheckBox
                               VerticalAlignment="Center"
                               Content="Deleted"
                               IsChecked="{Binding ShowDeleted}"/>
-                    <CheckBox Grid.Column="6"
+                    <CheckBox
                               VerticalAlignment="Center"
                               Content="Unloaded tasks"
                               IsChecked="{Binding ShowUnloadedTaskStreams}"/>
-                    <NumericUpDown Grid.Column="7"
+                    <NumericUpDown
                                    Classes="Small"
                                    Width="96"
                                    Minimum="0"
@@ -59,20 +58,16 @@
                                    Increment="100"
                                    Value="{Binding MaxResults}"
                                    ToolTip.Tip="Max results"/>
-                    <ctrls:IconButton Grid.Column="8"
+                    <ctrls:IconButton
                                       Icon="{DynamicResource AppIcon.Refresh}"
                                       Command="{Binding RefreshCommand}"
                                       ToolTip.Tip="Refresh Streams"/>
-                    <u:SelectionList Grid.Column="9"
+                    <u:SelectionList
                                      Classes="Compact"
                                      ItemsSource="{Binding ViewModeOptions}"
                                      SelectedItem="{Binding SelectedViewModeOption}">
-                         <u:SelectionList.Indicator>
-                            <Border Padding="0"
-                                    CornerRadius="10"
-                                    Opacity=".5"
-                                    HorizontalAlignment="Stretch"
-                                    Background="{DynamicResource AppBrush.Accent.Primary}"/>
+                        <u:SelectionList.Indicator>
+                            <Border Classes="tool-mode-indicator" />
                         </u:SelectionList.Indicator>
                         <u:SelectionList.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -87,12 +82,12 @@
                             </DataTemplate>
                         </u:SelectionList.ItemTemplate>
                     </u:SelectionList>
-                    <ctrls:IconButton Grid.Column="10"
+                    <ctrls:IconButton
                                       Icon="{DynamicResource AppIcon.Action.Edit}"
                                       Command="{Binding EditStreamSpecCommand}"
                                       CommandParameter="{Binding SelectedStream}"
                                       ToolTip.Tip="Edit Stream Spec"/>
-                </Grid>
+                </WrapPanel>
             </Border>
 
             <Border Grid.Row="1" Height="1">
@@ -106,19 +101,18 @@
             <Grid Grid.Row="2">
                 <TreeDataGrid Source="{Binding CurrentSource}"
                               CanUserSortColumns="True"
-                              CanUserResizeColumns="True"                              IsVisible="{Binding !IsGraphMode}">
+                              CanUserResizeColumns="True"
+                              IsVisible="{Binding !IsGraphMode}">
                 <Interaction.Behaviors>
                     <behav:TreeDataGridStreamContextMenuBehavior/>
                 </Interaction.Behaviors>
-                <TreeDataGrid.Styles>
-                    <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                    </Style>
-                    <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                    </Style>
-                </TreeDataGrid.Styles>
                 </TreeDataGrid>
+                <ContentControl Classes="empty-state"
+                                Tag="{DynamicResource AppIcon.Tool.Streams}"
+                                Content="Select a stream depot or adjust the stream filters."
+                                Classes.occupied="{Binding !!DisplayableStreams.Count}"
+                                Classes.inactive="{Binding IsGraphMode}"
+                                Classes.busy="{Binding IsLoading}" />
 
                 <Grid IsVisible="{Binding IsGraphMode}"
                       ColumnDefinitions="*,1,340">

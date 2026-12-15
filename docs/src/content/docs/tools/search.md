@@ -2,6 +2,8 @@
 
 Search has two focused modes for common Perforce investigation work: locating depot files from incomplete names and finding submitted changelists by number, description, or changed file.
 
+Hover over a shortened search hint or scope summary to read it in full.
+
 ## Files
 
 Enter a complete file name, part of a name, or a partial path. Search is case-insensitive by default and excludes deleted, purged, and archived files.

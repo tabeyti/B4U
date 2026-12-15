@@ -4,7 +4,7 @@ Use Nav to browse depot and workspace paths and start file operations from the c
 
 ## What You See
 
-- Depot/workspace tree content for the active connection and workspace.
+- Use the underlined mode to identify which tree you are browsing. Choose **Depot** or **Workspace** to switch trees.
 - Selection-aware context menus.
 - File state refresh and workspace path resolution.
 - Routes into sync, reconcile, checkout/add/delete, history, diff, bookmarks, Swarm, and file-open workflows.

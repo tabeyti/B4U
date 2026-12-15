@@ -25,55 +25,56 @@
         <Grid RowDefinitions="Auto,*,Auto"
               Background="{DynamicResource AppBrush.Surface.Primary}">
             <Border Grid.Row="0"
-                    Padding="{DynamicResource AppVar.Thickness.Tight}"
+                    Padding="{DynamicResource AppVar.Workspace.FilterPadding}"
                     BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                     BorderThickness="0,0,0,1"
                     Background="{DynamicResource AppBrush.Surface.Raised}">
-                <Grid ColumnDefinitions="2*,1.2*,1.5*,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                      ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
-                    <TextBox Grid.Column="0"
+                <WrapPanel ItemSpacing="{DynamicResource AppVar.Spacing.Tight}" LineSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBox Width="{DynamicResource AppVar.Workspace.LongFilterWidth}"
                              x:Name="LabelFilterTextBox"
                              Classes="Small ClearButton"
                              Text="{Binding NameFilter}"
                              PlaceholderText="Name or description"/>
-                    <TextBox Grid.Column="1"
+                    <TextBox Width="{DynamicResource AppVar.Workspace.ShortFilterWidth}"
                              Classes="Small ClearButton"
                              Text="{Binding OwnerFilter}"
                              PlaceholderText="Owner"/>
-                    <TextBox Grid.Column="2"
+                    <TextBox Width="{DynamicResource AppVar.Workspace.LongFilterWidth}"
                              Classes="Small ClearButton"
                              Text="{Binding PathFilter}"
                              PlaceholderText="//depot/..."/>
-                    <ComboBox Grid.Column="3"
+                    <ComboBox
                               Classes="Small"
                               ItemsSource="{Binding TypeFilters}"
                               SelectedItem="{Binding TypeFilter}"/>
 
-                    <ctrls:IconButton Grid.Column="4"
-                                         Icon="{DynamicResource AppIcon.Refresh}"
-                                         Command="{Binding RefreshCommand}"
-                                         ToolTip.Tip="Refresh History"/>
-                    <ctrls:IconButton Grid.Column="5"
-                                         Icon="{DynamicResource AppIcon.Action.Add}"
-                                         Command="{Binding NewLabelCommand}"
-                                         ToolTip.Tip="New Label"/>
-                    <ctrls:IconButton Grid.Column="6"
-                                         Icon="{DynamicResource AppIcon.Action.Edit}"
-                                         Command="{Binding EditSelectedLabelCommand}"
-                                         ToolTip.Tip="Edit Selected Label"/>
-                    <ctrls:IconButton Grid.Column="7"
-                                         Icon="{DynamicResource AppIcon.Action.Copy}"
-                                         Command="{Binding CloneSelectedLabelCommand}"
-                                         ToolTip.Tip="Clone Selected Label"/>
-                    <ctrls:IconButton Grid.Column="8"
-                                         Icon="{DynamicResource AppIcon.Action.Delete}"
-                                         Command="{Binding DeleteSelectedLabelCommand}"
-                                         ToolTip.Tip="Delete Selected Label"/>
-                    <ctrls:IconButton Grid.Column="9"
-                                         Icon="{DynamicResource AppIcon.Action.Sync}"
-                                         Command="{Binding SyncSelectedLabelCommand}"
-                                         ToolTip.Tip="Sync to Selected Label"/>
-                </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                        <ctrls:IconButton
+                                             Icon="{DynamicResource AppIcon.Refresh}"
+                                             Command="{Binding RefreshCommand}"
+                                             ToolTip.Tip="Refresh Labels"/>
+                        <ctrls:IconButton
+                                             Icon="{DynamicResource AppIcon.Action.Add}"
+                                             Command="{Binding NewLabelCommand}"
+                                             ToolTip.Tip="New Label"/>
+                        <ctrls:IconButton
+                                             Icon="{DynamicResource AppIcon.Action.Edit}"
+                                             Command="{Binding EditSelectedLabelCommand}"
+                                             ToolTip.Tip="Edit Selected Label"/>
+                        <ctrls:IconButton
+                                             Icon="{DynamicResource AppIcon.Action.Copy}"
+                                             Command="{Binding CloneSelectedLabelCommand}"
+                                             ToolTip.Tip="Clone Selected Label"/>
+                        <ctrls:IconButton
+                                             Icon="{DynamicResource AppIcon.Action.Delete}"
+                                             Command="{Binding DeleteSelectedLabelCommand}"
+                                             ToolTip.Tip="Delete Selected Label"/>
+                        <ctrls:IconButton
+                                             Icon="{DynamicResource AppIcon.Action.Sync}"
+                                             Command="{Binding SyncSelectedLabelCommand}"
+                                             ToolTip.Tip="Sync to Selected Label"/>
+                    </StackPanel>
+                </WrapPanel>
             </Border>
 
             <Grid Grid.Row="1" ColumnDefinitions="2.5*,Auto,1.4*"
@@ -82,15 +83,12 @@
                               x:Name="LabelsTreeDataGrid"
                               Source="{Binding LabelsSource}"
                               CanUserSortColumns="True">
-                    <TreeDataGrid.Styles>
-                        <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                            <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                        </Style>
-                        <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                            <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                        </Style>
-                    </TreeDataGrid.Styles>
                 </TreeDataGrid>
+                <ContentControl Classes="empty-state"
+                                Tag="{DynamicResource AppIcon.Tool.Labels}"
+                                Content="Connect to Perforce or adjust the label filters."
+                                Classes.occupied="{Binding !!DisplayableLabels.Count}"
+                                Classes.busy="{Binding IsLoading}" />
                 <GridSplitter Grid.Column="1"
                               Background="{DynamicResource AppBrush.Border.Subtle}"
                               Opacity="0.45"/>
@@ -99,59 +97,65 @@
                         BorderThickness="1,0,0,0"
                         Padding="{DynamicResource AppVar.Thickness.Tight}"
                         Background="{DynamicResource AppBrush.Surface.Sunken}">
-                    <TabControl SelectedIndex="{Binding SelectedTabIndex}">
-                        <TabItem Header="Overview">
-                            <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
-                                <TextBlock Text="{Binding SelectedLabelSpec.Label}" FontWeight="SemiBold"/>
-                                <TextBlock Text="{Binding SelectedLabelSpec.Description}" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding SelectedLabelSpec.Owner, StringFormat='Owner: {0}'}"/>
-                                <TextBlock Text="{Binding SelectedLabelSpec.Options, StringFormat='Options: {0}'}"/>
-                                <TextBlock Text="{Binding SelectedLabelSpec.Revision, StringFormat='Revision: {0}'}"/>
-                                <TextBlock Text="{Binding SelectedLabelSpec.ServerId, StringFormat='Server: {0}'}"/>
-                            </StackPanel>
-                        </TabItem>
-                        <TabItem Header="Files">
-                            <Grid>
-                                <ctrls:FlatFileGridControl DataContext="{Binding LabelFilesGrid}">
-                                    <ctrls:FlatFileGridControl.Resources>
-                                        <DataTemplate x:Key="LabelFileActionCell" x:DataType="p4r:FilesFileRecord">
-                                            <i:Icon Value="{Binding Icon}"
-                                                    Foreground="{Binding Brush}"
-                                                    HorizontalAlignment="Center"
-                                                    DataContext="{Binding ., Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
-                                                    x:DataType="conv:FileActionIconStyleInfo"
-                                                    VerticalAlignment="Center"
-                                                    FontSize="{DynamicResource AppVar.FontSize.H6}"/>
-                                        </DataTemplate>
-                                        <DataTemplate x:Key="LabelFilePathCell" x:DataType="p4r:FilesFileRecord">
-                                            <TextBlock VerticalAlignment="Center"
-                                                       ToolTip.Tip="{Binding DepotFile}">
-                                                <TextBlock.Text>
-                                                    <MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}">
-                                                        <Binding Path="DepotFile"/>
-                                                        <Binding Path="DisplayFileNameOnly"
-                                                                 RelativeSource="{RelativeSource AncestorType=ctrls:FlatFileGridControl}"/>
-                                                    </MultiBinding>
-                                                </TextBlock.Text>
-                                            </TextBlock>
-                                        </DataTemplate>
-                                    </ctrls:FlatFileGridControl.Resources>
-                                </ctrls:FlatFileGridControl>
-                            </Grid>
-                        </TabItem>
-                        <TabItem Header="View">
-                            <TextBox IsReadOnly="True"
-                                     AcceptsReturn="True"
-                                     VerticalAlignment="Stretch"
-                                     Text="{Binding SelectedLabelSpec.ViewText}"/>
-                        </TabItem>
-                        <TabItem Header="Spec">
-                            <TextBox IsReadOnly="True"
-                                     AcceptsReturn="True"
-                                     VerticalAlignment="Stretch"
-                                     Text="{Binding SelectedLabelSpec.RawText}"/>
-                        </TabItem>
-                    </TabControl>
+                    <Grid>
+                        <ContentControl Classes="empty-state" Tag="{DynamicResource AppIcon.Tool.Labels}"
+                                        Content="Select a label to inspect its files and specification."
+                                        Classes.occupied="{Binding SelectedLabel, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TabControl SelectedIndex="{Binding SelectedTabIndex}"
+                                    IsVisible="{Binding SelectedLabel, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <TabItem Header="Overview">
+                                <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
+                                    <TextBlock Text="{Binding SelectedLabelSpec.Label}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding SelectedLabelSpec.Description}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding SelectedLabelSpec.Owner, StringFormat='Owner: {0}'}"/>
+                                    <TextBlock Text="{Binding SelectedLabelSpec.Options, StringFormat='Options: {0}'}"/>
+                                    <TextBlock Text="{Binding SelectedLabelSpec.Revision, StringFormat='Revision: {0}'}"/>
+                                    <TextBlock Text="{Binding SelectedLabelSpec.ServerId, StringFormat='Server: {0}'}"/>
+                                </StackPanel>
+                            </TabItem>
+                            <TabItem Header="Files">
+                                <Grid>
+                                    <ctrls:FlatFileGridControl DataContext="{Binding LabelFilesGrid}">
+                                        <ctrls:FlatFileGridControl.Resources>
+                                            <DataTemplate x:Key="LabelFileActionCell" x:DataType="p4r:FilesFileRecord">
+                                                <i:Icon Value="{Binding Icon}"
+                                                        Foreground="{Binding Brush}"
+                                                        HorizontalAlignment="Center"
+                                                        DataContext="{Binding ., Converter={x:Static conv:PendingFileConverters.ToActionIconInfo}}"
+                                                        x:DataType="conv:FileActionIconStyleInfo"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="{DynamicResource AppVar.FontSize.H6}"/>
+                                            </DataTemplate>
+                                            <DataTemplate x:Key="LabelFilePathCell" x:DataType="p4r:FilesFileRecord">
+                                                <TextBlock VerticalAlignment="Center"
+                                                           ToolTip.Tip="{Binding DepotFile}">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{x:Static conv:PendingFileConverters.ToDisplayPath}">
+                                                            <Binding Path="DepotFile"/>
+                                                            <Binding Path="DisplayFileNameOnly"
+                                                                     RelativeSource="{RelativeSource AncestorType=ctrls:FlatFileGridControl}"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </ctrls:FlatFileGridControl.Resources>
+                                    </ctrls:FlatFileGridControl>
+                                </Grid>
+                            </TabItem>
+                            <TabItem Header="View">
+                                <TextBox IsReadOnly="True"
+                                         AcceptsReturn="True"
+                                         VerticalAlignment="Stretch"
+                                         Text="{Binding SelectedLabelSpec.ViewText}"/>
+                            </TabItem>
+                            <TabItem Header="Spec">
+                                <TextBox IsReadOnly="True"
+                                         AcceptsReturn="True"
+                                         VerticalAlignment="Stretch"
+                                         Text="{Binding SelectedLabelSpec.RawText}"/>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
                 </Border>
             </Grid>
 

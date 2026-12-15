@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Headless.XUnit;
+using Avalonia.Markup.Xaml.Styling;
 using B4U.Controls;
 using B4U.ViewModels;
 
@@ -8,6 +9,38 @@ namespace B4U.Tests;
 
 public sealed class FlatFileGridAdapterTests
 {
+    [AvaloniaFact]
+    public void FileEmptyState_TracksLoadingAndFilteredRowsWithoutInterceptingInput()
+    {
+        var adapter = CreateAdapter();
+        var grid = new FlatFileGridControl { DataContext = adapter };
+        var window = new Window { Content = grid };
+        try
+        {
+            var root = new Uri("avares://B4U/");
+            window.Styles.Add(new StyleInclude(root) { Source = new Uri(root, "Styles/Controls/Workspace.axaml") });
+            window.Show();
+            var hint = Assert.IsType<ContentControl>(grid.FindControl<ContentControl>("FileEmptyState"));
+            Assert.Equal(IFlatFileGridViewModel.DefaultEmptyMessage, hint.Content);
+            Assert.False(hint.IsHitTestVisible);
+            Assert.True(hint.IsVisible);
+
+            adapter.IsLoading = true;
+            Assert.False(hint.IsVisible);
+            adapter.ReplaceItems([new("//depot/a.cs", "edit", "text")]);
+            adapter.IsLoading = false;
+            Assert.False(hint.IsVisible);
+            adapter.TextFilter = "missing";
+            Assert.True(hint.IsVisible);
+            adapter.TextFilter = string.Empty;
+            Assert.False(hint.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void FilePager_TracksFilteredResults()
     {

@@ -148,6 +148,9 @@ public abstract partial class FlatFileGridViewModelBase<TRow> : ToolViewModelBas
     /// </summary>
     public virtual string HeaderText => Title;
 
+    /// <inheritdoc />
+    public virtual string EmptyMessage => IFlatFileGridViewModel.DefaultEmptyMessage;
+
     /// <summary>
     /// Gets the loading message displayed by the shared control.
     /// </summary>

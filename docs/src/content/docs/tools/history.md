@@ -4,6 +4,7 @@ Use History to inspect submitted changes for files, folders, users, or search re
 
 ## What You See
 
+- Filter by description and user together. Both fields shrink as you narrow the dock.
 - Submitted changelist rows for the current history context.
 - File revision rows when a file-level history context is selected.
 - Configurable result limits through tool settings.

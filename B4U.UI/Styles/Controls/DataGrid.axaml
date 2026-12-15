@@ -25,4 +25,32 @@
       </ControlTheme>-->
     </ResourceDictionary>
   </Styles.Resources>
+
+  <!-- Let larger fonts and multi-line content grow beyond the normal row height. -->
+  <Style Selector="DataGridRow, TreeDataGridRow">
+    <Setter Property="MinHeight" Value="{DynamicResource AppVar.ControlHeight.Small}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource AppVar.CornerRadius.None}" />
+  </Style>
+  <Style Selector="TreeDataGridExpanderCell /template/ ToggleButton /template/ PathIcon#ChevronPath.Small">
+    <Setter Property="Width" Value="{DynamicResource AppVar.FontSize.Regular}" />
+    <Setter Property="Height" Value="{DynamicResource AppVar.FontSize.Regular}" />
+  </Style>
+  <Style Selector="TreeDataGridColumnHeader, DataGridColumnHeader">
+    <Setter Property="MinHeight" Value="{DynamicResource AppVar.ControlHeight.Small}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Raised}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppBrush.Text.Neutral}" />
+  </Style>
+  <Style Selector="TreeDataGridRow">
+    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Primary}" />
+  </Style>
+  <Style Selector="TreeDataGridRow:nth-child(2n)">
+    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
+  </Style>
+  <Style Selector="TreeDataGridRow:pointerover">
+    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}" />
+  </Style>
+  <Style Selector="TreeDataGridRow:selected">
+    <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Subtle}" />
+  </Style>
 </Styles>

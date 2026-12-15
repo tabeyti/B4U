@@ -74,6 +74,11 @@
                 </Grid>
             </Border>
         </u:LoadingContainer>
+        <ContentControl Grid.Row="1" Classes="empty-state"
+                        Tag="{DynamicResource AppIcon.Tool.Blame}"
+                        Content="Open Blame from a file to see who changed each line."
+                        Classes.occupied="{Binding !!CanOpenSnapshot}"
+                        Classes.busy="{Binding IsLoading}" />
     </Grid>
 </UserControl>
 

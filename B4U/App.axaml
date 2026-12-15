@@ -49,21 +49,6 @@
             <Setter Property="MinHeight" Value="20" />
             <Setter Property="Padding" Value="4" />
         </Style>
-        <!-- tree data grid style updates -->
-        <Style Selector="TreeDataGridExpanderCell /template/ ToggleButton /template/ PathIcon#ChevronPath.Small">
-            <Setter Property="Width" Value="15" />
-            <Setter Property="Height" Value="15" />
-        </Style>
-
-        <Style Selector="DataGridRow /template/ DataGridCellsPresenter#PART_CellsPresenter">
-            <Setter Property="MaxHeight" Value="25"/>
-        </Style>
-
-        <Style Selector="TreeDataGridRow">
-            <Setter Property="MinHeight" Value="25"/>
-            <Setter Property="CornerRadius" Value="0"/>
-        </Style>
-
         <Style Selector="ToggleButton">
             <Setter Property="Padding" Value="2"/>
         </Style>
@@ -89,6 +74,7 @@
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/Ursa.Form.axaml" />
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/AvaloniaEdit.axaml" />
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/DataGrid.axaml" />
+        <StyleInclude Source="avares://B4U/Styles/Controls/Workspace.axaml" />
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/GridSplitter.axaml" />
         <StyleInclude Source="avares://B4U.UI/Styles/Controls/Progress.axaml" />
         <StyleInclude Source="avares://B4U/Styles/Controls/SelectionList.axaml" />

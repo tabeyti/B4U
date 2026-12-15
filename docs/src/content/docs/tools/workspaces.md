@@ -4,7 +4,7 @@ Use Workspaces to inspect clients and switch the active workspace for the curren
 
 ## What You See
 
-- Workspace/client list with filtering and paging.
+- Filter the workspace list by owner. Page controls appear when there are results.
 - Owner-focused browsing, including handoff from Users.
 - Current workspace indicator.
 - Workspace details for the selected client.

@@ -20,30 +20,32 @@
                      d:DesignHeight="700">
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
           Background="{DynamicResource AppBrush.Surface.Primary}">
-        <ui:ToolBar Grid.Row="0"
-                   HorizontalAlignment="Stretch"
-                   Orientation="Horizontal"
-                   Background="{DynamicResource AppBrush.Surface.Raised}">
-            <ctrls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
-                              Command="{Binding RefreshCommand}"
-                              ToolTip.Tip="Refresh Workspaces"/>
-            <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Add}"
-                              Command="{Binding CreateWorkspaceCommand}"
-                              ToolTip.Tip="Create Workspace"/>
-        </ui:ToolBar>
+        <Border Grid.Row="0" Padding="{DynamicResource AppVar.Workspace.BarPadding}"
+                Background="{DynamicResource AppBrush.Surface.Raised}">
+            <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
+                <ctrls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
+                                  Command="{Binding RefreshCommand}"
+                                  ToolTip.Tip="Refresh Workspaces"/>
+                <ctrls:IconButton Icon="{DynamicResource AppIcon.Action.Add}"
+                                  Command="{Binding CreateWorkspaceCommand}"
+                                  ToolTip.Tip="Create Workspace"/>
+            </ui:ToolBar>
+        </Border>
 
         <Expander Grid.Row="1" x:Name="WorkspaceFilterExpander" Header="Filter"
                   Background="{DynamicResource AppBrush.Surface.Primary}">
             <StackPanel Classes="tool-filter" Orientation="Vertical">
-                <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
-                    <AutoCompleteBox x:Name="WorkspaceFilterTextBox"
-                                     Width="260"
+                <Grid ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="{DynamicResource AppVar.Workspace.FilterWidth}" />
+                    </Grid.ColumnDefinitions>
+                    <AutoCompleteBox x:Name="WorkspaceFilterTextBox" HorizontalAlignment="Stretch"
                                      Text="{Binding UserFilter}"
                                      PlaceholderText="Owner"
                                      ItemsSource="{Binding UserSuggestions}"
                                      MinimumPrefixLength="0"
                                      IsTextCompletionEnabled="True"/>
-                </ui:ToolBar>
+                </Grid>
                 <TextBlock Classes="filter-totals" Text="{Binding ResultTotals}"/>
             </StackPanel>
         </Expander>
@@ -63,17 +65,15 @@
             <Interaction.Behaviors>
                 <behav:TreeDataGridWorkspaceContextMenuBehavior/>
             </Interaction.Behaviors>
-            <TreeDataGrid.Styles>
-                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                </Style>
-                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                </Style>
-            </TreeDataGrid.Styles>
         </TreeDataGrid>
+        <ContentControl Grid.Row="3" Classes="empty-state"
+                        Tag="{DynamicResource AppIcon.Tool.Workspaces}"
+                        Content="Connect to Perforce or check the workspace owner filter."
+                        Classes.occupied="{Binding !!TotalCount}"
+                        Classes.busy="{Binding IsLoading}" />
         <u:Pagination Grid.Row="4"
-                      Margin="4"
+                      IsVisible="{Binding !!TotalCount}"
+                      Margin="{DynamicResource AppVar.Workspace.BarPadding}"
                       HorizontalAlignment="Right"
                       PageSize="{Binding PageSize}"
                       PageSizeOptions="25, 50, 100, 250"

@@ -1,0 +1,46 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:i="clr-namespace:Optris.Icons.Avalonia;assembly=Optris.Icons.Avalonia">
+    <Style Selector="Border.tool-mode-indicator">
+        <Setter Property="Background" Value="{DynamicResource AppBrush.Accent.Primary}" />
+        <Setter Property="Height" Value="{DynamicResource AppVar.Spacing.SuperTight}" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+
+    <!-- The grid stays mounted so column widths, scrolling, focus and context menus survive. -->
+    <Style Selector="ContentControl.empty-state">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="{DynamicResource AppVar.Thickness.BaseLoose}" />
+        <Setter Property="MaxWidth" Value="320" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <i:Icon Value="{TemplateBinding Tag}"
+                            FontSize="{DynamicResource AppVar.FontSize.H2}"
+                            Foreground="{DynamicResource AppBrush.Text.Subtle}"
+                            HorizontalAlignment="Center" />
+                    <TextBlock Text="{TemplateBinding Content}"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource AppBrush.Text.Neutral}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <!-- Stacked file grids can be only a few rows tall. Keep the hint below the header. -->
+    <Style Selector="ContentControl.empty-state.file-hint">
+        <Setter Property="Margin" Value="{DynamicResource AppVar.Workspace.FileHintInset}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <TextBlock Text="{TemplateBinding Content}" TextAlignment="Center" TextWrapping="Wrap"
+                           Foreground="{DynamicResource AppBrush.Text.Neutral}" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ContentControl.empty-state.occupied, ContentControl.empty-state.busy, ContentControl.empty-state.inactive">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+</Styles>

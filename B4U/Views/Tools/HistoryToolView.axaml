@@ -30,42 +30,42 @@
         <!-- File path header (only visible in file history mode) -->
         <Border Grid.Row="0"
                 Background="{DynamicResource AppBrush.Surface.Raised}"
-                Padding="8,4"
-                CornerRadius="4"
+                Padding="{DynamicResource AppVar.Workspace.BarPadding}"
                 IsVisible="{Binding ViewMode, Converter={x:Static conv:EnumConverters.IsFileHistoryMode}}">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <i:Icon Value="{DynamicResource AppIcon.Entity.File}" FontSize="{DynamicResource AppVar.FontSize.H6}" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding CurrentFilePath}" 
+                <TextBlock Text="{Binding CurrentFilePath}" TextTrimming="CharacterEllipsis"
                             VerticalAlignment="Center"/>
             </StackPanel>
         </Border>
             
-		<Expander Grid.Row="1" x:Name="HistoryFilterExpander" Header="Options" IsExpanded="True">
-			<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-				<StackPanel Classes="tool-filter" Orientation="Vertical" VerticalAlignment="Center">
-					<StackPanel Orientation="Horizontal" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                                Spacing="{DynamicResource AppVar.Spacing.Tight}">
-						<TextBox x:Name="HistoryFilterTextBox"
-                                 Classes="Bordered Small ClearButton"
-									Width="300"
-									Text="{Binding DescriptionFilter}"
-									HorizontalAlignment="Stretch"
-									VerticalAlignment="Center"
-									PlaceholderText="Filter on Description"/>
-						<AutoCompleteBox Width="150"
-											Text="{Binding UserFilter}"
-											PlaceholderText="Filter by User"
-											ItemsSource="{Binding UserSuggestions}"
-											MinimumPrefixLength="0"
-											IsTextCompletionEnabled="True"/>
-                        <controls:IconButton Icon="{DynamicResource AppIcon.Refresh}"
-                                             Command="{Binding RefreshCommand}"
-                                             ToolTip.Tip="Refresh History"/>
-					</StackPanel>
-					<TextBlock Classes="filter-totals" Text="{Binding ResultTotals}"/>
-				</StackPanel>
-			</StackPanel>
-		</Expander>
+        <Expander Grid.Row="1" x:Name="HistoryFilterExpander" Header="Options" IsExpanded="True">
+            <StackPanel Classes="tool-filter">
+                <Grid ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" MaxWidth="{DynamicResource AppVar.Workspace.FilterWidth}" />
+                        <ColumnDefinition Width="*" MaxWidth="180" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="HistoryFilterTextBox"
+                             Classes="Bordered Small ClearButton"
+                             Text="{Binding DescriptionFilter}"
+                             VerticalAlignment="Center"
+                             PlaceholderText="Filter by description" />
+                    <AutoCompleteBox Grid.Column="1"
+                                     HorizontalAlignment="Stretch"
+                                     Text="{Binding UserFilter}"
+                                     PlaceholderText="Filter by user"
+                                     ItemsSource="{Binding UserSuggestions}"
+                                     MinimumPrefixLength="0"
+                                     IsTextCompletionEnabled="True" />
+                    <controls:IconButton Grid.Column="2" Icon="{DynamicResource AppIcon.Refresh}"
+                                         Command="{Binding RefreshCommand}"
+                                         ToolTip.Tip="Refresh History" />
+                </Grid>
+                <TextBlock Classes="filter-totals" Text="{Binding ResultTotals}" />
+            </StackPanel>
+        </Expander>
 
 		<Border Grid.Row="2" Height="1">			
 			<ProgressBar IsIndeterminate="True"
@@ -116,15 +116,13 @@
                     </StackPanel>
                 </DataTemplate>
             </TreeDataGrid.Resources>
-            <TreeDataGrid.Styles>
-                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                </Style>
-                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                </Style>
-            </TreeDataGrid.Styles>
         </TreeDataGrid>
+        <ContentControl Grid.Row="3" Classes="empty-state"
+                        Tag="{DynamicResource AppIcon.Tool.History}"
+                        Content="Choose a depot path or adjust the history filters."
+                        Classes.occupied="{Binding !!HistoryItems.Count}"
+                        Classes.inactive="{Binding !#HistoryTreeDataGrid.IsVisible}"
+                        Classes.busy="{Binding IsLoading}" />
             
         <!-- File History Grid (visible when ViewMode == FileHistory) -->
         <TreeDataGrid x:Name="FileHistoryTreeDataGrid"
@@ -166,15 +164,13 @@
                     </StackPanel>
                 </DataTemplate>
             </TreeDataGrid.Resources>
-            <TreeDataGrid.Styles>
-                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                </Style>
-                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                </Style>
-            </TreeDataGrid.Styles>
         </TreeDataGrid>
+        <ContentControl Grid.Row="3" Classes="empty-state"
+                        Tag="{DynamicResource AppIcon.Tool.History}"
+                        Content="Select a file or adjust the history filters."
+                        Classes.occupied="{Binding !!FileHistoryItems.Count}"
+                        Classes.inactive="{Binding !#FileHistoryTreeDataGrid.IsVisible}"
+                        Classes.busy="{Binding IsLoading}" />
     </Grid>
     
 </UserControl>

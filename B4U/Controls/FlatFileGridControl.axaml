@@ -56,7 +56,7 @@
                     <ui:ToolBar HorizontalAlignment="Stretch" Orientation="Horizontal">
                         <TextBox x:Name="FileFilterTextBox"
                                  Classes="Bordered Small ClearButton"
-                                    Width="300"
+                                 Width="{DynamicResource AppVar.Workspace.LongFilterWidth}"
                                     Text="{Binding TextFilter}"
                                     HorizontalAlignment="Stretch"
                                     VerticalAlignment="Center"
@@ -242,19 +242,16 @@
                             CanUserSortColumns="{Binding CanUserSortColumns}"
                             Source="{Binding GridSource}">
                 <TreeDataGrid.Styles>
-                    <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                    </Style>
-                    <Style Selector="TreeDataGrid TreeDataGridRow.review-file-read">
+                    <Style Selector="TreeDataGrid TreeDataGridRow.review-file-read:not(:pointerover):not(:selected)">
                         <Setter Property="Background" Value="{DynamicResource AppBrush.Review.FileRead}" />
                         <Setter Property="Opacity" Value="0.68" />
                     </Style>
-                    <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                        <Setter Property="Background" Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                        <Setter Property="Opacity" Value="1" />
-                    </Style>
                 </TreeDataGrid.Styles>
             </TreeDataGrid>
+            <ContentControl x:Name="FileEmptyState" Grid.Row="1" Classes="empty-state file-hint"
+                            Content="{Binding EmptyMessage}"
+                            Classes.occupied="{Binding !!TotalCount}"
+                            Classes.busy="{Binding IsLoading}" />
 
             <Border Grid.Row="2"
                     Background="{DynamicResource AppBrush.Surface.Raised}"

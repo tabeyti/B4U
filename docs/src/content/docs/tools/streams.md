@@ -4,7 +4,7 @@ Use Streams to browse stream specs and stream relationships, switch stream work 
 
 ## What You See
 
-- List, Tree, and Graph view modes.
+- The underline marks the current List, Tree, or Graph view. Filters wrap onto additional rows in a narrow dock.
 - Depot, mainline, owner, type, parent, and text filters.
 - Toggles for deleted streams and unloaded task streams.
 - Configurable max results.

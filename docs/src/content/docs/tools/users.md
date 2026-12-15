@@ -4,7 +4,7 @@ Use Users to browse Perforce users and route user context into history or worksp
 
 ## What You See
 
-- User list with filtering and pagination.
+- Filter by username, full name, email, or type. Page controls appear when there are results.
 - User identity fields from Perforce user records.
 - Avatar display from Swarm, Gravatar, or generated initials when configured.
 - Actions that pass the selected user into History or Workspaces.

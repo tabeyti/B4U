@@ -13,6 +13,12 @@ public interface IFlatFileGridViewModel
     /// </summary>
     string HeaderText { get; }
 
+    /// <summary>Fallback for lists without a tool-specific hint.</summary>
+    const string DefaultEmptyMessage = "No files to display. Check the selection and filters.";
+
+    /// <summary>Guidance shown when the current file list has no visible rows.</summary>
+    string EmptyMessage => DefaultEmptyMessage;
+
     /// <summary>
     /// Gets the loading message shown in the grid container.
     /// </summary>

@@ -41,11 +41,8 @@
                             <StackPanel Orientation="Horizontal" />
                         </ItemsPanelTemplate>
                     </u:SelectionList.ItemsPanel>
-                     <u:SelectionList.Indicator>
-                        <Border BorderBrush="{DynamicResource AppBrush.Accent.Primary}"
-                                BorderThickness=".5"
-                                CornerRadius="3"
-                                HorizontalAlignment="Stretch"/>
+                    <u:SelectionList.Indicator>
+                        <Border Classes="tool-mode-indicator" />
                     </u:SelectionList.Indicator>
                 </u:SelectionList>
             </Border>
@@ -55,16 +52,17 @@
 				  x:Name="CommandLogFilterExpander"
 				  Header="Filter">
             <StackPanel Classes="tool-filter" Orientation="Vertical">
-                <ui:ToolBar HorizontalAlignment="Stretch"
-                           Orientation="Horizontal">
+                <Grid ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="{DynamicResource AppVar.Workspace.FilterWidth}" />
+                    </Grid.ColumnDefinitions>
                     <TextBox x:Name="CommandLogFilterTextBox"
                              Classes="Bordered Small ClearButton"
-                             Width="360"
                              HorizontalAlignment="Stretch"
                              VerticalAlignment="Center"
                              PlaceholderText="Filter by command, status, or connection"
                              Text="{Binding TextFilter}"/>
-                </ui:ToolBar>
+                </Grid>
                 <TextBlock Classes="filter-totals" Text="{Binding ResultTotals}"/>
             </StackPanel>
         </Expander>
@@ -149,17 +147,12 @@
                     </TextBlock>
                 </DataTemplate>
             </TreeDataGrid.Resources>
-            <TreeDataGrid.Styles>
-                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                </Style>
-                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                </Style>
-            </TreeDataGrid.Styles>
         </TreeDataGrid>
+        <ContentControl Grid.Row="2" Classes="empty-state"
+                        Tag="{DynamicResource AppIcon.Tool.CommandLog}"
+                        Content="Commands appear here as you work. Check the filter if a command is missing."
+                        Classes.occupied="{Binding !!VisibleEntries.Count}"
+                        Classes.inactive="{Binding !IsPerforceMode}" />
 
         <!-- Perforce command groups grid -->
         <TreeDataGrid Grid.Row="2"
@@ -241,17 +234,12 @@
                     </TextBlock>
                 </DataTemplate>
             </TreeDataGrid.Resources>
-            <TreeDataGrid.Styles>
-                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                </Style>
-                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                </Style>
-            </TreeDataGrid.Styles>
         </TreeDataGrid>
+        <ContentControl Grid.Row="2" Classes="empty-state"
+                        Tag="{DynamicResource AppIcon.Tool.CommandLog}"
+                        Content="Commands appear here as you work. Check the filter if a command is missing."
+                        Classes.occupied="{Binding !!VisibleCommandGroups.Count}"
+                        Classes.inactive="{Binding !IsGroupMode}" />
 
         <!-- Swarm grid -->
         <TreeDataGrid Grid.Row="2"
@@ -313,17 +301,12 @@
                     </TextBlock>
                 </DataTemplate>
             </TreeDataGrid.Resources>
-            <TreeDataGrid.Styles>
-                <Style Selector="TreeDataGrid TreeDataGridRow:nth-child(2n)">
-                    <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Surface.Sunken}" />
-                </Style>
-                <Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
-                    <Setter Property="Background"
-                            Value="{DynamicResource AppBrush.Fill.Subtle}"/>
-                </Style>
-            </TreeDataGrid.Styles>
         </TreeDataGrid>
+        <ContentControl Grid.Row="2" Classes="empty-state"
+                        Tag="{DynamicResource AppIcon.Tool.CommandLog}"
+                        Content="Commands appear here as you work. Check the filter if a command is missing."
+                        Classes.occupied="{Binding !!VisibleSwarmEntries.Count}"
+                        Classes.inactive="{Binding !IsSwarmMode}" />
 
         <!-- Details -->
         <Expander Grid.Row="3"
