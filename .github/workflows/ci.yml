@@ -7,6 +7,9 @@ on:
     paths:
       - 'B4U*/**'
       - 'native/**'
+      - 'LICENSE'
+      - 'THIRD_PARTY_NOTICES.md'
+      - 'third-party-licenses/**'
       - 'packages/**'
       - 'shaders/**'
       - 'scripts/**'
@@ -22,6 +25,9 @@ on:
     paths:
       - 'B4U*/**'
       - 'native/**'
+      - 'LICENSE'
+      - 'THIRD_PARTY_NOTICES.md'
+      - 'third-party-licenses/**'
       - 'packages/**'
       - 'shaders/**'
       - 'scripts/**'

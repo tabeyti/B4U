@@ -218,13 +218,28 @@ foreach ($notice in "LICENSE", "THIRD_PARTY_NOTICES.md") {
 }
 Copy-Item -LiteralPath (Join-Path $repoRoot "third-party-licenses") -Destination $outputDir -Recurse -Force
 
+if ($RuntimeIdentifier -eq "win-x64" -and $Zip) {
+    & (Join-Path $repoRoot 'scripts/windows-runtime.ps1') -Root $outputDir -VerifyOnly
+}
+
 $zipPath = "$outputDir.zip"
 if ($Zip) {
     if (Test-Path $zipPath) {
         Remove-Item -LiteralPath $zipPath -Force
     }
 
-    Compress-Archive -Path (Join-Path $outputDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
+    # Keep symbols in the build directory for debugging, outside the public ZIP.
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::Open($zipPath, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $prefix = (Resolve-Path -LiteralPath $outputDir).Path.Length + 1
+        foreach ($file in Get-ChildItem -LiteralPath $outputDir -File -Recurse) {
+            if ($file.Extension -eq '.pdb') { continue }
+            $entry = $file.FullName.Substring($prefix).Replace('\', '/')
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entry) | Out-Null
+        }
+    }
+    finally { $archive.Dispose() }
     Write-Host "Created archive: $zipPath" -ForegroundColor Green
     $checksum = Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath
     $checksumPath = "$zipPath.sha256"

@@ -12,9 +12,13 @@ This folder is the source of truth for the native Perforce bridge used by `B4U.P
 
 ### Windows
 
+For a normal Windows x64 build, run `.\scripts\windows-runtime.ps1` from the repository root. This uses the checked-in bridge and verifies the native runtime and notices. See [native provenance](../engineering/development/native-distribution.md).
+
+The instructions below are for developing the bridge itself. A rebuild changes the binary hash and requires a new distribution review. The current setup expects legacy OpenSSL libraries that a fresh vcpkg checkout may not provide.
+
 ```powershell
 # First time: install dependencies (vcpkg + P4API)
-.\native\setup.ps1 -PerforceReleaseVersion "r25.3"
+.\native\setup.ps1 -PerforceReleaseVersion "r25.2"
 
 # Build the native DLL
 .\native\build.ps1
@@ -27,7 +31,7 @@ dotnet build
 
 ```bash
 # First time: install system packages, download P4API, and fetch docs
-bash ./native/setup.sh --perforce-release-version r25.3
+bash ./native/setup.sh --perforce-release-version r25.2
 
 # Build the native shared library
 bash ./native/build.sh
@@ -38,7 +42,7 @@ dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers -p:UsedA
 
 ## Dependencies
 
-All dependencies are installed **outside the repository** to keep the repo clean:
+Full native builds use these locations:
 
 | Dependency | Location | Installed By |
 |------------|----------|--------------|
@@ -66,7 +70,7 @@ One-stop setup for all native dependencies:
 .\setup.ps1 -P4ApiUri "<url-to-p4api-archive>"
 
 # Use a specific Helix release (used for default P4API/doc URLs)
-.\setup.ps1 -PerforceReleaseVersion "r25.3"
+.\setup.ps1 -PerforceReleaseVersion "r25.2"
 
 # Force reinstall
 .\setup.ps1 -Force
@@ -99,7 +103,7 @@ Linux-native setup for the native bridge:
 ./setup.sh
 
 # Use a specific Helix release
-./setup.sh --perforce-release-version r25.3
+./setup.sh --perforce-release-version r25.2
 
 # Skip HTML docs while iterating on native builds
 ./setup.sh --skip-docs

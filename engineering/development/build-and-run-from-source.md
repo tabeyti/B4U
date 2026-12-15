@@ -28,19 +28,22 @@ export PATH="$PATH:$HOME/.dotnet"
 
 Persist it for future shells if needed (`~/.bashrc`).
 
-Bootstrap the native bridge:
+From the repository root, bootstrap the Linux native bridge:
 
 ```bash
-bash ./native/setup.sh --perforce-release-version r25.3
+bash ./native/setup.sh --perforce-release-version r25.2
 bash ./native/build.sh
 ```
 
-## Clone And Build
+## Windows x64 build
 
 ```powershell
 git clone https://github.com/tabeyti/B4U.git
 cd B4U
+.\scripts\windows-runtime.ps1
+.\scripts\b4u.ps1 -Task Restore -Project Solution
 .\scripts\b4u.ps1 -Task Build -Project Solution
+.\scripts\b4u.ps1 -Task Test -NoBuild
 ```
 
 The script builds into isolated `.scratch` artifacts so Visual Studio design-time builds and running app instances do not lock normal `bin`/`obj` output.

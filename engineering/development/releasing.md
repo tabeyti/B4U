@@ -1,5 +1,7 @@
 # Releasing B4U
 
+Read the [native provenance and verification guide](native-distribution.md) before packaging Windows builds. Use a fresh output folder. The ZIP omits loose PDB files. Verify the extracted DLLs and notices before publishing a draft.
+
 CI builds the Windows solution and runs the non-functional tests against the same build output. The release workflow uses the same native dependency setup, then publishes a self-contained Windows x64 ZIP and SHA-256 checksum.
 
 The ZIP contains the single-file B4U executable, native Perforce dependencies, and a separate Windows notification provider under `Platform/Windows`. This layout lets B4U load the provider dynamically when the app runs on Windows.

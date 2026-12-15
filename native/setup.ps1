@@ -15,7 +15,7 @@
     Optional URL to the Perforce P4API archive (vs2022_static_openssl1.1.1 variant).
 
 .PARAMETER PerforceReleaseVersion
-    Perforce release version segment used to build default download URIs (for example r25.3).
+    Perforce release version segment used to build default download URIs (for example r25.2).
 
 .PARAMETER P4ApiSha256
     Optional SHA256 hash to verify the P4API download.
@@ -50,6 +50,9 @@ $ErrorActionPreference = "Stop"
 
 if ([string]::IsNullOrWhiteSpace($P4ApiUri)) {
     $P4ApiUri = "https://ftp.perforce.com/perforce/$PerforceReleaseVersion/bin.ntx64/p4api_vs2022_static_openssl1.1.1.zip"
+    if ($PerforceReleaseVersion -eq "r25.2" -and !$P4ApiSha256) {
+        $P4ApiSha256 = "9f0b409b3422055ff7234c85b0c214c0f7865590cece0f53b85da1a26e5ef39e"
+    }
 }
 
 $repoRoot = Split-Path $PSScriptRoot -Parent

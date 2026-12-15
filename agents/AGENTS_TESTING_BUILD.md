@@ -188,7 +188,7 @@ Linux native bridge builds require:
 On Linux, bootstrap the native bridge before building managed projects:
 
 ```bash
-./native/setup.sh --perforce-release-version r25.3
+./native/setup.sh --perforce-release-version r25.2
 ./native/build.sh
 ```
 
