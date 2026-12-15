@@ -21,12 +21,12 @@ Examples of unacceptable behavior:
 - The use of sexualized language or imagery, and sexual attention or advances
 - Trolling, insulting or derogatory comments, and personal or political attacks
 - Public or private harassment
-- Publishing others private information without explicit permission
+- Publishing others’ private information without explicit permission
 - Other conduct which could reasonably be considered inappropriate
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainers. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainers. Ask a maintainer for a private contact channel before sharing details. Keep identifying information out of public threads. All complaints will be reviewed and investigated promptly and fairly.
 
 ## Attribution
 

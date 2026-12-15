@@ -9,17 +9,22 @@ Thank you for your interest in contributing to B4U! This document provides guide
 - **.NET 11 SDK** matching `global.json`
 - **Visual Studio 2022**, **Rider**, or **VS Code** with C# extensions
 - **Perforce Command-Line Client (p4)** installed and in PATH
-- Access to a Perforce server for testing
+- A dedicated Perforce test server only for the opt-in functional suite
 
-### Building the Project
+### Windows x64 build
 
-```bash
+For Linux, follow the [source build guide](README.md#build-from-source).
+
+```powershell
 # Clone the repository
 git clone https://github.com/YOUR_USERNAME/B4U.git
 cd B4U
 
-# Build into isolated artifacts
+# Verify the native runtime, restore packages, build and run the offline suite
+.\scripts\windows-runtime.ps1
+.\scripts\b4u.ps1 -Task Restore -Project Solution
 .\scripts\b4u.ps1 -Task Build -Project Solution
+.\scripts\b4u.ps1 -Task Test -NoBuild
 
 # Run
 .\scripts\b4u.ps1 -Task Run
@@ -64,6 +69,8 @@ B4U.Tests/        # Unit and integration tests
 
 ### Reporting Issues
 
+For suspected vulnerabilities, follow [Security reporting](SECURITY.md). Remove credentials, ticket values, internal paths and personal information from all attachments.
+
 - Search existing issues first to avoid duplicates
 - Use the issue templates when available
 - Include reproduction steps, expected vs actual behavior
@@ -79,7 +86,7 @@ B4U.Tests/        # Unit and integration tests
 3. **Make your changes** following the guidelines in `AGENTS.md`
 4. **Write/update tests** - All production code should have test coverage
 5. **Run tests locally**
-   ```bash
+   ```powershell
    .\scripts\b4u.ps1 -Task Test
    ```
 6. **Commit** with clear, descriptive messages

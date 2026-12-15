@@ -4,6 +4,8 @@ This is the Astro source for the static product site and documentation. The migr
 
 ## Editing
 
+The product page links to the source build and the release index. Keep the `#download` anchor for existing links. Only promote a specific binary after verifying its checksum, notices, and anonymous download. Check media for private data before pushing changes because the Pages workflow deploys from main.
+
 - Add or reorder carousel tools in `src/data/tools.ts`.
 - Add or reorder highlight pills in `src/data/features.ts`.
 - Update documentation Markdown in `src/content/docs`.

@@ -1,6 +1,10 @@
 # Quick Start
 
-This guide gets a new user from first launch to a usable daily workflow in B4U.
+## Get B4U
+
+For Windows x64, visit [GitHub Releases](https://github.com/tabeyti/B4U/releases). If a build is available, download the ZIP and its matching SHA-256 file. Compare the result of `Get-FileHash -Algorithm SHA256 .\your-download.zip` with the checksum, replacing the filename with your download. Extract the entire ZIP and run **B4U.exe** from the extracted folder.
+
+You can also [build from source](https://github.com/tabeyti/B4U#build-from-source). Linux requires a local native build.
 
 ## Before You Start
 
@@ -18,7 +22,7 @@ On first launch, B4U opens onboarding. The default flow is:
 5. Appearance
 6. Finish
 
-You can move step-by-step or jump directly to a specific step. The Connection step is required: B4U blocks continuing, skipping, or finishing onboarding until one Perforce connection is active.
+You can skip onboarding to explore the interface offline and reopen it from the header help action. To complete the wizard and use connected tools, activate a Perforce connection.
 
 ## Step 1: Set Up A Connection
 

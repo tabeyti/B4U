@@ -6,12 +6,13 @@
 [![Avalonia](https://img.shields.io/badge/Avalonia-12.2-8B44AC)](https://avaloniaui.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**B4U** is a modern, cross-platform Perforce desktop client built with Avalonia.
-It is designed as a faster, more connected daily workflow than P4V, with dockable tools, richer review flows, and better large-result handling.
+**B4U Submit** is an independent, open-source desktop client for Perforce. Browse depots, review changes, compare revisions, and submit work from a dockable Avalonia workspace.
+
+B4U's own source is MIT-licensed. You supply your Perforce server, credentials, and workspace. See the [third-party notices](THIRD_PARTY_NOTICES.md) for the included native bridge and dependencies.
 
 [Quick start](docs/src/content/docs/quick-start.md) | [Build from source](#build-from-source) | [Contribute](CONTRIBUTING.md)
 
-## Why Use B4U Over P4V?
+## What B4U does
 
 - **Large-list pagination across core workflows**
   Users, Workspaces, Change Details, Pending file panes, and Swarm review file lists all use filter + pagination patterns for large result sets.
@@ -72,15 +73,17 @@ Start with the [Engineering Reviewer Guide](engineering/reviewer-guide.md). It p
 
 ## Installation
 
-### Prerequisites
+For Windows x64, check [GitHub Releases](https://github.com/tabeyti/B4U/releases) for a ZIP and its SHA-256 file. Extract the entire ZIP before running B4U.exe. Keep the Native and Platform directories alongside it. To try changes newer than the latest release, follow the build instructions below.
+
+### Prerequisites for a source build
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) matching `global.json`
 - [Perforce Command-Line Client (p4)](https://www.perforce.com/downloads/helix-command-line-client-p4) installed and in PATH
-- Windows native builds require Visual Studio 2022 with the Desktop development with C++ workload.
+- Rebuilding the Windows native bridge requires Visual Studio with the Desktop development with C++ workload. The standard Windows build uses the included bridge.
 
 ### Build from Source
 
-Build the native Perforce bridge first, then build the managed app. The Windows release workflow targets `win-x64`. See the [native build guide](native/README.md) for SDK and dependency details.
+The packaged target is Windows x64. Linux builds require a locally compiled bridge. See the [native build guide](native/README.md) for SDK and dependency details.
 
 #### Linux / WSL
 
@@ -104,7 +107,7 @@ export DOTNET_CLI_HOME="$PWD/.dotnet-home"
 export AVALONIA_TELEMETRY_OPTOUT=1
 
 # Build the native bridge
-bash ./native/setup.sh --perforce-release-version r25.3
+bash ./native/setup.sh --perforce-release-version r25.2
 bash ./native/build.sh
 
 # Restore and build managed projects
@@ -121,15 +124,15 @@ dotnet run --project B4U/B4U.csproj
 git clone https://github.com/tabeyti/B4U.git
 cd B4U
 
-.\native\setup.ps1 -PerforceReleaseVersion "r25.3"
-.\native\build.ps1
+.\scripts\windows-runtime.ps1
+.\scripts\b4u.ps1 -Task Restore -Project Solution
 
-.\scripts\b4u.ps1 -Task Build -Project App
-.\scripts\b4u.ps1 -Task Test
+.\scripts\b4u.ps1 -Task Build -Project Solution
+.\scripts\b4u.ps1 -Task Test -NoBuild
 .\scripts\b4u.ps1 -Task Run
 ```
 
-The Windows wrapper uses isolated output under `.scratch` and excludes live functional tests by default. See [Testing](engineering/development/testing.md) for focused runs.
+The runtime script checks the included bridge and license files, downloads the pinned OpenSSL archive if required, and verifies the x64 DLLs. The Windows wrapper uses isolated output under `.scratch` and excludes live functional tests by default. See [Testing](engineering/development/testing.md) for focused runs.
 
 ### Publishing / Packaging
 

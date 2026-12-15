@@ -1,6 +1,6 @@
 ﻿# B4U User Documentation
 
-This section is the user-facing reference for B4U. It is written for teams who already know Perforce concepts and need a practical guide to using B4U day to day.
+B4U Submit is an independent, open-source desktop client for Perforce. Start with [installation and connection setup](quick-start.md), or [browse the source](https://github.com/tabeyti/B4U).
 
 ## Start Path
 

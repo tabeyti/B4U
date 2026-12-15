@@ -6,6 +6,8 @@ labels: bug
 assignees: ''
 ---
 
+Report suspected vulnerabilities privately using [SECURITY.md](https://github.com/tabeyti/B4U/blob/main/SECURITY.md).
+
 Before posting, redact tickets, tokens, server addresses, user names and proprietary paths from screenshots and logs.
 
 ## Description
