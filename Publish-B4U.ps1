@@ -26,8 +26,8 @@ function Get-RequiredNativeFiles {
     if ($Rid.StartsWith("win-", [System.StringComparison]::OrdinalIgnoreCase)) {
         return @(
             "perforce_native.dll",
-            "libcrypto-1_1-x64.dll",
-            "libssl-1_1-x64.dll"
+            "libcrypto-3-x64.dll",
+            "libssl-3-x64.dll"
         )
     }
 

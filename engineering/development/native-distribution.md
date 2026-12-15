@@ -1,42 +1,30 @@
 # Windows native distribution
 
-## What is in the repository
+## Inputs for Windows x64
 
-The Windows x64 bridge in this revision was built from the seven C++ translation units listed in `native/build.ps1` using MSVC 19.52.37029 x64, Visual Studio 2026 18.12.1 and the two pinned Windows archives below. The build runs in an isolated directory. It uses P4API headers and libraries, including the SDK's curl and SQLite support libraries, and the OpenSSL x64 import libraries. It requires no vcpkg installation.
+The checked-in bridge was built from the seven C++ files listed in `native/build.ps1` with MSVC 19.52.37029 x64 on Visual Studio 2026 18.12.1. The isolated build uses the Perforce headers, SDK libraries including curl and SQLite support, and the x64 OpenSSL import libraries. It does not use an installed copy of vcpkg.
 
-The bridge identifies P4API/NTX64/2025.2/2907753 and curl 8.16.0. The [Windows SDK](https://ftp.perforce.com/perforce/r25.2/bin.ntx64/p4api_vs2022_static_openssl1.1.1.zip) archive root is `p4api-2025.2.2907753-vs2022_static`. The matching Perforce source archive describes its LICENSE as covering the command line and API. The project carries that text and the bundled zlib notice in [third-party notices](../../THIRD_PARTY_NOTICES.md). The project MIT license applies to B4U-owned code. Users supply their own P4 CLI, server access, and credentials.
-
-| Input | SHA-256 |
+| Artifact | SHA-256 |
 | --- | --- |
-| Tracked bridge | `b410b68ad16758cb1ae1e063d3b816c2a5e3037769c706e595c0937afb9f8ec6` |
-| Windows SDK archive | `9f0b409b3422055ff7234c85b0c214c0f7865590cece0f53b85da1a26e5ef39e` |
-| [Source archive, FreeBSD 2026Q3 checksum](https://github.com/freebsd/freebsd-ports/blob/2026Q3/devel/p4/distinfo) | `c5c15a57612791ce833ae0e181d6234e85a8b175321e3b819d38f66e0c981803` |
-| [FireDaemon OpenSSL 1.1.1w archive](https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-1.1.1w.zip) | `1870b15bf6749e65ffbbadf52cdff3ee0e9f02943550bf4395574bb432af3eb8` |
+| Tracked perforce_native.dll | `289c63d5dcfaf4fc65a7870ee57901a8b0b14d39719dc6879b40ea46e91bb46b` |
+| [Windows P4API 2025.2.3148719 SDK](https://ftp.perforce.com/perforce/r25.2/bin.ntx64/p4api_vs2022_static_openssl3.5.zip) | `cce2eac5244b5e4cde84e12d379602c97dd6a1c66053618fadaf1250a90cd977` |
+| [Perforce 2025.2.3148719 source](https://ftp.perforce.com/perforce/r25.2/bin.tools/p4source.tgz) | `55c611726c75e1b7535a2b6a11239da7750a0d96e86ccdef51c05354daa2fc85` |
+| [FireDaemon OpenSSL 3.5.10](https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-3.5.10.zip) | `4526dede16e734b270873920ff5c49b3902bdc00c63dd8fb140e76d225553c98` |
 
-## Matching the client notices
+The Perforce URLs can change contents. Stop on a checksum mismatch and review the new build and notices before updating pins. Preserve copies of the exact inputs for future rebuilds. Both x64 runtime DLLs had valid FireDaemon Technologies Limited signatures at review time.
 
-The client license block in both `lib/libclient.lib` and `lib/libp4api.lib` is identical. In the pinned archive, locate the NUL-delimited string containing `P4/P4API License`. The original 35,296 bytes, excluding the NUL terminator, have SHA-256 `bcec43bc443fe575887ffda265743f310c326973937ab31e1d0eab63646d4020`. This matches the legal text in `client/clientlegal.cc` for OpenSSL below 3.0 and copyright year 2026. The [checked-in notice](../../third-party-licenses/Perforce-P4API-2025.2.2907753-client-notices.txt) normalizes whitespace at line ends and omits leading and trailing blank lines. Compare both libraries and the source text again when upgrading.
+## License review
 
-## Release checks
+The public SDK archive was downloaded directly. No separate acceptance step or additional license file was found in that archive. This review covers the observed public distribution and cannot establish terms of any private agreement.
 
-Run `.\scripts\windows-runtime.ps1` from a Windows checkout. It verifies the bridge and the Perforce, zlib, curl and OpenSSL notices, restores only missing x64 DLLs and checks their hashes. Supply `-ArchivePath` for an offline copy of the pinned OpenSSL ZIP. A mismatched installed DLL is left untouched.
+The [P4API license](../../third-party-licenses/Perforce-P4API-2025.2.3148719.txt) in the matching source permits source and binary redistribution subject to retaining the copyright, conditions and disclaimer. The same terms appear in the [complete client notices](../../third-party-licenses/Perforce-P4API-2025.2.3148719-client-notices.txt). The NUL-delimited block containing `P4/P4API License` was identical in libclient.lib and libp4api.lib. Before whitespace normalization it measured 39,285 bytes with SHA-256 `da8bf4f701fedb0cf0490cd0353470190d7a51217e16584087a00dc1bad1db56`.
 
-Both Windows workflows run this step. The ZIP publisher checks the staged files again. To check an extracted ZIP, run the following from a trusted checkout.
+Keep [third-party notices](../../THIRD_PARTY_NOTICES.md) and the entire license directory in the ZIP. The package includes the matching zlib notice, [curl 8.23.0 notice](https://github.com/curl/curl/blob/curl-8_23_0/COPYING) and the OpenSSL archive license. [FireDaemon's distribution terms](https://kb.firedaemon.com/support/solutions/articles/4000121705-openssl-binary-distributions-for-microsoft-windows) refer to the OpenSSL license. Users supply the Perforce server, account, workspace and CLI.
 
-```powershell
-.\scripts\windows-runtime.ps1 -VerifyOnly -Root <extracted-folder>
-```
+## Verification
 
-Before changing a pin, independently identify the new artifact and compare its notices. Keep the copyright, conditions and disclaimer with redistributions. Verify the matching zlib, curl and OpenSSL notices too. Record the toolchain, SDK, source revision, dependency versions and build command for the replacement. Avoid using a moving download URL as proof of identity.
+Run `.\scripts\windows-runtime.ps1` in a Windows checkout. Use `-ArchivePath` for an offline OpenSSL ZIP. Use `-VerifyOnly -Root <extracted-folder>` against the unpacked release. The verifier checks the bridge, runtime DLLs and pinned notices.
 
-## Rebuild and compare
+For the release build, run `.\native\rebuild-windows.ps1` with the C++ workload installed. Supply `-SdkArchive` and `-OpenSslArchive` for local archives. Inspect the result under `.scratch/native-build/<id>/native` with `dumpbin /exports` and `dumpbin /imports` before replacing the tracked copy. Full DLL hashes can differ between builds due to compiler metadata.
 
-Run `.\native\rebuild-windows.ps1` on Windows with the MSVC C++ workload. Supply `-SdkArchive` and `-OpenSslArchive` to use local ZIPs. The script checks SHA-256 before extraction and writes the candidate under `.scratch/native-build/<id>/native`. Inspect the DLL before replacing the tracked copy. Use `dumpbin /exports` and `dumpbin /imports` from a developer prompt to compare exports and imported libraries.
-
-Two builds in fresh directories produced the same 5,118,976-byte size and identical raw PE `.text` section (SHA-256 `5a8dfd7e82b11abbc0c083526f419062d5a6712917feb71d6cc544790bfb8bb7`). The full DLLs differed by 64 bytes in anonymous namespace identifiers and PE build metadata. Compare the full hash to the tracked artifact only. Compiler or SDK changes may also change the executable code.
-
-All 18 historical export names remain. The release build omits debug information and the old absolute PDB path. The nine imported libraries include the same two OpenSSL runtime DLLs. The direct bcrypt.dll import present in earlier debug-symbol builds is absent. The bridge loaded and passed a pool creation and destruction check.
-
-## Remaining checks
-
-Confirm any separate SDK acquisition terms before distribution. The source license and client notices document the inputs used here. Historical builds have unknown toolchains and are excluded from the proposed public snapshot. Plan migration off legacy OpenSSL as a separate SDK and runtime update.
+The migration preserved all 18 exports. The bridge now imports libcrypto-3-x64.dll, libssl-3-x64.dll and Windows IPHLPAPI.DLL. The SDK embeds a compile-time OpenSSL 3.5.9 string. Calling OpenSSL_version on the shipped library returned 3.5.10. The extracted build created and destroyed a pool. A live TLS server handshake remains a separate check.

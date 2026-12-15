@@ -1,5 +1,7 @@
 ---
 const repo = 'https://github.com/tabeyti/B4U';
+const latest = `${repo}/releases/latest`;
+const archive = `${latest}/download/B4U-win-x64.zip`;
 const quickStart = `${import.meta.env.BASE_URL}docs/quick-start/`;
 ---
 
@@ -12,21 +14,21 @@ const quickStart = `${import.meta.env.BASE_URL}docs/quick-start/`;
   <div class="download-panel" data-reveal>
     <div class="download-panel__header">
       <div>
-        <p class="download-copy__eyebrow">.NET 11 · Avalonia 12.2</p>
-        <h3>Build from source</h3>
+        <p class="download-copy__eyebrow">Windows x64 · Self-contained ZIP</p>
+        <h3>Download B4U Submit</h3>
       </div>
-      <a class="button primary" href={`${repo}#build-from-source`}>Build instructions</a>
+      <a class="button primary" href={archive}>Download for Windows</a>
     </div>
     <div class="source-options">
       <div>
-        <h3>Windows x64</h3>
-        <p>Use the included native bridge or check GitHub for packaged builds and checksums.</p>
-        <a href={`${repo}/releases`}>Browse releases →</a>
+        <h3>Install on Windows</h3>
+        <p>Extract the whole ZIP, then run B4U.exe. Keep the Native and Platform folders beside it.</p>
+        <div class="release-links"><a href={latest}>Release notes</a><a href={`${archive}.sha256`}>SHA-256</a></div>
       </div>
       <div>
-        <h3>Linux</h3>
-        <p>Compile the native bridge locally before building the desktop app.</p>
-        <a href={`${repo}/blob/main/native/README.md`}>Native build guide →</a>
+        <h3>Build from source</h3>
+        <p>Use the .NET 11 SDK. Windows includes the native bridge. On Linux, compile it locally first.</p>
+        <a href={`${repo}#build-from-source`}>Build instructions →</a>
       </div>
     </div>
     <nav class="source-links" aria-label="Project resources">

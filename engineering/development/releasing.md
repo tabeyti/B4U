@@ -6,6 +6,8 @@ CI builds the Windows solution and runs the non-functional tests against the sam
 
 The ZIP contains the single-file B4U executable, native Perforce dependencies, and a separate Windows notification provider under `Platform/Windows`. This layout lets B4U load the provider dynamically when the app runs on Windows.
 
+Keep the release assets named `B4U-win-x64.zip` and `B4U-win-x64.zip.sha256`. The product page follows GitHub’s latest full release automatically. Drafts and prereleases do not provide a public latest download. Verify both links signed out before promoting the site.
+
 ## Rehearse or Draft a Release
 
 From a branch available on GitHub, use the release script with an authenticated GitHub CLI account.

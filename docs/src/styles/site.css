@@ -878,6 +878,7 @@ main :is(a, button):focus-visible, .site-header a:focus-visible {
   margin-top: auto;
   text-underline-offset: 0.25em;
 }
+.release-links { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: auto; }
 .source-links {
   border-top: 1px solid var(--cell-border);
   display: flex;
@@ -1627,6 +1628,7 @@ main :is(a, button):focus-visible, .site-header a:focus-visible {
     text-align: center;
   }
 
+  .download-panel__header .button { justify-self: center; }
   .source-options { grid-template-columns: 1fr; }
   .source-options > div + div {
     border-left: 0;

@@ -4,7 +4,7 @@ This is the Astro source for the static product site and documentation. The migr
 
 ## Editing
 
-The product page links to the source build and the release index. Keep the `#download` anchor for existing links. Only promote a specific binary after verifying its checksum, notices, and anonymous download. Check media for private data before pushing changes because the Pages workflow deploys from main.
+The Windows button and SHA-256 link use the stable asset names `B4U-win-x64.zip` and `B4U-win-x64.zip.sha256` on the latest full GitHub release. Keep the `#download` anchor for existing links. Only promote a specific binary after verifying its checksum, notices, and anonymous download. Check media for private data before pushing changes because the Pages workflow deploys from main.
 
 - Add or reorder carousel tools in `src/data/tools.ts`.
 - Add or reorder highlight pills in `src/data/features.ts`.

@@ -36,16 +36,16 @@
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </Content>
-      <!-- Windows OpenSSL runtime DLLs copied to native/ by setup.ps1 from vcpkg -->
-      <Content Include="..\native\libcrypto-1_1-x64.dll" Condition="Exists('..\native\libcrypto-1_1-x64.dll')">
-        <Link>Native\libcrypto-1_1-x64.dll</Link>
-        <TargetPath>Native\libcrypto-1_1-x64.dll</TargetPath>
+      <!-- Windows OpenSSL runtime DLLs copied to native/ by scripts/windows-runtime.ps1 -->
+      <Content Include="..\native\libcrypto-3-x64.dll" Condition="Exists('..\native\libcrypto-3-x64.dll')">
+        <Link>Native\libcrypto-3-x64.dll</Link>
+        <TargetPath>Native\libcrypto-3-x64.dll</TargetPath>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </Content>
-      <Content Include="..\native\libssl-1_1-x64.dll" Condition="Exists('..\native\libssl-1_1-x64.dll')">
-        <Link>Native\libssl-1_1-x64.dll</Link>
-        <TargetPath>Native\libssl-1_1-x64.dll</TargetPath>
+      <Content Include="..\native\libssl-3-x64.dll" Condition="Exists('..\native\libssl-3-x64.dll')">
+        <Link>Native\libssl-3-x64.dll</Link>
+        <TargetPath>Native\libssl-3-x64.dll</TargetPath>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </Content>

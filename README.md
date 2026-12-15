@@ -73,7 +73,9 @@ Start with the [Engineering Reviewer Guide](engineering/reviewer-guide.md). It p
 
 ## Installation
 
-For Windows x64, check [GitHub Releases](https://github.com/tabeyti/B4U/releases) for a ZIP and its SHA-256 file. Extract the entire ZIP before running B4U.exe. Keep the Native and Platform directories alongside it. To try changes newer than the latest release, follow the build instructions below.
+[Download for Windows x64](https://github.com/tabeyti/B4U/releases/latest/download/B4U-win-x64.zip) · [SHA-256](https://github.com/tabeyti/B4U/releases/latest/download/B4U-win-x64.zip.sha256) · [Release notes](https://github.com/tabeyti/B4U/releases/latest)
+
+Extract the entire ZIP before running B4U.exe. Keep the Native and Platform directories alongside it. To try changes newer than the latest release, follow the build instructions below.
 
 ### Prerequisites for a source build
 

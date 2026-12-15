@@ -78,7 +78,7 @@ jobs:
             }
           }
 
-          $artifactName = "B4U-$tag-$($env:RELEASE_RID)-singlefile"
+          $artifactName = "B4U-$($env:RELEASE_RID)"
 
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT

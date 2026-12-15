@@ -1,11 +1,11 @@
 param(
-    [string]$Uri = "https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-1.1.1w.zip",
+    [string]$Uri = "https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-3.5.10.zip",
 
     [string]$ArchivePath = "",
 
     [string]$Destination = "",
 
-    [string]$Sha256 = "",
+    [string]$Sha256 = "4526dede16e734b270873920ff5c49b3902bdc00c63dd8fb140e76d225553c98",
 
     [switch]$Force
 )
@@ -29,7 +29,7 @@ function Resolve-DestinationPath {
     )
 
     if ([string]::IsNullOrWhiteSpace($DestinationPath)) {
-        return Join-Path $RepoRoot "native/openssl-1.1.1"
+        return Join-Path $RepoRoot "native/openssl-3.5.10"
     }
 
     if ([System.IO.Path]::IsPathRooted($DestinationPath)) {
@@ -62,6 +62,8 @@ function Find-OpenSslRoot {
         return $SearchRoot
     }
 
+    $x64 = Join-Path $SearchRoot "x64"
+    if (Test-OpenSslRoot -Path $x64) { return $x64 }
     $dirs = Get-ChildItem -Path $SearchRoot -Directory -Recurse -ErrorAction SilentlyContinue
     foreach ($d in $dirs) {
         if (Test-OpenSslRoot -Path $d.FullName) {
@@ -80,13 +82,10 @@ if (-not [string]::IsNullOrWhiteSpace($ArchivePath)) {
     $sourceArchivePath = (Resolve-Path $ArchivePath).Path
 }
 
-$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) "b4u-openssl111-download"
+$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) "b4u-openssl-$([guid]::NewGuid())"
 $downloadArchivePath = ""
 $extractRoot = Join-Path $tempDir "extract"
 
-if (Test-Path $tempDir) {
-    Remove-Item $tempDir -Recurse -Force
-}
 
 New-Item -ItemType Directory -Path $tempDir | Out-Null
 New-Item -ItemType Directory -Path $extractRoot | Out-Null
@@ -146,6 +145,4 @@ Copy-Item -Path (Join-Path $resolvedRoot "*") -Destination $destinationPath -Rec
 
 Write-Host "OpenSSL package root detected at: $resolvedRoot"
 Write-Host "OpenSSL files copied to: $destinationPath"
-Write-Host "Next step:"
-Write-Host "  set OPENSSL_ROOT=$destinationPath"
-Write-Host "  native\\build.bat"
+Write-Host "Build with .\native\build.ps1 -OpenSslRoot `"$destinationPath`""

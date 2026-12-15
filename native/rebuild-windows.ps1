@@ -30,10 +30,10 @@ function Expand-PinnedArchive([string] $Archive, [string] $Url, [string] $Hash) 
 }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-Expand-PinnedArchive $SdkArchive 'https://ftp.perforce.com/perforce/r25.2/bin.ntx64/p4api_vs2022_static_openssl1.1.1.zip' '9f0b409b3422055ff7234c85b0c214c0f7865590cece0f53b85da1a26e5ef39e'
-Expand-PinnedArchive $OpenSslArchive 'https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-1.1.1w.zip' '1870b15bf6749e65ffbbadf52cdff3ee0e9f02943550bf4395574bb432af3eb8'
+Expand-PinnedArchive $SdkArchive 'https://ftp.perforce.com/perforce/r25.2/bin.ntx64/p4api_vs2022_static_openssl3.5.zip' 'cce2eac5244b5e4cde84e12d379602c97dd6a1c66053618fadaf1250a90cd977'
+Expand-PinnedArchive $OpenSslArchive 'https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-3.5.10.zip' '4526dede16e734b270873920ff5c49b3902bdc00c63dd8fb140e76d225553c98'
 $source = Join-Path $stage 'native'
 New-Item -ItemType Directory -Path $source | Out-Null
 Copy-Item -Path "$PSScriptRoot/*.cpp", "$PSScriptRoot/*.h", "$PSScriptRoot/build.ps1" -Destination $source
-& "$source/build.ps1" -P4ApiRoot "$stage/p4api-2025.2.2907753-vs2022_static" -OpenSslRoot "$stage/openssl-1.1/x64" -Configuration Release
+& "$source/build.ps1" -P4ApiRoot "$stage/p4api-2025.2.3148719-vs2022_static" -OpenSslRoot "$stage/x64" -Configuration Release
 Get-FileHash -LiteralPath "$source/perforce_native.dll" -Algorithm SHA256 | Format-List Path, Hash

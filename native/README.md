@@ -42,7 +42,7 @@ The older development scripts use these locations:
 | Dependency | Location | Installed By |
 |------------|----------|--------------|
 | vcpkg (OpenSSL, curl, sqlite3) | `$env:USERPROFILE\vcpkg` | `setup.ps1` |
-| P4API SDK | `$env:USERPROFILE\.ugs-native\p4api` | `setup.ps1` |
+| P4API SDK | `$env:USERPROFILE\.ugs-native\p4api-3148719-ssl35` | `setup.ps1` |
 | Linux P4API SDK | `$HOME/.b4u-native/p4api` | `setup.sh` |
 | Swarm HTML docs | `<repo>\tmp\swarm_html` | `setup.ps1` |
 | P4V HTML docs | `<repo>\tmp\p4v_html` | `setup.ps1` |
@@ -159,7 +159,7 @@ The following scripts are kept for reference but are **superseded** by `setup.ps
 
 - `build.bat` → use `build.ps1`
 - `setup.bat` → use `setup.ps1`
-- `fetch-openssl.ps1` → OpenSSL now installed via vcpkg in `setup.ps1`
+- `fetch-openssl.ps1` → fetches the x64 OpenSSL 3.5 development files
 - `fetch-p4api.ps1` → P4API download integrated into `setup.ps1`
 
 ## Next Work

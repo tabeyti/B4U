@@ -15,7 +15,7 @@
     Path to vcpkg installation. Defaults to $env:USERPROFILE\vcpkg.
 
 .PARAMETER P4ApiRoot
-    Path to P4API SDK. Defaults to $env:USERPROFILE\.ugs-native\p4api.
+    Path to P4API SDK. Defaults to $env:USERPROFILE\.ugs-native\p4api-3148719-ssl35.
 
 .PARAMETER OpenSslRoot
     Use the x64 OpenSSL import libraries here and the SDK's curl and SQLite libraries instead of vcpkg.
@@ -35,7 +35,7 @@
 
 param(
     [string]$VcpkgRoot = "$env:USERPROFILE\vcpkg",
-    [string]$P4ApiRoot = "$env:USERPROFILE\.ugs-native\p4api",
+    [string]$P4ApiRoot = "$env:USERPROFILE\.ugs-native\p4api-3148719-ssl35",
     [string]$OpenSslRoot,
     [ValidateSet("Debug", "Checked", "Release")]
     [string]$Configuration = "Release"

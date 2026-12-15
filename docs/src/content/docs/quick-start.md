@@ -2,7 +2,7 @@
 
 ## Get B4U
 
-For Windows x64, visit [GitHub Releases](https://github.com/tabeyti/B4U/releases). If a build is available, download the ZIP and its matching SHA-256 file. Compare the result of `Get-FileHash -Algorithm SHA256 .\your-download.zip` with the checksum, replacing the filename with your download. Extract the entire ZIP and run **B4U.exe** from the extracted folder.
+[Download for Windows x64](https://github.com/tabeyti/B4U/releases/latest/download/B4U-win-x64.zip) and get the [matching SHA-256 file](https://github.com/tabeyti/B4U/releases/latest/download/B4U-win-x64.zip.sha256). Compare its hash with `Get-FileHash -Algorithm SHA256 .\B4U-win-x64.zip` in PowerShell. Extract the entire ZIP and run **B4U.exe** from the extracted folder.
 
 You can also [build from source](https://github.com/tabeyti/B4U#build-from-source). Linux requires a local native build.
 

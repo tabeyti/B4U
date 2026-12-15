@@ -10,17 +10,20 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path -LiteralPath $Root).Path
 $native = Join-Path $Root 'Native'
-$archiveHash = '1870b15bf6749e65ffbbadf52cdff3ee0e9f02943550bf4395574bb432af3eb8'
+$archiveHash = '4526dede16e734b270873920ff5c49b3902bdc00c63dd8fb140e76d225553c98'
 $runtime = @{
-    'libcrypto-1_1-x64.dll' = 'ba485625776661186e664cc1fb5b5b460a96406fe05ac2f17ead060eabdd7f84'
-    'libssl-1_1-x64.dll' = 'a2a8ca61ed7490251332e9792f797e76fbcd3afda51d8fed6cc8e7165faae295'
+    'libcrypto-3-x64.dll' = '56b75822cb42bc11f0ecee0bbbe16e9dee48a7ce86b46b937580ca56933609c6'
+    'libssl-3-x64.dll' = '26f2d0fe2cdda9e4985fc0bab325533cb3e2e63a6d655f46caa676b901c5580a'
 }
 $notices = @{
-    'Perforce-P4API-2025.2.2907753-client-notices.txt' = 'eda33ecc68b38e5a92a6960ce3b0869707a6aeb7c020170a03f3aa7e826f16f8'
-    'Perforce-P4API-2025.2.2907753.txt' = '68fda220c2be84dbffdc88e524ee87225426d60585f4c9ac9d152125a91a0685'
+    'microsoft.windowsdesktop.app.runtime.win-x64-11.0.0.txt' = 'cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310'
+    'microsoft.netcore.app.runtime.win-x64-11.0.0.txt' = 'f0e40447e8f7d0fff368901fd53d9041c3bca7414826ed7ec0182fe179703a38'
+    'Application-dependencies.txt' = '264ab98c2c3c7e3477f213dc4625a9a78f882d39f94dbf9c313679fa5c863fd6'
+    'Perforce-P4API-2025.2.3148719-client-notices.txt' = '3be35cfbc89f1301eba307d949bb15ba143534fe4d40baa2ca78318840eac593'
+    'Perforce-P4API-2025.2.3148719.txt' = '68fda220c2be84dbffdc88e524ee87225426d60585f4c9ac9d152125a91a0685'
     'Perforce-P4API-zlib-1.2.11.txt' = '942755efa272dbfbcd7afea7a38556801e36c16dcad002d572378367094a2593'
-    'curl-8.16.0.txt' = 'e18f1989333b70044b2adfb7dc2f905d0119dbdcac3bc9f4bc9d540e3a29de5b'
-    'OpenSSL-1.1.1w.txt' = 'c32913b33252e71190af2066f08115c69bc9fddadf3bf29296e20c835389841c'
+    'curl-8.23.0.txt' = '82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681'
+    'OpenSSL-3.5.10.txt' = '9568a2b155e66ac3e0ba1fd80b52b827b9460e6cf6f233125e7cbca8e206ddc3'
 }
 
 function Assert-DistributionHash([string] $Path, [string] $Expected) {
@@ -31,7 +34,7 @@ function Assert-DistributionHash([string] $Path, [string] $Expected) {
     }
 }
 
-Assert-DistributionHash (Join-Path $native 'perforce_native.dll') 'b410b68ad16758cb1ae1e063d3b816c2a5e3037769c706e595c0937afb9f8ec6'
+Assert-DistributionHash (Join-Path $native 'perforce_native.dll') '289c63d5dcfaf4fc65a7870ee57901a8b0b14d39719dc6879b40ea46e91bb46b'
 foreach ($name in $notices.Keys) {
     Assert-DistributionHash (Join-Path $Root "third-party-licenses/$name") $notices[$name]
 }
@@ -39,14 +42,18 @@ foreach ($name in 'LICENSE', 'THIRD_PARTY_NOTICES.md') {
     if ((Get-Item -LiteralPath (Join-Path $Root $name)).Length -eq 0) { throw "Empty notice: $name" }
 }
 
+if ($VerifyOnly -and (Test-Path -LiteralPath (Join-Path $Root "B4U.exe")) -and (Get-ChildItem -LiteralPath $native -Filter 'lib*-1_1-x64.dll')) {
+    throw 'Legacy OpenSSL runtime detected in the release. Use a fresh staging directory.'
+}
+
 $missing = @($runtime.Keys | Where-Object { -not (Test-Path -LiteralPath (Join-Path $native $_)) })
 if ($missing.Count -and -not $VerifyOnly) {
     if (-not $ArchivePath) {
         $cache = Join-Path $Root '.scratch'
         New-Item -ItemType Directory -Path $cache -Force | Out-Null
-        $ArchivePath = Join-Path $cache "openssl-1.1.1w-$archiveHash.zip"
+        $ArchivePath = Join-Path $cache "openssl-3.5.10-$archiveHash.zip"
         if (-not (Test-Path -LiteralPath $ArchivePath)) {
-            Invoke-WebRequest -UseBasicParsing -Uri 'https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-1.1.1w.zip' -OutFile $ArchivePath
+            Invoke-WebRequest -UseBasicParsing -Uri 'https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-3.5.10.zip' -OutFile $ArchivePath
         }
     }
     Assert-DistributionHash $ArchivePath $archiveHash
@@ -54,7 +61,7 @@ if ($missing.Count -and -not $VerifyOnly) {
     $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $ArchivePath).Path)
     try {
         foreach ($name in $missing) {
-            $entry = $archive.GetEntry("openssl-1.1/x64/bin/$name")
+            $entry = $archive.GetEntry("x64/bin/$name")
             if (!$entry) { throw "Missing x64 runtime in OpenSSL archive: $name" }
             [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $native $name))
         }

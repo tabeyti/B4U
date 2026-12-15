@@ -5,14 +5,14 @@
 .DESCRIPTION
     This script:
     1. Installs/bootstraps vcpkg if not present
-    2. Installs required vcpkg packages (OpenSSL 1.1.1, curl, sqlite3) as x64-windows-static
+    2. Installs required vcpkg packages (OpenSSL 3, curl, sqlite3) as x64-windows-static
     3. Downloads and extracts the P4API SDK to a local cache (not in repo)
     4. Downloads and extracts Perforce Swarm and P4V HTML documentation into repo tmp/
 
     After running this script, use build.ps1 to compile the native bridge.
 
 .PARAMETER P4ApiUri
-    Optional URL to the Perforce P4API archive (vs2022_static_openssl1.1.1 variant).
+    Optional URL to the Perforce P4API archive (vs2022_static_openssl3.5 variant).
 
 .PARAMETER PerforceReleaseVersion
     Perforce release version segment used to build default download URIs (for example r25.2).
@@ -24,7 +24,7 @@
     Path to vcpkg installation. Defaults to $env:USERPROFILE\vcpkg.
 
 .PARAMETER P4ApiRoot
-    Path to extract P4API. Defaults to $env:USERPROFILE\.ugs-native\p4api.
+    Path to extract P4API. Defaults to $env:USERPROFILE\.ugs-native\p4api-3148719-ssl35.
 
 .PARAMETER Force
     Force re-download/re-install of dependencies even if they exist.
@@ -41,7 +41,7 @@ param(
     [string]$P4ApiUri = "",
     [string]$P4ApiSha256 = "",
     [string]$VcpkgRoot = "$env:USERPROFILE\vcpkg",
-    [string]$P4ApiRoot = "$env:USERPROFILE\.ugs-native\p4api",
+    [string]$P4ApiRoot = "$env:USERPROFILE\.ugs-native\p4api-3148719-ssl35",
     [switch]$Force
 )
 
@@ -49,9 +49,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 if ([string]::IsNullOrWhiteSpace($P4ApiUri)) {
-    $P4ApiUri = "https://ftp.perforce.com/perforce/$PerforceReleaseVersion/bin.ntx64/p4api_vs2022_static_openssl1.1.1.zip"
+    $P4ApiUri = "https://ftp.perforce.com/perforce/$PerforceReleaseVersion/bin.ntx64/p4api_vs2022_static_openssl3.5.zip"
     if ($PerforceReleaseVersion -eq "r25.2" -and !$P4ApiSha256) {
-        $P4ApiSha256 = "9f0b409b3422055ff7234c85b0c214c0f7865590cece0f53b85da1a26e5ef39e"
+        $P4ApiSha256 = "cce2eac5244b5e4cde84e12d379602c97dd6a1c66053618fadaf1250a90cd977"
     }
 }
 
@@ -195,7 +195,7 @@ foreach ($pkg in $packages) {
     Write-Success "$pkg installed"
 }
 
-# Verify OpenSSL version is 1.1.x (required for P4API compatibility)
+# Display the local development version. Release builds use pinned archives.
 $opensslInclude = Join-Path $VcpkgRoot "installed\$triplet\include\openssl\opensslv.h"
 if (Test-Path $opensslInclude) {
     $versionLine = Get-Content $opensslInclude | Where-Object { $_ -match "OPENSSL_VERSION_TEXT" } | Select-Object -First 1
@@ -217,7 +217,7 @@ else {
     if ([string]::IsNullOrWhiteSpace($P4ApiUri)) {
         Write-Host ""
         Write-Host "   P4API not found and no -P4ApiUri provided." -ForegroundColor Yellow
-        Write-Host "   Download the P4API SDK (vs2022_static_openssl1.1.1 variant) from:" -ForegroundColor Yellow
+        Write-Host "   Download the P4API SDK (vs2022_static_openssl3.5 variant) from:" -ForegroundColor Yellow
         Write-Host "   https://www.perforce.com/downloads/helix-core-c/c++-api" -ForegroundColor White
         Write-Host ""
         Write-Host "   Then re-run:" -ForegroundColor Yellow
@@ -346,35 +346,9 @@ foreach ($doc in $perforceDocs) {
 Write-Step "Copying OpenSSL runtime DLLs to native folder"
 
 $nativeDir = $PSScriptRoot
-$vcpkgBinDir = Join-Path $VcpkgRoot "installed\$triplet\bin"
+# Static vcpkg installs do not provide the runtime DLLs needed by the shipped bridge.
+& (Join-Path $repoRoot 'scripts/windows-runtime.ps1')
 
-$opensslDlls = @(
-    "libssl-1_1-x64.dll",
-    "libcrypto-1_1-x64.dll"
-)
-
-foreach ($dll in $opensslDlls) {
-    $src = Join-Path $vcpkgBinDir $dll
-    $dst = Join-Path $nativeDir $dll
-    
-    if (-not (Test-Path $src)) {
-        throw "OpenSSL DLL not found: $src"
-    }
-    
-    if (-not $Force -and (Test-Path $dst)) {
-        $srcHash = (Get-FileHash $src -Algorithm MD5).Hash
-        $dstHash = (Get-FileHash $dst -Algorithm MD5).Hash
-        if ($srcHash -eq $dstHash) {
-            Write-Skip "$dll already up to date"
-            continue
-        }
-    }
-    
-    Copy-Item -Path $src -Destination $dst -Force
-    Write-Success "Copied $dll"
-}
-
-# -----------------------------------------------------------------------------
 # Summary
 # -----------------------------------------------------------------------------
 
