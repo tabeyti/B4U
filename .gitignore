@@ -52,15 +52,9 @@ docs/node_modules/
 project.lock.json
 project.fragment.lock.json
 
-# TODO: ALLOW LOCAL PACKAGEs that aren't no nuget (yet)
-!packages/TreeDataGrid.*.nupkg
-!packages/TreeDataGrid.*.snupkg
-!packages/Dock*.nupkg
-!packages/Dock*.snupkg
-!packages/HotAvalonia*.nupkg
-!packages/NodifyAvalonia*.nupkg
-!packages/*Gantt.Avalonia*.nupkg
-!packages/ReactiveUI.SourceGenerators*.nupkg
+# Compatibility packages used by the current solution
+!packages/Dock*.12.2.0-b4u.1.nupkg
+!packages/ReactiveUI.SourceGenerators*.3.1.0-b4u.1.nupkg
 
 # MSBuild
 *.binlog

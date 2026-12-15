@@ -2,13 +2,13 @@
 
 ## What is in the repository
 
-The Windows x64 build uses the checked-in `native/perforce_native.dll`. The repository also contains the C++ wrapper sources. Commit [e8dbd24](https://github.com/tabeyti/B4U/commit/e8dbd24ff30ce6539073cb9f2198f31413f4f724) last changed both the DLL and wrapper sources. This records the checked-in snapshot. It does not prove which compiler, flags, or dependency tree produced that binary.
+The Windows x64 bridge in this revision was built from the seven C++ translation units listed in `native/build.ps1` using MSVC 19.52.37029 x64, Visual Studio 2026 18.12.1 and the two pinned Windows archives below. The build runs in an isolated directory. It uses P4API headers and libraries, including the SDK's curl and SQLite support libraries, and the OpenSSL x64 import libraries. It requires no vcpkg installation.
 
 The bridge identifies P4API/NTX64/2025.2/2907753 and curl 8.16.0. The [Windows SDK](https://ftp.perforce.com/perforce/r25.2/bin.ntx64/p4api_vs2022_static_openssl1.1.1.zip) archive root is `p4api-2025.2.2907753-vs2022_static`. The matching Perforce source archive describes its LICENSE as covering the command line and API. The project carries that text and the bundled zlib notice in [third-party notices](../../THIRD_PARTY_NOTICES.md). The project MIT license applies to B4U-owned code. Users supply their own P4 CLI, server access, and credentials.
 
 | Input | SHA-256 |
 | --- | --- |
-| Tracked bridge | `7fc5dbc9372beb0eedc831c3d8885ddc1f5f81788b1caa035f4f8c98ba015776` |
+| Tracked bridge | `b410b68ad16758cb1ae1e063d3b816c2a5e3037769c706e595c0937afb9f8ec6` |
 | Windows SDK archive | `9f0b409b3422055ff7234c85b0c214c0f7865590cece0f53b85da1a26e5ef39e` |
 | [Source archive, FreeBSD 2026Q3 checksum](https://github.com/freebsd/freebsd-ports/blob/2026Q3/devel/p4/distinfo) | `c5c15a57612791ce833ae0e181d6234e85a8b175321e3b819d38f66e0c981803` |
 | [FireDaemon OpenSSL 1.1.1w archive](https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-1.1.1w.zip) | `1870b15bf6749e65ffbbadf52cdff3ee0e9f02943550bf4395574bb432af3eb8` |
@@ -29,8 +29,14 @@ Both Windows workflows run this step. The ZIP publisher checks the staged files 
 
 Before changing a pin, independently identify the new artifact and compare its notices. Keep the copyright, conditions and disclaimer with redistributions. Verify the matching zlib, curl and OpenSSL notices too. Record the toolchain, SDK, source revision, dependency versions and build command for the replacement. Avoid using a moving download URL as proof of identity.
 
+## Rebuild and compare
+
+Run `.\native\rebuild-windows.ps1` on Windows with the MSVC C++ workload. Supply `-SdkArchive` and `-OpenSslArchive` to use local ZIPs. The script checks SHA-256 before extraction and writes the candidate under `.scratch/native-build/<id>/native`. Inspect the DLL before replacing the tracked copy. Use `dumpbin /exports` and `dumpbin /imports` from a developer prompt to compare exports and imported libraries.
+
+Two builds in fresh directories produced the same 5,118,976-byte size and identical raw PE `.text` section (SHA-256 `5a8dfd7e82b11abbc0c083526f419062d5a6712917feb71d6cc544790bfb8bb7`). The full DLLs differed by 64 bytes in anonymous namespace identifiers and PE build metadata. Compare the full hash to the tracked artifact only. Compiler or SDK changes may also change the executable code.
+
+All 18 historical export names remain. The release build omits debug information and the old absolute PDB path. The nine imported libraries include the same two OpenSSL runtime DLLs. The direct bcrypt.dll import present in earlier debug-symbol builds is absent. The bridge loaded and passed a pool creation and destruction check.
+
 ## Remaining checks
 
-- Rebuild from an isolated toolchain and compare the dependencies and exports. The existing developer setup requests a static vcpkg triplet and expects legacy OpenSSL runtime DLLs. A stock current checkout may not supply these files.
-- Confirm the acquisition terms for the prebuilt SDK and the provenance of all linked libraries before public distribution. The source license and matching version are evidence, not a full clearance of the historical DLLs. Review older bridge revisions before making the Git history public.
-- Plan migration off the legacy OpenSSL line. Do not swap major versions of the runtime in isolation.
+Confirm any separate SDK acquisition terms before distribution. The source license and client notices document the inputs used here. Historical builds have unknown toolchains and are excluded from the proposed public snapshot. Plan migration off legacy OpenSSL as a separate SDK and runtime update.

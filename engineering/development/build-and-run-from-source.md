@@ -8,7 +8,7 @@ For user onboarding, use [Quick Start](../../docs/src/content/docs/quick-start.m
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) matching `global.json`
 - [Perforce Command-Line Client (p4)](https://www.perforce.com/downloads/helix-command-line-client-p4) installed and in `PATH`
-- A Perforce server and valid credentials
+- A Perforce server and valid credentials for connected workflows only
 
 ### Linux/WSL Prerequisites
 
@@ -77,11 +77,10 @@ The designer applies the saved appearance settings and skips Perforce sessions, 
 
 ## Native Bridge Rebuild
 
-Windows:
+On Windows the [isolated build](native-distribution.md) leaves the candidate under `.scratch/native-build` for comparison.
 
 ```powershell
-.\native\setup.ps1
-.\native\build.ps1
+.\native\rebuild-windows.ps1
 ```
 
 Linux:
@@ -103,32 +102,9 @@ If SSL trust is not established yet:
 p4 trust
 ```
 
-## Local Package Feed Note
+## Local package feed
 
-The repo includes a local `nuget.config` and checked-in compatibility packages:
-
-- `TreeDataGrid.12.0.0.*` provides the Avalonia 12-compatible TreeDataGrid build.
-- `Dock.*.12.2.0-b4u.1` is built from upstream tag `v12.2.0` on the
-  `b4u/dock-12.2` branch at `C:\dev\projects\other\Dock`. This build retains
-  B4U's `ForwardDropToAncestorDock` behavior and the Newtonsoft JSON format
-  used by existing saved layouts. To repack from the B4U root, use `dotnet pack`
-  on the Dock projects matching the package IDs in `packages/`, with
-  `-c Release --version-suffix b4u.1`, `-p:ReactiveUIVersion=24.0.0`, and
-  `-p:ReactiveUISourceGeneratorsVersion=3.1.0-b4u.1`. Use `packages/` and
-  NuGet.org as restore sources so the patched generator is available.
-- `ReactiveUI.SourceGenerators.3.1.0-b4u.1` is based on upstream commit
-  `3c0aa37f4c097350ce758ff778acaa079818b22b`. It changes the generated no-value
-  command type from `System.Reactive.Unit` to ReactiveUI 24's
-  `ReactiveUI.Primitives.RxVoid`. The matching
-  `ReactiveUI.SourceGenerators.Analyzers.CodeFixes` package is included because it
-  is a package dependency. The patched source is maintained at
-  `C:\dev\projects\other\ReactiveUI.SourceGenerators` on the
-  `b4u/rxvoid-compat` branch; run `build-b4u.ps1` there to reproduce both
-  compatibility packages.
-
-The application, companion tools, and headless tests use Avalonia `12.2.1`.
-The Dock and TreeDataGrid compatibility packages above resolve against this
-version, and hot reload uses the public HotAvalonia `3.1.3` package.
+The repository contains 11 Dock packages and two ReactiveUI source generator packages. The [compatibility package guide](compatibility-packages.md) includes upstream revisions, patches, rebuild commands and hashes. TreeDataGrid 12.0.0 and HotAvalonia 3.1.3 resolve from NuGet.org.
 
 ## Configuration Files
 

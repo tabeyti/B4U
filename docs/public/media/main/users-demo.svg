@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" font-family="Segoe UI, sans-serif" fill="#eceaf5" font-size="20">
+  <title>Users tool example with fictional contact information</title>
+  <rect width="960" height="540" fill="#191820"/>
+  <rect width="960" height="54" fill="#282631"/>
+  <path stroke="#a694ff" stroke-width="4" d="M0 52h136"/>
+  <text x="28" y="35" font-weight="600">Users</text>
+  <text x="170" y="35" fill="#bcb9c9">Workspaces</text>
+  <rect x="24" y="80" width="912" height="48" rx="6" fill="#24232e" stroke="#464252"/>
+  <circle cx="50" cy="102" r="8" stroke="#bab6cc" stroke-width="2" fill="none"/>
+  <path d="M56 108l7 7" stroke="#bab6cc" stroke-width="2"/>
+  <text x="80" y="111" fill="#bab6cc">Filter users</text>
+  <rect y="150" width="960" height="48" fill="#282631"/>
+  <rect y="198" width="960" height="64" fill="#41375f"/>
+  <path stroke="#37343f" d="M0 262h960M0 326h960M0 390h960"/>
+  <g font-weight="600" fill="#d7d3e5">
+    <text x="28" y="182">User</text><text x="220" y="182">Full name</text><text x="450" y="182">Email</text><text x="790" y="182">Type</text>
+  </g>
+  <g fill="#bdadff">
+    <text x="28" y="237">avery</text><text x="28" y="301">jchen</text><text x="28" y="365">sam</text>
+  </g>
+  <text x="220" y="237">Avery Park</text><text x="220" y="301">Jordan Chen</text><text x="220" y="365">Sam Rivera</text>
+  <text x="450" y="237">avery@example.org</text><text x="450" y="301">jchen@example.org</text><text x="450" y="365">sam@example.org</text>
+  <text x="790" y="237">standard</text><text x="790" y="301">standard</text><text x="790" y="365">standard</text>
+  <rect y="478" width="960" height="62" fill="#282631"/>
+  <text x="28" y="517" fill="#bab6cc">3 users</text><text x="802" y="517" fill="#bab6cc">Demo data</text>
+</svg>

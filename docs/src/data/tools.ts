@@ -18,7 +18,8 @@ export const tools = [
     key: 'users',
     title: 'Users',
     description: "Wait, isn't that in P4Admin? View users along with details with quick access to common views like history.",
-    image: 'media/main/users.png',
+    image: 'media/main/users-demo.svg',
+    alt: 'Illustration of the Users tool with fictional accounts and example email addresses.',
     icon: 'account-multiple',
   },
   {

@@ -3,5 +3,8 @@ description: Check the pinned Perforce bridge and notices and restore missing Op
 runs:
   using: composite
   steps:
+    - name: Verify compatibility packages
+      shell: pwsh
+      run: ./scripts/verify-packages.ps1
     - shell: pwsh
       run: ./scripts/windows-runtime.ps1

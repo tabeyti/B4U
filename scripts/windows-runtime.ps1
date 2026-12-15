@@ -31,7 +31,7 @@ function Assert-DistributionHash([string] $Path, [string] $Expected) {
     }
 }
 
-Assert-DistributionHash (Join-Path $native 'perforce_native.dll') '7fc5dbc9372beb0eedc831c3d8885ddc1f5f81788b1caa035f4f8c98ba015776'
+Assert-DistributionHash (Join-Path $native 'perforce_native.dll') 'b410b68ad16758cb1ae1e063d3b816c2a5e3037769c706e595c0937afb9f8ec6'
 foreach ($name in $notices.Keys) {
     Assert-DistributionHash (Join-Path $Root "third-party-licenses/$name") $notices[$name]
 }

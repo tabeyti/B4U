@@ -1,0 +1,53 @@
+diff --git a/build-b4u.ps1 b/build-b4u.ps1
+new file mode 100644
+index 0000000..9fb20ca
+--- /dev/null
++++ b/build-b4u.ps1
+@@ -0,0 +1,34 @@
++[CmdletBinding()]
++param(
++    [string] $OutputPath = (Join-Path $PSScriptRoot 'artifacts\b4u-packages')
++)
++
++$ErrorActionPreference = 'Stop'
++Set-StrictMode -Version Latest
++
++$packageVersion = '3.1.0-b4u.1'
++$sourceRoot = Join-Path $PSScriptRoot 'src'
++$codeFixProject = Join-Path $sourceRoot 'ReactiveUI.SourceGenerators.Analyzers.CodeFixes\ReactiveUI.SourceGenerators.Analyzers.CodeFixes.csproj'
++$generatorProject = Join-Path $sourceRoot 'ReactiveUI.SourceGenerators\ReactiveUI.SourceGenerators.csproj'
++
++New-Item -ItemType Directory -Path $OutputPath -Force | Out-Null
++
++dotnet pack $codeFixProject `
++    --configuration Release `
++    --output $OutputPath `
++    "--property:MinVerVersionOverride=$packageVersion"
++if ($LASTEXITCODE -ne 0) {
++    throw "Code-fix package build failed with exit code $LASTEXITCODE."
++}
++
++dotnet pack $generatorProject `
++    --configuration Release `
++    --output $OutputPath `
++    "--property:MinVerVersionOverride=$packageVersion"
++if ($LASTEXITCODE -ne 0) {
++    throw "Source-generator package build failed with exit code $LASTEXITCODE."
++}
++
++Get-ChildItem -Path $OutputPath -Filter "*.$packageVersion.nupkg" |
++    Sort-Object Name |
++    Select-Object Name, Length, LastWriteTime
+diff --git a/src/ReactiveUI.SourceGenerators.Roslyn/ReactiveCommand/Models/CommandInfo.cs b/src/ReactiveUI.SourceGenerators.Roslyn/ReactiveCommand/Models/CommandInfo.cs
+index f6bb1fe..573e29e 100644
+--- a/src/ReactiveUI.SourceGenerators.Roslyn/ReactiveCommand/Models/CommandInfo.cs
++++ b/src/ReactiveUI.SourceGenerators.Roslyn/ReactiveCommand/Models/CommandInfo.cs
+@@ -22,7 +22,7 @@ internal record CommandInfo(
+     string AccessModifier,
+     string? XmlComment)
+ {
+-    private const string UnitTypeName = "global::System.Reactive.Unit";
++    private const string UnitTypeName = "global::ReactiveUI.Primitives.RxVoid";
+ 
+     public string GetOutputTypeText() => IsReturnTypeVoid
+             ? UnitTypeName

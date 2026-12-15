@@ -14,18 +14,13 @@ This folder is the source of truth for the native Perforce bridge used by `B4U.P
 
 For a normal Windows x64 build, run `.\scripts\windows-runtime.ps1` from the repository root. This uses the checked-in bridge and verifies the native runtime and notices. See [native provenance](../engineering/development/native-distribution.md).
 
-The instructions below are for developing the bridge itself. A rebuild changes the binary hash and requires a new distribution review. The current setup expects legacy OpenSSL libraries that a fresh vcpkg checkout may not provide.
+For an isolated release rebuild, install Visual Studio with the C++ workload and run the following from the repository root.
 
 ```powershell
-# First time: install dependencies (vcpkg + P4API)
-.\native\setup.ps1 -PerforceReleaseVersion "r25.2"
-
-# Build the native DLL
-.\native\build.ps1
-
-# Then build the managed solution
-dotnet build
+.\native\rebuild-windows.ps1
 ```
+
+This verifies and extracts the two pinned archives under `.scratch/native-build`. The output stays there for comparison. The older setup and build scripts below support existing developer environments with locally configured vcpkg dependencies.
 
 ### Linux
 
@@ -42,7 +37,7 @@ dotnet build B4U.slnx -nologo --no-restore -m:1 --disable-build-servers -p:UsedA
 
 ## Dependencies
 
-Full native builds use these locations:
+The older development scripts use these locations:
 
 | Dependency | Location | Installed By |
 |------------|----------|--------------|

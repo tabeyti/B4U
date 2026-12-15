@@ -1,0 +1,13 @@
+316235cd8e20c306993050093a434c10c78e3bc879742ae9c460dfa76c55136e  packages/Dock.Avalonia.12.2.0-b4u.1.nupkg
+61fd08adfd467619e150d4032e7ea7c331e5f35ffeffc51f4392b76dddcc477d  packages/Dock.Avalonia.Themes.Fluent.12.2.0-b4u.1.nupkg
+ed21040c3ac1ae6254dc22927f30603a5cadba5302acd75494c17872549bed6a  packages/Dock.Controls.DeferredContentControl.12.2.0-b4u.1.nupkg
+bf00a5f6b3d0fa22841c66e5b21a174ef25abb1c29dbf92057f9f75118376a1b  packages/Dock.Controls.ProportionalStackPanel.12.2.0-b4u.1.nupkg
+4f69ea013e550d288e195d9d6b5df8e69d988b61eb943cd259691ba2502249b4  packages/Dock.Controls.Recycling.12.2.0-b4u.1.nupkg
+9b47c6d0b0f48d81b5e53a220999fba811bcd29d0bbd636c480ec0380479a7bc  packages/Dock.Controls.Recycling.Model.12.2.0-b4u.1.nupkg
+8aae5ecf625b7987250acb98efbe5d9922eeddf6ffac86f6470918ba2537002c  packages/Dock.MarkupExtension.12.2.0-b4u.1.nupkg
+4ae638ff371237dbff61bc4999354d3bc6986d14c119e0e2a182348362f145f5  packages/Dock.Model.12.2.0-b4u.1.nupkg
+0ceed0a7076da4795e178736fc3b0b373fde3e62bf1d502a4aff68b7cb8edd5d  packages/Dock.Model.ReactiveUI.12.2.0-b4u.1.nupkg
+efb873c1805f500053350824f65682a5f7da2f94a5edc81cc2f8cf22a657c6bb  packages/Dock.Serializer.Newtonsoft.12.2.0-b4u.1.nupkg
+64bdf170f712f269b8ec480ebc2576cb745afd2b305130c49bbee189a82cb609  packages/Dock.Settings.12.2.0-b4u.1.nupkg
+fb14a789347b2f0c62c65c04eb8acfb2b7819b20970e50069a2c67b60fd0f0d6  packages/ReactiveUI.SourceGenerators.3.1.0-b4u.1.nupkg
+46052b8c53b339bb95ebd303bb1490140559caa8adf15f6f8eee8af331f97603  packages/ReactiveUI.SourceGenerators.Analyzers.CodeFixes.3.1.0-b4u.1.nupkg

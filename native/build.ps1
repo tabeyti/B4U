@@ -17,6 +17,9 @@
 .PARAMETER P4ApiRoot
     Path to P4API SDK. Defaults to $env:USERPROFILE\.ugs-native\p4api.
 
+.PARAMETER OpenSslRoot
+    Use the x64 OpenSSL import libraries here and the SDK's curl and SQLite libraries instead of vcpkg.
+
 .PARAMETER Configuration
     Build configuration: Debug, Checked, or Release. Defaults to Release.
 
@@ -33,6 +36,7 @@
 param(
     [string]$VcpkgRoot = "$env:USERPROFILE\vcpkg",
     [string]$P4ApiRoot = "$env:USERPROFILE\.ugs-native\p4api",
+    [string]$OpenSslRoot,
     [ValidateSet("Debug", "Checked", "Release")]
     [string]$Configuration = "Release"
 )
@@ -99,12 +103,14 @@ if (-not (Test-Path (Join-Path $P4ApiRoot "include\p4\clientapi.h"))) {
 }
 Write-Success "P4API found at $P4ApiRoot"
 
-# Check vcpkg packages
-$vcpkgInstalled = Join-Path $VcpkgRoot "installed\x64-windows-static"
-if (-not (Test-Path (Join-Path $vcpkgInstalled "lib\libssl.lib"))) {
-    throw "vcpkg packages not found at '$vcpkgInstalled'. Run setup.ps1 first."
+if ($OpenSslRoot) {
+    $dependencyRoot = $OpenSslRoot
+} else {
+    $dependencyRoot = Join-Path $VcpkgRoot "installed\x64-windows-static"
 }
-Write-Success "vcpkg packages found at $vcpkgInstalled"
+if (-not (Test-Path (Join-Path $dependencyRoot "lib\libssl.lib"))) {
+    throw "OpenSSL import libraries not found at '$dependencyRoot'."
+}
 
 # Check Visual Studio
 $vcvars64 = Find-VcVars64
@@ -148,8 +154,8 @@ $clArgs = @(
     "/LD"
 )
 
-# Add debug info for both configurations
-$clArgs += "/Zi"
+# Keep local debug symbols out of the pinned release build.
+if ($OpenSslRoot -and $Configuration -eq "Release") { $clArgs += "/Brepro" } else { $clArgs += "/Zi" }
 
 if ($Configuration -eq "Debug") {
     $clArgs += "/Od"
@@ -171,12 +177,12 @@ else {
 
 # Source files
 foreach ($src in $sourceFiles) {
-    $clArgs += "`"$(Join-Path $scriptDir $src)`""
+    $clArgs += $src
 }
 
 # Include paths
 $clArgs += "/I `"$(Join-Path $P4ApiRoot 'include')`""
-$clArgs += "/I `"$(Join-Path $vcpkgInstalled 'include')`""
+$clArgs += "/I `"$(Join-Path $dependencyRoot 'include')`""
 
 # P4API libraries
 $clArgs += "`"$(Join-Path $p4Lib 'libclient.lib')`""
@@ -184,11 +190,16 @@ $clArgs += "`"$(Join-Path $p4Lib 'librpc.lib')`""
 $clArgs += "`"$(Join-Path $p4Lib 'libsupp.lib')`""
 $clArgs += "`"$(Join-Path $p4Lib 'libp4api.lib')`""
 
-# vcpkg libraries
-$clArgs += "`"$(Join-Path $vcpkgInstalled 'lib\libssl.lib')`""
-$clArgs += "`"$(Join-Path $vcpkgInstalled 'lib\libcrypto.lib')`""
-$clArgs += "`"$(Join-Path $vcpkgInstalled 'lib\libcurl.lib')`""
-$clArgs += "`"$(Join-Path $vcpkgInstalled 'lib\sqlite3.lib')`""
+# OpenSSL and supporting libraries
+$clArgs += "`"$(Join-Path $dependencyRoot 'lib\libssl.lib')`""
+$clArgs += "`"$(Join-Path $dependencyRoot 'lib\libcrypto.lib')`""
+if ($OpenSslRoot) {
+    $clArgs += "`"$(Join-Path $p4Lib 'libp4script_curl.lib')`""
+    $clArgs += "`"$(Join-Path $p4Lib 'libp4script_sqlite.lib')`""
+} else {
+    $clArgs += "`"$(Join-Path $dependencyRoot 'lib\libcurl.lib')`""
+    $clArgs += "`"$(Join-Path $dependencyRoot 'lib\sqlite3.lib')`""
+}
 
 # Windows system libraries
 $sysLibs = @(
@@ -207,6 +218,9 @@ $clArgs += $sysLibs
 # Linker options
 $clArgs += "/link"
 $clArgs += "/machine:x64"
+if ($OpenSslRoot -and $Configuration -eq "Release") {
+    $clArgs += "/Brepro", "/INCREMENTAL:NO"
+}
 $clArgs += "/out:`"$(Join-Path $scriptDir 'perforce_native.dll')`""
 
 # Create a temporary batch file to run cl.exe with vcvars environment

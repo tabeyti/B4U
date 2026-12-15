@@ -58,3 +58,6 @@
 *.zip binary
 *.7z binary
 *.tar.gz binary
+
+# Unified diff context includes a single space for blank lines.
+engineering/development/patches/*.patch text eol=lf whitespace=-blank-at-eol

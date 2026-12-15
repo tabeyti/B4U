@@ -1,0 +1,345 @@
+diff --git a/build/ReactiveUI.Primitives.props b/build/ReactiveUI.Primitives.props
+index 130e05e4..584cccc9 100644
+--- a/build/ReactiveUI.Primitives.props
++++ b/build/ReactiveUI.Primitives.props
+@@ -5,6 +5,6 @@
+     <PackageReference Include="System.Reactive" />
+   </ItemGroup>
+   <ItemGroup>
+-    <Using Include="ReactiveUI.Binding" />
++    <Using Include="ReactiveUI.Binding" Condition="'$(ReactiveUIVersion)' != '24.0.0'" />
+   </ItemGroup>
+ </Project>
+diff --git a/src/Dock.Avalonia/Controls/DockControl.axaml.cs b/src/Dock.Avalonia/Controls/DockControl.axaml.cs
+index ee5cd949..a70d7522 100644
+--- a/src/Dock.Avalonia/Controls/DockControl.axaml.cs
++++ b/src/Dock.Avalonia/Controls/DockControl.axaml.cs
+@@ -114,6 +114,12 @@ private sealed class ActivationOrderEntry
+     public static readonly StyledProperty<bool> IsDraggingDockProperty =
+         AvaloniaProperty.Register<DockControl, bool>(nameof(IsDraggingDock));
+ 
++    /// <summary>
++    /// Defines the <see cref="ForwardDropToAncestorDock"/> property.
++    /// </summary>
++    public static readonly StyledProperty<bool> ForwardDropToAncestorDockProperty =
++        AvaloniaProperty.Register<DockControl, bool>(nameof(ForwardDropToAncestorDock));
++
+     /// <summary>
+     /// Defines the <see cref="EnableManagedWindowLayer"/> property.
+     /// </summary>
+@@ -200,6 +206,15 @@ public bool IsDraggingDock
+         set => SetValue(IsDraggingDockProperty, value);
+     }
+ 
++    /// <summary>
++    /// Gets or sets whether this nested dock control yields ancestor drag targeting.
++    /// </summary>
++    public bool ForwardDropToAncestorDock
++    {
++        get => GetValue(ForwardDropToAncestorDockProperty);
++        set => SetValue(ForwardDropToAncestorDockProperty, value);
++    }
++
+     /// <summary>
+     /// Gets or sets whether the managed window layer is enabled for this control.
+     /// </summary>
+@@ -1386,8 +1401,31 @@ private static bool ShouldIgnorePressedForItemDrag(Control? source)
+                source.FindAncestorOfType<ToolPinItemControl>() is not null;
+     }
+ 
++    private bool ShouldForwardPointerToAncestorDock()
++    {
++        if (!ForwardDropToAncestorDock)
++        {
++            return false;
++        }
++
++        for (var current = this.FindAncestorOfType<DockControl>(); current is not null; current = current.FindAncestorOfType<DockControl>())
++        {
++            if (current.IsDraggingDock)
++            {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
+     private void PressedHandler(object? sender, PointerPressedEventArgs e)
+     {
++        if (ShouldForwardPointerToAncestorDock())
++        {
++            return;
++        }
++
+         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+         {
+             return;
+@@ -1434,6 +1472,11 @@ private void PressedHandler(object? sender, PointerPressedEventArgs e)
+ 
+     private void ReleasedHandler(object? sender, PointerReleasedEventArgs e)
+     {
++        if (ShouldForwardPointerToAncestorDock())
++        {
++            return;
++        }
++
+         if (e.InitialPressMouseButton != MouseButton.Left)
+         {
+             return;
+@@ -1450,6 +1493,11 @@ private void ReleasedHandler(object? sender, PointerReleasedEventArgs e)
+ 
+     private void MovedHandler(object? sender, PointerEventArgs e)
+     {
++        if (ShouldForwardPointerToAncestorDock())
++        {
++            return;
++        }
++
+         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+         {
+             return;
+@@ -1466,6 +1514,11 @@ private void MovedHandler(object? sender, PointerEventArgs e)
+ 
+     private void EnteredHandler(object? sender, PointerEventArgs e)
+     {
++        if (ShouldForwardPointerToAncestorDock())
++        {
++            return;
++        }
++
+         if (Layout?.Factory?.DockControls is { })
+         {
+             var position = e.GetPosition(this);
+@@ -1477,6 +1530,11 @@ private void EnteredHandler(object? sender, PointerEventArgs e)
+ 
+     private void ExitedHandler(object? sender, PointerEventArgs e)
+     {
++        if (ShouldForwardPointerToAncestorDock())
++        {
++            return;
++        }
++
+         if (Layout?.Factory?.DockControls is { })
+         {
+             var position = e.GetPosition(this);
+diff --git a/src/Dock.Avalonia/Internal/DockHelpers.cs b/src/Dock.Avalonia/Internal/DockHelpers.cs
+index f4f4cdad..368bde41 100644
+--- a/src/Dock.Avalonia/Internal/DockHelpers.cs
++++ b/src/Dock.Avalonia/Internal/DockHelpers.cs
+@@ -213,6 +213,13 @@ public static IEnumerable<Visual> EnumerateDockVisuals(DockControl host)
+                 continue;
+             }
+ 
++            if (property == DockProperties.IsDropAreaProperty
++                && ShouldSkipForwardingNestedDockControl(input, control))
++            {
++                LogDropSearch($"  Candidate {control.GetType().Name}: skipped because nested DockControl forwards drop targeting to an ancestor.");
++                continue;
++            }
++
+             var isSet = control.IsSet(property);
+             var value = isSet && control.GetValue(property);
+             LogDropSearch($"  Candidate {control.GetType().Name}: IsSet={isSet}, Value={value}");
+@@ -227,6 +234,41 @@ public static IEnumerable<Visual> EnumerateDockVisuals(DockControl host)
+         return null;
+     }
+ 
++    private static bool ShouldSkipForwardingNestedDockControl(Visual? input, Control control)
++    {
++        if (input is not DockControl inputDockControl)
++        {
++            return false;
++        }
++
++        if (!inputDockControl.IsDraggingDock)
++        {
++            return false;
++        }
++
++        var ownerDockControl = control as DockControl ?? control.FindAncestorOfType<DockControl>();
++        if (ownerDockControl is null || ReferenceEquals(ownerDockControl, inputDockControl))
++        {
++            return false;
++        }
++
++        return ownerDockControl.ForwardDropToAncestorDock
++               && IsVisualDescendantOf(ownerDockControl, inputDockControl);
++    }
++
++    private static bool IsVisualDescendantOf(Visual visual, Visual ancestor)
++    {
++        for (var current = visual.GetVisualParent(); current is not null; current = current.GetVisualParent())
++        {
++            if (ReferenceEquals(current, ancestor))
++            {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
+     public static Control? GetControlIncludingExternal(DockControl dockControl, Point point, StyledProperty<bool> property)
+     {
+         // A registered child/native surface can cover content in the owning root.
+diff --git a/src/Dock.Serializer.Newtonsoft/Dock.Serializer.Newtonsoft.csproj b/src/Dock.Serializer.Newtonsoft/Dock.Serializer.Newtonsoft.csproj
+index aafd4d04..99b3fbaa 100644
+--- a/src/Dock.Serializer.Newtonsoft/Dock.Serializer.Newtonsoft.csproj
++++ b/src/Dock.Serializer.Newtonsoft/Dock.Serializer.Newtonsoft.csproj
+@@ -19,8 +19,6 @@
+ 
+   <ItemGroup>
+     <ProjectReference Include="..\Dock.Model\Dock.Model.csproj" />
+-    <ProjectReference Include="..\Dock.Serializer.SystemTextJson\Dock.Serializer.SystemTextJson.csproj"
+-                      PrivateAssets="none" />
+   </ItemGroup>
+ 
+ </Project>
+diff --git a/src/Dock.Serializer.Newtonsoft/DockSerializer.cs b/src/Dock.Serializer.Newtonsoft/DockSerializer.cs
+index c38a05c6..1eab1444 100644
+--- a/src/Dock.Serializer.Newtonsoft/DockSerializer.cs
++++ b/src/Dock.Serializer.Newtonsoft/DockSerializer.cs
+@@ -3,7 +3,10 @@
+ using System;
+ using System.Collections.ObjectModel;
+ using System.IO;
++using System.Text;
+ using Dock.Model.Core;
++using Newtonsoft.Json;
++using Newtonsoft.Json.Converters;
+ 
+ namespace Dock.Serializer;
+ 
+@@ -12,7 +15,25 @@ namespace Dock.Serializer;
+ /// </summary>
+ public sealed class DockSerializer : IDockSerializer
+ {
+-    private readonly IDockSerializer _serializer;
++    private readonly JsonSerializerSettings _settings;
++
++    private static JsonSerializerSettings CreateSettings(Type listType, IServiceProvider? provider)
++    {
++        var resolver = provider is null
++            ? new ListContractResolver(listType)
++            : new ServiceProviderContractResolver(listType, provider);
++
++        return new JsonSerializerSettings
++        {
++            Formatting = Formatting.Indented,
++            TypeNameHandling = TypeNameHandling.Objects,
++            PreserveReferencesHandling = PreserveReferencesHandling.Objects,
++            ReferenceLoopHandling = ReferenceLoopHandling.Serialize,
++            ContractResolver = resolver,
++            NullValueHandling = NullValueHandling.Ignore,
++            Converters = { new KeyValuePairConverter() }
++        };
++    }
+ 
+     /// <summary>
+     /// Initializes a new instance of the <see cref="DockSerializer"/> class with the specified list type.
+@@ -30,7 +51,7 @@ public DockSerializer(Type listType)
+     /// <param name="provider">The service provider.</param>
+     public DockSerializer(Type listType, IServiceProvider? provider)
+     {
+-        _serializer = SystemTextJson.DockSerializer.CreateCompatible(listType, provider);
++        _settings = CreateSettings(listType, provider);
+     }
+ 
+     /// <summary>
+@@ -52,24 +73,32 @@ public DockSerializer() : this(typeof(ObservableCollection<>), provider: null)
+     /// <inheritdoc/>
+     public string Serialize<T>(T value)
+     {
+-        return _serializer.Serialize(value);
++        return JsonConvert.SerializeObject(value, _settings);
+     }
+ 
+     /// <inheritdoc/>
+     public T? Deserialize<T>(string text)
+     {
+-        return _serializer.Deserialize<T>(text);
++        return JsonConvert.DeserializeObject<T>(text, _settings);
+     }
+ 
+     /// <inheritdoc/>
+     public T? Load<T>(Stream stream)
+     {
+-        return _serializer.Load<T>(stream);
++        using var streamReader = new StreamReader(stream, Encoding.UTF8);
++        var text = streamReader.ReadToEnd();
++        return Deserialize<T>(text);
+     }
+ 
+     /// <inheritdoc/>
+     public void Save<T>(Stream stream, T value)
+     {
+-        _serializer.Save(stream, value);
++        var text = Serialize(value);
++        if (string.IsNullOrWhiteSpace(text))
++        {
++            return;
++        }
++        using var streamWriter = new StreamWriter(stream, Encoding.UTF8);
++        streamWriter.Write(text);
+     }
+ }
+diff --git a/tests/Dock.Avalonia.UnitTests/NestedDockDropTests.cs b/tests/Dock.Avalonia.UnitTests/NestedDockDropTests.cs
+new file mode 100644
+index 00000000..3ef46f9f
+--- /dev/null
++++ b/tests/Dock.Avalonia.UnitTests/NestedDockDropTests.cs
+@@ -0,0 +1,53 @@
++using Avalonia;
++using Avalonia.Controls;
++using Avalonia.Controls.Templates;
++using Avalonia.Headless;
++using Avalonia.Headless.XUnit;
++using Avalonia.Media;
++using Dock.Avalonia.Controls;
++using Dock.Avalonia.Internal;
++using Dock.Settings;
++using Xunit;
++
++namespace Dock.Avalonia.UnitTests;
++
++public class NestedDockDropTests
++{
++    [AvaloniaFact]
++    public void ForwardingNestedDockYieldsDropAreaDuringAnAncestorDrag()
++    {
++        Border nestedDropArea = new() { Background = Brushes.Transparent };
++        DockProperties.SetIsDropArea(nestedDropArea, true);
++        DockControl nestedDock = new()
++        {
++            ForwardDropToAncestorDock = true,
++            Template = new FuncControlTemplate<DockControl>((_, _) => nestedDropArea)
++        };
++        Border ancestorDropArea = new() { Background = Brushes.Transparent, Child = nestedDock };
++        DockProperties.SetIsDropArea(ancestorDropArea, true);
++        DockControl ancestorDock = new()
++        {
++            Template = new FuncControlTemplate<DockControl>((_, _) => ancestorDropArea)
++        };
++        Window window = new() { Width = 400, Height = 300, Content = ancestorDock };
++        try
++        {
++            window.Show();
++            window.UpdateLayout();
++            Point point = new(20, 20);
++            window.MouseMove(point);
++
++            Assert.Same(nestedDropArea, DockHelpers.GetControlIncludingExternal(ancestorDock, point, DockProperties.IsDropAreaProperty));
++
++            ancestorDock.IsDraggingDock = true;
++            Assert.Same(ancestorDropArea, DockHelpers.GetControlIncludingExternal(ancestorDock, point, DockProperties.IsDropAreaProperty));
++
++            nestedDock.ForwardDropToAncestorDock = false;
++            Assert.Same(nestedDropArea, DockHelpers.GetControlIncludingExternal(ancestorDock, point, DockProperties.IsDropAreaProperty));
++        }
++        finally
++        {
++            window.Close();
++        }
++    }
++}
