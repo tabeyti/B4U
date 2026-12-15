@@ -4,7 +4,7 @@ Use Diff to compare workspace files, submitted revisions, shelved content, and r
 
 ## What You See
 
-- A live preview document for the current selection.
+- A live preview document for the current selection. Use **Context lines** in the toolbar to adjust how many unchanged lines surround each difference.
 - Pinned snapshot tabs for comparisons you want to keep.
 - Side-by-side syntax-highlighted editors.
 - Hunk and changed-line navigation.

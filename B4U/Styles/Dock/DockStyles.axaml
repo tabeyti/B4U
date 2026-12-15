@@ -602,8 +602,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource AppBrush.Accent.Primary}"/>
         <Setter Property="Foreground" Value="{DynamicResource AppBrush.Accent.Primary}"/>
     </Style>
-    <Style Selector="dock|DocumentControl /template/ Panel#PART_DocumentSeperator,
-                     dock|DocumentControl:active /template/ Panel#PART_DocumentSeperator">
+    <Style Selector="dock|DocumentControl:active /template/ Panel#PART_DocumentSeperator">
         <Setter Property="Background" Value="{DynamicResource AppBrush.Border.Subtle}"/>
     </Style>
     <Style Selector="dock|DocumentDockControl /template/ dock|DocumentControl:active /template/ Border#PART_Border">

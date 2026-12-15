@@ -28,26 +28,24 @@
                                     StatusText="{Binding BlameDisplayLabel}"
                                     StatusTooltip="{Binding BlameDisplayTooltip}">
             <controls:CodeEditorToolBar.LeadingContent>
-                <StackPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
                     <TextBlock Text="Trace"
-                               Margin="0 0 8 0"
                                VerticalAlignment="Center"/>
-                    <ComboBox ItemsSource="{Binding TraceModeValues}"
+                    <ComboBox AutomationProperties.Name="Trace mode"
+                              ItemsSource="{Binding TraceModeValues}"
                               SelectedItem="{Binding TraceMode}"
                               Classes="Small"
-                              MinWidth="120"
-                              Margin="0 0 10 0"/>
+                              MinWidth="120"/>
                     <CheckBox VerticalAlignment="Center"
                               IsChecked="{Binding ShowDeletedLines}"
                               Content="Deleted lines"/>
                     <TextBlock Text="Whitespace"
-                               Margin="12 0 8 0"
                                VerticalAlignment="Center"/>
-                    <ComboBox ItemsSource="{Binding WhitespaceModeValues}"
+                    <ComboBox AutomationProperties.Name="Whitespace"
+                              ItemsSource="{Binding WhitespaceModeValues}"
                               SelectedItem="{Binding WhitespaceMode}"
                               Classes="Small"
-                              MinWidth="190"
-                              Margin="0 0 10 0"/>
+                              MinWidth="190"/>
                 </StackPanel>
             </controls:CodeEditorToolBar.LeadingContent>
         </controls:CodeEditorToolBar>

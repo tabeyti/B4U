@@ -6,7 +6,7 @@ Use Blame to answer who last changed a line and which submitted changelist intro
 
 ## What You See
 
-- Annotated line data for a selected file.
+- Annotated line data for a selected file. The toolbar groups trace mode, deleted lines and whitespace options before the shared editor controls.
 - Per-line user, change, date, and content context.
 - Live preview plus pinned blame documents.
 - Related changelist handoff.

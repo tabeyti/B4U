@@ -45,7 +45,7 @@
     <Grid RowDefinitions="Auto,Auto,*"
           Background="{DynamicResource AppBrush.Surface.Primary}">
         <Border Grid.Row="0"
-                Padding="{DynamicResource AppVar.Thickness.Tight}"
+                Padding="{DynamicResource AppVar.Workspace.FilterPadding}"
                 Background="{DynamicResource AppBrush.Surface.Raised}"
                 BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
                 BorderThickness="0,0,0,1">
@@ -54,7 +54,7 @@
                        TextTrimming="CharacterEllipsis"
                        VerticalAlignment="Center"
                        FontSize="{DynamicResource AppVar.FontSize.Regular}"
-                       Foreground="{DynamicResource AppBrush.Text.Primary}" />
+                       Foreground="{DynamicResource AppBrush.Text.Neutral}" />
         </Border>
         <controls:CodeEditorToolBar x:Name="DiffToolbar"
                                     Grid.Row="1"
@@ -65,12 +65,11 @@
                                     CopyCommand="{Binding CopyDiffTextCommand}"
                                     RefreshCommand="{Binding RefreshDiffCommand}">
             <controls:CodeEditorToolBar.LeadingContent>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="# Context Lines"
-                               Margin="0 0 10 0"
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock Text="Context lines"
                                VerticalAlignment="Center"/>
                     <ComboBox ItemsSource="{Binding NumContextValues}"
-                              Margin="0 0 10 0"
+                              AutomationProperties.Name="Context lines"
                               Classes="Small"
                               VerticalAlignment="Center"
                               SelectedItem="{Binding NumberOfContextLinesValue}"/>

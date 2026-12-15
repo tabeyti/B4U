@@ -12,55 +12,70 @@
              x:Class="B4U.Controls.CodeEditor.CodeEditorToolBar"
              x:DataType="controls:CodeEditorToolBar"
              x:Name="Root">
-    <ui:ToolBar Margin="20,8">
-        <ContentPresenter Content="{Binding #Root.LeadingContent}"
-                          VerticalAlignment="Center"
-                          Margin="0,0,8,0"/>
-        <CheckBox VerticalAlignment="Center"
-                  IsChecked="{Binding #Root.WordWrap, Mode=TwoWay}"
-                  Content="Word wrap"/>
-        <u:NumericIntUpDown AllowDrag="True"
-                            Classes="Small"
-                            InnerLeftContent="Font size: "
-                            Step="1"
-                            Minimum="1"
-                            Value="{Binding #Root.EditorFontSize, Mode=TwoWay}"
-                            PlaceholderText="Font Size"/>
-        <ui:ToolBarSeparator />
-        <ctl:IconButton Classes="Ghost"
-                        Icon="{DynamicResource AppIcon.Action.OpenInNewTab}"
-                        ToolTip.Tip="Open this document as a new tab"
-                        Command="{Binding #Root.OpenSnapshotCommand}"
-                        IsEnabled="{Binding #Root.CanOpenSnapshot}"/>
-        <ui:ToolBarSeparator />
-        <ctl:IconButton Classes="Ghost"
-                        Icon="{DynamicResource AppIcon.ChevronUp}"
-                        ToolTip.Tip="Go to previous logical item"
-                        Command="{Binding #Root.PreviousCommand}"/>
-        <ctl:IconButton Classes="Ghost"
-                        Icon="{DynamicResource AppIcon.ChevronDown}"
-                        ToolTip.Tip="Go to next logical item"
-                        Command="{Binding #Root.NextCommand}"/>
-        <ui:ToolBarSeparator />
-        <ctl:IconButton Classes="Ghost"
-                        Icon="{DynamicResource AppIcon.Action.Copy}"
-                        ToolTip.Tip="Copy current text to clipboard"
-                        Command="{Binding #Root.CopyCommand}"/>
-        <ctl:IconButton Classes="Ghost"
-                        Icon="{DynamicResource AppIcon.Refresh}"
-                        ToolTip.Tip="Refresh document"
-                        Command="{Binding #Root.RefreshCommand}"/>
-        <ui:ToolBarSeparator />
-        <TextBlock Text="{Binding #Root.StatusPrefix}"
-                   Margin="6,0,4,0"
-                   VerticalAlignment="Center"
-                   Foreground="{DynamicResource AppBrush.Accent.Primary}" />
-        <TextBlock Text="{Binding #Root.StatusText}"
-                   ToolTip.Tip="{Binding #Root.StatusTooltip}"
-                   TextTrimming="CharacterEllipsis"
-                   MaxWidth="520"
-                   VerticalAlignment="Center" />
-    </ui:ToolBar>
+    <Border Background="{DynamicResource AppBrush.Surface.Raised}"
+            BorderBrush="{DynamicResource AppBrush.Border.Subtle}"
+            BorderThickness="0,0,0,1"
+            Padding="{DynamicResource AppVar.Workspace.BarPadding}">
+        <ui:ToolBar>
+            <ContentPresenter Content="{Binding #Root.LeadingContent}"
+                              VerticalAlignment="Center"/>
+            <CheckBox VerticalAlignment="Center"
+                      Margin="{DynamicResource AppVar.Thickness.ExtraTight}"
+                      IsChecked="{Binding #Root.WordWrap, Mode=TwoWay}"
+                      Content="Word wrap"/>
+            <u:NumericIntUpDown AllowDrag="True"
+                                Classes="Small"
+                                AutomationProperties.Name="Font size"
+                                InnerLeftContent="Font size: "
+                                Step="1"
+                                Minimum="1"
+                                Value="{Binding #Root.EditorFontSize, Mode=TwoWay}"
+                                PlaceholderText="Font Size"/>
+            <ui:ToolBarSeparator />
+            <ctl:IconButton Classes="Ghost"
+                            Icon="{DynamicResource AppIcon.Action.OpenInNewTab}"
+                            AutomationProperties.Name="Open this document as a new tab"
+                            ToolTip.Tip="Open this document as a new tab"
+                            Command="{Binding #Root.OpenSnapshotCommand}"
+                            IsEnabled="{Binding #Root.CanOpenSnapshot}"/>
+            <ui:ToolBarSeparator />
+            <ctl:IconButton Classes="Ghost"
+                            Icon="{DynamicResource AppIcon.ChevronUp}"
+                            AutomationProperties.Name="Go to previous logical item"
+                            ToolTip.Tip="Go to previous logical item"
+                            Command="{Binding #Root.PreviousCommand}"/>
+            <ctl:IconButton Classes="Ghost"
+                            Icon="{DynamicResource AppIcon.ChevronDown}"
+                            AutomationProperties.Name="Go to next logical item"
+                            ToolTip.Tip="Go to next logical item"
+                            Command="{Binding #Root.NextCommand}"/>
+            <ui:ToolBarSeparator />
+            <ctl:IconButton Classes="Ghost"
+                            Icon="{DynamicResource AppIcon.Action.Copy}"
+                            AutomationProperties.Name="Copy current text to clipboard"
+                            ToolTip.Tip="Copy current text to clipboard"
+                            Command="{Binding #Root.CopyCommand}"/>
+            <ctl:IconButton Classes="Ghost"
+                            Icon="{DynamicResource AppIcon.Refresh}"
+                            AutomationProperties.Name="Refresh document"
+                            ToolTip.Tip="Refresh document"
+                            Command="{Binding #Root.RefreshCommand}"/>
+            <StackPanel Orientation="Horizontal"
+                        Spacing="{DynamicResource AppVar.Spacing.ExtraTight}"
+                        IsVisible="{Binding #Root.StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <ui:ToolBarSeparator />
+                <TextBlock Text="{Binding #Root.StatusPrefix}"
+                           IsVisible="{Binding #Root.StatusPrefix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource AppBrush.Accent.Primary}" />
+                <TextBlock Text="{Binding #Root.StatusText}"
+                           ToolTip.Tip="{Binding #Root.StatusTooltip}"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="520"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </ui:ToolBar>
+    </Border>
 </UserControl>
 
 
