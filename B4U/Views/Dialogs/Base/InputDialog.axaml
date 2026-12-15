@@ -15,10 +15,10 @@
     x:DataType="vm:InputDialogViewModel"
     mc:Ignorable="d">
 
-    <Grid RowDefinitions="Auto, *, Auto" Margin="24">
+    <Grid RowDefinitions="Auto, *, Auto" Margin="{DynamicResource AppVar.Thickness.BaseLoose}">
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,16">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.BaseTight}" Margin="{DynamicResource AppVar.Dialog.SectionGap}">
             <i:Icon
                 Value="{DynamicResource AppIcon.Dialog.Input}"
                 FontSize="{DynamicResource AppVar.FontSize.H6}"
@@ -31,14 +31,14 @@
         </StackPanel>
 
         <!-- Content -->
-        <StackPanel Grid.Row="1" Spacing="12" Margin="0,0,0,24">
+        <StackPanel Grid.Row="1" Spacing="{DynamicResource AppVar.Spacing.BaseTight}" Margin="{DynamicResource AppVar.Dialog.SectionGap}">
             <TextBlock
                 Text="{Binding Prompt}"
                 TextWrapping="Wrap"
                 FontSize="{DynamicResource AppVar.FontSize.Regular}" />
 
             <!-- Input field -->
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
                 <TextBox
                     x:Name="InputTextBox"
                     Text="{Binding Value}"
@@ -50,7 +50,7 @@
                 <!-- Validation error -->
                 <TextBlock
                     Text="{Binding ValidationError}"
-                    Foreground="{DynamicResource SystemErrorTextColor}"
+                    Foreground="{DynamicResource AppBrush.Danger}"
                     FontSize="{DynamicResource AppVar.FontSize.Small}"
                     IsVisible="{Binding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
@@ -61,13 +61,13 @@
             Grid.Row="2"
             Orientation="Horizontal"
             HorizontalAlignment="Right"
-            Spacing="12">
+            Spacing="{DynamicResource AppVar.Spacing.Tight}">
 
             <Button
                 Content="Cancel"
                 Command="{Binding CancelCommand}"
                 IsEnabled="{Binding !IsWorking}"
-                MinWidth="80"
+                MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                 Theme="{DynamicResource SolidButton}"
                 Classes="Secondary" />
 
@@ -75,7 +75,7 @@
                 Content="OK"
                 Command="{Binding OKCommand}"
                 IsEnabled="{Binding !IsWorking}"
-                MinWidth="80"
+                MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                 Theme="{DynamicResource SolidButton}"
                 Classes="Primary" />
         </StackPanel>
@@ -83,14 +83,14 @@
         <!-- Working overlay -->
         <Border
             Grid.RowSpan="3"
-            Background="{DynamicResource SystemChromeMediumColor}"
+            Background="{DynamicResource AppBrush.Surface.Overlay}"
             Opacity="0.7"
             IsVisible="{Binding IsWorking}">
             <StackPanel
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
-                Spacing="8">
+                Spacing="{DynamicResource AppVar.Spacing.Tight}">
 
                 <TextBlock Text="Working..." />
             </StackPanel>

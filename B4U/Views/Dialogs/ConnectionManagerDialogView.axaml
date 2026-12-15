@@ -19,18 +19,14 @@
              MinHeight="500"
              x:Class="B4U.Views.Dialogs.ConnectionManagerDialogView">
 
-    <Grid RowDefinitions="*,Auto" Margin="16" RowSpacing="12">
+    <Grid RowDefinitions="*,Auto" Margin="{DynamicResource AppVar.Thickness.BaseLoose}" RowSpacing="{DynamicResource AppVar.Spacing.BaseTight}">
         <ContentControl Content="{Binding Content}" />
 
-        <Border Grid.Row="1"
-                Padding="10"
-                CornerRadius="8">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                <Button Content="Close"
-                        Command="{Binding OKCommand}"
-                        Classes="Primary"
-                        MinWidth="90"/>
-            </StackPanel>
-        </Border>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+            <Button Content="Close"
+                    Command="{Binding OKCommand}"
+                    Classes="Primary"
+                    MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"/>
+        </StackPanel>
     </Grid>
 </UserControl>

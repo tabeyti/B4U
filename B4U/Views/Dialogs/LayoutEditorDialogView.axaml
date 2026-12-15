@@ -14,17 +14,17 @@
     x:DataType="vm:LayoutEditorDialogViewModel"
     mc:Ignorable="d">
 
-    <Grid RowDefinitions="Auto, *, Auto" Margin="24" ColumnDefinitions="Auto">
+    <Grid RowDefinitions="Auto, *, Auto" Margin="{DynamicResource AppVar.Thickness.BaseLoose}" ColumnDefinitions="Auto">
         <!-- Header -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.BaseTight}" Margin="{DynamicResource AppVar.Dialog.SectionGap}">
             <i:Icon
                 Value="{DynamicResource AppIcon.Action.Edit}"
-                FontSize="{DynamicResource AppVar.FontSize.H2}"
+                FontSize="{DynamicResource AppVar.FontSize.H5}"
                 Foreground="{DynamicResource AppBrush.Accent.Primary}"
                 IsVisible="{Binding IsEditMode}" />
             <i:Icon
                 Value="{DynamicResource AppIcon.Action.Add}"
-                FontSize="{DynamicResource AppVar.FontSize.H2}"
+                FontSize="{DynamicResource AppVar.FontSize.H5}"
                 Foreground="{DynamicResource AppBrush.Accent.Primary}"
                 IsVisible="{Binding !IsEditMode}" />
             <TextBlock
@@ -35,10 +35,10 @@
         </StackPanel>
         <Border Grid.Row="1" 
                 Background="{DynamicResource AppBrush.Surface.Primary}" 
-                Padding="10" CornerRadius="8" Margin="0 0 0 10">
+                Padding="{DynamicResource AppVar.Thickness.BaseTight}" CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}" Margin="0 0 0 10">
         <!-- Content -->
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                <u:Form LabelPosition="Top" Margin="0,0,0,24" Width="450">
+                <u:Form LabelPosition="Top" Margin="{DynamicResource AppVar.Dialog.SectionGap}" Width="450">
 
                     <u:FormItem Label="Layout Name" IsRequired="True">
                         <TextBox
@@ -50,7 +50,7 @@
                             MaxLength="50" />
                     </u:FormItem>
 
-                    <u:FormItem Label="Description" Margin="0,12,0,0">
+                    <u:FormItem Label="Description" Margin="{DynamicResource AppVar.Dialog.ActionGap}">
                         <TextBox
                             Text="{Binding Description}"
                             PlaceholderText="Optional description..."
@@ -63,8 +63,8 @@
                     </u:FormItem>
 
 
-				    <u:FormItem Label="Icon and Color" Margin="0,12,0,0">
-					    <StackPanel Orientation="Horizontal" Spacing="12">
+				    <u:FormItem Label="Icon and Color" Margin="{DynamicResource AppVar.Dialog.ActionGap}">
+					    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.BaseTight}">
 						    <!-- Icon Picker Button with Flyout -->
 						    <Button HorizontalContentAlignment="Left"
 								    Command="{Binding OpenIconPickerCommand}"
@@ -72,8 +72,8 @@
 							    <i:Icon Value="{Binding SelectedIconKey, Converter={StaticResource IconResourceKeyConverter}}" FontSize="{DynamicResource AppVar.FontSize.H1}" />
 							    <Button.Flyout>
 								    <Flyout IsOpen="{Binding IsIconPickerOpen, Mode=TwoWay}" Placement="Bottom">
-									    <Border Width="360" Height="430" Padding="8">
-										    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+									    <Border Width="360" Height="430" Padding="{DynamicResource AppVar.Thickness.Tight}">
+										    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
 											    <!-- Search Box -->
 											    <TextBox
 												    Grid.Row="0"
@@ -98,8 +98,8 @@
 															    <Button
 																    Width="40"
 																    Height="40"
-																    Padding="0"
-																    Margin="2"
+																    Padding="{DynamicResource AppVar.Thickness.None}"
+																    Margin="{DynamicResource AppVar.Thickness.SuperTight}"
 																    Theme="{DynamicResource BorderlessButton}"
 																    ToolTip.Tip="{Binding}"
 																    Command="{Binding $parent[UserControl].((vm:LayoutEditorDialogViewModel)DataContext).SelectIconCommand}"
@@ -134,7 +134,7 @@
 					    </StackPanel>
 				    </u:FormItem>
 
-                    <u:FormItem Label="Options" Margin="0,16,0,0">
+                    <u:FormItem Label="Options" Margin="{DynamicResource AppVar.Dialog.ActionGap}">
                         <CheckBox IsChecked="{Binding IsDefault}" Content="Set as default layout (loaded on startup)"
 							      Margin="0 3"/>
                     </u:FormItem>
@@ -146,13 +146,13 @@
             Grid.Row="2"
             Orientation="Horizontal"
             HorizontalAlignment="Right"
-            Spacing="12">
+            Spacing="{DynamicResource AppVar.Spacing.Tight}">
 
             <Button
                 Content="Cancel"
                 Command="{Binding CancelCommand}"
                 IsEnabled="{Binding !IsWorking}"
-                MinWidth="80"
+                MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                 Theme="{DynamicResource SolidButton}"
                 Classes="Tertiary" />
 
@@ -160,7 +160,7 @@
                 Content="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Save|Create}"
                 Command="{Binding OKCommand}"
                 IsEnabled="{Binding !IsWorking}"
-                MinWidth="80"
+                MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                 Theme="{DynamicResource SolidButton}"
                 Classes="Primary" />
         </StackPanel>
@@ -175,7 +175,7 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
-                Spacing="8">
+                Spacing="{DynamicResource AppVar.Spacing.Tight}">
                 <TextBlock Text="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Saving...|Creating layout...}" />
             </StackPanel>
         </Border>

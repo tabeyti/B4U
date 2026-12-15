@@ -224,7 +224,7 @@
         </Grid>
 
         <Border Grid.Row="3"
-                Padding="16,14"
+                Padding="{DynamicResource AppVar.Dialog.ActionInset}"
                 BorderBrush="{DynamicResource AppBrush.Border.Default}"
                 BorderThickness="0,1,0,0"
                 Background="{DynamicResource AppBrush.Surface.Primary}">
@@ -236,10 +236,10 @@
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal"
                             Spacing="8">
-                    <Button Content="Cancel"
+                    <Button MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" Content="Cancel"
                             Command="{Binding CancelCommand}"
                             Classes="Small"/>
-                    <Button Command="{Binding OKCommand}"
+                    <Button MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" Command="{Binding OKCommand}"
                             Classes="Small Primary">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <i:Icon Value="{DynamicResource AppIcon.Action.FileRestore}"

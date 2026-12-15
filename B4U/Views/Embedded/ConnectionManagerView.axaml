@@ -9,30 +9,30 @@
              x:Class="B4U.Views.Embedded.ConnectionManagerView"
              x:DataType="vm:ConnectionManagerViewModel"
              mc:Ignorable="d"
-             Padding="10"
-             CornerRadius="10"
+             Padding="{DynamicResource AppVar.Thickness.None}"
+             CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}"
              d:DesignWidth="820"
              d:DesignHeight="560"
              Background="{DynamicResource AppBrush.Surface.AppPrimary}">
 
-    <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="2*,3*" Margin="{Binding RootMargin}" ColumnSpacing="12" RowSpacing="12">
+    <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="2*,3*" Margin="{Binding RootMargin}" ColumnSpacing="{DynamicResource AppVar.Spacing.BaseTight}" RowSpacing="{DynamicResource AppVar.Spacing.BaseTight}">
         <Border Grid.Row="0" Grid.ColumnSpan="2"
                 Background="Transparent"
                 Padding="{Binding HeaderPadding}"
-                CornerRadius="8">
-            <StackPanel Orientation="Horizontal" Spacing="8">
+                CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
                 <i:Icon Value="{DynamicResource AppIcon.ConnectionManager}" FontSize="{DynamicResource AppVar.FontSize.H4}" Foreground="{DynamicResource AppBrush.Accent.Primary}"/>
                 <TextBlock Text="Connection Manager" VerticalAlignment="Center"
-                           FontSize="{DynamicResource AppVar.FontSize.H5}" FontWeight="SemiBold" Classes="H1" />
+                           FontSize="{DynamicResource AppVar.FontSize.H5}" FontWeight="SemiBold" />
             </StackPanel>
         </Border>
 
         <Border Grid.Row="1" Grid.Column="0"
                 Background="{DynamicResource AppBrush.Surface.Primary}"
-                Padding="12"
-                CornerRadius="8">
-            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
-                <TextBlock Text="Saved Connections" Classes="Subtitle"/>
+                Padding="{DynamicResource AppVar.Thickness.BaseTight}"
+                CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource AppVar.Spacing.BaseTight}">
+                <TextBlock Text="Saved Connections" FontWeight="SemiBold"/>
 
                 <ListBox Grid.Row="1"
                          ItemsSource="{Binding Connections}"
@@ -40,9 +40,9 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:ConnectionInfo">
                             <StackPanel Margin="0,2">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource AppVar.Spacing.Tight}">
                                     <TextBlock Grid.Column="0"
-                                               Text="{Binding Name}"
+                                               Text="{Binding Name}" TextTrimming="CharacterEllipsis"
                                                FontWeight="SemiBold"/>
                                     <i:Icon Grid.Column="1"
                                             Value="{DynamicResource AppIcon.Status.Approved}"
@@ -58,8 +58,12 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+                <ContentControl Grid.Row="1" Classes="empty-state"
+                                Tag="{DynamicResource AppIcon.ConnectionManager}"
+                                MaxWidth="220" Content="Enter the details and choose Add to save a connection."
+                                Classes.occupied="{Binding !!Connections.Count}" />
 
-                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
                     <Button Content="Activate"
                             Command="{Binding ActivateConnectionCommand}"
                             Classes="Primary"
@@ -80,10 +84,10 @@
 
         <Border Grid.Row="1" Grid.Column="1"
                 Background="{DynamicResource AppBrush.Surface.Primary}"
-                Padding="12"
-                CornerRadius="8">
-            <StackPanel Spacing="10" HorizontalAlignment="Stretch">
-                <TextBlock Text="Connection Details" Classes="Subtitle"/>
+                Padding="{DynamicResource AppVar.Thickness.BaseTight}"
+                CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+            <StackPanel Spacing="{DynamicResource AppVar.Spacing.BaseTight}" HorizontalAlignment="Stretch">
+                <TextBlock Text="Connection Details" FontWeight="SemiBold"/>
 
                 <u:Form LabelPosition="Top">
                     <u:FormItem Label="Name" IsRequired="True" HorizontalAlignment="Stretch">
@@ -111,7 +115,7 @@
                     </u:FormItem>
                 </u:Form>
 
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
                     <Button Content="Test"
                             Command="{Binding TestConnectionCommand}"
                             MinWidth="90"/>
@@ -126,8 +130,8 @@
                 </StackPanel>
 
                 <Border Background="{DynamicResource AppBrush.Surface.Secondary}"
-                        Padding="8"
-                        CornerRadius="6"
+                        Padding="{DynamicResource AppVar.Thickness.Tight}"
+                        CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}"
                         IsVisible="{Binding StatusMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <TextBlock Text="{Binding StatusMessage}"
                                TextWrapping="Wrap"

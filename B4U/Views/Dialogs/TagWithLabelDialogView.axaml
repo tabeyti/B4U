@@ -11,7 +11,7 @@
              d:DesignWidth="760"
              d:DesignHeight="560"
              mc:Ignorable="d">
-    <Grid RowDefinitions="Auto,*,Auto" Margin="30">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="{DynamicResource AppVar.Thickness.BaseLoose}">
         <TextBlock Grid.Row="0"
                    Text="Tag with Label"
                    FontSize="{DynamicResource AppVar.FontSize.H5}"
@@ -62,18 +62,18 @@
                     Orientation="Horizontal"
                     HorizontalAlignment="Right"
                     Spacing="{DynamicResource AppVar.Spacing.Tight}"
-                    Margin="0,12,0,0">
+                    Margin="{DynamicResource AppVar.Dialog.ActionGap}">
             <Button Content="Cancel"
                     Command="{Binding CancelCommand}"
                     Classes="Tertiary"
-                    MinWidth="90" />
+                    MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" />
             <Button Content="Preview"
                     Command="{Binding PreviewCommand}"
-                    MinWidth="90" />
+                    MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" />
             <Button Content="Apply"
                     Command="{Binding OKCommand}"
                     Classes="Primary"
-                    MinWidth="90" />
+                    MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" />
         </StackPanel>
     </Grid>
 </UserControl>

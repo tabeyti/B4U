@@ -9,15 +9,15 @@
              d:DesignWidth="520"
              d:DesignHeight="320"
              mc:Ignorable="d">
-    <Border Padding="24" MinWidth="500">
-        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="18">
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
+    <Border Padding="{DynamicResource AppVar.Thickness.BaseLoose}" MinWidth="500">
+        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource AppVar.Spacing.Base}">
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.BaseTight}">
                 <Border Width="36"
                         Height="36"
                         CornerRadius="18"
                         Background="{DynamicResource AppBrush.Success}">
                     <i:Icon Value="{DynamicResource AppIcon.Action.ThumbUp}"
-                            FontSize="{DynamicResource AppVar.FontSize.H3}"
+                            FontSize="{DynamicResource AppVar.FontSize.H5}"
                             Foreground="{DynamicResource AppBrush.Text.Inverse}"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center" />
@@ -44,11 +44,11 @@
             <StackPanel Grid.Row="2"
                         Orientation="Horizontal"
                         HorizontalAlignment="Right"
-                        Spacing="10">
+                        Spacing="{DynamicResource AppVar.Spacing.Tight}">
                 <Button Content="Cancel"
                         Command="{Binding CancelCommand}"
                         IsEnabled="{Binding !IsWorking}"
-                        MinWidth="90"
+                        MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                         Theme="{DynamicResource SolidButton}"
                         Classes="Secondary" />
                 <Button Content="Approve"

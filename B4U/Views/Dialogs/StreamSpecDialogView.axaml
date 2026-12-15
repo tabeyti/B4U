@@ -13,10 +13,10 @@
              x:Class="B4U.Views.Dialogs.StreamSpecDialogView"
              MinWidth="920"
              MinHeight="700">
-    <Grid RowDefinitions="Auto,*,Auto" Margin="24" RowSpacing="12">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="{DynamicResource AppVar.Thickness.BaseLoose}" RowSpacing="{DynamicResource AppVar.Spacing.BaseTight}">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}">
             <i:Icon Value="{DynamicResource AppIcon.Settings}"
-                    FontSize="{DynamicResource AppVar.FontSize.H3}"
+                    FontSize="{DynamicResource AppVar.FontSize.H5}"
                     Foreground="{DynamicResource AppBrush.Accent.Primary}"/>
             <TextBlock Text="{Binding Title}"
                        VerticalAlignment="Center"
@@ -27,8 +27,8 @@
         <Border Grid.Row="1"
                 Background="{DynamicResource AppBrush.Surface.Primary}"
                 CornerRadius="8"
-                Padding="16">
-            <TabControl Padding="20">
+                Padding="{DynamicResource AppVar.Thickness.Base}">
+            <TabControl Padding="{DynamicResource AppVar.Thickness.BaseLoose}">
                 <TabItem Header="Basic">
                     <u:Form LabelPosition="Top">
                         <u:FormItem Label="Stream" IsRequired="True">
@@ -72,7 +72,7 @@
                 </TabItem>
 
                 <TabItem Header="View">
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                         <TextBlock Grid.Row="0" Text="Paths" FontWeight="SemiBold"/>
                         <TextBox Grid.Row="1"
                                  Text="{Binding PathsText}"
@@ -101,7 +101,7 @@
                 </TabItem>
 
                 <TabItem Header="Advanced">
-                     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource AppVar.Spacing.Tight}">
                         <TextBlock Grid.Row="0" Text="ChangeView" FontWeight="SemiBold"/>
                         <TextBox Text="{Binding ChangeView}"
                                  Grid.Row="1"
@@ -150,19 +150,19 @@
                     Content="Edit"
                     Command="{Binding EditCommand}"
                     Margin="0,0,8,0"
-                    MinWidth="90"
+                    MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                     Classes="Secondary"
                     IsVisible="{Binding CanEnterEditMode}"/>
             <Button Grid.Column="2"
                     Content="Cancel"
                     Command="{Binding CancelCommand}"
                     Margin="0,0,8,0"
-                    MinWidth="90"
+                    MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                     Classes="Tertiary"/>
             <Button Grid.Column="3"
                     Content="{Binding PrimaryActionText}"
                     Command="{Binding OKCommand}"
-                    MinWidth="90"
+                    MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                     Classes="Primary"
                     IsVisible="{Binding IsEditable}"/>
         </Grid>

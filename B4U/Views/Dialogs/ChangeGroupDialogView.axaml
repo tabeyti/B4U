@@ -15,17 +15,17 @@
 
     <Grid RowDefinitions="Auto, *, Auto" 
           ColumnDefinitions="Auto" 
-          RowSpacing="8" Margin="24">
+          RowSpacing="{DynamicResource AppVar.Spacing.Tight}" Margin="{DynamicResource AppVar.Thickness.BaseLoose}">
         <!-- Header -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="0,0,0,10">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.BaseTight}" Margin="0,0,0,10">
             <i:Icon
                 Value="{DynamicResource AppIcon.Action.Edit}"
-                FontSize="{DynamicResource AppVar.FontSize.H2}"
+                FontSize="{DynamicResource AppVar.FontSize.H5}"
                 Foreground="{DynamicResource AppBrush.Accent.Primary}"
                 IsVisible="{Binding IsEditMode}" />
             <i:Icon
                 Value="{DynamicResource AppIcon.Action.Add}"
-                FontSize="{DynamicResource AppVar.FontSize.H2}"
+                FontSize="{DynamicResource AppVar.FontSize.H5}"
                 Foreground="{DynamicResource AppBrush.Accent.Primary}"
                 IsVisible="{Binding !IsEditMode}" />
             <TextBlock
@@ -38,9 +38,9 @@
         <!-- Content -->
         <Border Grid.Row="1"
                 Background="{DynamicResource AppBrush.Surface.Primary}"
-                CornerRadius="8"
-                Padding="12">
-            <u:Form Grid.Row="1" LabelPosition="Top" Margin="0,0,0,24" Width="400">
+                CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}"
+                Padding="{DynamicResource AppVar.Thickness.BaseTight}">
+            <u:Form Grid.Row="1" LabelPosition="Top" Margin="{DynamicResource AppVar.Dialog.SectionGap}" Width="400">
 
                 <u:FormItem Label="Group Name" IsRequired="True" >
                     <TextBox
@@ -52,7 +52,7 @@
                         MaxLength="50" />
                 </u:FormItem>
 
-                <u:FormItem Label="Description" Margin="0,12,0,0">
+                <u:FormItem Label="Description" Margin="{DynamicResource AppVar.Dialog.ActionGap}">
                     <TextBox
                         Text="{Binding Description}"
                         PlaceholderText="Optional description..."
@@ -62,7 +62,7 @@
                         MaxHeight="100" />
                 </u:FormItem>
 
-                <u:FormItem Label="Group Color" Margin="0,12,0,0">
+                <u:FormItem Label="Group Color" Margin="{DynamicResource AppVar.Dialog.ActionGap}">
                     <controls:ColorPickerButtonControl HsvColor="{Binding HsvColor, Mode=TwoWay}"
                                                        ToolTipText="Select a color for this group"
                                                        HorizontalAlignment="Left"
@@ -75,13 +75,13 @@
             Grid.Row="2"
             Orientation="Horizontal"
             HorizontalAlignment="Right"
-            Spacing="12">
+            Spacing="{DynamicResource AppVar.Spacing.Tight}">
 
             <Button
                 Content="Cancel"
                 Command="{Binding CancelCommand}"
                 IsEnabled="{Binding !IsWorking}"
-                MinWidth="80"
+                MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                 Theme="{DynamicResource SolidButton}"
                 Classes="Tertiary" />
 
@@ -89,7 +89,7 @@
                 Content="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Save|Create}"
                 Command="{Binding OKCommand}"
                 IsEnabled="{Binding !IsWorking}"
-                MinWidth="80"
+                MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                 Theme="{DynamicResource SolidButton}"
                 Classes="Primary" />
         </StackPanel>
@@ -104,7 +104,7 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
-                Spacing="8">
+                Spacing="{DynamicResource AppVar.Spacing.Tight}">
                 <TextBlock Text="{Binding IsEditMode, Converter={StaticResource BoolToStringConverter}, ConverterParameter=Saving...|Creating group...}" />
             </StackPanel>
         </Border>

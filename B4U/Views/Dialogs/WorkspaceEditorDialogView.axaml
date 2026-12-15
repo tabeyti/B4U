@@ -12,14 +12,14 @@
              d:DesignHeight="460"
              mc:Ignorable="d">
 
-    <Grid RowDefinitions="*,Auto" Margin="20" RowSpacing="12">
+    <Grid RowDefinitions="*,Auto" Margin="{DynamicResource AppVar.Thickness.BaseLoose}" RowSpacing="{DynamicResource AppVar.Spacing.BaseTight}">
         <ContentControl Content="{Binding Content}" />
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-            <Button Content="Cancel" Command="{Binding CancelCommand}" MinWidth="90" Classes="Tertiary"/>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource AppVar.Spacing.Tight}">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" Classes="Tertiary"/>
             <Button Content="Save"
                     Command="{Binding OKCommand}"
-                    MinWidth="90"
+                    MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}"
                     Classes="Primary"/>
         </StackPanel>
     </Grid>

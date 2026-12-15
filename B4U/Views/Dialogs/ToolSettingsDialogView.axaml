@@ -18,8 +18,8 @@
              MinWidth="460"
              MinHeight="260">
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="24">
-        <StackPanel Orientation="Horizontal" Spacing="8" Grid.Row="0">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="{DynamicResource AppVar.Thickness.BaseLoose}">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource AppVar.Spacing.Tight}" Grid.Row="0">
             <i:Icon Value="{DynamicResource AppIcon.Action.SettingsOutline}" FontSize="{DynamicResource AppVar.FontSize.H6}" Foreground="{DynamicResource AppBrush.Accent.Primary}" />
             <TextBlock Text="History Tool Settings"
                        VerticalAlignment="Center"
@@ -29,18 +29,18 @@
         </StackPanel>
 
         <Border Grid.Row="1"
-                Margin="0,16,0,0"
+                Margin="{DynamicResource AppVar.Dialog.ActionGap}"
                 Background="{DynamicResource AppBrush.Surface.Primary}"
                 CornerRadius="8"
-                Padding="16">
-            <StackPanel Spacing="12">
+                Padding="{DynamicResource AppVar.Thickness.Base}">
+            <StackPanel Spacing="{DynamicResource AppVar.Spacing.BaseTight}">
                 <TextBlock Text="Persisted Behavior" Classes="H5" />
                 <Separator />
 
                 <CheckBox Content="View Submitted Changes in one window"
                           IsChecked="{Binding BindToSubmittedInstance}" />
 
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="{DynamicResource AppVar.Spacing.ExtraTight}">
                 <TextBlock Text="Max results" Classes="Subtitle" />
                 <TextBlock Text="Controls maximum number of changes returned."
                             Classes="Tertiary "
@@ -55,7 +55,7 @@
         </Border>
 
         <Border Grid.Row="2"
-                Margin="0,16,0,0"
+                Margin="{DynamicResource AppVar.Dialog.ActionGap}"
                 Background="{DynamicResource AppBrush.Surface.Secondary}"
                 Padding="16,12">
             <Grid ColumnDefinitions="*,Auto,Auto">
@@ -63,12 +63,12 @@
                         Content="Cancel"
                         Command="{Binding CancelCommand}"
                         Margin="0,0,8,0"
-                        MinWidth="80" />
+                        MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" />
                 <Button Grid.Column="2"
                         Content="Save"
                         Command="{Binding OKCommand}"
                         Classes="Primary"
-                        MinWidth="80" />
+                        MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" />
             </Grid>
         </Border>
     </Grid>

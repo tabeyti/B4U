@@ -4,6 +4,10 @@ Press **Esc** in a B4U dialog to cancel or dismiss it. An open dropdown or other
 
 This section documents behavior that spans multiple tools, including authentication, layouts, syncing, menus, and settings.
 
+## Saving a connection
+
+Open **Manage Connections**. If the saved list is empty, fill in the connection details, use **Test** to check them, then choose **Add**. Select a saved connection and choose **Activate** to use it.
+
 ## Appearance
 
 Open **Settings > Appearance** to preview a theme. A checkmark identifies the selected theme in the grid. Use **Compact Mode** to reduce spacing or adjust **Font Scale** and check the sample text before saving.

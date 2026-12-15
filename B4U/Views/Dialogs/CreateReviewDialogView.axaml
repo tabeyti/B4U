@@ -333,12 +333,12 @@
 
                 <!-- Cancel/Next/Create Buttons -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                    <Button Content="Cancel" 
+                    <Button MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" Content="Cancel"
                             Command="{Binding CancelCommand}"
                             Classes="Small"/>
                     
                     <!-- Next Button (Step 1) -->
-                    <Button IsVisible="{Binding CanGoNext}"
+                    <Button MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" IsVisible="{Binding CanGoNext}"
                             Command="{Binding OKCommand}"
                             Classes="Small Primary">
                         <StackPanel Orientation="Horizontal" Spacing="4">
@@ -348,7 +348,7 @@
                     </Button>
 
                     <!-- Create Review Button (Step 2) -->
-                    <Button IsVisible="{Binding IsLastStep}"
+                    <Button MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" IsVisible="{Binding IsLastStep}"
                             Command="{Binding OKCommand}"
                             Classes="Small Primary"
                             IsEnabled="{Binding !IsCreatingReview}">

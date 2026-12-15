@@ -12,7 +12,7 @@
              d:DesignHeight="760"
              mc:Ignorable="d">
     <Grid ColumnDefinitions="*">
-        <Grid RowDefinitions="Auto,*,Auto" Margin="20" HorizontalAlignment="Stretch">
+        <Grid RowDefinitions="Auto,*,Auto" Margin="{DynamicResource AppVar.Thickness.BaseLoose}" HorizontalAlignment="Stretch">
             <TextBlock Grid.Row="0"
                        Text="{Binding ModeTitle}"
                        HorizontalAlignment="Stretch"
@@ -84,15 +84,15 @@
                         Orientation="Horizontal"
                         HorizontalAlignment="Right"
                         Spacing="{DynamicResource AppVar.Spacing.Tight}"
-                        Margin="0,12,0,0">
+                        Margin="{DynamicResource AppVar.Dialog.ActionGap}">
                 <Button Content="Cancel"
                         Command="{Binding CancelCommand}"
                         Classes="Tertiary"
-                        MinWidth="90" />
+                        MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" />
                 <Button Content="{Binding PrimaryActionText}"
                         Command="{Binding OKCommand}"
                         Classes="Primary"
-                        MinWidth="90" />
+                        MinWidth="{DynamicResource AppVar.Dialog.ActionMinWidth}" />
             </StackPanel>
         </Grid>
         </Grid>

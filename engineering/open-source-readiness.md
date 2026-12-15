@@ -16,14 +16,13 @@ Hold public visibility until the repository checks below are complete. A Windows
 - [ ] [DownloadRelease.astro](../docs/src/components/DownloadRelease.astro) points to v0.0.0 and describes a signed access key. No local tags were present. Verify the key requirement against the packaged build and get author approval for any copy changes. Set the real version and verify the public ZIP, checksum and release notes from a signed-out browser before promoting the site.
 - [ ] Build the site with ASTRO_BASE=/B4U. Check desktop and phone widths, keyboard focus, reduced motion, carousel controls and screenshot dialogs. Test the published links after deployment.
 
-## 3. Desktop polish in reviewable passes
+## 3. Desktop review
 
-1. **Filters.** Users, Workspaces, Bookmarks, History and Command Log now share the tool-filter and filter-totals styles in [Expander.axaml](../B4U/Styles/Controls/Expander.axaml). The content panel owns the inset because the expander template does not forward padding. Check expanded and collapsed states, long counts, refresh and keyboard focus. History still places two fixed-width fields side by side. Prioritize wrapping or overflow for narrow docks.
-2. **Main window.** In the Users capture the ribbon passes behind connection text, while the path bar, tool rail and grid start at different horizontal positions. Try a quieter background behind connection details and align the path field with the content edge. Compare available grid rows before and after.
-3. **Tool headers and details.** Compare Users, Workspaces and Pending side by side. Align toolbar heights, search fields, pagination and details margins with existing AppVar tokens. Keep status colors and editor surfaces intact. Extend the treatment only after reviewing the first three tools.
-
-For each pass, capture the same synthetic workspace at normal and narrow dock widths, 100% and 150% scaling, in light, dark and high contrast. Check text clipping, tab order and visible focus. Save approved examples for future comparisons.
+- [x] Share grid headers, row states, filter insets, empty list guidance and dialog spacing. Preserve semantic file and review colors.
+- [x] Check the shell, Settings, Connection Manager and the primary tool tabs in a clean profile. Compare a populated Pending view against the empty one.
+- [ ] Repeat the narrow and wide dock checks at 100% and 150% scaling in light, dark and high contrast. Check keyboard focus, long values, multi-selection, column resizing and both orientations of the Pending splitter.
+- [ ] Check long text and validation messages in dialogs. Keep destructive actions distinct. Verify the Windows accessibility metadata for the masked password field.
 
 ## Local baseline
 
-The Windows wrapper passed 892 tests with the Functional category excluded. The Astro production build emitted 52 pages under the project base path. A static check resolved 3,172 local href, src and poster references after fixing the Blame image. These checks used the existing development environment. They do not exercise a fresh install, external downloads, live Perforce, or rendered layout.
+The Windows wrapper passed 896 tests with the Functional category excluded. The Astro production build emitted 52 pages under the project base path. Desktop checks covered wide dark mode, narrow Aquatic high contrast and populated views on a local Perforce connection, including compact light mode. The earlier site check resolved 3,172 local links and media references. These checks used an existing development environment. Fresh installation and external downloads still need verification.
