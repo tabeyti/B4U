@@ -6,7 +6,7 @@ B4U detects expired or invalid Perforce credentials and prompts for a password w
 
 1. A Perforce operation reports an authentication failure.
 2. B4U opens a non-blocking password dialog.
-3. Enter the password and select **Authenticate**.
+3. Enter the password and select **Authenticate**. The field masks your password by default.
 4. B4U performs ticket-based `p4 login` authentication and retries the interrupted command.
 
 Concurrent authentication failures share the same prompt so several tools do not open competing dialogs. Passwords are used for login and are not passed with every subsequent command.
