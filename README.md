@@ -12,6 +12,8 @@ B4U's own source is MIT-licensed. You supply your Perforce server, credentials, 
 
 [Quick start](docs/src/content/docs/quick-start.md) | [Build from source](#build-from-source) | [Contribute](CONTRIBUTING.md)
 
+> B4U is an independently developed personal project. Development happens as time and interest permit. There are no guarantees regarding support, feature requests, compatibility or release schedules.
+
 ## What B4U does
 
 - **Large-list pagination across core workflows**
