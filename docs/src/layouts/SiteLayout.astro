@@ -1,6 +1,5 @@
 ---
 import '../styles/site.css';
-import siteScriptUrl from '../scripts/site.js?url';
 
 interface Props {
   title: string;
@@ -41,6 +40,6 @@ const base = import.meta.env.BASE_URL;
       <a href="#top">Back to top</a>
     </footer>
 
-    <script type="module" src={siteScriptUrl}></script>
+    <script src="../scripts/site.js"></script>
   </body>
 </html>

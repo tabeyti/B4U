@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import path from 'node:path';
 
 const base = process.env.ASTRO_BASE || undefined;
@@ -98,6 +99,8 @@ export default defineConfig({
   site,
   output: 'static',
   markdown: {
-    remarkPlugins: [rewriteDocMarkdownLinks, renderMermaidCodeBlocks],
+    processor: unified({
+      remarkPlugins: [rewriteDocMarkdownLinks, renderMermaidCodeBlocks],
+    }),
   },
 });
