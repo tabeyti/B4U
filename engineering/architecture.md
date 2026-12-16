@@ -8,9 +8,9 @@ For a visual dependency guide, see [Dependency Map](dependency-map.md).
 
 | Layer | Location | Responsibility |
 | --- | --- | --- |
-| UI | `B4U/Views`, `B4U/Styles`, `B4U/Behaviors`, `B4U.UI/Styles` | Avalonia XAML composition, view-only interaction glue, app-specific styles, shared UI resources, and controls. |
-| Presentation | `B4U/ViewModels`, `B4U/State` | Tool state, commands, reactive subscriptions, shared navigation/session state, and dockable documents. |
-| Application services | `B4U/Services`, `B4U/Services/Workflows` | Cross-tool orchestration, dialogs, refresh coordination, file operations, tool navigation, Swarm workflows, and settings-backed services. |
+| UI | `src/B4U/Views`, `src/B4U/Styles`, `src/B4U/Behaviors`, `src/B4U.UI/Styles` | Avalonia XAML composition, view-only interaction glue, app-specific styles, shared UI resources, and controls. |
+| Presentation | `src/B4U/ViewModels`, `src/B4U/State` | Tool state, commands, reactive subscriptions, shared navigation/session state, and dockable documents. |
+| Application services | `src/B4U/Services`, `src/B4U/Services/Workflows` | Cross-tool orchestration, dialogs, refresh coordination, file operations, tool navigation, Swarm workflows, and settings-backed services. |
 | Integration | `B4U.Perforce`, `native/` | Perforce command facade, command execution pipeline, record parsing, native bridge integration, progress callbacks, and authentication retry behavior. |
 | Shared core | `B4U.Core` | Shared models, interfaces, and utility extensions used by multiple projects. |
 | Validation | `B4U.Tests`, `B4U.Seeding` | Unit tests, Avalonia Headless tests, live functional tests, and seeded Perforce fixture setup. |
@@ -19,21 +19,21 @@ For a visual dependency guide, see [Dependency Map](dependency-map.md).
 
 | Project | Purpose |
 | --- | --- |
-| `B4U/` | Main Avalonia application. |
-| `B4U.Core/` | Shared core types and utilities. |
-| `B4U.UI/` | Shared Avalonia resources, theme schemes, semantic resource dictionaries, and generic control styles used by B4U-family apps. |
-| `B4U.Diagnostics.Core/` | Shared diagnostics parsing, log discovery, and telemetry models used outside the main shell. |
-| `B4U.Diagnostics/` | Companion diagnostics viewer for log tailing, slow-operation inspection, and live telemetry. |
-| `B4U.ExternalToolsProbe/` | Helper executable for external tool probing. |
-| `B4U.NativeNotifications.Abstractions/` | Cross-platform native notification request models and service contracts. |
-| `B4U.Platform.Windows/` | Optional Windows native notification backend. |
-| `B4U.Perforce/` | Perforce integration library and native bridge integration. |
-| `B4U.Seeding/` | Repeatable Perforce fixture setup and verification. |
-| `B4U.Shaders/` | Shared shader definitions and GLSL-to-SkSL adaptation used by production and tooling. |
-| `B4U.ShaderGenerator/` | Incremental source generator that validates shader metadata and emits production definitions. |
-| `B4U.ShaderWorkbench/` | Companion application for shader editing, preview, validation, and preset handoff. |
-| `B4U.SplashPreview/` | Focused preview application for startup animation work. |
-| `B4U.Tests/` | Unit, parser, workflow, headless UI, and functional tests. |
+| `src/B4U/` | Main Avalonia application. |
+| `src/B4U.Core/` | Shared core types and utilities. |
+| `src/B4U.UI/` | Shared Avalonia resources, theme schemes, semantic resource dictionaries, and generic control styles used by B4U-family apps. |
+| `src/B4U.Diagnostics.Core/` | Shared diagnostics parsing, log discovery, and telemetry models used outside the main shell. |
+| `src/B4U.Diagnostics/` | Companion diagnostics viewer for log tailing, slow-operation inspection, and live telemetry. |
+| `src/B4U.ExternalToolsProbe/` | Helper executable for external tool probing. |
+| `src/B4U.NativeNotifications.Abstractions/` | Cross-platform native notification request models and service contracts. |
+| `src/B4U.Platform.Windows/` | Optional Windows native notification backend. |
+| `src/B4U.Perforce/` | Perforce integration library and native bridge integration. |
+| `src/B4U.Seeding/` | Repeatable Perforce fixture setup and verification. |
+| `src/B4U.Shaders/` | Shared shader definitions and GLSL-to-SkSL adaptation used by production and tooling. |
+| `src/B4U.ShaderGenerator/` | Incremental source generator that validates shader metadata and emits production definitions. |
+| `src/B4U.ShaderWorkbench/` | Companion application for shader editing, preview, validation, and preset handoff. |
+| `src/B4U.SplashPreview/` | Focused preview application for startup animation work. |
+| `src/B4U.Tests/` | Unit, parser, workflow, headless UI, and functional tests. |
 
 ## UI And Presentation
 
@@ -52,14 +52,14 @@ private async Task RefreshAsync()
 }
 ```
 
-Shared navigation/session context lives in `B4U/State/AppState.cs`. Tool-specific result sets stay in the owning ViewModel or service. Tools communicate through shared context or explicit workflow/navigation services instead of directly coupling ViewModels to each other.
+Shared navigation/session context lives in `src/B4U/State/AppState.cs`. Tool-specific result sets stay in the owning ViewModel or service. Tools communicate through shared context or explicit workflow/navigation services instead of directly coupling ViewModels to each other.
 
 ## Tool Pattern
 
 Dockable tools follow a consistent path:
 
-1. Create a `ToolViewModelBase` implementation under `B4U/ViewModels/Tools/`.
-2. Create a matching `ReactiveUserControl<TViewModel>` under `B4U/Views/Tools/`.
+1. Create a `ToolViewModelBase` implementation under `src/B4U/ViewModels/Tools/`.
+2. Create a matching `ReactiveUserControl<TViewModel>` under `src/B4U/Views/Tools/`.
 3. Register the ViewModel in the composition root, normally through `ToolRegistrations`.
 4. Add the ViewModel-to-View mapping in `ViewLocator`.
 5. Add the tool to `ToolCatalogService` when it is a registered dockable sidebar/default-layout tool.
@@ -89,7 +89,7 @@ Tool preferences are narrower than layouts. They persist tool-local state such a
 
 ## Workflow Services
 
-Cross-tool orchestration is split into services under `B4U/Services/Workflows/`.
+Cross-tool orchestration is split into services under `src/B4U/Services/Workflows/`.
 
 Important examples:
 
@@ -107,12 +107,12 @@ Context menus are composed by context-specific services and builders, then route
 
 ## Perforce Integration
 
-`B4U.Perforce/PerforceService.cs` is the facade for Perforce operations. ViewModels should not shell out to `p4` directly.
+`src/B4U.Perforce/PerforceService.cs` is the facade for Perforce operations. ViewModels should not shell out to `p4` directly.
 
 The integration layer is split into focused pieces:
 
 - `PerforceServiceExtensions.*.cs` groups Perforce APIs by domain, such as sync, submit, streams, labels, users, and workspaces.
-- `B4U.Perforce/Records/` contains typed command response records.
+- `src/B4U.Perforce/Records/` contains typed command response records.
 - `PerforceJsonRecordParser` centralizes tagged JSON record parsing.
 - `PerforceDiffParser` centralizes diff and diff2 parsing.
 - `IPerforceCommandExecutor` implementations handle native and CLI transport execution.
@@ -123,7 +123,7 @@ This keeps command transport, parsing, telemetry, authentication, and progress c
 
 ## Swarm And Code Review
 
-Swarm integration lives in application services and models under `B4U/Services/Tools`, `B4U/Models/Swarm`, and Code Review ViewModels under `B4U/ViewModels/Tools/CodeReview`.
+Swarm integration lives in application services and models under `src/B4U/Services/Tools`, `src/B4U/Models/Swarm`, and Code Review ViewModels under `src/B4U/ViewModels/Tools/CodeReview`.
 
 The code review tool uses the same application patterns as Perforce tools:
 
@@ -159,12 +159,12 @@ Settings are split by responsibility:
 - `AppSettings` contains application-level configuration.
 - `UserSettings` aggregates durable user preferences.
 - `LayoutSettings` stores named layout metadata and per-layout dock layout files.
-- Feature settings such as external tools, context menus, auto-refresh, history, search, top-bar animation, native logging, native notifications, onboarding, and stream workspaces live under `B4U/Configuration`.
+- Feature settings such as external tools, context menus, auto-refresh, history, search, top-bar animation, native logging, native notifications, onboarding, and stream workspaces live under `src/B4U/Configuration`.
 - Native notification preferences live in `NativeNotificationSettings` under `UserSettings.NativeNotifications` and are surfaced from Settings > Notifications.
 
 Shared UI resources are split from the main app. `B4U.UI` owns app-wide semantic resource dictionaries such as `AppIconResources.axaml`, `AppVariableResources.axaml`, `AppColorResources.axaml`, theme schemes, token overrides, Semi overrides, and generic control styles. `B4U` still owns app-specific styles such as Dock integration, markdown overrides, compact mode, and controls that depend on B4U types. This lets the diagnostics viewer reuse the same visual language without depending on the main app shell.
 
-Markdown content is rendered as native Avalonia controls with `MarkView.Avalonia`. Startup configures the shared Markdig pipeline with MarkView's supported CommonMark/GFM extensions, alert blocks, and footnotes. All markdown surfaces bind their ViewModel strings directly to `MarkdownViewer.Markdown`; semantic element classes are themed in `B4U/Styles/Controls/Markdown.axaml` through app-owned brush and layout tokens.
+Markdown content is rendered as native Avalonia controls with `MarkView.Avalonia`. Startup configures the shared Markdig pipeline with MarkView's supported CommonMark/GFM extensions, alert blocks, and footnotes. All markdown surfaces bind their ViewModel strings directly to `MarkdownViewer.Markdown`; semantic element classes are themed in `src/B4U/Styles/Controls/Markdown.axaml` through app-owned brush and layout tokens.
 
 Diagnostics are exposed through several layers:
 
@@ -196,7 +196,7 @@ See [Testing For Reviewers](testing-for-reviewers.md) for the safe reviewer path
 The architecture is deliberately layered, but some high-velocity areas still need decomposition:
 
 - Some large tool ViewModels should continue moving orchestration into focused services.
-- Dialog handling has already been split into a small Ursa host, a stable facade, and focused coordinators under `B4U/Services/Dialogs`. The remaining dialog cleanup is narrower: split the broad Perforce workflow coordinator further only if it starts hiding feature-specific behavior.
+- Dialog handling has already been split into a small Ursa host, a stable facade, and focused coordinators under `src/B4U/Services/Dialogs`. The remaining dialog cleanup is narrower: split the broad Perforce workflow coordinator further only if it starts hiding feature-specific behavior.
 - Remaining service locator calls should be audited and replaced with constructor injection where practical.
 - Larger code-behind files should be kept clearly view-only or moved into behaviors/services.
 

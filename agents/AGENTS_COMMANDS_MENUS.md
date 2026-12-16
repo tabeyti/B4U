@@ -4,7 +4,7 @@ Load this file when work touches cross-tool behavior, command routing, file acti
 
 ## Command coordination
 
-- `B4U/Services/CommandRelayManager.cs` handles cross-tool orchestration.
+- `src/B4U/Services/CommandRelayManager.cs` handles cross-tool orchestration.
 - It subscribes to selections/events and triggers other ViewModels/services.
 - It provides async operations such as shelve, unshelve, reopen, revert, and delete.
 - It produces `RefreshPlan` values to update affected grids.
@@ -15,7 +15,7 @@ Load this file when work touches cross-tool behavior, command routing, file acti
 
 ## Context menus
 
-- Use `B4U/Services/FileContextMenuService.cs` for context-aware file action menus.
+- Use `src/B4U/Services/FileContextMenuService.cs` for context-aware file action menus.
 - Menus adapt based on the source ViewModel.
 - Delegate actions to `CommandRelayManager` for execution.
 

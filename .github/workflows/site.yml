@@ -5,8 +5,8 @@ on:
     branches: [ main ]
     paths:
       - 'docs/**'
-      - 'build-docs.ps1'
-      - 'serve-docs.ps1'
+      - 'scripts/build-docs.ps1'
+      - 'scripts/serve-docs.ps1'
       - 'scripts/encode-screen-recording.ps1'
       - '.github/workflows/site.yml'
   workflow_dispatch:

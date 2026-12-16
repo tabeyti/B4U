@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:B4U.UI.Playground"
+             x:Class="B4U.UI.Playground.Views.CompanionLabsPage"
+             x:DataType="local:CompanionLabsPageViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{DynamicResource AppVar.Thickness.BaseLoose}"
+                    MaxWidth="820"
+                    HorizontalAlignment="Left"
+                    Spacing="{DynamicResource AppVar.Spacing.Base}">
+            <Border Padding="{DynamicResource AppVar.Thickness.Base}"
+                    Background="{DynamicResource AppBrush.Surface.Raised}"
+                    CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock FontSize="{DynamicResource AppVar.FontSize.H4}"
+                               FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                               Text="Shader Workbench" />
+                    <TextBlock TextWrapping="Wrap"
+                               Text="A full shader editor and preview environment with AvaloniaEdit, TextMate grammars, shader discovery, compilation, diagnostics, logging, and preset handoff." />
+                    <TextBox IsReadOnly="True"
+                             FontFamily="Consolas"
+                             Text="dotnet run --project .\B4U.ShaderWorkbench\B4U.ShaderWorkbench.csproj" />
+                    <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Tertiary}"
+                               Text="Kept separate so editor and shader-tooling packages do not enter gallery startup." />
+                </StackPanel>
+            </Border>
+
+            <Border Padding="{DynamicResource AppVar.Thickness.Base}"
+                    Background="{DynamicResource AppBrush.Surface.Raised}"
+                    CornerRadius="{DynamicResource AppVar.BorderRadius.Medium}">
+                <StackPanel Spacing="{DynamicResource AppVar.Spacing.Tight}">
+                    <TextBlock FontSize="{DynamicResource AppVar.FontSize.H4}"
+                               FontWeight="{DynamicResource AppVar.FontWeight.Bold}"
+                               Text="Splash Preview" />
+                    <TextBlock TextWrapping="Wrap"
+                               Text="A focused lifecycle host that links the production splash control, animation timeline, application assets, and SVG dependencies." />
+                    <TextBox IsReadOnly="True"
+                             FontFamily="Consolas"
+                             Text=".\scripts\run-splash-preview.ps1" />
+                    <TextBlock FontSize="{DynamicResource AppVar.FontSize.Small}"
+                               Foreground="{DynamicResource AppBrush.Text.Tertiary}"
+                               Text="Kept separate because replaying startup is a different lifecycle from browsing a gallery page." />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                       Text="These labs are consolidated here at the discovery layer. They can become in-process pages later if their reusable core moves into B4U.UI and their startup cost stays negligible."
+                       TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - 'B4U*/**'
+      - 'src/**'
       - 'native/**'
       - 'LICENSE'
       - 'THIRD_PARTY_NOTICES.md'
@@ -14,7 +14,6 @@ on:
       - 'engineering/development/patches/**'
       - 'shaders/**'
       - 'scripts/**'
-      - 'Publish-B4U.ps1'
       - 'B4U.slnx'
       - 'Directory.Build.*'
       - 'global.json'
@@ -24,7 +23,7 @@ on:
       - '.github/workflows/release.yml'
   pull_request:
     paths:
-      - 'B4U*/**'
+      - 'src/**'
       - 'native/**'
       - 'LICENSE'
       - 'THIRD_PARTY_NOTICES.md'
@@ -33,7 +32,6 @@ on:
       - 'engineering/development/patches/**'
       - 'shaders/**'
       - 'scripts/**'
-      - 'Publish-B4U.ps1'
       - 'B4U.slnx'
       - 'Directory.Build.*'
       - 'global.json'

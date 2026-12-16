@@ -4,15 +4,15 @@ Load this file when adding services, tools, AppState properties, or working on t
 
 ## Add a new service
 
-1. Create interface at `B4U/Services/Base/IYourService.cs`.
-2. Create implementation at `B4U/Services/YourService.cs`.
+1. Create interface at `src/B4U/Services/Base/IYourService.cs`.
+2. Create implementation at `src/B4U/Services/YourService.cs`.
 3. Register in `App.axaml.cs` with `RegisterLazySingleton<IYourService, YourService>()`.
 4. Constructor-inject into ViewModels or managers.
 
 ## Add a new dockable tool
 
-1. Create `B4U/ViewModels/Tools/YourToolViewModel.cs : ToolViewModelBase`.
-2. Create `B4U/Views/Tools/YourToolView.axaml(.cs) : ReactiveUserControl<YourToolViewModel>`.
+1. Create `src/B4U/ViewModels/Tools/YourToolViewModel.cs : ToolViewModelBase`.
+2. Create `src/B4U/Views/Tools/YourToolView.axaml(.cs) : ReactiveUserControl<YourToolViewModel>`.
 3. Register the ViewModel as a lazy singleton in `App.axaml.cs`.
 4. Map ViewModel to View in `ViewLocator.cs`.
 5. Inject into `DockFactory.cs` and add to a `ToolDock`.
@@ -21,7 +21,7 @@ Load this file when adding services, tools, AppState properties, or working on t
 
 ## Add AppState properties
 
-1. Add a `[Reactive]` property in `B4U/State/AppState.cs` only when the value is truly shared navigation/session context.
+1. Add a `[Reactive]` property in `src/B4U/State/AppState.cs` only when the value is truly shared navigation/session context.
 2. Consumers subscribe through `WhenAnyValue`.
 3. If the value is tool-specific data, keep it in the owning ViewModel or service instead.
 4. If multiple tools depend on an action, prefer a `CommandRelayManager` method or explicit request model.

@@ -12,19 +12,19 @@ For the complete project boundaries, source contract, build-time generator, runt
 Run it from the repository root with:
 
 ```powershell
-dotnet run --project B4U.ShaderWorkbench
+dotnet run --project src/B4U.ShaderWorkbench
 ```
 
 Report runtime-effect compatibility for repository shaders without opening the GUI:
 
 ```powershell
-dotnet run --project B4U.ShaderWorkbench -- --validate
+dotnet run --project src/B4U.ShaderWorkbench -- --validate
 ```
 
 Validate only named promotion candidates when unrelated exploratory assets are intentionally incomplete:
 
 ```powershell
-dotnet run --project B4U.ShaderWorkbench -- --validate flagellum-void.glsl groovy-seizure.glsl
+dotnet run --project src/B4U.ShaderWorkbench -- --validate flagellum-void.glsl groovy-seizure.glsl
 ```
 
 The source editor saves directly to the selected asset. `Export handoff` writes a sibling `.b4u-preset.json`, reports its absolute path in the footer, and exposes an `Open export folder` action. For example, exporting `shaders/flagellum-void.glsl` creates `shaders/flagellum-void.b4u-preset.json`.
@@ -56,7 +56,7 @@ Promotion remains an intentional product decision:
 5. Extend `TopBarAnimationPattern`; preserve explicit numeric values because the enum is persisted.
 6. Add the option, selection flags, original-value restoration, and save/cancel behavior in `SettingsDialogViewModel.Animation.cs`.
 7. Add pattern-specific controls to `AnimationSettingsPageView.axaml`, then instantiate and bind the background in `HeaderStatusView.axaml`.
-8. Add settings/adapter tests, update `top-bar-animation.md`, and run the focused tests plus `dotnet run --project B4U.ShaderWorkbench -- --validate`.
+8. Add settings/adapter tests, update `top-bar-animation.md`, and run the focused tests plus `dotnet run --project src/B4U.ShaderWorkbench -- --validate`.
 
 The standalone GLSL remains the sole editable shader reference after promotion. Generator diagnostics fail the application build when a production uniform lacks an explicit default or range.
 

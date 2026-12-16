@@ -114,7 +114,7 @@ jobs:
             SingleFile = $true
           }
 
-          .\Publish-B4U.ps1 @publishArgs
+          .\scripts\publish.ps1 @publishArgs
 
           $zipPath = Join-Path ".scratch\release" "$($env:RELEASE_ARTIFACT_NAME).zip"
           if (-not (Test-Path -LiteralPath $zipPath)) {

@@ -22,7 +22,7 @@ SkSL remains the production execution language. It is generated during the C# bu
 
 ### Why `shaders/` is repository-level
 
-Canonical shaders are not owned by the B4U application project: the workbench edits them, the generator reads them, tests compile them, and B4U consumes only generated output. Keeping them under `B4U/Assets` also caused the application's broad Avalonia resource glob to package authoring GLSL and handoff files unnecessarily.
+Canonical shaders are not owned by the B4U application project: the workbench edits them, the generator reads them, tests compile them, and B4U consumes only generated output. Keeping them under `src/B4U/Assets` also caused the application's broad Avalonia resource glob to package authoring GLSL and handoff files unnecessarily.
 
 They also do not belong inside `B4U.Shaders`. That project is a code-only, runtime-neutral library containing the shared language contract and parser; making it own mutable workbench documents would blur the assembly boundary.
 
@@ -70,7 +70,7 @@ The dotted preset relationship represents human promotion: tuned values are revi
 | `B4U.Shaders` | Own shared GLSL adaptation, uniform parsing, and runtime-neutral contracts | Reference Avalonia, Skia, the workbench, or B4U presentation types |
 | `B4U.ShaderGenerator` | Read opted-in GLSL `AdditionalFiles` and emit C# definitions and diagnostics | Load files at B4U runtime or own UI policy |
 | `B4U.ShaderWorkbench` | Discover/edit GLSL, preview adapted SkSL, tune uniforms, and export handoffs | Reference B4U proper or modify production settings during export |
-| `B4U/Controls/RuntimeShaderBackground.cs` | Compile the selected generated source, bind engine/settings uniforms, and render safely | Parse GLSL comments or handoff JSON |
+| `src/B4U/Controls/RuntimeShaderBackground.cs` | Compile the selected generated source, bind engine/settings uniforms, and render safely | Parse GLSL comments or handoff JSON |
 | `TopBarAnimationSettings` | Persist selected pattern and generated uniform overrides | Contain one property per generated uniform |
 | Settings dialog | Present generated descriptors and stage live values | Discover uniforms with reflection |
 
@@ -359,13 +359,13 @@ The shared host is already present in the header and settings preview. Do not ad
 Validate selected production candidates through the workbench adapter and real Skia compiler:
 
 ```powershell
-dotnet run --project B4U.ShaderWorkbench -- --validate flagellum-void.glsl groovy-seizure.glsl
+dotnet run --project src/B4U.ShaderWorkbench -- --validate flagellum-void.glsl groovy-seizure.glsl
 ```
 
 Validate every discoverable asset:
 
 ```powershell
-dotnet run --project B4U.ShaderWorkbench -- --validate
+dotnet run --project src/B4U.ShaderWorkbench -- --validate
 ```
 
 The all-assets command intentionally reports experimental or legacy failures. Candidate-scoped validation is the appropriate promotion gate when unrelated assets are incomplete. A requested filename that does not exist exits with code `2`.
@@ -403,21 +403,21 @@ The minimum generated-shader coverage is:
 
 | Concern | Location |
 | --- | --- |
-| Shared contracts | `B4U.Shaders/ShaderDefinition.cs` |
+| Shared contracts | `src/B4U.Shaders/ShaderDefinition.cs` |
 | Canonical shader workspace | `shaders/` |
-| Shared adapter/parser | `B4U.Shaders/ShaderSourceAdapter.cs` |
-| Incremental generator | `B4U.ShaderGenerator/ShaderDefinitionGenerator.cs` |
-| Generator registration and production assets | `B4U/B4U.csproj` |
-| Runtime host | `B4U/Controls/RuntimeShaderBackground.cs` |
-| Pattern-to-definition catalog | `B4U/Shaders/GeneratedShaderCatalog.cs` |
-| Pattern and persisted uniform map | `B4U/Configuration/TopBarAnimationSettings.cs` |
-| Generated settings ViewModels | `B4U/ViewModels/Dialogs/SettingsDialogViewModel.Animation.cs` |
-| Generic settings template | `B4U/Views/Dialogs/Settings/AnimationSettingsPageView.axaml` |
-| Header host | `B4U/Views/HeaderStatusView.axaml` |
-| Workbench facade | `B4U.ShaderWorkbench/ShaderSourceAdapter.cs` |
-| Workbench preview | `B4U.ShaderWorkbench/ShaderPreviewControl.cs` |
-| Candidate validator | `B4U.ShaderWorkbench/Program.cs` |
-| Pipeline tests | `B4U.Tests/ShaderSourceAdapterTests.cs`, `B4U.Tests/TopBarAnimationSettingsTests.cs` |
+| Shared adapter/parser | `src/B4U.Shaders/ShaderSourceAdapter.cs` |
+| Incremental generator | `src/B4U.ShaderGenerator/ShaderDefinitionGenerator.cs` |
+| Generator registration and production assets | `src/B4U/B4U.csproj` |
+| Runtime host | `src/B4U/Controls/RuntimeShaderBackground.cs` |
+| Pattern-to-definition catalog | `src/B4U/Shaders/GeneratedShaderCatalog.cs` |
+| Pattern and persisted uniform map | `src/B4U/Configuration/TopBarAnimationSettings.cs` |
+| Generated settings ViewModels | `src/B4U/ViewModels/Dialogs/SettingsDialogViewModel.Animation.cs` |
+| Generic settings template | `src/B4U/Views/Dialogs/Settings/AnimationSettingsPageView.axaml` |
+| Header host | `src/B4U/Views/HeaderStatusView.axaml` |
+| Workbench facade | `src/B4U.ShaderWorkbench/ShaderSourceAdapter.cs` |
+| Workbench preview | `src/B4U.ShaderWorkbench/ShaderPreviewControl.cs` |
+| Candidate validator | `src/B4U.ShaderWorkbench/Program.cs` |
+| Pipeline tests | `src/B4U.Tests/ShaderSourceAdapterTests.cs`, `src/B4U.Tests/TopBarAnimationSettingsTests.cs` |
 | Workspace overview | `shaders/README.md` |
 
 ## Non-Goals

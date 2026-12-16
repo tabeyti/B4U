@@ -25,19 +25,19 @@ live Perforce or Swarm validation.
 3. Use [Dependency Map](dependency-map.md) for a visual pass through layers, tool wiring, Perforce, Swarm, context menus, and validation.
 4. Skim the root `AGENTS.md` to understand the AI-assisted engineering rules.
 5. Read [Testing For Reviewers](testing-for-reviewers.md) to understand safe checks versus live infrastructure checks.
-6. Inspect `B4U.Perforce/PerforceService.cs` and `B4U.Perforce/Extensions/` for the Perforce boundary.
+6. Inspect `src/B4U.Perforce/PerforceService.cs` and `src/B4U.Perforce/Extensions/` for the Perforce boundary.
 7. Inspect one representative slice from the list below.
-8. Inspect `B4U/Services/Workflows/` to see how cross-tool actions are being extracted from ViewModels.
+8. Inspect `src/B4U/Services/Workflows/` to see how cross-tool actions are being extracted from ViewModels.
 
 ## Best Code Slices To Inspect
 
 These paths give a reviewer useful signal without requiring a full read of the application:
 
-- **Perforce command boundary**: `B4U.Perforce/PerforceService.cs`, `B4U.Perforce/Extensions/`, `B4U.Perforce/Records/`, and parser tests. This shows typed command modeling, parsing, telemetry, authentication retry, and native progress integration.
-- **Workflow orchestration**: `B4U/Services/Workflows/SubmitWorkflowService.cs`, `SyncWorkflowService.cs`, `ReconcileWorkflowService.cs`, `UndoWorkflowService.cs`, and `RefreshCoordinator`. This shows how cross-tool operations are moving out of large ViewModels.
-- **Dialog decomposition**: `B4U/Services/DialogService.cs`, `B4U/Services/Dialogs/DialogFacade.cs`, and the focused coordinators under `B4U/Services/Dialogs/`. This shows the current split between raw Ursa hosting, stable app-facing dialog API, and feature-specific dialog construction.
-- **Swarm/code review**: `B4U/Services/CodeReviewService.cs`, `B4U/Services/Tools/SwarmService.cs`, and `B4U/ViewModels/Tools/CodeReview/`. This shows a differentiated product area beyond standard Perforce file operations.
-- **Search to navigation handoff**: `B4U/ViewModels/Tools/SearchToolViewModel.cs` and `B4U/Services/Base/IToolNavigationService.cs`. This is a smaller slice for query state, result projection, and connected navigation.
+- **Perforce command boundary**: `src/B4U.Perforce/PerforceService.cs`, `src/B4U.Perforce/Extensions/`, `src/B4U.Perforce/Records/`, and parser tests. This shows typed command modeling, parsing, telemetry, authentication retry, and native progress integration.
+- **Workflow orchestration**: `src/B4U/Services/Workflows/SubmitWorkflowService.cs`, `SyncWorkflowService.cs`, `ReconcileWorkflowService.cs`, `UndoWorkflowService.cs`, and `RefreshCoordinator`. This shows how cross-tool operations are moving out of large ViewModels.
+- **Dialog decomposition**: `src/B4U/Services/DialogService.cs`, `src/B4U/Services/Dialogs/DialogFacade.cs`, and the focused coordinators under `src/B4U/Services/Dialogs/`. This shows the current split between raw Ursa hosting, stable app-facing dialog API, and feature-specific dialog construction.
+- **Swarm/code review**: `src/B4U/Services/CodeReviewService.cs`, `src/B4U/Services/Tools/SwarmService.cs`, and `src/B4U/ViewModels/Tools/CodeReview/`. This shows a differentiated product area beyond standard Perforce file operations.
+- **Search to navigation handoff**: `src/B4U/ViewModels/Tools/SearchToolViewModel.cs` and `src/B4U/Services/Base/IToolNavigationService.cs`. This is a smaller slice for query state, result projection, and connected navigation.
 
 ## What To Look For
 

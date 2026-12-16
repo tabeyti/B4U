@@ -31,8 +31,8 @@ function Get-ProjectPath {
 
     switch ($SelectedProject) {
         "Solution" { return "B4U.slnx" }
-        "App" { return "B4U\B4U.csproj" }
-        "Tests" { return "B4U.Tests\B4U.Tests.csproj" }
+        "App" { return "src\B4U\B4U.csproj" }
+        "Tests" { return "src\B4U.Tests\B4U.Tests.csproj" }
         default { throw "Unknown project '$SelectedProject'." }
     }
 }
@@ -104,7 +104,7 @@ function Invoke-Test {
     }
 
     $arguments = @(
-        "test", "B4U.Tests\B4U.Tests.csproj",
+        "test", (Get-ProjectPath "Tests"),
         "-nologo",
         "-c", $Configuration,
         "--no-restore",

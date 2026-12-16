@@ -64,16 +64,16 @@ This is the always-loaded agent guide for the B4U project. Keep this file small.
 
 ### Project structure
 
-- `B4U/`: main application: Views, ViewModels, Services, Configuration, State.
-- `B4U.Perforce/`: Perforce integration library: records, service, extensions.
-- `B4U.Core/`: shared core types and utilities.
+- `src/B4U/`: main application: Views, ViewModels, Services, Configuration, State.
+- `src/B4U.Perforce/`: Perforce integration library: records, service, extensions.
+- `src/B4U.Core/`: shared core types and utilities.
 
 ### Naming and file layout
 
-- Tool ViewModels: `B4U/ViewModels/Tools/`, with feature subfolders such as `Pending/`.
-- Tool Views: `B4U/Views/Tools/`, mirroring ViewModel structure.
-- Non-tool ViewModels: `B4U/ViewModels/`, such as `HeaderStatusViewModel` and `MainWindowViewModel`.
-- Services: implementations in `B4U/Services/`; interfaces in `B4U/Services/Base/`.
+- Tool ViewModels: `src/B4U/ViewModels/Tools/`, with feature subfolders such as `Pending/`.
+- Tool Views: `src/B4U/Views/Tools/`, mirroring ViewModel structure.
+- Non-tool ViewModels: `src/B4U/ViewModels/`, such as `HeaderStatusViewModel` and `MainWindowViewModel`.
+- Services: implementations in `src/B4U/Services/`; interfaces in `src/B4U/Services/Base/`.
 - Naming: `FooViewModel` maps to `FooView`.
 - Views derive from `ReactiveUserControl<TViewModel>`.
 

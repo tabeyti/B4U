@@ -4,7 +4,7 @@ This guide walks through adding a new Perforce command to B4U.
 
 ## Overview
 
-All P4 operations go through `PerforceService`. Commands are implemented as extension methods in `B4U.Perforce/Extensions/PerforceServiceExtensions.*.cs`.
+All P4 operations go through `PerforceService`. Commands are implemented as extension methods in `src/B4U.Perforce/Extensions/PerforceServiceExtensions.*.cs`.
 
 `PerforceService` is a facade over an internal executor pipeline. Extension methods should stay focused on arguments, domain mapping, and result handling, not transport internals. Prefer record-based execution for tagged JSON commands so native execution can pass `JsonElement` records directly without serializing back to JSON-lines text.
 
@@ -16,7 +16,7 @@ For the current native transport concurrency model, see [Native Perforce Concurr
 
 ### 1. Create a Record for the Response
 
-Create a record in `B4U.Perforce/Records/`:
+Create a record in `src/B4U.Perforce/Records/`:
 
 ```csharp
 namespace B4U.Perforce.Records;
@@ -137,7 +137,7 @@ Do not duplicate command transport plumbing in extension methods.
 
 - Use existing `PerforceService` methods (`RunRecordsAsync`, `RunAsync`, `RunRawAsync`, `RunWithInputAsync`, etc.).
 - Let internal executors/decorators handle telemetry, auth retry, cancellation wiring, and transport selection.
-- If transport behavior must change, update executor layer classes under `B4U.Perforce/Execution/` instead of adding one-off logic in extension methods.
+- If transport behavior must change, update executor layer classes under `src/B4U.Perforce/Execution/` instead of adding one-off logic in extension methods.
 - If an extension method accepts a `CancellationToken`, pass it through to `RunRecordsAsync(command, args, cancellationToken)` for tagged JSON commands. Do not catch and suppress `OperationCanceledException`; cancellation must reach the caller so command-log cancellation and refresh cancellation can stop long-running native requests.
 
 ### Tagged JSON Parsing Helper
@@ -175,13 +175,13 @@ If you need selective parsing, pass a `filter` predicate that inspects `JsonElem
 
 Native commands now default to structured record output for this path. `RunAsync` remains available for compatibility with helpers that still work with JSON-lines text, but it should not be the first choice for new tagged JSON APIs.
 
-For diff and annotate-style parsing, use `PerforceDiffParser` in `B4U.Perforce/Parsing/PerforceDiffParser.cs` instead of adding parsing helpers to `PerforceService`.
+For diff and annotate-style parsing, use `PerforceDiffParser` in `src/B4U.Perforce/Parsing/PerforceDiffParser.cs` instead of adding parsing helpers to `PerforceService`.
 
 ### Native Pool Internals (For Maintainers)
 
 If you need to add or modify low-level native pool invocation behavior:
 
-- Prefer extending shared invocation plumbing in `B4U.Perforce/Native/PerforceConnection.cs`.
+- Prefer extending shared invocation plumbing in `src/B4U.Perforce/Native/PerforceConnection.cs`.
 - Keep argv allocation/free, callback registration, and request-id tracking in shared helpers.
 - Avoid introducing a new unmanaged invocation skeleton in a single method.
 
@@ -194,7 +194,7 @@ Current shared helpers:
 
 ### Native Progress Mapping (Priority 6)
 
-Sync and submit native transfer accounting now shares one internal implementation in `B4U.Perforce/Progress/NativeTransferProgressMapper.cs`.
+Sync and submit native transfer accounting now shares one internal implementation in `src/B4U.Perforce/Progress/NativeTransferProgressMapper.cs`.
 
 - Keep phase classification operation-specific.
 - Reuse shared transfer keying and byte/file completion rollups through `NativeTransferProgressMapper`.

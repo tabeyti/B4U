@@ -4,7 +4,7 @@
 
 User-visible operations that span tools are owned by focused workflow services rather than ViewModels, menu builders, or a global command relay.
 
-Examples include sync, submit, reconcile, undo, resolve, bookmarks, diff routing, navigation, file opening, and refresh coordination. Each workflow exposes a narrow interface from `B4U/Services/Base/` and is wired in the composition root.
+Examples include sync, submit, reconcile, undo, resolve, bookmarks, diff routing, navigation, file opening, and refresh coordination. Each workflow exposes a narrow interface from `src/B4U/Services/Base/` and is wired in the composition root.
 
 ## Context-Menu Boundary
 

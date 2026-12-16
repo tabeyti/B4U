@@ -259,9 +259,9 @@ Most feature surfaces follow this path. The pattern is deliberately repetitive s
 
 ```mermaid
 graph LR
-    View[/"ReactiveUserControl<br/>B4U/Views/Tools"/]
-    VM(["ToolViewModelBase<br/>B4U/ViewModels/Tools"])
-    Services[["Focused services<br/>B4U/Services"]]
+    View[/"ReactiveUserControl<br/>src/B4U/Views/Tools"/]
+    VM(["ToolViewModelBase<br/>src/B4U/ViewModels/Tools"])
+    Services[["Focused services<br/>src/B4U/Services"]]
     Locator{{"ViewLocator<br/>VM to View map"}}
     Catalog[["ToolCatalogService<br/>lazy dock metadata"]]
     Palette[["ToolPaletteService<br/>tool activation"]]
@@ -333,9 +333,9 @@ graph TB
 
 For a reviewer, the fastest path is:
 
-1. Start with `B4U/Composition/*` to see what exists.
-2. Pick one tool under `B4U/ViewModels/Tools`.
-3. Follow that tool into `B4U/Services` or `B4U/Services/Workflows`.
-4. Follow Perforce calls into `B4U.Perforce/Extensions`.
+1. Start with `src/B4U/Composition/*` to see what exists.
+2. Pick one tool under `src/B4U/ViewModels/Tools`.
+3. Follow that tool into `src/B4U/Services` or `src/B4U/Services/Workflows`.
+4. Follow Perforce calls into `src/B4U.Perforce/Extensions`.
 5. Follow Swarm/code-review calls into the focused Swarm interfaces and `CodeReviewService`.
 6. Confirm behavior in the matching `B4U.Tests` files.

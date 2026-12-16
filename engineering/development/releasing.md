@@ -22,7 +22,7 @@ From a branch available on GitHub, use the release script with an authenticated 
 For a local rehearsal, run the following command with the native dependencies in place.
 
 ```powershell
-.\Publish-B4U.ps1 -ReleaseVersion 1.0.0 -ArtifactsPath .scratch/publish-build -SingleFile -Zip
+.\scripts\publish.ps1 -ReleaseVersion 1.0.0 -ArtifactsPath .scratch/publish-build -SingleFile -Zip
 ```
 
 Extract the ZIP and pass its executable to `.\scripts\verify-desktop.ps1 -AppPath <path-to-B4U.exe> -Capture` from Windows PowerShell.

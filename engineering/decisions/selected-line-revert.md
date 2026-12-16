@@ -21,6 +21,6 @@ Partial-hunk editing is vulnerable to off-by-one errors, duplicate-line ambiguit
 
 ## Primary Code and Tests
 
-- `B4U/Common/Diff/DiffSelectionReverter.cs`
-- `B4U/ViewModels/Tools/DiffDocumentViewModel.cs`
-- `B4U.Tests/DiffSelectionReverterTests.cs`
+- `src/B4U/Common/Diff/DiffSelectionReverter.cs`
+- `src/B4U/ViewModels/Tools/DiffDocumentViewModel.cs`
+- `src/B4U.Tests/DiffSelectionReverterTests.cs`

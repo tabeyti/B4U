@@ -10,7 +10,7 @@ Services contain business logic and are injected into ViewModels via Splat DI. A
 
 ### 1. Create the Interface
 
-Create `IYourService.cs` in `B4U/Services/Base/`:
+Create `IYourService.cs` in `src/B4U/Services/Base/`:
 
 ```csharp
 namespace B4U.Services.Base;
@@ -24,7 +24,7 @@ public interface IYourService
 
 ### 2. Create the Implementation
 
-Create `YourService.cs` in `B4U/Services/`:
+Create `YourService.cs` in `src/B4U/Services/`:
 
 ```csharp
 using B4U.Services.Base;

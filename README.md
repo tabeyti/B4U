@@ -1,4 +1,4 @@
-<img src="./B4U/Assets/icon.svg" width="64" />
+<img src="./src/B4U/Assets/icon.svg" width="64" />
 
 # B4U Submit
 
@@ -119,7 +119,7 @@ dotnet restore B4U.slnx
 dotnet build B4U.slnx -nologo -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
 
 # Run
-dotnet run --project B4U/B4U.csproj
+dotnet run --project src/B4U/B4U.csproj
 ```
 
 #### Windows
@@ -138,17 +138,17 @@ cd B4U
 
 The runtime script checks the included bridge and license files, downloads the pinned OpenSSL archive if required, and verifies the x64 DLLs. The Windows wrapper uses isolated output under `.scratch` and excludes live functional tests by default. See [Testing](engineering/development/testing.md) for focused runs.
 
-### Publishing / Packaging
+### Build a local package
 
-For app release builds:
+To create a Windows archive locally without contacting GitHub, run this from the repository root.
 
 ```powershell
-.\Publish-B4U.ps1 -Configuration Release -RuntimeIdentifier win-x64 -Zip
+.\scripts\publish.ps1 -Configuration Release -RuntimeIdentifier win-x64 -SingleFile -Zip
 ```
 
 This produces a self-contained publish under `artifacts/releases/` and validates native Perforce runtime dependencies in `Native/`.
 
-### Releases
+### Create a GitHub release
 
 Releases are manual only. There is no tag or push-triggered CD path.
 
@@ -168,25 +168,26 @@ Pass `-PackageOnly` to produce the archive and checksum as workflow artifacts. S
 
 ## Project Structure
 
-The solution is organized into the following projects:
+Open `B4U.slnx` at the repository root. All .NET projects, including tests and tools, live in [src/](src/). Repository commands live in [scripts/](scripts/). The [packages/](packages/) directory is a local NuGet feed.
 
 | Project | Role |
 |---------|------|
-| [B4U](B4U/B4U.csproj) | Main Avalonia desktop application. |
-| [B4U.UI](B4U.UI/B4U.UI.csproj) | Shared UI controls, themes, and resources used by the app and companion tools. |
-| [B4U.Core](B4U.Core/B4U.Core.csproj) | Shared domain-independent core types and utilities. |
-| [B4U.Perforce](B4U.Perforce/B4U.Perforce.csproj) | Managed Perforce integration and native bridge interop. |
-| [B4U.NativeNotifications.Abstractions](B4U.NativeNotifications.Abstractions/B4U.NativeNotifications.Abstractions.csproj) | Cross-platform contracts for native notifications. |
-| [B4U.Platform.Windows](B4U.Platform.Windows/B4U.Platform.Windows.csproj) | Windows-specific native notification implementation. |
-| [B4U.Diagnostics.Core](B4U.Diagnostics.Core/B4U.Diagnostics.Core.csproj) | Shared diagnostics and telemetry types. |
-| [B4U.Diagnostics](B4U.Diagnostics/B4U.Diagnostics.csproj) | Companion diagnostics viewer for captured app telemetry and command behavior. |
-| [B4U.Shaders](B4U.Shaders/B4U.Shaders.csproj) | Shared shader contracts and GLSL-to-SkSL adaptation. |
-| [B4U.ShaderGenerator](B4U.ShaderGenerator/B4U.ShaderGenerator.csproj) | Incremental source generator for production shader definitions. |
-| [B4U.ShaderWorkbench](B4U.ShaderWorkbench/B4U.ShaderWorkbench.csproj) | Shader editing and preview workbench for the app’s visual effects. |
-| [B4U.SplashPreview](B4U.SplashPreview/B4U.SplashPreview.csproj) | Preview application for startup splash animation work. |
-| [B4U.ExternalToolsProbe](B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj) | Diagnostic executable for validating external-tool argument substitution. |
-| [B4U.Seeding](B4U.Seeding/B4U.Seeding.csproj) | Perforce repository seeding and verification utility. |
-| [B4U.Tests](B4U.Tests/B4U.Tests.csproj) | Unit, UI, and integration test suite. |
+| [B4U](src/B4U/B4U.csproj) | Main Avalonia desktop application. |
+| [B4U.UI](src/B4U.UI/B4U.UI.csproj) | Shared UI controls, themes, and resources used by the app and companion tools. |
+| [B4U.UI.Playground](src/B4U.UI.Playground/B4U.UI.Playground.csproj) | Preview and exercise shared UI controls. |
+| [B4U.Core](src/B4U.Core/B4U.Core.csproj) | Shared domain-independent core types and utilities. |
+| [B4U.Perforce](src/B4U.Perforce/B4U.Perforce.csproj) | Managed Perforce integration and native bridge interop. |
+| [B4U.NativeNotifications.Abstractions](src/B4U.NativeNotifications.Abstractions/B4U.NativeNotifications.Abstractions.csproj) | Cross-platform contracts for native notifications. |
+| [B4U.Platform.Windows](src/B4U.Platform.Windows/B4U.Platform.Windows.csproj) | Windows-specific native notification implementation. |
+| [B4U.Diagnostics.Core](src/B4U.Diagnostics.Core/B4U.Diagnostics.Core.csproj) | Shared diagnostics and telemetry types. |
+| [B4U.Diagnostics](src/B4U.Diagnostics/B4U.Diagnostics.csproj) | Companion diagnostics viewer for captured app telemetry and command behavior. |
+| [B4U.Shaders](src/B4U.Shaders/B4U.Shaders.csproj) | Shared shader contracts and GLSL-to-SkSL adaptation. |
+| [B4U.ShaderGenerator](src/B4U.ShaderGenerator/B4U.ShaderGenerator.csproj) | Incremental source generator for production shader definitions. |
+| [B4U.ShaderWorkbench](src/B4U.ShaderWorkbench/B4U.ShaderWorkbench.csproj) | Shader editing and preview workbench for the app’s visual effects. |
+| [B4U.SplashPreview](src/B4U.SplashPreview/B4U.SplashPreview.csproj) | Preview application for startup splash animation work. |
+| [B4U.ExternalToolsProbe](src/B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj) | Diagnostic executable for validating external-tool argument substitution. |
+| [B4U.Seeding](src/B4U.Seeding/B4U.Seeding.csproj) | Perforce repository seeding and verification utility. |
+| [B4U.Tests](src/B4U.Tests/B4U.Tests.csproj) | Unit, UI, and integration test suite. |
 
 Native bridge sources and build scripts live in [native/](native/), while user-facing documentation is maintained in [docs/](docs/).
 

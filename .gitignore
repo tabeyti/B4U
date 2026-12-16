@@ -15,8 +15,8 @@ bld/
 [Ll]og/
 [Ll]ogs/
 artifacts/
-B4U.UI/bin/
-B4U.UI/obj/
+src/B4U.UI/bin/
+src/B4U.UI/obj/
 
 # Visual Studio
 .vs/
@@ -170,10 +170,8 @@ native/p4api/
 *Zone.Identifier
 
 # Local seeding configuration
-B4U.Seeding/seedsettings.json
-B4U.Seeding/.b4u-seeding/
+src/B4U.Seeding/seedsettings.json
+src/B4U.Seeding/.b4u-seeding/
 
 # TEMP
 native/perforce_native.pdb
-
-B4U.SplashPreview/

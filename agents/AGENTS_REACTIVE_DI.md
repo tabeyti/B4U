@@ -45,7 +45,7 @@ private string _name = string.Empty;
 
 ## AppState
 
-- `B4U/State/AppState.cs` is a DI singleton for shared navigation/session context.
+- `src/B4U/State/AppState.cs` is a DI singleton for shared navigation/session context.
 - Keep tool data in the owning ViewModel or service.
 - Do not use `AppState` as an authoritative cache for tool results.
 - When a UI selection affects other tools, write the shared navigation/session context to `AppState` in the originating ViewModel instead of coupling ViewModels directly.
@@ -74,5 +74,5 @@ private string _name = string.Empty;
 
 ## View location
 
-- Map ViewModel to View in the static dictionary in `B4U/ViewLocator.cs`.
+- Map ViewModel to View in the static dictionary in `src/B4U/ViewLocator.cs`.
 - Use the custom non-reflection `ViewLocator` for view lookup.

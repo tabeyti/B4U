@@ -1,0 +1,25 @@
+{
+  "Tools": [
+    {
+      "Id": "b4u-external-tools-probe",
+      "Name": "B4U External Tools Probe",
+      "Description": "Catch-all validator for external tool argument substitution and workflow setup.",
+      "Application": "dotnet",
+      "Arguments": "\"C:\\dev\\projects\\B4U\\src\\B4U.ExternalToolsProbe\\bin\\Debug\\net11.0\\B4U.ExternalToolsProbe.dll\" --context any --depot-files %d --local-files %f --changelist %c --pending %p --submitted %s --user %u --client $c --port $p --workspace-root $r --revision %r --percent-literal %% --dollar-literal $$ --expect-percent-literal % --expect-dollar-literal $ --emit-json C:\\temp\\b4u-external-tools-probe-report.json",
+      "InitialDirectory": "$r",
+      "AddToToolsMenu": true,
+      "AddToContextMenu": true,
+      "ContextMenuPlacement": "All",
+      "RefreshAfterExecution": false,
+      "RunInBackground": true,
+      "PromptBeforeRun": false,
+      "CloseOnCompletion": true,
+      "IconPath": "C:\\dev\\projects\\B4U\\src\\B4U.ExternalToolsProbe\\bin\\Debug\\net11.0\\external-tool.png",
+      "IconKey": "mdi-rocket-launch-outline",
+      "SortOrder": 0,
+      "IsEnabled": true
+    }
+  ],
+  "SubmitOverrideToolId": null,
+  "SubmitOverrideBehavior": "ReplaceNativeOperation"
+}

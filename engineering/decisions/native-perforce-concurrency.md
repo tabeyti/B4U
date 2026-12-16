@@ -29,5 +29,5 @@ Bounding both workers and handles permits useful overlap without creating an unb
 
 - `native/pool.cpp`
 - `native/json_user.cpp`
-- `B4U.Perforce/Native/PerforceConnection.cs`
-- `B4U.Perforce/PerforceService.cs`
+- `src/B4U.Perforce/Native/PerforceConnection.cs`
+- `src/B4U.Perforce/PerforceService.cs`

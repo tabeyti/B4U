@@ -209,8 +209,8 @@ Raw fallback app build:
 ```powershell
 $env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
-dotnet restore B4U\B4U.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
-dotnet build B4U\B4U.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet restore src\B4U\B4U.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet build src\B4U\B4U.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
 ```
 
 Raw fallback focused tests:
@@ -218,14 +218,14 @@ Raw fallback focused tests:
 ```powershell
 $env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
-dotnet restore B4U.Tests\B4U.Tests.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
-dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts= --blame-hang --blame-hang-timeout 60s --filter "FullyQualifiedName~FileContextMenuServiceTests|FullyQualifiedName~SelectionPathResolverTests"
+dotnet restore src\B4U.Tests\B4U.Tests.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet test src\B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts= --blame-hang --blame-hang-timeout 60s --filter "FullyQualifiedName~FileContextMenuServiceTests|FullyQualifiedName~SelectionPathResolverTests"
 ```
 
 ```bash
-dotnet restore B4U/B4U.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
-dotnet build B4U/B4U.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
-dotnet build B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
+dotnet restore src/B4U/B4U.csproj -nologo -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet build src/B4U/B4U.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts=
+dotnet build src/B4U.Tests/B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers -p:UsedAvaloniaProducts=
 ```
 
 ## Agent sandbox permission workarounds

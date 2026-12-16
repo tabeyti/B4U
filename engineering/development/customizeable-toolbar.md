@@ -26,7 +26,7 @@ Items implement `ICustomizeableToolBarItem` to expose a stable persistence key a
 Use the lightweight host instead of launching B4U:
 
 ```powershell
-.\B4U.UI.Playground\run.ps1
+.\scripts\run-playground.ps1
 ```
 
 The playground gallery's CustomizeableToolBar page exercises horizontal and vertical toolbars, fixed

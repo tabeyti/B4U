@@ -29,21 +29,21 @@
     <File Path="shaders/groovy-seizure.glsl" />
   </Folder>
   <Folder Name="/Tools/">
-    <Project Path="B4U.Diagnostics.Core/B4U.Diagnostics.Core.csproj" />
-    <Project Path="B4U.Diagnostics/B4U.Diagnostics.csproj" />
-    <Project Path="B4U.ShaderWorkbench/B4U.ShaderWorkbench.csproj" />
-    <Project Path="B4U.SplashPreview/B4U.SplashPreview.csproj" />
-    <Project Path="B4U.UI.Playground/B4U.UI.Playground.csproj" />
+    <Project Path="src/B4U.Diagnostics.Core/B4U.Diagnostics.Core.csproj" />
+    <Project Path="src/B4U.Diagnostics/B4U.Diagnostics.csproj" />
+    <Project Path="src/B4U.ShaderWorkbench/B4U.ShaderWorkbench.csproj" />
+    <Project Path="src/B4U.SplashPreview/B4U.SplashPreview.csproj" />
+    <Project Path="src/B4U.UI.Playground/B4U.UI.Playground.csproj" />
   </Folder>
-  <Project Path="B4U.Core/B4U.Core.csproj" />
-  <Project Path="B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj" />
-  <Project Path="B4U.NativeNotifications.Abstractions/B4U.NativeNotifications.Abstractions.csproj" />
-  <Project Path="B4U.Perforce/B4U.Perforce.csproj" />
-  <Project Path="B4U.Platform.Windows/B4U.Platform.Windows.csproj" />
-  <Project Path="B4U.Seeding/B4U.Seeding.csproj" />
-  <Project Path="B4U.ShaderGenerator/B4U.ShaderGenerator.csproj" />
-  <Project Path="B4U.Shaders/B4U.Shaders.csproj" />
-  <Project Path="B4U.Tests/B4U.Tests.csproj" />
-  <Project Path="B4U.UI/B4U.UI.csproj" />
-  <Project Path="B4U/B4U.csproj" />
+  <Project Path="src/B4U.Core/B4U.Core.csproj" />
+  <Project Path="src/B4U.ExternalToolsProbe/B4U.ExternalToolsProbe.csproj" />
+  <Project Path="src/B4U.NativeNotifications.Abstractions/B4U.NativeNotifications.Abstractions.csproj" />
+  <Project Path="src/B4U.Perforce/B4U.Perforce.csproj" />
+  <Project Path="src/B4U.Platform.Windows/B4U.Platform.Windows.csproj" />
+  <Project Path="src/B4U.Seeding/B4U.Seeding.csproj" />
+  <Project Path="src/B4U.ShaderGenerator/B4U.ShaderGenerator.csproj" />
+  <Project Path="src/B4U.Shaders/B4U.Shaders.csproj" />
+  <Project Path="src/B4U.Tests/B4U.Tests.csproj" />
+  <Project Path="src/B4U.UI/B4U.UI.csproj" />
+  <Project Path="src/B4U/B4U.csproj" />
 </Solution>

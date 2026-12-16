@@ -10,7 +10,7 @@ Tools are the primary UI components in B4U. Each tool is a dockable panel that c
 
 ### 1. Create the ViewModel
 
-Create `YourToolViewModel.cs` in `B4U/ViewModels/Tools/`:
+Create `YourToolViewModel.cs` in `src/B4U/ViewModels/Tools/`:
 
 ```csharp
 using B4U.ViewModels.Base;
@@ -38,7 +38,7 @@ public partial class YourToolViewModel : ToolViewModelBase
 
 ### 2. Create the View
 
-Create `YourToolView.axaml` in `B4U/Views/Tools/`:
+Create `YourToolView.axaml` in `src/B4U/Views/Tools/`:
 
 ```xml
 <UserControl xmlns="https://github.com/avaloniaui"

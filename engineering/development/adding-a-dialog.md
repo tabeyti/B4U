@@ -10,7 +10,7 @@ B4Uuses Ursa's dialog system with a custom `DialogViewModelBase` that implements
 
 ### 1. Create the ViewModel
 
-Create `YourDialogViewModel.cs` in `B4U/ViewModels/Dialogs/`:
+Create `YourDialogViewModel.cs` in `src/B4U/ViewModels/Dialogs/`:
 
 ```csharp
 using B4U.ViewModels.Dialogs.Base;
@@ -56,7 +56,7 @@ public partial class YourDialogViewModel : DialogViewModelBase
 
 ### 2. Create the View
 
-Create `YourDialogView.axaml` in `B4U/Views/Dialogs/`:
+Create `YourDialogView.axaml` in `src/B4U/Views/Dialogs/`:
 
 ```xml
 <UserControl xmlns="https://github.com/avaloniaui"
@@ -157,7 +157,7 @@ The `DialogService` methods already use the correct variants internally.
 
 ## Ursa Form Layout
 
-Ursa `Form` and `FormItem` controls use the shared override in `B4U.UI/Styles/Controls/Ursa.Form.axaml`.
+Ursa `Form` and `FormItem` controls use the shared override in `src/B4U.UI/Styles/Controls/Ursa.Form.axaml`.
 Form items and their content presenters stretch horizontally by default, so dialog fields should rely on the
 container width instead of adding per-field `MinWidth` workarounds.
 

@@ -13,8 +13,8 @@ Load this file when work touches Perforce, P4 commands, file-state operations, n
 ## Adding a P4 API call
 
 1. Read the existing methods in `PerforceServiceExtensions.cs` to understand the current pattern.
-2. Use `B4U.Perforce/PerforceService.cs` for the base `RunXYZ` calls.
-3. Create a response record in `B4U.Perforce/Records`.
+2. Use `src/B4U.Perforce/PerforceService.cs` for the base `RunXYZ` calls.
+3. Create a response record in `src/B4U.Perforce/Records`.
 4. Add the new extension method in `PerforceServiceExtensions.cs`.
 5. If the P4 command returns one object, such as `p4 info`, return a single record.
 6. If the P4 command returns multiple objects, return `IReadOnlyList<T>` where `T` is the record type.

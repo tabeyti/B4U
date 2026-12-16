@@ -71,9 +71,9 @@ Smoke-run without leaving the app open:
 
 ## Preview Compact Mode
 
-In [MainWindow.axaml](../../B4U/Views/MainWindow.axaml), set `PreviewIsCompactMode` to `True` for compact spacing or `False` for regular spacing. The designer loads the flag and styles together from the open AXAML source, so switching modes only requires the pre-existing desktop build that starts the designer.
+In [MainWindow.axaml](../../src/B4U/Views/MainWindow.axaml), set `PreviewIsCompactMode` to `True` for compact spacing or `False` for regular spacing. The designer loads the flag and styles together from the open AXAML source, so switching modes only requires the pre-existing desktop build that starts the designer.
 
-The designer applies the saved appearance settings and skips Perforce sessions, authentication, and other runtime startup services. Open [PasswordDialogView.axaml](../../B4U/Views/Dialogs/PasswordDialogView.axaml) directly to preview the login form.
+The designer applies the saved appearance settings and skips Perforce sessions, authentication, and other runtime startup services. Open [PasswordDialogView.axaml](../../src/B4U/Views/Dialogs/PasswordDialogView.axaml) directly to preview the login form.
 
 ## Native Bridge Rebuild
 

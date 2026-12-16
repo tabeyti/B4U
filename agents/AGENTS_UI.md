@@ -16,7 +16,7 @@ Reference: https://github.com/AvaloniaUI/Avalonia
 - Do not edit Semi.Avalonia sources.
 - For an unfamiliar upstream control, consult its installed/source-equivalent template first. The [Semi.Avalonia AI assistant reference](https://github.com/irihitech/Semi.Avalonia#ai-assistants) indexes upstream classes, themes, and tokens. Read the relevant section when needed and use B4U's semantic resources in feature XAML.
 - Override Semi.Avalonia through typed `ControlTheme` keys loaded after Semi resources.
-- Create reusable per-control override files under `B4U.UI/Styles/Controls/` when they do not depend on B4U app types. Keep B4U-specific overrides under `B4U/Styles/Controls/`.
+- Create reusable per-control override files under `src/B4U.UI/Styles/Controls/` when they do not depend on B4U app types. Keep B4U-specific overrides under `src/B4U/Styles/Controls/`.
 
 ## Tool visual language
 
@@ -45,8 +45,8 @@ Full plan and migration status: `docs/src/content/docs/planning/ui-resource-abst
 - Never use raw `mdi-*`, `fa-*`, or any icon-provider literal in feature code.
 - Always use `{DynamicResource AppIcon.*}` in XAML.
 - Always use `AppIconKeys.*` in C#.
-- XAML definitions: `B4U.UI/Styles/AppIconResources.axaml`.
-- C# definitions: `B4U/Common/AppIconKeys.cs`.
+- XAML definitions: `src/B4U.UI/Styles/AppIconResources.axaml`.
+- C# definitions: `src/B4U/Common/AppIconKeys.cs`.
 - If a needed key does not exist, add it to both files before using it.
 
 ### Brushes: AppBrush
@@ -54,8 +54,8 @@ Full plan and migration status: `docs/src/content/docs/planning/ui-resource-abst
 - Never use `SemiColor*`, `SemiGrey*`, `SemiBlue*`, `SemiGreen*`, `SemiOrange*`, `SemiRed*`, `SemiViolet*`, `SemiTeal*`, or any raw `Semi*` brush/color in feature code.
 - Always use `{DynamicResource AppBrush.*}` in XAML.
 - Always use `AppBrushKeys.*` plus `ThemeResourceResolver.ResolveBrush(...)` in C#.
-- XAML definitions: `B4U.UI/Styles/Tokens/{Dark,Light,HighContrast}Overrides.axaml`.
-- C# definitions: `B4U/Common/AppBrushKeys.cs`.
+- XAML definitions: `src/B4U.UI/Styles/Tokens/{Dark,Light,HighContrast}Overrides.axaml`.
+- C# definitions: `src/B4U/Common/AppBrushKeys.cs`.
 - If a needed key does not exist, add it to all three theme override files and `AppBrushKeys.cs` before using it.
 
 ### Layout variables: AppVar
@@ -63,8 +63,8 @@ Full plan and migration status: `docs/src/content/docs/planning/ui-resource-abst
 - Never use `SemiFontSize*`, `SemiSpacing*`, `SemiThickness*`, `SemiBorderRadius*`, `SemiWidth*`, `SemiHeight*`, or `SemiFontWeight*` in feature code.
 - Always use `{DynamicResource AppVar.*}` in XAML.
 - Always use `AppVarKeys.*` plus `ThemeResourceResolver.ResolveDouble(...)` in C#.
-- XAML definitions: `B4U.UI/Styles/AppVariableResources.axaml`.
-- C# definitions: `B4U/Common/AppVarKeys.cs`.
+- XAML definitions: `src/B4U.UI/Styles/AppVariableResources.axaml`.
+- C# definitions: `src/B4U/Common/AppVarKeys.cs`.
 - If a needed key does not exist, add it to both files before using it.
 - Exception: `App.axaml` global style selectors and `App.axaml.cs` font scaling may use `Semi*` keys directly because they write to both namespaces.
 
@@ -83,16 +83,16 @@ Full plan and migration status: `docs/src/content/docs/planning/ui-resource-abst
 
 ### Exempt files where Semi or raw icon-provider tokens are allowed
 
-- `B4U.UI/Styles/AppIconResources.axaml`: maps AppIcon to mdi.
-- `B4U.UI/Styles/AppVariableResources.axaml`: maps AppVar to Semi layout tokens.
-- `B4U.UI/Styles/Variables.axaml`: Semi token value overrides.
-- `B4U.UI/Styles/Tokens/*Overrides.axaml`: maps AppBrush to Semi brushes.
-- `B4U.UI/Styles/SemiOverrides.axaml`: theme loader.
-- `B4U.UI/Styles/Schemes/*.axaml`: theme loaders.
-- `B4U.UI/Styles/Controls/*.axaml`: reusable control theme overrides.
-- `B4U/Styles/Controls/*.axaml`: B4U-specific control overrides.
-- `B4U/Styles/Dock/DockStyles.axaml`: dock framework integration.
-- `B4U/App.axaml` and `B4U/App.axaml.cs`: theme loading and font scaling.
+- `src/B4U.UI/Styles/AppIconResources.axaml`: maps AppIcon to mdi.
+- `src/B4U.UI/Styles/AppVariableResources.axaml`: maps AppVar to Semi layout tokens.
+- `src/B4U.UI/Styles/Variables.axaml`: Semi token value overrides.
+- `src/B4U.UI/Styles/Tokens/*Overrides.axaml`: maps AppBrush to Semi brushes.
+- `src/B4U.UI/Styles/SemiOverrides.axaml`: theme loader.
+- `src/B4U.UI/Styles/Schemes/*.axaml`: theme loaders.
+- `src/B4U.UI/Styles/Controls/*.axaml`: reusable control theme overrides.
+- `src/B4U/Styles/Controls/*.axaml`: B4U-specific control overrides.
+- `src/B4U/Styles/Dock/DockStyles.axaml`: dock framework integration.
+- `src/B4U/App.axaml` and `src/B4U/App.axaml.cs`: theme loading and font scaling.
 
 ### Resource quick reference
 
@@ -120,7 +120,7 @@ Full plan and migration status: `docs/src/content/docs/planning/ui-resource-abst
 - Use `TreeDataGrid` as the default grid control for flat and hierarchical data.
 - Reuse a single `TreeDataGrid` implementation strategy across tools to minimize UI divergence.
 - Treat this as a current project constraint, not a permanent rule. It may change if stronger open-source MIT-licensed controls become available.
-- For flat file-list sections (pending files, submitted files, reconcile previews, label files), prefer `B4U/Controls/FlatFileGridControl.axaml` with an `IFlatFileGridViewModel` implementation instead of ad-hoc filter + pagination markup in each view.
+- For flat file-list sections (pending files, submitted files, reconcile previews, label files), prefer `src/B4U/Controls/FlatFileGridControl.axaml` with an `IFlatFileGridViewModel` implementation instead of ad-hoc filter + pagination markup in each view.
 - For row double-click actions, reuse `TreeDataGridRowDoubleTapCommandBehavior` and bind a ViewModel command that accepts the row item. Do not depend on selection timing or add `DoubleTapped`/`RowPrepared` handlers in code-behind.
 
 ## Resizable sections

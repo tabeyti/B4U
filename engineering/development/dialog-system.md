@@ -38,7 +38,7 @@ B4Uuses the Ursa Avalonia UI library for dialogs, providing a consistent, mainta
 
 ### DialogViewModelBase
 
-**File:** `B4U/ViewModels/Dialogs/Base/DialogViewModelBase.cs`
+**File:** `src/B4U/ViewModels/Dialogs/Base/DialogViewModelBase.cs`
 
 Base class for all dialog ViewModels:
 
@@ -61,7 +61,7 @@ public abstract class DialogViewModelBase : ViewModelBase, IDialogContext
 
 ### IDialogService
 
-**File:** `B4U/Services/Base/IDialogService.cs`
+**File:** `src/B4U/Services/Base/IDialogService.cs`
 
 ```csharp
 public interface IDialogService
@@ -95,8 +95,8 @@ Using the wrong API causes the app to freeze after dialog close because `Default
 
 ## Adding a New Dialog
 
-1. **Create ViewModel** in `B4U/ViewModels/Dialogs/`
-2. **Create View** in `B4U/Views/Dialogs/`
+1. **Create ViewModel** in `src/B4U/ViewModels/Dialogs/`
+2. **Create View** in `src/B4U/Views/Dialogs/`
 3. **Add to IDialogService**
 4. **Implement in DialogService**
 5. **Call from ViewModel**
@@ -110,7 +110,7 @@ For dialogs opened through `DialogService`, the simplest way to enforce initial 
 
 ### Behavior
 
-**File:** `B4U/Behaviors/DialogHostRelativeSizeBehavior.cs`
+**File:** `src/B4U/Behaviors/DialogHostRelativeSizeBehavior.cs`
 
 - Applies `Width` and `Height` once, when the dialog view is attached.
 - Uses `TopLevel.GetTopLevel(view)` and sizes against the current monitor `WorkingArea` via `Screens.ScreenFromWindow(...)` (with window-size fallback).
@@ -122,7 +122,7 @@ For dialogs opened through `DialogService`, the simplest way to enforce initial 
 
 ### Test Bed: Reconcile Dialog
 
-**File:** `B4U/Views/Dialogs/ReconcileDialogView.axaml`
+**File:** `src/B4U/Views/Dialogs/ReconcileDialogView.axaml`
 
 ```xml
 <Interaction.Behaviors>
@@ -141,9 +141,9 @@ This keeps `DialogService` clean while making ratio sizing opt-in per dialog and
 
 **Files:**
 
-- `B4U/Views/Dialogs/SettingsDialogView.axaml`
-- `B4U/Views/Dialogs/Settings/*SettingsPageView.axaml`
+- `src/B4U/Views/Dialogs/SettingsDialogView.axaml`
+- `src/B4U/Views/Dialogs/Settings/*SettingsPageView.axaml`
 
-The application settings dialog keeps the shared dialog chrome, sidebar navigation, selected-page header, page visibility, and Save/Cancel controls in `SettingsDialogView.axaml`. Individual settings sections live as separate passive page controls under `B4U/Views/Dialogs/Settings/`.
+The application settings dialog keeps the shared dialog chrome, sidebar navigation, selected-page header, page visibility, and Save/Cancel controls in `SettingsDialogView.axaml`. Individual settings sections live as separate passive page controls under `src/B4U/Views/Dialogs/Settings/`.
 
 Each page control derives from `ReactiveUserControl<SettingsDialogViewModel>` and binds directly to the shared settings dialog ViewModel. A page owns only its section layout. New settings sections should be added as a new page control, then hosted from the scroll body in `SettingsDialogView.axaml`.

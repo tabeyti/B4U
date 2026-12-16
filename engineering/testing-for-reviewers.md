@@ -61,8 +61,8 @@ Run them only when a seeded Perforce or Swarm environment is available:
 The intended flow is:
 
 ```powershell
-dotnet run --project B4U.Seeding -- seed --config B4U.Seeding\seedsettings.sample.json --profile smoke
-dotnet run --project B4U.Seeding -- verify --config B4U.Seeding\seedsettings.sample.json
+dotnet run --project src/B4U.Seeding -- seed --config src\B4U.Seeding\seedsettings.sample.json --profile smoke
+dotnet run --project src/B4U.Seeding -- verify --config src\B4U.Seeding\seedsettings.sample.json
 .\scripts\b4u.ps1 -Task Test -Filter "Category=Functional"
 ```
 

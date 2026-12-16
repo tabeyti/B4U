@@ -4,7 +4,7 @@ Load this file when work touches dialogs, modals, confirmations with custom UI, 
 
 ## Ursa dialog system
 
-- All dialog ViewModels inherit from `DialogViewModelBase` at `B4U/ViewModels/Dialogs/Base/DialogViewModelBase.cs`.
+- All dialog ViewModels inherit from `DialogViewModelBase` at `src/B4U/ViewModels/Dialogs/Base/DialogViewModelBase.cs`.
 - `DialogViewModelBase` implements `IDialogContext` for Ursa integration.
 - `IDialogContext` provides the `RequestClose` event and `Close()` method.
 - Use inherited `OKCommand` and `CancelCommand` from the base class.
@@ -21,8 +21,8 @@ Load this file when work touches dialogs, modals, confirmations with custom UI, 
 
 ## Adding a new dialog
 
-1. Create `YourDialogViewModel : DialogViewModelBase` in `B4U/ViewModels/Dialogs/`.
-2. Create `YourDialogView : ReactiveUserControl<YourDialogViewModel>` in `B4U/Views/Dialogs/`.
+1. Create `YourDialogViewModel : DialogViewModelBase` in `src/B4U/ViewModels/Dialogs/`.
+2. Create `YourDialogView : ReactiveUserControl<YourDialogViewModel>` in `src/B4U/Views/Dialogs/`.
 3. Override `OnOKAsync()` and/or `OnCancelAsync()` for custom behavior.
 4. Add `ShowYourDialogAsync()` to `IDialogService` and `DialogService`.
 5. Call the dialog through `_dialogService.ShowYourDialogAsync()` from ViewModels.

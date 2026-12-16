@@ -15,7 +15,7 @@ The important migration rule is simple:
 
 | Project | Purpose |
 | --- | --- |
-| `B4U.Tests/` | Unit, integration, and Avalonia headless tests |
+| `src/B4U.Tests/` | Unit, integration, and Avalonia headless tests |
 
 ## Framework Baseline
 
@@ -24,7 +24,7 @@ The important migration rule is simple:
 - `ReactiveUI.Avalonia`
 - `Avalonia.Themes.Fluent` for headless view setup
 
-`B4U.Tests/TestApp.cs` declares the Avalonia test application and uses a module initializer to bootstrap ReactiveUI before tests run.
+`src/B4U.Tests/TestApp.cs` declares the Avalonia test application and uses a module initializer to bootstrap ReactiveUI before tests run.
 
 ## Choosing `[Fact]` vs `[AvaloniaFact]`
 
@@ -85,7 +85,7 @@ Preferred options:
 
 - mock an interface you own,
 - add targeted override hooks specifically for testability,
-- use `B4U.Tests/Stubs/StubPerforceService.cs` when a concrete `PerforceService` instance is required but command execution should stay inert.
+- use `src/B4U.Tests/Stubs/StubPerforceService.cs` when a concrete `PerforceService` instance is required but command execution should stay inert.
 
 Functional tests that require a live Perforce workspace are a separate category and require explicit user permission before execution.
 
@@ -132,7 +132,7 @@ Raw `dotnet test` is a fallback for script debugging or unusual environments. If
 ```powershell
 $env:DOTNET_CLI_HOME=(Join-Path (Get-Location) '.dotnet-home')
 $env:AVALONIA_TELEMETRY_OPTOUT='1'
-dotnet test B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts= --blame-hang --blame-hang-timeout 60s --filter "Category!=Functional"
+dotnet test src\B4U.Tests\B4U.Tests.csproj -nologo --no-restore -m:1 --disable-build-servers --artifacts-path .scratch -p:UsedAvaloniaProducts= --blame-hang --blame-hang-timeout 60s --filter "Category!=Functional"
 ```
 
 ## Best Practices

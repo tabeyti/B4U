@@ -52,17 +52,17 @@ Please read `AGENTS.md` thoroughly before contributing. It contains the authorit
 ### Architecture
 
 ```
-B4U/              # Main Avalonia application
+src/B4U/              # Main Avalonia application
 |-- ViewModels/   # MVVM ViewModels
 |-- Views/        # XAML Views
 |-- Services/     # Business logic and integrations
 |-- State/        # AppState for shared navigation/session context
 `-- Configuration/
 
-B4U.Core/         # Shared utilities
-B4U.Perforce/     # Perforce integration library
-B4U.Seeding/      # Repository seeding and verification tool
-B4U.Tests/        # Unit and integration tests
+src/B4U.Core/         # Shared utilities
+src/B4U.Perforce/     # Perforce integration library
+src/B4U.Seeding/      # Repository seeding and verification tool
+src/B4U.Tests/        # Unit and integration tests
 ```
 
 ## How to Contribute

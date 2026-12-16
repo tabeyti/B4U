@@ -1,6 +1,6 @@
 # B4U Agent Guide: Shader Workbench
 
-Load this file for changes under `B4U.ShaderWorkbench/`, GLSL files under the repository-level `shaders/` workspace, top-bar shader promotion, preset export, or shader-workbench tests. Also load `AGENTS_UI.md`, `AGENTS_CONFIGURATION_LOGGING.md`, and `AGENTS_TESTING_BUILD.md` when their areas are touched.
+Load this file for changes under `src/B4U.ShaderWorkbench/`, GLSL files under the repository-level `shaders/` workspace, top-bar shader promotion, preset export, or shader-workbench tests. Also load `AGENTS_UI.md`, `AGENTS_CONFIGURATION_LOGGING.md`, and `AGENTS_TESTING_BUILD.md` when their areas are touched.
 
 ## Purpose And Boundaries
 
@@ -12,27 +12,27 @@ The workbench is a validation and handoff tool. Exported `.b4u-preset.json` file
 
 | Concern | File |
 | --- | --- |
-| Main layout and bindings | `B4U.ShaderWorkbench/MainWindow.axaml` |
-| Selection, editing, commands, export state | `B4U.ShaderWorkbench/MainWindowViewModel.cs` |
-| Runtime-effect compilation and drawing | `B4U.ShaderWorkbench/ShaderPreviewControl.cs` |
-| Shared GLSL-to-SkSL adaptation and uniform discovery | `B4U.Shaders/ShaderSourceAdapter.cs` |
-| Workbench compatibility facade | `B4U.ShaderWorkbench/ShaderSourceAdapter.cs` |
-| Generated shader contracts | `B4U.Shaders/ShaderDefinition.cs` |
-| Incremental production generator | `B4U.ShaderGenerator/ShaderDefinitionGenerator.cs` |
-| Shared production runtime host | `B4U/Controls/RuntimeShaderBackground.cs` |
-| AvaloniaEdit/TextMate integration | `B4U.ShaderWorkbench/ShaderCodeEditor.axaml(.cs)` |
-| Theme switching | `B4U.ShaderWorkbench/WorkbenchTheme.cs` |
-| Preset serialization and reveal action | `B4U.ShaderWorkbench/ShaderPresetExporter.cs` |
-| Persistent logs | `B4U.ShaderWorkbench/WorkbenchLogging.cs` |
-| Tests | `B4U.Tests/ShaderSourceAdapterTests.cs` |
+| Main layout and bindings | `src/B4U.ShaderWorkbench/MainWindow.axaml` |
+| Selection, editing, commands, export state | `src/B4U.ShaderWorkbench/MainWindowViewModel.cs` |
+| Runtime-effect compilation and drawing | `src/B4U.ShaderWorkbench/ShaderPreviewControl.cs` |
+| Shared GLSL-to-SkSL adaptation and uniform discovery | `src/B4U.Shaders/ShaderSourceAdapter.cs` |
+| Workbench compatibility facade | `src/B4U.ShaderWorkbench/ShaderSourceAdapter.cs` |
+| Generated shader contracts | `src/B4U.Shaders/ShaderDefinition.cs` |
+| Incremental production generator | `src/B4U.ShaderGenerator/ShaderDefinitionGenerator.cs` |
+| Shared production runtime host | `src/B4U/Controls/RuntimeShaderBackground.cs` |
+| AvaloniaEdit/TextMate integration | `src/B4U.ShaderWorkbench/ShaderCodeEditor.axaml(.cs)` |
+| Theme switching | `src/B4U.ShaderWorkbench/WorkbenchTheme.cs` |
+| Preset serialization and reveal action | `src/B4U.ShaderWorkbench/ShaderPresetExporter.cs` |
+| Persistent logs | `src/B4U.ShaderWorkbench/WorkbenchLogging.cs` |
+| Tests | `src/B4U.Tests/ShaderSourceAdapterTests.cs` |
 | User documentation | `docs/src/content/docs/features/shader-workbench.md` |
 | Pipeline architecture and promotion contract | `docs/src/content/docs/features/shader-pipeline.md` |
 
 ## Efficient Navigation And Change Boundaries
 
 - Start with `rg --files shaders B4U.ShaderWorkbench B4U.Shaders B4U.ShaderGenerator B4U.Tests` and limit content searches to those paths; exclude `bin`, `obj`, `.scratch`, and generated editor assets.
-- Uniform editor changes normally stay within `B4U.ShaderWorkbench/MainWindow.axaml`, `ShaderUniformViewModel.cs`, `MainWindowViewModel.cs`, and the shared parser in `B4U.Shaders/ShaderSourceAdapter.cs`.
-- Production shader changes cross these explicit boundaries: `shaders/<name>.glsl`, the corresponding `B4U/B4U.csproj` `AdditionalFiles` entry, `B4U/Controls/RuntimeShaderBackground.cs`, `B4U/ViewModels/Dialogs/SettingsDialogViewModel.Animation.cs`, and `B4U.Tests/ShaderSourceAdapterTests.cs`.
+- Uniform editor changes normally stay within `src/B4U.ShaderWorkbench/MainWindow.axaml`, `ShaderUniformViewModel.cs`, `MainWindowViewModel.cs`, and the shared parser in `src/B4U.Shaders/ShaderSourceAdapter.cs`.
+- Production shader changes cross these explicit boundaries: `shaders/<name>.glsl`, the corresponding `src/B4U/B4U.csproj` `AdditionalFiles` entry, `src/B4U/Controls/RuntimeShaderBackground.cs`, `src/B4U/ViewModels/Dialogs/SettingsDialogViewModel.Animation.cs`, and `src/B4U.Tests/ShaderSourceAdapterTests.cs`.
 - When removing a legacy background or control, search its exact type name, enum member (`TopBarAnimationPattern.<Name>`), and any dedicated settings property separately. This finds runtime, settings, view, and test references without scanning unrelated generated files.
 - Use `rg -l "<ExactTypeName>|TopBarAnimationPattern\\.<Name>" B4U B4U.Tests docs` for dependency discovery, then inspect only the matched files.
 
@@ -82,7 +82,7 @@ Logs are under `%USERPROFILE%\.b4u\shader-workbench\logs`. Log shader path, sour
 Validate with:
 
 ```powershell
-dotnet run --project B4U.ShaderWorkbench -- --validate
+dotnet run --project src/B4U.ShaderWorkbench -- --validate
 .\scripts\b4u.ps1 -Task Test -Filter "FullyQualifiedName~ShaderSourceAdapterTests|FullyQualifiedName~TopBarAnimationSettingsTests"
 ```
 
