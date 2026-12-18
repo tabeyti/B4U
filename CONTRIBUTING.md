@@ -1,6 +1,8 @@
 ﻿# Contributing to B4U
 
-Thank you for your interest in contributing to B4U! This document provides guidelines and information for contributors.
+B4U is an independently developed personal project. Development happens as time and interest permit. There are no guarantees regarding support, feature requests, compatibility or release schedules.
+
+That said, if you do decide you'd like to contribute, please follow the guide below.
 
 ## Getting Started
 

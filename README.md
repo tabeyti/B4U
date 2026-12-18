@@ -198,7 +198,6 @@ Native bridge sources and build scripts live in [native/](native/), while user-f
 - [Architecture Overview](engineering/architecture.md)
 - [Testing For Reviewers](engineering/testing-for-reviewers.md)
 - [Contributing Guide](CONTRIBUTING.md)
-- [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Third-Party Notices](THIRD_PARTY_NOTICES.md)
 - [Native Perforce Bridge](native/README.md)
 
