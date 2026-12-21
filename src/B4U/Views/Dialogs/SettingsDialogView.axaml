@@ -46,6 +46,14 @@
                            FontWeight="SemiBold"
                            Classes="H1" />
             </StackPanel>
+            <!-- Leave room for the dialog host's overlaid close button. -->
+            <SelectableTextBlock Text="{Binding ApplicationVersion, StringFormat='B4U v{0}'}"
+                                 Margin="0,0,48,0"
+                                 AutomationProperties.AutomationId="ApplicationVersion"
+                                 HorizontalAlignment="Right"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource AppBrush.Text.Secondary}"
+                                 FontSize="{DynamicResource AppVar.FontSize.Small}"/>
         </Grid>
 
         <Grid Grid.Row="1"

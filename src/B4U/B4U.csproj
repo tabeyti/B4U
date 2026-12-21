@@ -7,12 +7,24 @@
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <Product>B4U</Product>
+        <Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
         <AssemblyTitle>B4U</AssemblyTitle>
         <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <NoWarn>$(NoWarn);AVLN5001</NoWarn>
     </PropertyGroup>
 
+
+  <!-- Embed the same version passed by publish.ps1, including for single-file builds. -->
+  <Target Name="GenerateB4UBuildInfo" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.g.cs"
+                      Lines='namespace B4U { internal static class BuildInfo { internal const string Version = "$(Version)"%3B } }'
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)BuildInfo.g.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)BuildInfo.g.cs" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />

@@ -6,6 +6,8 @@
 
 You can also [build from source](https://github.com/tabeyti/B4U#build-from-source). Linux requires a local native build.
 
+To check your installed version, open **Settings** and look in the upper-right corner. You can select and copy the version for a bug report. Local builds without a release version show `0.0.0-dev`.
+
 ## Before You Start
 
 - Make sure you have valid Perforce access (server, user, and workspace/client).

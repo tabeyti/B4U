@@ -95,6 +95,13 @@ try {
     $settings = Wait-AppElement OpenSettings
     Invoke-AppButton $settings.Element
     $cancel = Wait-AppElement CancelSettings
+    $version = Wait-AppElement ApplicationVersion
+    $expectedVersion = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion.Split('+')[0]
+    $displayedVersion = $version.Element.Current.Name
+    if ($displayedVersion -ne "B4U v$expectedVersion") {
+        throw "Settings showed '$displayedVersion' for executable version '$expectedVersion'."
+    }
+    Write-Host "Verified Settings version: $displayedVersion"
     if ($Capture) {
         $cancel.Element.SetFocus()
         Start-Sleep -Milliseconds 400

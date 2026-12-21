@@ -178,6 +178,9 @@ public partial class ToolSettingsPageOption : ViewModelBase
 /// </summary>
 public partial class SettingsDialogViewModel : DialogViewModelBase
 {
+    /// <summary>Gets the version of the running B4U build for support reports.</summary>
+    public string ApplicationVersion => BuildInfo.Version;
+
     private readonly UserSettings _userSettings;
     private readonly IAutoRefreshService _autoRefreshService;
     private readonly IContextMenuRegistry _contextMenuRegistry;
