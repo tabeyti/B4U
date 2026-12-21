@@ -12,6 +12,8 @@ The npm override for SVGO pins its CSS selector parser to `css-what` 8.1.0 becau
 
 ## Editing
 
+The download panel reads the latest published GitHub release on page load. Publishing a full release with a tag such as `v0.1.0` updates the version label without a site rebuild. If the public API is unavailable or the tag has a different format, the panel keeps its platform and ZIP details alone.
+
 The Windows button and SHA-256 link use the stable asset names `B4U-win-x64.zip` and `B4U-win-x64.zip.sha256` on the latest full GitHub release. Keep the `#download` anchor for existing links. Only promote a specific binary after verifying its checksum, notices, and anonymous download. Check media for private data before pushing changes because the Pages workflow deploys from main.
 
 - Add or reorder carousel tools in `src/data/tools.ts`.

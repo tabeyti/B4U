@@ -1,5 +1,6 @@
 ---
-const repo = 'https://github.com/tabeyti/B4U';
+const repository = 'tabeyti/B4U';
+const repo = `https://github.com/${repository}`;
 const latest = `${repo}/releases/latest`;
 const archive = `${latest}/download/B4U-win-x64.zip`;
 const quickStart = `${import.meta.env.BASE_URL}docs/quick-start/`;
@@ -14,7 +15,7 @@ const quickStart = `${import.meta.env.BASE_URL}docs/quick-start/`;
   <div class="download-panel" data-reveal>
     <div class="download-panel__header">
       <div>
-        <p class="download-copy__eyebrow">Windows x64 · Self-contained ZIP</p>
+        <p class="download-copy__eyebrow"><span data-release-api={`https://api.github.com/repos/${repository}/releases/latest`}></span>Windows x64 · Self-contained ZIP</p>
         <h3>Download B4U Submit</h3>
       </div>
       <a class="button primary" href={archive}>Download for Windows</a>
@@ -39,3 +40,25 @@ const quickStart = `${import.meta.env.BASE_URL}docs/quick-start/`;
     </nav>
   </div>
 </section>
+
+<script>
+  async function showReleaseVersion() {
+    const label = document.querySelector<HTMLElement>('[data-release-api]');
+    if (!label?.dataset.releaseApi) return;
+
+    try {
+      const response = await fetch(label.dataset.releaseApi);
+      if (!response.ok) return;
+
+      const release = await response.json();
+      const tag = release.tag_name;
+      if (typeof tag === 'string' && /^v\d+\.\d+\.\d+$/.test(tag)) {
+        label.textContent = `Version ${tag.slice(1)} · `;
+      }
+    } catch {
+      // The static download links work independently of the optional version label.
+    }
+  }
+
+  void showReleaseVersion();
+</script>
